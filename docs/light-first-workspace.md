@@ -114,3 +114,20 @@ correct client links, search and long names; Meta cards and badge states; primar
 and hover colors, matching blue borders, chart focus/keyboard/metric/date controls,
 text contrast and page overflow. Twenty-one focused performance tests, TypeScript
 and targeted ESLint pass. No provider or production data is modified.
+
+## Client status and platform tab emphasis
+
+Connection labels use 12px semibold text with darker status dots/text and stronger
+light-mode green, neutral and reconnect tints. Client activity dates and reminder
+copy use 13px text; generated/scheduled values have stronger emphasis.
+
+The active performance platform is solid primary blue with white text/icons;
+inactive platforms have pale blue surfaces and dark blue labels. Hover states keep
+this distinction, so navigation remains recognizable without turning every tab into
+an equally prominent primary action. The shared rule covers all three platforms.
+
+Validated connected/not-linked/reconnect badges, no-report and upcoming-reminder
+copy, long names, menus, search/sort/pagination, all active tab variants and hover
+colors at desktop/mobile sizes. Existing dark-mode client flows remain functional.
+Thirteen focused tests, TypeScript and targeted lint pass; browser contrast and
+overflow checks pass using safe fixtures.

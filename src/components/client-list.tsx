@@ -162,7 +162,7 @@ function StatusChip({
   return (
     <span
       title={title}
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium ${toneClass}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${toneClass}`}
     >
       <span
         aria-hidden="true"
@@ -193,12 +193,12 @@ function ClientCard({ client, scheduling = false, actionsOpen, onActionsToggle, 
             <StatusChip key={platform} tone={status === "connected" ? "good" : status === "reconnect" ? "warn" : "neutral"} label={`${platform} ${status === "connected" ? "connected" : status === "reconnect" ? "reconnect" : "not linked"}`} title={status === "connected" ? name ?? `${platform} linked` : status === "reconnect" ? `Reconnect ${platform} in Account settings` : `Link ${platform} to this client`} />
           ) : null)}
         </div>
-        <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-dash-ink-secondary">
+        <dl className="nre-client-activity flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-dash-ink-secondary">
           <div className="inline-flex flex-wrap gap-x-1"><dt>Last generated:</dt><dd>{client.lastReportAt ? <time dateTime={client.lastReportAt} title={client.timezone}>{clientActivityDate(client.lastReportAt, client.timezone)}</time> : "No reports yet"}</dd></div>
           {client.nextScheduleAt && <div className="inline-flex flex-wrap gap-x-1"><dt>Next scheduled:</dt><dd><time dateTime={client.nextScheduleAt} title={`Scheduled draft · ${client.nextScheduleTimezone ?? client.timezone}`}>{clientActivityDate(client.nextScheduleAt, client.nextScheduleTimezone ?? client.timezone, true)}</time></dd></div>}
           {client.lastReportSentAt && <div className="inline-flex flex-wrap gap-x-1"><dt>Last sent:</dt><dd>{clientActivityDate(client.lastReportSentAt,client.timezone)}</dd></div>}
         </dl>
-        <p className="text-xs">{client.reminder ? <Link href={`/clients/${client.id}/reminders`} className="hover:underline"><ReminderLabel reminder={client.reminder} now={client.reminderNow??new Date().toISOString()}/></Link> : <Link href={`/clients/${client.id}/reminders`} className="text-dash-accent hover:underline">Set report reminder →</Link>}</p>
+        <p className="nre-client-reminder text-[13px] font-medium">{client.reminder ? <Link href={`/clients/${client.id}/reminders`} className="hover:underline"><ReminderLabel reminder={client.reminder} now={client.reminderNow??new Date().toISOString()}/></Link> : <Link href={`/clients/${client.id}/reminders`} className="text-dash-accent hover:underline">Set report reminder →</Link>}</p>
       </div>
       <div className="nre-client-card__divider mt-auto grid grid-cols-2 gap-2 border-t border-dash-border px-4 py-2.5 sm:px-5">
         <Link href={scheduling ? `/clients/${client.id}/schedules` : `/clients/${client.id}/reports/new`} aria-label={`${scheduling ? "Automate reporting" : "Generate report"} for ${client.accountName}`} className="col-span-2 inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-dash-accent px-4 py-3 text-center text-[13px] font-semibold text-[#102033] shadow-sm transition hover:bg-dash-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent">{scheduling ? "Automate reporting" : "Generate report"} <span aria-hidden="true">→</span></Link>
