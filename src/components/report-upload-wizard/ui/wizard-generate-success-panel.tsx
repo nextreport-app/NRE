@@ -172,9 +172,9 @@ export function WizardGenerateSuccessPanel({
             <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4L19 6" /></svg>
           </div>
           <div className="min-w-0 flex-1 text-left">
-            <h2 className="nre-wizard-generate-success__title text-[19px] font-semibold leading-tight sm:text-[22px]">
+            <h1 className="nre-wizard-generate-success__title text-[19px] font-semibold leading-tight sm:text-[22px]">
               Report ready
-            </h2>
+            </h1>
             <dl className="nre-wizard-generate-success__meta mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] leading-snug sm:text-[13px]">
               <div className="w-full">
                 <dt className="sr-only">Report title</dt>
@@ -385,7 +385,7 @@ export function WizardGenerateSuccessPanel({
                 <>
                   {rememberedFolder ? (
                     <p className="text-[13px] text-dash-ink-secondary">
-                      Destination Google drive folder:{" "}
+                      Save location:{" "}
                       <span className="font-medium text-dash-ink">{rememberedFolder.name}</span>{" "}
                       <button
                         type="button"
@@ -431,7 +431,7 @@ export function WizardGenerateSuccessPanel({
           <p className="mt-1 break-words text-sm text-dash-ink-secondary">
             Continue working with {clientName}.
           </p>
-          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <button
               type="button"
               onClick={handleGenerateAnother}

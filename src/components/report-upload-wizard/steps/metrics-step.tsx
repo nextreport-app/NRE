@@ -80,7 +80,7 @@ export function WizardMetricsStep() {
     const included = daily ? baseMetrics.filter(metric => !dailyMetricIsExcluded(metric.key, w.dailyExcludedMetricKeys)) : baseMetrics.filter(metric => ["spend", "reach"].includes(metric.key) || metric.key.startsWith("objective_"));
     const toggleMetric = (key: string) => daily && baseMetrics.some(metric => metric.key === key) ? w.toggleDailyBaseMetric(key) : toggle(key);
     const extras = optional.filter(metric => keys.includes(metric.key));
-    return <div className="space-y-4 rounded-xl border border-dash-border bg-dash-card p-5 shadow-sm pb-24 md:pb-5">
+    return <div className="nre-wizard-step-content nre-wizard-metrics space-y-4 rounded-xl border border-dash-border bg-dash-card p-5 shadow-sm pb-24 md:pb-5">
       <p className="text-sm leading-relaxed text-dash-ink-secondary">Metrics are selected from {w.dataSourceMode === "api" ? "Meta API" : "your CSV"}. Add or remove optional metrics below.</p>
       <div className="rounded-lg bg-dash-card nre-dash-surface p-4" style={{ borderTop: "var(--nre-wizard-section-border, 3px solid #38bdf8)" }}>
         <h3 className="text-[15px] font-bold text-dash-ink">{daily ? "Daily tables · selected campaigns" : "Comparison · selected campaigns"}</h3>
@@ -94,7 +94,7 @@ export function WizardMetricsStep() {
   }
 
   return (
-    <div className="space-y-4 rounded-xl border border-dash-border bg-dash-card p-5 shadow-sm pb-24 md:pb-5">
+    <div className="nre-wizard-step-content nre-wizard-metrics space-y-4 rounded-xl border border-dash-border bg-dash-card p-5 shadow-sm pb-24 md:pb-5">
       {metricsStatus === "error" && (
         <div className="rounded-md border border-amber-900 bg-amber-950/30 p-3 text-[14px] text-amber-200">
           Couldn&apos;t load the full metric list — continuing with the engine&apos;s automatic selection.

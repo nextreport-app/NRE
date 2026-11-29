@@ -32,7 +32,7 @@ export function CampaignMetricPanel({ name, objective, metricCount, slideCount, 
     </span>
     {collapsible && <span aria-hidden className={`shrink-0 text-dash-ink-secondary transition-transform ${open ? "rotate-180" : ""}`}>⌄</span>}
   </>;
-  return <section className={`overflow-hidden rounded-lg border bg-dash-bg/30 ${needsAttention ? "border-dash-accent/60" : "border-dash-border"}`}>
+  return <section className={`nre-wizard-metric-panel overflow-hidden rounded-lg border bg-dash-bg/30 ${needsAttention ? "border-dash-accent/60" : "border-dash-border"}`}>
     {collapsible ? <button type="button" aria-labelledby={`${contentId}-name`} aria-describedby={`${contentId}-summary${objective ? ` ${contentId}-objective` : ""}${needsAttention ? ` ${contentId}-status` : ""}`} aria-expanded={open} aria-controls={contentId} onClick={() => setExpanded(value => !value)} className="flex w-full flex-wrap items-center gap-3 p-4 text-left focus-visible:outline-2 focus-visible:outline-dash-accent">{heading}</button>
       : <div className="flex flex-wrap items-center gap-3 p-4">{heading}</div>}
     <div id={contentId} hidden={!open} className="px-4 pb-4">{children}</div>

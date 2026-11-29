@@ -21,18 +21,18 @@ export function StepIndicator({
   const { locale } = useSiteTheme();
   const steps = getVisibleWizardSteps(flow).filter(step=>!contentReport||step!==3);
   return (
-    <nav aria-label="Report progress" className={`grid ${steps.length === 4 ? "grid-cols-4" : steps.length === 3 ? "grid-cols-3" : "grid-cols-2"} items-center gap-2 text-[12px] sm:flex sm:flex-wrap sm:gap-y-3 sm:text-[14px]`}>
+    <nav aria-label="Report progress" className={`nre-wizard-progress grid ${steps.length === 4 ? "grid-cols-4" : steps.length === 3 ? "grid-cols-3" : "grid-cols-2"} items-stretch gap-2 text-[12px] sm:text-[14px]`}>
       {steps.map((s, i) => {
         const isCompleted = s < step && visitedSteps.has(s);
         return (
-          <div key={s} className="min-w-0 sm:flex sm:items-center sm:gap-2">
+          <div key={s} className="min-w-0">
             {isCompleted ? (
               <button
                 type="button"
                 onClick={() => onNavigate(s)}
-                className="flex w-full items-center justify-center gap-1.5 rounded-full px-2 py-1.5 font-medium text-dash-ink-secondary hover:text-dash-ink sm:w-auto sm:px-3"
+                className="nre-wizard-progress-item nre-wizard-progress-complete flex w-full items-center justify-center gap-2 rounded-xl border border-dash-border px-2 py-2 font-medium text-dash-ink-secondary hover:text-dash-ink"
               >
-                <span className="hidden h-1.5 w-1.5 shrink-0 rounded-full bg-dash-success sm:block" aria-hidden="true" />
+                <span className="nre-wizard-step-number" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2"><path d="m3 8 3 3 7-7" /></svg></span>
                 <span className="min-w-0 break-words">{wizardStepLabel(s, locale)}</span>
               </button>
             ) : (
@@ -40,14 +40,14 @@ export function StepIndicator({
                 aria-current={s === step ? "step" : undefined}
                 className={
                   s === step
-                    ? "nre-wizard-step-current block rounded-full border px-2 py-1.5 text-center sm:px-3 font-semibold"
-                    : "block rounded-full border border-dash-border px-2 py-1.5 text-center sm:px-3 text-dash-ink-secondary"
+                    ? "nre-wizard-progress-item nre-wizard-step-current flex items-center justify-center gap-2 rounded-xl border px-2 py-2 text-center font-semibold"
+                    : "nre-wizard-progress-item flex items-center justify-center gap-2 rounded-xl border border-dash-border px-2 py-2 text-center text-dash-ink-secondary"
                 }
               >
-                {wizardStepLabel(s, locale)}
+                <span className="nre-wizard-step-number" aria-hidden="true">{i + 1}</span>
+                <span className="min-w-0 break-words">{wizardStepLabel(s, locale)}</span>
               </span>
             )}
-            {i < steps.length - 1 && <span aria-hidden="true" className="hidden text-dash-ink-secondary sm:inline">→</span>}
           </div>
         );
       })}
