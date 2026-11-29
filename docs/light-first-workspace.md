@@ -69,3 +69,26 @@ The rollout correction is verified with both old keys saved as dark: the boot
 script and mounted provider open the workspace light while leaving the public site
 dark. Fresh explicit workspace choices survive route changes and reloads; System
 mode continues to follow appearance changes. Theme/route tests: 33 passed.
+
+## Visual refinement after rollout
+
+The follow-up review uses the supplied production screenshots and locally rendered
+real pages; authenticated production links redirect to sign-in in the test environment.
+The workspace canvas is now `#f1f5f9`, with white cards, darker `#334155` supporting
+text, darker placeholders and clearer form/control borders. Text links use brand blue
+rather than the old black override. Positive status labels are darker to remain readable
+on tinted backgrounds. Primary blue and green action labels stay white, including hover.
+
+Account settings have consistent section cards without redundant nested frames. Billing
+separates the current plan and paid-through date. Reports have clearer client/title/date
+hierarchy. Support labels use the main text color. Performance cards use neutral borders
+and tinted semantic status badges; the green View performance action is preserved.
+Reminder counts use singular/plural wording and omit a redundant zero-attention count.
+The floating WhatsApp overlay is limited to public pages so it cannot cover workspace
+forms; existing in-page help and Support links remain available.
+
+Reviewed desktop and mobile route renders, all three populated performance dashboards,
+performance badges/actions, reminder calendars/options, all four wizard steps and the
+report-ready screen. Interactions use mocked boundaries and do not change live data.
+The route renderer also verifies that public chat remains available while workspace
+pages have no floating overlay.

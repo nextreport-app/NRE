@@ -393,6 +393,7 @@ it("renders workspace and public routes with safe fixtures for palette review", 
           </PricingCurrencyProvider>
         </SiteThemeProvider>,
       );
+      expect(html.includes("whatsapp-float")).toBe(item.name.startsWith("public-"));
       if (dir)
         writeFileSync(
           `${dir}/${item.name}.html`,

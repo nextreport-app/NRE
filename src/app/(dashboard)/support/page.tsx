@@ -5,7 +5,6 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import { SupportTicketForm } from "@/components/support-ticket-form";
-import { WhatsAppChatLink } from "@/components/whatsapp-chat-link";
 
 export const metadata: Metadata = {
   title: "Support",
@@ -47,14 +46,14 @@ export default async function SupportPage({
   }));
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="nre-support-page mx-auto max-w-2xl">
       <h1 className="text-2xl font-semibold text-dash-ink">Raise a support ticket</h1>
       <p className="mt-2 text-sm text-dash-ink-secondary">
         Stuck on a step, seeing wrong metrics, or something doesn&apos;t look right in a report? Tell us what
         happened — we&apos;ll look at your account and get back to you quickly.
       </p>
 
-      <div className="mt-8 rounded-lg border border-dash-border bg-dash-card p-6">
+      <div className="nre-page-card mt-6 rounded-lg border border-dash-border bg-dash-card p-6">
         <SupportTicketForm
           defaultName={user.name}
           defaultEmail={user.email}

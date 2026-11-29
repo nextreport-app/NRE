@@ -28,7 +28,7 @@ export function PortfolioBadge({ state }: { state: PortfolioState }) {
   if (state === "insufficient" || state === "neutral") return null;
   return (
     <span
-      className={`inline-block rounded-full border px-2 py-1 text-xs ${state === "critical" ? "border-red-400 text-red-400" : state === "review" ? "border-amber-400 text-amber-400" : state === "positive" ? "border-emerald-400 text-emerald-400" : "border-dash-border text-dash-ink-secondary"}`}
+      className={`nre-portfolio-badge nre-portfolio-badge--${state} inline-block rounded-full border px-2 py-1 text-xs ${state === "critical" ? "border-red-400 text-red-400" : state === "review" ? "border-amber-400 text-amber-400" : state === "positive" ? "border-emerald-400 text-emerald-400" : "border-dash-border text-dash-ink-secondary"}`}
     >
       {PORTFOLIO_LABELS[state]}
     </span>
