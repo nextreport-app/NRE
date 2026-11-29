@@ -92,3 +92,25 @@ performance badges/actions, reminder calendars/options, all four wizard steps an
 report-ready screen. Interactions use mocked boundaries and do not change live data.
 The route renderer also verifies that public chat remains available while workspace
 pages have no floating overlay.
+
+## Unified performance styling
+
+Meta, GA4 and Search Console now share the same portfolio card class and the same
+light-theme card rule as My Clients: blue left edge, neutral border, white surface,
+matching corners and restrained shadow. Linked and setup cards both use this rule.
+Ready-account actions use the primary workspace color (blue with white labels in
+light mode; the workspace accent in dark mode), replacing the former green fill.
+Green remains a connection/improvement status color.
+
+Card descriptions stretch so actions align within each grid row, and long client
+names wrap. Platform tabs use a consistent flat selected treatment. Analytics and
+Search Console chart focus values use blue in light mode. Detailed tables have
+readable sticky headers, alternating rows, hover feedback and tabular numerals.
+Existing periods, metric selection and data-gap behavior are preserved.
+
+Validation uses local component renders with mocked provider boundaries: all three
+opened dashboards in light/dark desktop/mobile modes; GA4/GSC linked/setup lists,
+correct client links, search and long names; Meta cards and badge states; primary
+and hover colors, matching blue borders, chart focus/keyboard/metric/date controls,
+text contrast and page overflow. Twenty-one focused performance tests, TypeScript
+and targeted ESLint pass. No provider or production data is modified.
