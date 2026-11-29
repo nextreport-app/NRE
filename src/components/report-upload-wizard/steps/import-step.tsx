@@ -106,7 +106,7 @@ export function WizardImportStep() {
   catch (error) { apiSelectionError = error instanceof Error ? error.message : "Choose valid dates."; }
 
   return (
-    <fieldset disabled={apiSyncStatus === "loading" || analyzeStatus === "loading"} className="min-w-0 space-y-4 rounded-xl border border-dash-border bg-dash-card p-5 shadow-sm">
+    <fieldset disabled={apiSyncStatus === "loading" || analyzeStatus === "loading"} className="nre-wizard-step-content min-w-0 space-y-4 rounded-xl border border-dash-border bg-dash-card p-5 shadow-sm">
       {selectedPlatformCard && (hasSavedPlatformPreference || !platformSwitchEnabled) ? (
         <>
           <WizardPlatformCompactBar

@@ -24,7 +24,7 @@ export function MetricChipPicker({ selected, available, lockedKeys = [], onAdd, 
           {group.label && <p className="mb-2 text-xs font-medium text-dash-ink-secondary">{group.label}</p>}
           <div className="flex flex-wrap gap-2">
             {selected.filter(metric => group.keys.includes(metric.key)).map(metric => (
-              <span key={metric.key} className="inline-flex max-w-full items-center gap-1 rounded-lg border border-dash-border bg-dash-card pl-3 pr-1 py-1">
+              <span key={metric.key} className="nre-wizard-metric-chip inline-flex max-w-full items-center gap-1 rounded-lg border border-dash-border bg-dash-card pl-3 pr-1 py-1">
                 <span className="min-w-0 break-words text-xs font-medium text-dash-ink">{metric.label}</span>
                 {lockedKeys.includes(metric.key)
                   ? <span className="px-2 text-xs text-dash-ink-secondary">Included</span>

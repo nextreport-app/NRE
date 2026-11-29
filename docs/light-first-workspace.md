@@ -152,3 +152,21 @@ including populated dashboards and interactive wizard/calendar/menu flows. Prima
 white-on-azure labels have 5.27:1 contrast; supporting text on the deepest canvas tint
 has 8.52:1 contrast. All 76 route/viewport renders pass text contrast and horizontal overflow checks;
 45 focused tests and TypeScript pass. Browser requests use mocked provider/data boundaries.
+
+
+## Wizard refinement
+
+The wizard keeps the approved sky-blue canvas and azure/navy palette. Client identity
+and account metadata now have separate lines, and numbered steps distinguish current,
+completed and upcoming tasks. Import and Metrics lose redundant outer frames; metric
+cards and selected chips use clearer pale-blue surfaces. Support panels share a quiet
+visual treatment. Report-ready has a main heading and a roomier two-column next-action
+grid. Busy generation stays azure with readable progress; Drive saving has its own
+contrasting progress colors. Progress still follows backend and stream stages.
+
+Validated the actual four-step wizard using mocked API boundaries at desktop and mobile
+sizes in light and dark modes, including generation and streamed Drive stages at
+20/40/60/80/100 percent. No rotating or time-based progress was introduced. The 311
+report-choice tests and 143 focused wizard/visual tests pass. TypeScript and CSS compile
+checks pass; targeted lint has no errors (one existing hook-dependency warning).
+Fixtures do not validate live provider authorization or production deployment.

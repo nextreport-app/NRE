@@ -276,7 +276,7 @@ export function WizardGenerateStep() {
 
           {driveView === "success" && driveSaveUrl ? (
             <div className="nre-wizard-drive-save-success rounded-lg border p-4">
-              <p className="nre-wizard-drive-save-success__title mb-2 text-[14px] uppercase tracking-wide">
+              <p className="nre-wizard-drive-save-success__title mb-2 text-[14px] font-semibold">
                 Saved to Google Drive ✓
               </p>
               <a
