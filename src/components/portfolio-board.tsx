@@ -89,7 +89,7 @@ export function PortfolioBoard({
           key={c.id}
           className={`${performancePortfolioCard} flex flex-col ${c.linked && c.performanceEnabled ? "nre-performance-card-ready" : "border-dash-border"}`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="nre-performance-card-header flex flex-wrap items-start justify-between gap-2">
             <h2 className="break-words font-semibold">{c.name}</h2>
             <AccountStatusBadges client={c} />
           </div>

@@ -158,7 +158,7 @@ export function WebsiteDashboard({
           ? formatWebsiteMetric(key, value)
           : num(value);
   return (
-    <div className="nre-website-performance mx-auto w-full min-w-0 max-w-5xl text-dash-ink">
+    <div className="nre-performance-page nre-website-performance mx-auto w-full min-w-0 max-w-5xl text-dash-ink">
       {clientId && <PerformanceBackLink view="website" />}
       <h1 className="nre-performance-page-title">
         Website performance{" "}
@@ -187,14 +187,14 @@ export function WebsiteDashboard({
               const linked = connected && !!c.propertyId;
               return (
                 <article key={c.id} className={`${performancePortfolioCard} ${linked ? "nre-performance-card-ready" : "border-dash-border"}`}>
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <h3 className="font-semibold">{c.name}</h3>
+                  <div className="nre-performance-card-header flex flex-wrap items-start justify-between gap-2">
+                    <h3 className="min-w-0 break-words font-semibold">{c.name}</h3>
                     <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-xs ${linked ? "nre-performance-linked-badge" : "border-dash-border text-dash-ink-secondary"}`}>
                       {linked && <svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2"><path d="m3 8 3 3 7-7" /></svg>}
                       {!connected ? "Connect GA4" : linked ? "Property linked" : "Needs setup"}
                     </span>
                   </div>
-                  <p className="mt-3 text-sm text-dash-ink-secondary">{c.propertyId ? (c.propertyName || `GA4 property ${c.propertyId}`) : "No GA4 property linked yet."}</p>
+                  <p className="mt-3 flex-1 text-sm text-dash-ink-secondary">{c.propertyId ? (c.propertyName || `GA4 property ${c.propertyId}`) : "No GA4 property linked yet."}</p>
                   <Link href={linked ? `/performance/google-analytics?client=${encodeURIComponent(c.id)}` : `/clients/${c.id}#website-analytics`} className={`${performancePortfolioAction} ${linked ? "nre-performance-action-ready" : ""}`}>
                     {!connected ? "Connect GA4 →" : linked ? "View website performance →" : "Choose GA4 property →"}
                   </Link>

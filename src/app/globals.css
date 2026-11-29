@@ -1182,31 +1182,27 @@ html[data-site-theme="light"] .nre-website-changes .border-emerald-400 { border-
 [data-site-theme="light"] .nre-meta-performance .text-blue-400 { color: #1d4ed8; }
 [data-site-theme="light"] .nre-meta-performance .text-violet-400 { color: #6d28d9; }
 
-/* Green accents identify connected accounts across all three portfolios. */
-.nre-performance-action-ready,
+/* Connection status stays green; actions use the workspace's primary color. */
 .nre-performance-linked-badge {
   color: #6ee7b7;
   border-color: #2f8565;
   background: #12392d;
 }
-.nre-performance-action-ready { color: #ffffff; }
+.nre-performance-action-ready {
+  color: #101217;
+  border-color: var(--nre-dash-accent);
+  background: var(--nre-dash-accent);
+}
 .nre-performance-action-ready:hover {
-  border-color: #6ee7b7;
-  background: #194c3b;
+  border-color: var(--nre-dash-accent-hover);
+  background: var(--nre-dash-accent-hover);
 }
-.nre-performance-card-ready {
-  border-color: #2f8565;
-  box-shadow: 0 0 0 1px #34d39918, 0 0 10px #34d3991f;
-}
-html[data-site-theme="light"] .nre-performance-action-ready,
 html[data-site-theme="light"] .nre-performance-linked-badge {
-  color: #116341;
-  border-color: #68a887;
-  background: #e8f7ef;
+  color: #065f46;
+  border-color: #86c8a6;
+  background: #ecfdf5;
 }
-html[data-site-theme="light"] .nre-performance-action-ready { color: #ffffff; border-color: #2f8565; background: #12392d; }
-html[data-site-theme="light"] .nre-performance-action-ready:hover { background: #194c3b; border-color: #2f8565; }
-html[data-site-theme="light"] .nre-performance-card-ready { border-color: #68a887; box-shadow: 0 0 0 1px #15803d14, 0 0 10px #15803d1a; }
+html[data-site-theme="light"] .nre-performance-action-ready { color: #ffffff; }
 
 /* GA4 overview: a clear metric grid with subtle category accents. */
 .nre-ga4-metric-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: #69b7d5; }
@@ -1266,8 +1262,10 @@ html[data-site-theme="light"] .nre-search-trend { --nre-search-focus: #047857; }
 html[data-site-theme="light"] .nre-operation-ring { --ring-green: #047857; --ring-amber: #a16207; }
 
 /* Client directory: a restrained amber border, separate from connection status colors. */
-.nre-clients-page .nre-client-card { border-color: #78613d; box-shadow: 0 0 0 1px #f5b45a0d; }
-.nre-clients-page .nre-client-card:hover { border-color: #c4934c; }
+.nre-clients-page .nre-client-card,
+.nre-performance-portfolio-card { border-color: #78613d; box-shadow: 0 0 0 1px #f5b45a0d; }
+.nre-clients-page .nre-client-card:hover,
+.nre-performance-portfolio-card:hover { border-color: #c4934c; }
 html[data-site-theme="light"] .nre-app-shell .nre-clients-page .nre-client-card { border-color: #c99c5d; box-shadow: 0 1px 3px #92734814; }
 
 /* App status copy needs darker tones on white cards, including scheduling,
@@ -1393,8 +1391,8 @@ html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell :is(inp
 html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard :is(input, textarea)::placeholder { color: #475569; opacity: 1; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell input::file-selector-button { background: #1d4ed8; color: #ffffff; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell :is(button, a, summary, input, textarea, select):focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
-html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-clients-page .nre-client-card { border-color: var(--nre-dash-border); border-left: 3px solid #3b82f6; box-shadow: 0 2px 5px #0f172a08; }
-html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-clients-page .nre-client-card:hover { border-color: #93c5fd; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell :is(.nre-clients-page .nre-client-card, .nre-performance-portfolio-card) { border-color: var(--nre-dash-border); border-left: 3px solid #3b82f6; box-shadow: 0 2px 5px #0f172a08; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell :is(.nre-clients-page .nre-client-card, .nre-performance-portfolio-card):hover { border-color: #93c5fd; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-dashboard-entry[aria-current="page"] { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; box-shadow: 0 0 0 1px #2563eb14, 0 2px 8px #2563eb14; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-dashboard-entry[aria-current="page"] .nre-platform-icon { color: #1d4ed8; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-dashboard-entry:hover { border-color: #2563eb; }
@@ -1436,10 +1434,7 @@ html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell :is(a, 
   background-color: #f1f5f9;
 }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-client-card__divider { border-color: var(--nre-dash-border); }
-html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-performance-card-ready {
-  border-color: var(--nre-dash-border);
-  box-shadow: 0 2px 5px #0f172a08;
-}
+
 html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-portfolio-badge { font-weight: 600; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-portfolio-badge--critical { color: #991b1b; border-color: #fca5a5; background: #fef2f2; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-portfolio-badge--review { color: #854d0e; border-color: #fcd34d; background: #fffbeb; }
@@ -1472,3 +1467,34 @@ html[data-site-area="workspace"][data-site-theme="light"] .nre-account-page > se
 }
 
 html[data-site-area="workspace"][data-site-theme="light"] .nre-account-page .text-xs { font-size: .8125rem; line-height: 1.5; }
+
+/* A shared, quiet dashboard hierarchy across Meta, Analytics and Search Console. */
+.nre-performance-portfolio-action { align-self: flex-start; flex-shrink: 0; }
+.nre-performance-card-header { min-height: 2rem; }
+.nre-performance-card-header > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.nre-performance-page table { font-variant-numeric: tabular-nums; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-page .nre-dashboard-entry {
+  border-color: var(--nre-dash-border);
+  box-shadow: none;
+  border-radius: .75rem;
+  font-weight: 500;
+}
+html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-page .nre-dashboard-entry[aria-current="page"] {
+  border-color: #2563eb;
+  background: #eff6ff;
+  box-shadow: inset 0 -2px #2563eb;
+}
+html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-page .nre-dashboard-entry:hover { border-color: #2563eb; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-page :is(section, article).bg-dash-card.border { box-shadow: 0 2px 5px #0f172a08; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-page table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f8fafc;
+  color: #334155;
+  padding-block: .75rem;
+  font-weight: 600;
+}
+html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-page table tbody tr:nth-child(even) { background: #f8fafc; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-page table tbody tr:hover { background: #eff6ff; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-page .nre-search-trend { --nre-search-focus: #1d4ed8; }

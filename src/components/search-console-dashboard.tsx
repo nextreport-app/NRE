@@ -284,7 +284,7 @@ export function SearchConsoleDashboard({
     setNotice("");
   };
   return (
-    <div className="nre-search-console mx-auto w-full min-w-0 max-w-5xl text-dash-ink">
+    <div className="nre-performance-page nre-search-console mx-auto w-full min-w-0 max-w-5xl text-dash-ink">
       {initialClientId && <PerformanceBackLink view="seo" />}
       <h1 className="nre-performance-page-title">SEO performance</h1>
       <p className="mt-2 text-sm text-dash-ink-secondary">
@@ -339,8 +339,8 @@ export function SearchConsoleDashboard({
                   key={c.id}
                   className={`${performancePortfolioCard} ${c.connected && c.siteUrl ? "nre-performance-card-ready" : "border-dash-border"}`}
                 >
-                  <div className="flex flex-wrap justify-between gap-2">
-                    <h3 className="font-semibold">{c.name}</h3>
+                  <div className="nre-performance-card-header flex flex-wrap items-start justify-between gap-2">
+                    <h3 className="min-w-0 break-words font-semibold">{c.name}</h3>
                     <span
                       className={`rounded-full border px-2 py-1 text-xs ${c.connected && c.siteUrl ? "nre-performance-linked-badge" : "border-dash-border text-dash-ink-secondary"}`}
                     >
@@ -351,7 +351,7 @@ export function SearchConsoleDashboard({
                           : "Needs setup"}
                     </span>
                   </div>
-                  <p className="mt-3 break-all text-sm text-dash-ink-secondary">
+                  <p className="mt-3 flex-1 break-all text-sm text-dash-ink-secondary">
                     {c.siteUrl
                       ? searchConsoleSiteLabel(c.siteUrl)
                       : "No Search Console site linked yet."}
@@ -529,7 +529,7 @@ export function SearchConsoleDashboard({
         </section>
       )}
       {notice && (
-        <p role="status" className="mt-3 text-sm text-dash-ink-secondary">
+        <p role="status" className="mt-3 flex-1 text-sm text-dash-ink-secondary">
           {notice}
         </p>
       )}
