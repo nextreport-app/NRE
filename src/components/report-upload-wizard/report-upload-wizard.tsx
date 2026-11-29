@@ -38,9 +38,13 @@ function WizardClientLine({
   clientName,
   metaAdAccountId,
   selectedAccount = false,
+  platformLabel,
+  importDescription,
   onChangeClientClick,
 }: {
   clientName: string;
+  platformLabel?: string;
+  importDescription?: string;
   metaAdAccountId?: string | null;
   selectedAccount?: boolean;
   onChangeClientClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void;
@@ -51,12 +55,13 @@ function WizardClientLine({
     <div className="nre-wizard-client-bar mb-6 flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-dash-card/60 px-4 py-3 sm:px-5">
       <div className="min-w-0 flex-1">
         <p className="nre-wizard-client-bar__label shrink-0 text-[11px] font-semibold uppercase tracking-[0.1em]">
-          {copy.reportingFor}
+          {copy.reportingFor}{platformLabel ? ` ${platformLabel}` : ""}
         </p>
         <p className="nre-wizard-client-bar__name mt-1 min-w-0 break-words text-[19px] font-semibold leading-snug sm:text-[20px]">
           {clientName}
           {accountId && <span className="nre-wizard-client-id mt-1 block break-all text-xs font-normal">{selectedAccount ? "Selected ad account ID" : "Ad account ID"}: {accountId}</span>}
         </p>
+        {importDescription && <p className="mt-2 text-sm text-dash-ink-secondary">{importDescription}</p>}
       </div>
       <WizardChangeClient changeClientLabel={copy.changeClient} onChangeClientClick={onChangeClientClick} />
     </div>
@@ -116,7 +121,7 @@ function ReportUploadWizardBody() {
   const savedAccountId = normalizeMetaAccountId(w.linkedMetaAdAccountId);
   const selectedAccountId = w.dataSourceMode === "api" ? normalizeMetaAccountId(w.selectedApiAdAccountId) : null;
   const clientLine = (
-    <WizardClientLine clientName={w.clientName} metaAdAccountId={w.step === 1 && w.wizardKind === "ads" && w.platform === "META" ? savedAccountId ?? selectedAccountId : null} selectedAccount={!savedAccountId && !!selectedAccountId} onChangeClientClick={guardedClientChange} />
+    <WizardClientLine platformLabel={w.wizardKind === "ads" ? (w.platform === "META" ? "Meta Ads" : w.platform === "GOOGLE" ? "Google Ads" : "TikTok Ads") : undefined} importDescription={w.step === 1 && w.wizardKind === "ads" && w.platform === "META" && w.dataSourceMode === "api" ? "Import campaign data from your Meta ad account" : undefined} clientName={w.clientName} metaAdAccountId={w.step === 1 && w.wizardKind === "ads" && w.platform === "META" ? savedAccountId ?? selectedAccountId : null} selectedAccount={!savedAccountId && !!selectedAccountId} onChangeClientClick={guardedClientChange} />
   );
 
   if (w.resumeBootstrapping) {
