@@ -17,10 +17,12 @@ vi.mock("../ui/wizard-sticky-footer",()=>({WizardStickyFooter:()=>null}));
 beforeEach(()=>{state.count=3;state.invalidCount=null;});
 const expansion = (html:string) => [...html.matchAll(/<button[^>]*aria-expanded="(true|false)"/g)].map(match=>match[1]);
 describe("per-campaign metric overview",()=>{
-  it("shows every campaign header and objective with just the first panel expanded",()=>{
+  it("shows every campaign header and objective with every panel open and no collapse controls",()=>{
     const html=renderToStaticMarkup(<WizardMetricsStep/>);
     for(const text of ["RV leads","Retargeting","Boat leads","WEBSITE LEADS","REACH"]) expect(html).toContain(text);
-    expect(expansion(html)).toEqual(["true","false","false"]);
+    expect(expansion(html)).toEqual([]);
+    expect(html).not.toContain('hidden=""');
+    expect(html.match(/aria-label="Selected metrics"/g)).toHaveLength(3);
     expect(html).not.toContain("Show metrics for"); expect(html).not.toContain("Show fewer campaigns");
     expect(html.match(/2 metrics · 1 slide/g)).toHaveLength(3);
   });
@@ -32,7 +34,8 @@ describe("per-campaign metric overview",()=>{
   });
   it.each([0,1,65])("opens an invalid campaign with %i metrics and blocks Continue",count=>{
     state.invalidCount=count;const html=renderToStaticMarkup(<WizardMetricsStep/>);
-    expect(expansion(html)).toEqual(["true","true","false"]);
+    expect(expansion(html)).toEqual([]);
+    expect(html).not.toContain('hidden=""');
     expect(html).toContain("Review metrics"); expect(html).toContain('role="alert"');
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Continue to generate<\/button>/);
   });

@@ -49,7 +49,7 @@ export function WizardMetricsStep() {
 
   const metricSource = w.dataSourceMode === "api" ? "Meta API" : "CSV";
 
-  function renderCampaignMetrics(name: string, index: number) {
+  function renderCampaignMetrics(name: string) {
     const normalized = normalizeCampaignName(name);
     const objective = campaignObjectives.get(normalized);
     const selectedForCampaign = perCampaignMetrics.get(normalized) ?? [];
@@ -61,7 +61,7 @@ export function WizardMetricsStep() {
       <CampaignMetricPanel
         key={name} name={name} objective={objective?.resultLabel}
         metricCount={selectedForCampaign.length} slideCount={w.reportType === "WEEKLY" && w.detailCampaigns && !w.detailCampaigns.includes(name) ? 0 : pages.length}
-        collapsible={activeCampaigns.length > 1} initiallyExpanded={index === 0} needsAttention={needsAttention}
+        collapsible={false} initiallyExpanded={true} needsAttention={needsAttention}
       >
         <MetricChipPicker selected={selectedForCampaign} groups={pages.map((page, index) => ({ label: pages.length > 1 ? index === 0 ? "Main slide" : `Additional metrics · page ${index}` : "", keys: page.map(metric => metric.key) }))} available={availableForCampaign} onAdd={metric => { const candidate = availableForCampaign.find(item => item.key === metric.key); if (candidate) addCampaignMetric(normalized, candidate); }} onRemove={key => removeCampaignMetric(normalized, key)} limit={MAX_TOTAL_METRICS} source={metricSource} />
         {pages.length > 1 && <p className="mt-2 text-xs text-dash-ink-secondary">Additional metrics are paginated automatically. No empty slots or repeated metrics.</p>}
@@ -101,7 +101,7 @@ export function WizardMetricsStep() {
         </div>
       )}
 
-      <p className="text-sm leading-relaxed text-dash-ink-secondary">Metrics are selected from {w.dataSourceMode === "api" ? "Meta API" : "your CSV"}. Review or expand to customize.</p>
+      <p className="text-sm leading-relaxed text-dash-ink-secondary">Metrics are selected from {w.dataSourceMode === "api" ? "Meta API" : "your CSV"}. Review and customize the metrics below.</p>
       {activeCampaigns.length > 1 ? (
         <p className="text-[14px] text-dash-ink-secondary">
           {activeCampaigns.length} campaigns
