@@ -563,7 +563,14 @@ export function useReportUploadWizard({
         setReportType(coerced);
         setHistoricalMonthCount(restoredMonthCount(prefs.historicalMonthCount, prefs.reportType, prefs.customStart, prefs.customEnd));
       }
-      if (prefs.dateMode) {
+      // A new weekly report starts with the rolling last seven days. Exact dates
+      // frozen after a previous sync must not become the next report's default.
+      // Draft recovery and explicit date changes still restore their own selection.
+      if ((!prefs.reportType || prefs.reportType === "WEEKLY") && !metaReportSelectionSchema.safeParse(prefs.reportSelection).success) {
+        setDateMode("last7");
+        setCustomStart("");
+        setCustomEnd("");
+      } else if (prefs.dateMode) {
         if (prefs.dateMode === "custom" && prefs.customStart && prefs.customEnd) {
           setDateMode("custom");
           setCustomStart(prefs.customStart);
