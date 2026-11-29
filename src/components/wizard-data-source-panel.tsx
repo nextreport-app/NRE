@@ -373,7 +373,7 @@ export function WizardDataSourcePanel({
                 } : undefined}
               />}
               {accountSelectionNotice && !accountsLoading && !accountsError && <p className="text-[13px] text-dash-ink-secondary" role="status">{accountSelectionNotice}</p>}
-              <Link href={`/clients/${clientId}#provider-connections`} className="inline-block text-[12px] text-dash-ink-secondary underline">
+              <Link href={`/clients/${clientId}#provider-connections`} target="_blank" rel="noopener noreferrer" aria-label="Manage Meta connection (opens in a new tab)" className="inline-block text-[12px] text-dash-ink-secondary underline">
                 Manage Meta connection
               </Link>
             </div>
