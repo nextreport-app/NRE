@@ -154,7 +154,7 @@ export default async function ClientDetailPage({
   const ga4Connected = !!owner?.ga4RefreshToken && !!owner?.ga4Enabled;
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="nre-client-settings mx-auto max-w-3xl">
       <div className="mb-6">
         <Link href="/clients" className="text-[15px] text-dash-ink-secondary hover:text-dash-ink">
           ← Back to Clients
@@ -235,7 +235,7 @@ export default async function ClientDetailPage({
         {reportCount > 0 ? (
           <Card>
             <CardHeading
-              hint={`Showing the latest ${RECENT_REPORTS_LIMIT}. Reports auto-delete after ${reportRetentionDays} days (change in Account settings).`}
+              hint="Your latest reports for this client."
             >
               Recent reports
             </CardHeading>

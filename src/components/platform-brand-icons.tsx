@@ -101,7 +101,12 @@ export function Ga4BrandIcon() {
   );
 }
 
-/** Search Console — search and discovery. */
+/** Search Console — toolbox and performance bars, rather than a generic search icon. */
 export function SearchConsoleBrandIcon() {
- return <IntegrationTile label="Google Search Console"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#16805d" strokeWidth="2"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6M6 11l3-3 3 2 3-4"/></svg></IntegrationTile>;
+  return <IntegrationTile label="Google Search Console"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M8 6V3h8v3" fill="none" stroke="#5F6368" strokeWidth="2" />
+    <rect x="2" y="6" width="20" height="16" rx="2" fill="#4285F4" />
+    <path d="M2 8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v3H2z" fill="#8AB4F8" />
+    <path d="M7 18v-3m5 3v-6m5 6v-9" stroke="#FFFFFF" strokeWidth="2" />
+  </svg></IntegrationTile>;
 }

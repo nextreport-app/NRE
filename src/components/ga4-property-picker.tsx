@@ -136,7 +136,7 @@ export function Ga4PropertyPicker({
       </p>
       {!embedded && connectedEmail && <p className="text-xs text-dash-ink-secondary">Google login: {connectedEmail}</p>}
       {savedProperty.id ? (
-        <p className="text-[13px] text-dash-ink">
+        <p className="nre-client-linked text-[13px] text-dash-ink">
           Linked: <span className="font-medium">{savedProperty.name || "GA4 property"}</span>
           <span className="text-dash-ink-muted"> · ID {savedProperty.id}</span>
         </p>

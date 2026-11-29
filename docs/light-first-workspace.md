@@ -212,3 +212,21 @@ Verified all four steps with saved Monthly/custom preferences at desktop/mobile 
 in light/dark modes using mocked APIs, plus custom date reselection and report-ready
 layout. All 142 focused tests and TypeScript pass; changed presentation modules lint
 cleanly and CSS compiles. No live integrations or production migrations were invoked.
+
+
+### Client settings refinement
+
+The client settings page uses stronger supporting copy, matching blue-edged source
+cards, solid blue Connected badges and pale-blue linked property/site callouts.
+Connection controls share readable outlined treatment; save actions retain primary
+blue styling. The shared Search Console icon uses a toolbox/chart motif rather than
+a generic magnifier.
+
+Recent reports now show the report title and actions without generated/period/expiry
+metadata or retention messaging. Titles wrap and actions occupy a separate row,
+preventing truncation. Retention behavior itself remains unchanged.
+
+Validated populated GA4, Search Console, Meta and Drive states, disconnected sources
+and report rows at desktop/mobile sizes using real component fixtures and mocked
+network boundaries. No horizontal overflow. Seven focused tests and TypeScript pass;
+changed files lint cleanly and CSS compiles. No live provider changes were performed.
