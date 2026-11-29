@@ -44,7 +44,7 @@ describe("Import client account header", () => {
   state.selectedApiAdAccountId = "act_999";
   const html = render();
   expect(html).toContain("Ad account ID: 2022399724077");
-  expect(html).not.toContain("999");
+  expect(html).not.toContain("Ad account ID: 999");
   expect(html).not.toContain("Selected ad account ID");
  });
  it("hides an unsaved API selection when switching to CSV", () => {

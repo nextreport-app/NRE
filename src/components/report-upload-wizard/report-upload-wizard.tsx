@@ -1,5 +1,6 @@
 "use client";
 
+import { MetaAdsBrandIcon } from "@/components/platform-brand-icons";
 import { WizardAutomationSetup } from "./ui/wizard-automation-setup";
 import { CsvReportingDateNote } from "./ui/csv-reporting-date-note";
 import { useEffect, useRef } from "react";
@@ -39,11 +40,13 @@ function WizardClientLine({
   metaAdAccountId,
   selectedAccount = false,
   platformLabel,
+  showMetaIcon = false,
   importDescription,
   onChangeClientClick,
 }: {
   clientName: string;
   platformLabel?: string;
+  showMetaIcon?: boolean;
   importDescription?: string;
   metaAdAccountId?: string | null;
   selectedAccount?: boolean;
@@ -54,8 +57,10 @@ function WizardClientLine({
   return (
     <div className="nre-wizard-client-bar mb-6 flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-dash-card/60 px-4 py-3 sm:px-5">
       <div className="min-w-0 flex-1">
-        <p className="nre-wizard-client-bar__label shrink-0 text-[11px] font-semibold uppercase tracking-[0.1em]">
-          {copy.reportingFor}{platformLabel ? ` ${platformLabel}` : ""}
+        <p className="nre-wizard-client-bar__label flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em]">
+          {showMetaIcon && <span aria-hidden="true" className="shrink-0"><MetaAdsBrandIcon /></span>}
+          <span>
+          {copy.reportingFor}{platformLabel ? ` ${platformLabel}` : ""}</span>
         </p>
         <p className="nre-wizard-client-bar__name mt-1 min-w-0 break-words text-[19px] font-semibold leading-snug sm:text-[20px]">
           {clientName}
@@ -121,7 +126,7 @@ function ReportUploadWizardBody() {
   const savedAccountId = normalizeMetaAccountId(w.linkedMetaAdAccountId);
   const selectedAccountId = w.dataSourceMode === "api" ? normalizeMetaAccountId(w.selectedApiAdAccountId) : null;
   const clientLine = (
-    <WizardClientLine platformLabel={w.wizardKind === "ads" ? (w.platform === "META" ? "Meta Ads" : w.platform === "GOOGLE" ? "Google Ads" : "TikTok Ads") : undefined} importDescription={w.step === 1 && w.wizardKind === "ads" && w.platform === "META" && w.dataSourceMode === "api" ? "Import campaign data from your Meta ad account" : undefined} clientName={w.clientName} metaAdAccountId={w.step === 1 && w.wizardKind === "ads" && w.platform === "META" ? savedAccountId ?? selectedAccountId : null} selectedAccount={!savedAccountId && !!selectedAccountId} onChangeClientClick={guardedClientChange} />
+    <WizardClientLine showMetaIcon={w.step === 1 && w.wizardKind === "ads" && w.platform === "META"} platformLabel={w.wizardKind === "ads" ? (w.platform === "META" ? "Meta Ads" : w.platform === "GOOGLE" ? "Google Ads" : "TikTok Ads") : undefined} importDescription={w.step === 1 && w.wizardKind === "ads" && w.platform === "META" && w.dataSourceMode === "api" ? "Import campaign data from your Meta ad account" : undefined} clientName={w.clientName} metaAdAccountId={w.step === 1 && w.wizardKind === "ads" && w.platform === "META" ? savedAccountId ?? selectedAccountId : null} selectedAccount={!savedAccountId && !!selectedAccountId} onChangeClientClick={guardedClientChange} />
   );
 
   if (w.resumeBootstrapping) {
