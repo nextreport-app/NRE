@@ -47,12 +47,18 @@ it("starts dark outside and light inside without turning defaults into a shared 
   expect(readThemePreferences(storage).workspace).toBe("light");
 });
 it.each(["light", "dark", "system"])(
-  "preserves an existing explicit %s choice once",
+  "does not inherit the old %s site/workspace preference",
   (mode) => {
-    const storage = store({ [SITE_THEME_STORAGE_KEY]: mode });
-    expect(readThemePreferences(storage).workspace).toBe(mode);
+    const storage = store({
+      [SITE_THEME_STORAGE_KEY]: mode,
+      "nre.workspace-theme": mode,
+    });
+    expect(readThemePreferences(storage)).toEqual({
+      site: mode,
+      workspace: "light",
+    });
     storage.setItem(SITE_THEME_STORAGE_KEY, "light");
-    expect(readThemePreferences(storage).workspace).toBe(mode);
+    expect(readThemePreferences(storage).workspace).toBe("light");
   },
 );
 it("keeps readable preferences when storage writes are blocked", () => {
@@ -95,5 +101,51 @@ it.each(["/clients", "/", "/account"])(
     );
     expect(element.dataset.siteArea).toBe(themeAreaForPath(path));
     expect(storage.getItem(WORKSPACE_THEME_STORAGE_KEY)).toBe("light");
+  },
+);
+
+it.each(["light", "dark", "system"])(
+  "persists a new explicit workspace %s choice",
+  (mode) => {
+    const storage = store({
+      [SITE_THEME_STORAGE_KEY]: "dark",
+      [WORKSPACE_THEME_STORAGE_KEY]: mode,
+    });
+    expect(readThemePreferences(storage).workspace).toBe(mode);
+    storage.setItem(SITE_THEME_STORAGE_KEY, "light");
+    expect(readThemePreferences(storage).workspace).toBe(mode);
+  },
+);
+it.each([
+  { path: "/clients", saved: null, expected: "light" },
+  { path: "/performance/meta-ads", saved: null, expected: "light" },
+  { path: "/clients", saved: "dark", expected: "dark" },
+  { path: "/clients", saved: "system", expected: "dark" },
+  { path: "/", saved: null, expected: "dark" },
+])(
+  "boot and hydrated preferences agree with old dark storage on $path ($saved)",
+  ({ path, saved, expected }) => {
+    const storage = store({
+      [SITE_THEME_STORAGE_KEY]: "dark",
+      "nre.workspace-theme": "dark",
+      ...(saved ? { [WORKSPACE_THEME_STORAGE_KEY]: saved } : {}),
+    });
+    const element = {
+      dataset: {} as Record<string, string>,
+      style: {} as Record<string, string>,
+    };
+    runInNewContext(SITE_THEME_BOOT_SCRIPT, {
+      localStorage: storage,
+      document: { documentElement: element },
+      window: {
+        location: { pathname: path },
+        matchMedia: () => ({ matches: false }),
+      },
+      location: { pathname: path },
+    });
+    expect(element.dataset.siteTheme).toBe(expected);
+    const preferences = readThemePreferences(storage);
+    const mode = preferences[themeAreaForPath(path)];
+    expect(mode === "system" ? "dark" : mode).toBe(expected);
   },
 );

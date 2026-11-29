@@ -157,7 +157,7 @@ var locales=${JSON.stringify(["en", "es", "fr", "pt", "de", "ru", "it", "zh", "b
 if(l&&locales.indexOf(l)!==-1){document.documentElement.lang=l==="zh"?"zh-Hans":l;}
 var w=localStorage.getItem("${WORKSPACE_THEME_STORAGE_KEY}");
 var valid=function(v){return v==="light"||v==="dark"||v==="system";};
-if(!valid(w)){w=valid(t)?t:"light";try{localStorage.setItem("${WORKSPACE_THEME_STORAGE_KEY}",w);}catch(e){}}
+if(!valid(w)){w="light";try{localStorage.setItem("${WORKSPACE_THEME_STORAGE_KEY}",w);}catch(e){}}
 var path=window.location.pathname;
 var workspace=${JSON.stringify(WORKSPACE_PATHS)}.some(function(p){return path===p||path.indexOf(p+"/")===0;});
 document.documentElement.dataset.siteArea=workspace?"workspace":"site";
