@@ -280,7 +280,7 @@ export function ReportHistoryList({
                 </button>
               </div>
             ) : (
-              <div className="flex shrink-0 items-center gap-4">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
                 {r.status === "COMPLETE" && (
                   <a href={`/api/reports/${r.id}/download`} className="text-[13px] font-semibold text-dash-accent hover:underline">
                     Download

@@ -31,13 +31,13 @@ export function Nav() {
   return (
     <header className="nre-dash-nav border-b border-dash-border">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-y-2 px-4 py-3">
-        <Link href="/" className="flex items-center gap-2 no-underline">
+        <Link href="/" className="flex shrink-0 items-center gap-2 no-underline">
           <img src="/logo.png" alt="NextReport logo" className="block h-10 w-10" />
           <span className="text-[20px] font-bold tracking-[-0.3px] text-dash-ink" style={{ fontFamily: "var(--font-inter), sans-serif" }}>
             NextReport
           </span>
         </Link>
-        <div className="flex min-w-0 max-w-[min(100%,52rem)] flex-1 items-center justify-end gap-x-3 gap-y-2 overflow-x-auto text-[14px] sm:gap-x-4">
+        <div className="flex min-w-0 max-w-[min(100%,52rem)] basis-full flex-1 items-center justify-start md:basis-auto md:justify-end gap-x-3 gap-y-2 overflow-x-auto text-[14px] sm:gap-x-4">
           {LINK_HREFS.map((link) => {
             const active = isActive(pathname, link.href);
             const label = d[link.key];

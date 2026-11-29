@@ -1,0 +1,64 @@
+# Light-first workspace
+
+Public marketing, authentication and help pages default to dark. Workspace routes
+(`/clients`, `/performance`, `/reports`, `/account`, `/billing`, `/support`, `/admin`
+and their children) default to light. Report presentation themes remain independent.
+
+The light workspace uses a pale slate canvas, white cards, dark slate text and blue
+primary actions. Green means connected/success, amber means a warning, and red means
+an error. Logos, screenshots and exported report designs retain their original colors.
+Dark workspace mode is still available.
+
+## Preferences
+
+`nre.site-theme` stores the public preference; `nre.workspace-theme` stores the
+workspace preference. Existing explicit Light/Dark/System preferences migrate once
+to the workspace. Subsequent choices in either area are independent. The inline boot
+script applies the route's theme before paint; the provider handles client navigation
+and live system appearance changes. Blocked storage falls back to the route defaults.
+
+## Review coverage
+
+The route render test covers My Clients, new client, client settings, history, Reports,
+report editor, account, billing, support, reminders, scheduling, both report import
+screens, all three performance entry pages, and administrative support/metrics.
+It also covers the public homepage, pricing, about, how it works, contact, demo booking,
+case studies, authentication, legal, feedback, referral and help pages. `/download`
+redirects to the download guide as intended.
+
+For repeatable fixture HTML export:
+
+```sh
+NRE_VISUAL_AUDIT_DIR=/tmp/workspace-route-audit npx vitest run src/components/__tests__/workspace-visual-audit.test.tsx
+```
+
+Browser review uses the actual compiled application CSS at 1440px and 390px. It
+checks readable text and controls, header/footer, expanded disclosure content and
+horizontal overflow. Interactive fixtures exercise populated Meta/Analytics/Search
+Console dashboards, date filters/charts, client menus/search, reminder calendars and
+save/failure states, and the report wizard. Database/authentication/provider boundaries
+are mocked: these are UI checks, not a claim that live integrations were exercised.
+No reports, provider connections, emails or production data are changed by the audit.
+
+The audit also fixed wrapping report actions on mobile and made the mobile header
+navigation use its own full-width scrolling row. Text contrast checks exclude invisible
+content, disabled controls and decorative separators.
+
+## Verification
+
+Theme tests cover route boundaries, defaults, migration, independent preferences,
+storage failures and the before-paint script. Browser preference checks cover route
+changes, persisted choices, reloads and System mode media changes updating both the
+document and React context. Route rendering, API integration and report choice suites
+provide regression coverage alongside TypeScript and targeted ESLint checks.
+
+Recorded verification for this change: 76 route/viewport renders passed the text
+contrast and document overflow audit; the API suite passed 348 tests and report
+choices passed 311. Next SWC compiled all 180 client-marked modules, and TypeScript
+passed. Targeted lint has no errors (two existing logo image warnings).
+
+The broader component suite has eight existing failures in
+`account-launch-settings.test.tsx` and `meta-account-totals-default.test.tsx`.
+The same eight failures reproduce on the unchanged base commit `9b02014e` in an
+isolated checkout; the remaining 73 component tests pass. Those failures are not
+introduced by this theme change.

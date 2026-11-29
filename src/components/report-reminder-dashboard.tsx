@@ -80,7 +80,7 @@ export function ReportReminderDashboard({
       >
         <h2 className="font-semibold">Report reminders</h2>
         <p className="mt-1 text-sm text-dash-ink-secondary">
-          Set a reminder from a client’s <strong>Client tasks</strong> menu to
+          Choose <strong>Set report reminder</strong> on a client’s card to
           keep track of when to send their next report.
         </p>
       </section>
