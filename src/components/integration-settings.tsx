@@ -15,6 +15,8 @@ export function IntegrationSettings({
   const { showToast } = useToast();
   const [slackWebhookUrl, setSlackWebhookUrl] = useState(initialSlackWebhookUrl ?? "");
   const [automationWebhookUrl, setAutomationWebhookUrl] = useState(initialAutomationWebhookUrl ?? "");
+  const [savedUrls, setSavedUrls] = useState({ slack: initialSlackWebhookUrl ?? "", automation: initialAutomationWebhookUrl ?? "" });
+  const [showUrls, setShowUrls] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,6 +25,7 @@ export function IntegrationSettings({
     setError(null);
     setLoading(true);
 
+    try {
     const res = await fetch("/api/account/integrations", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -42,20 +45,31 @@ export function IntegrationSettings({
     }
 
     showToast("Integration settings saved.");
+    setSavedUrls({ slack: slackWebhookUrl.trim(), automation: automationWebhookUrl.trim() });
     router.refresh();
+    } catch {
+      const message = "Could not save integrations. Check your connection and try again.";
+      setError(message);
+      showToast(message, "error");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 rounded-lg border border-dash-border bg-dash-card p-5">
+    <form onSubmit={handleSubmit} className="nre-integration-settings space-y-5 rounded-lg border border-dash-border bg-dash-card p-5">
       <p className="text-[13px] text-dash-ink-secondary">
         Optional: send a report summary to Slack or start an automation in Zapier or Make when a report is generated. Leave a field blank to turn that notification off.
       </p>
 
-      <div>
+      <button type="button" onClick={() => setShowUrls(value => !value)} aria-pressed={showUrls} className="text-sm font-semibold text-dash-accent underline">{showUrls ? "Hide webhook URLs" : "Show webhook URLs"}</button>
+      <div className="nre-integration-channel rounded-xl border border-dash-border p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">Slack notifications</h3><span className={savedUrls.slack && savedUrls.slack === slackWebhookUrl.trim() ? "nre-account-connected" : "text-xs text-dash-ink-secondary"}>{savedUrls.slack !== slackWebhookUrl.trim() ? "Unsaved changes" : savedUrls.slack ? "Configured" : "Not configured"}</span></div>
         <label htmlFor="slack-webhook-url" className="mb-1 block text-sm text-dash-ink-secondary">Slack incoming webhook URL</label>
         <input
           id="slack-webhook-url"
-          type="url"
+          type={showUrls ? "url" : "password"}
+          autoComplete="off"
           aria-describedby="slack-webhook-help"
           value={slackWebhookUrl}
           onChange={(e) => setSlackWebhookUrl(e.target.value)}
@@ -73,11 +87,13 @@ export function IntegrationSettings({
         </details>
       </div>
 
-      <div>
+      <div className="nre-integration-channel rounded-xl border border-dash-border p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">Zapier / Make automation</h3><span className={savedUrls.automation && savedUrls.automation === automationWebhookUrl.trim() ? "nre-account-connected" : "text-xs text-dash-ink-secondary"}>{savedUrls.automation !== automationWebhookUrl.trim() ? "Unsaved changes" : savedUrls.automation ? "Configured" : "Not configured"}</span></div>
         <label htmlFor="automation-webhook-url" className="mb-1 block text-sm text-dash-ink-secondary">Automation webhook URL (Zapier / Make)</label>
         <input
           id="automation-webhook-url"
-          type="url"
+          type={showUrls ? "url" : "password"}
+          autoComplete="off"
           aria-describedby="automation-webhook-help"
           value={automationWebhookUrl}
           onChange={(e) => setAutomationWebhookUrl(e.target.value)}

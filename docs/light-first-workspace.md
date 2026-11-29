@@ -246,3 +246,26 @@ Desktop/mobile browser fixtures exercised name/currency, optional budget and not
 fields and reviewed collapsed/expanded screenshots without horizontal overflow.
 TypeScript and CSS compilation pass; targeted lint has no errors and the existing
 logo-image warning. No live clients were created.
+
+
+### Account and billing refinement
+
+Account/Billing copy uses deeper text and medium weight, section edges match the
+workspace palette, and saved connection/live/configured/active states use clearer
+green treatments. Manage billing is primary blue. File uploads have aligned padded
+controls and consistent button spacing.
+
+Removed outdated branding intro lines. Signup explicitly creates hidden branding
+and the Prisma default is hidden; existing saved branding choices are preserved.
+Account GA4/GSC connections are reusable default profiles, while Client settings
+chooses a client login plus property/site. The explanatory copy now states this.
+
+Slack and Zapier/Make have separate panels with saved/unsaved configuration status,
+masked URLs with a Show/Hide control, and network-failure recovery for Save. No
+notification is sent by these changes, and Configured does not claim tested delivery.
+
+Twenty-seven branding/account tests, TypeScript, targeted lint and CSS compilation
+pass. Desktop/mobile component fixtures verify hidden branding selection, file control
+layout, masked URLs, failed save/retry, configured states and overflow. Billing
+presentation was captured with sample plan data. Provider/delivery calls were mocked;
+no production accounts, billing settings or database migrations were changed.

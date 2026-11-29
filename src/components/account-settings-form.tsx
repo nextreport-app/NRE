@@ -7,7 +7,6 @@ import { agencyLogoUploadGuidance } from "@/lib/agency-logo-spec";
 import {
   ACCOUNT_REPORT_BRANDING_MODES,
   REPORT_BRANDING_MODE_LABELS,
-  REPORT_BRANDING_SURFACES,
   reportCreditName,
   type ReportBrandingMode,
 } from "@/lib/report-branding";
@@ -241,12 +240,6 @@ export function AccountSettingsForm({
         <div className="mb-4 space-y-1 text-[13px] leading-snug text-dash-ink-secondary">
           <p>
             Pick one option below. It applies to the same report everywhere.
-          </p>
-          <p>{REPORT_BRANDING_SURFACES}.</p>
-          <p>
-            New accounts start with{" "}
-            <span className="text-dash-ink">NextReport (default)</span> until
-            you change it here.
           </p>
         </div>
         <div className="space-y-2">

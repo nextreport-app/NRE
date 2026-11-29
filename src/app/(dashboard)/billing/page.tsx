@@ -28,7 +28,7 @@ function StatusBadge({ label, tone }: { label: string; tone: "success" | "accent
       : tone === "accent"
         ? "bg-dash-accent/15 text-dash-accent"
         : "bg-dash-error/15 text-dash-error";
-  return <span className={`rounded-full px-3 py-1 text-[13px] font-semibold ${toneClasses}`}>{label}</span>;
+  return <span className={`${tone === "success" ? "nre-billing-active" : ""} rounded-full px-3 py-1 text-[13px] font-semibold ${toneClasses}`}>{label}</span>;
 }
 
 export default async function BillingPage() {

@@ -126,7 +126,7 @@ export default async function AccountSettingsPage({
         />
       </section>
 
-      <p className="mb-5 text-sm text-dash-ink-secondary">Connections below are agency defaults. For a client that uses another login, open <Link href="/clients" className="text-dash-accent underline">My Clients</Link> → Manage client → Connections for this client. Client-specific logins stay separate when you change an agency connection.</p>
+      <p className="mb-5 text-sm text-dash-ink-secondary">Connections below are reusable default profiles. For a client that uses another login, open <Link href="/clients" className="text-dash-accent underline">My Clients</Link> → Client settings → Connections for this client to choose a login and link a property or site. Client-specific logins stay separate when you change a default profile.</p>
       <section id="google-drive" className="mb-10 scroll-mt-6">
         <SectionHeading>Google Drive</SectionHeading>
         <GoogleDriveSettings
@@ -201,7 +201,7 @@ export default async function AccountSettingsPage({
 
       <section id="account-billing" className="scroll-mt-6">
         <SectionHeading>Billing</SectionHeading>
-        <div className="flex items-center justify-between rounded-lg border border-dash-border bg-dash-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-dash-border bg-dash-card p-5">
           <div>
             <p className="text-[13px] uppercase tracking-wide text-dash-ink-secondary">Current plan</p>
             <p className="mt-1 text-[18px] font-semibold text-dash-ink">
@@ -211,7 +211,7 @@ export default async function AccountSettingsPage({
           </div>
           <Link
             href="/billing"
-            className="rounded-md border border-dash-border px-3 py-1.5 text-[13px] text-dash-ink-secondary hover:bg-dash-border"
+            className="nre-account-primary inline-flex min-h-11 items-center justify-center rounded-lg bg-dash-accent px-4 py-2 text-sm font-semibold text-white hover:bg-dash-accent-hover"
           >
             Manage billing →
           </Link>
