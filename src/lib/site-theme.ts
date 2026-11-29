@@ -1,12 +1,64 @@
-/**
- * Cursor-style site theme: same pages and layout; only the marketing palette swaps
- * (dark graphite ↔ light gray/white, text inverted for contrast). Amber accents unchanged.
- * Logged-in app shell ({@link APP_SHELL_CLASS}) follows the same light/dark preference as marketing.
- */
+/** Separate public-site and workspace preferences; legacy choices are preserved once. */
 
 export type SiteThemeMode = "system" | "light" | "dark";
 
 export const SITE_THEME_STORAGE_KEY = "nre.site-theme";
+export const WORKSPACE_THEME_STORAGE_KEY = "nre.workspace-theme";
+export const WORKSPACE_PATHS = [
+  "/clients",
+  "/performance",
+  "/reports",
+  "/account",
+  "/billing",
+  "/support",
+  "/admin",
+  "/dashboard",
+] as const;
+export type ThemeArea = "site" | "workspace";
+export function themeAreaForPath(path: string): ThemeArea {
+  return WORKSPACE_PATHS.some(
+    (prefix) => path === prefix || path.startsWith(prefix + "/"),
+  )
+    ? "workspace"
+    : "site";
+}
+export const DEFAULT_WORKSPACE_THEME: SiteThemeMode = "light";
+export function isThemeMode(value: unknown): value is SiteThemeMode {
+  return value === "light" || value === "dark" || value === "system";
+}
+export function readThemePreferences(
+  storage?: Pick<Storage, "getItem" | "setItem">,
+): Record<ThemeArea, SiteThemeMode> {
+  const defaults: Record<ThemeArea, SiteThemeMode> = {
+    site: "dark",
+    workspace: "light",
+  };
+  if (!storage) return defaults;
+  try {
+    const site = storage.getItem(SITE_THEME_STORAGE_KEY);
+    const workspace = storage.getItem(WORKSPACE_THEME_STORAGE_KEY);
+    const preferences = {
+      site: isThemeMode(site) ? site : defaults.site,
+      workspace: isThemeMode(workspace)
+        ? workspace
+        : isThemeMode(site)
+          ? site
+          : defaults.workspace,
+    };
+    // Existing explicit choices carry over once. Subsequent site changes cannot
+    // overwrite workspace choices, even when first visiting the public website.
+    if (!isThemeMode(workspace)) {
+      try {
+        storage.setItem(WORKSPACE_THEME_STORAGE_KEY, preferences.workspace);
+      } catch {
+        /* readable but write-protected storage */
+      }
+    }
+    return preferences;
+  } catch {
+    return defaults;
+  }
+}
 export const SITE_LOCALE_STORAGE_KEY = "nre.locale";
 
 export const DEFAULT_SITE_THEME: SiteThemeMode = "dark";
@@ -37,7 +89,10 @@ export function isSiteLocaleId(value: string): value is SiteLocaleId {
 export function resolveSiteTheme(mode: SiteThemeMode): "light" | "dark" {
   if (mode === "light") return "light";
   if (mode === "dark") return "dark";
-  if (typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: light)").matches) {
+  if (
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-color-scheme: light)").matches
+  ) {
     return "light";
   }
   return "dark";

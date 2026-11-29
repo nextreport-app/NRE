@@ -33,15 +33,15 @@ export function AuthPageShell({
         <Link href="/" className="hover:text-ink-secondary hover:underline">
           ← Back to home
         </Link>
-        <span className="mx-2 text-navy-border">·</span>
+        <span aria-hidden="true" className="mx-2 text-navy-border">·</span>
         <Link href="/privacy" className="hover:text-ink-secondary hover:underline">
           Privacy
         </Link>
-        <span className="mx-2 text-navy-border">·</span>
+        <span aria-hidden="true" className="mx-2 text-navy-border">·</span>
         <Link href="/terms" className="hover:text-ink-secondary hover:underline">
           Terms
         </Link>
-        <span className="mx-2 text-navy-border">·</span>
+        <span aria-hidden="true" className="mx-2 text-navy-border">·</span>
         <Link href="/support" className="hover:text-ink-secondary hover:underline">
           Support
         </Link>
