@@ -93,7 +93,7 @@ export function ReportReminderDashboard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Report reminders</h2>
         <span className="text-xs text-dash-ink-secondary">
-          {due.length} need attention · {enabled.length} active reminders
+          {due.length > 0 ? `${due.length} need attention · ` : ""}{enabled.length} active reminder{enabled.length === 1 ? "" : "s"}
         </span>
       </div>
       {!due.length ? (

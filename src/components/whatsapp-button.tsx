@@ -11,15 +11,8 @@ function WhatsAppIcon() {
   );
 }
 
-/**
- * Global floating "Chat with us on WhatsApp" button — rendered unconditionally
- * from the root layout (so it appears on both public and dashboard pages
- * without duplicating it into every page/layout) and hidden purely via CSS
- * on /light-preview (see globals.css's body:has(#light-preview-page) rule,
- * the same mechanism the site-wide footer already uses there) rather than a
- * dynamic pathname check, which would force the whole app out of static
- * rendering — see layout.tsx's own footer comment for why.
- */
+/** Public-site chat shortcut. Workspace help stays in-page so this overlay
+ * cannot cover fields or actions. The internal light preview hides it via CSS. */
 export function WhatsAppButton() {
   return (
     <div className="whatsapp-float group fixed bottom-4 right-4 z-50 sm:bottom-6 sm:right-6">

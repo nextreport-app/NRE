@@ -59,12 +59,14 @@ export default async function BillingPage() {
         : { label: "Expired", tone: "error" as const };
 
   return (
-    <div className="mx-auto max-w-xl">
-      <h1 className="mb-6 text-[24px] font-bold text-dash-ink">Billing</h1>
+    <div className="nre-billing-page mx-auto max-w-2xl">
+      <h1 className="text-[24px] font-bold text-dash-ink">Billing</h1>
+      <p className="mt-2 mb-6 text-sm text-dash-ink-secondary">Manage your plan and account access.</p>
 
-      <div className="rounded-lg border border-dash-border bg-dash-card p-6">
+      <div className="nre-page-card rounded-lg border border-dash-border bg-dash-card p-6">
+        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-dash-ink-secondary">Current plan</p>
         <div className="flex items-center gap-3">
-          <p className="text-[24px] font-bold text-dash-ink">{PLAN_LABELS[status.planId]}</p>
+          <h2 className="text-[24px] font-bold text-dash-ink">{PLAN_LABELS[status.planId]}</h2>
           <StatusBadge label={badge.label} tone={badge.tone} />
         </div>
 
@@ -97,7 +99,7 @@ export default async function BillingPage() {
           </p>
         )}
 
-        {user.paidThrough && <p className="mt-2 text-sm text-dash-ink-secondary">Paid through {formatDate(user.paidThrough)}.</p>}
+        {user.paidThrough && <div className="mt-5 rounded-xl border border-dash-border bg-dash-bg p-4"><p className="text-xs font-medium text-dash-ink-secondary">Paid through</p><p className="mt-1 text-base font-semibold text-dash-ink">{formatDate(user.paidThrough)}</p></div>}
         {status.isTrialing && <p className="mt-2 text-sm text-dash-ink-secondary">{Math.min(user.trialReportsUsed, 10)} of 10 trial reports used · up to 3 active clients.</p>}
         {status.planId === "cancelled" && (
           <p className="mt-3 text-[15px] text-dash-ink-secondary">

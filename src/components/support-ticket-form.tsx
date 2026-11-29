@@ -89,7 +89,7 @@ export function SupportTicketForm({
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="support-name" className="mb-1 block text-sm text-dash-ink-secondary">
+          <label htmlFor="support-name" className="mb-1.5 block text-sm font-medium text-dash-ink">
             Full name
           </label>
           <input
@@ -102,7 +102,7 @@ export function SupportTicketForm({
           />
         </div>
         <div>
-          <label htmlFor="support-email" className="mb-1 block text-sm text-dash-ink-secondary">
+          <label htmlFor="support-email" className="mb-1.5 block text-sm font-medium text-dash-ink">
             Email
           </label>
           <input
@@ -118,7 +118,7 @@ export function SupportTicketForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="support-phone" className="mb-1 block text-sm text-dash-ink-secondary">
+          <label htmlFor="support-phone" className="mb-1.5 block text-sm font-medium text-dash-ink">
             Phone / WhatsApp <span className="text-dash-ink-muted">(optional)</span>
           </label>
           <input
@@ -131,7 +131,7 @@ export function SupportTicketForm({
           />
         </div>
         <div>
-          <label htmlFor="support-category" className="mb-1 block text-sm text-dash-ink-secondary">
+          <label htmlFor="support-category" className="mb-1.5 block text-sm font-medium text-dash-ink">
             Issue type
           </label>
           <select
@@ -153,7 +153,7 @@ export function SupportTicketForm({
       {clients.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="support-client" className="mb-1 block text-sm text-dash-ink-secondary">
+            <label htmlFor="support-client" className="mb-1.5 block text-sm font-medium text-dash-ink">
               Client account <span className="text-dash-ink-muted">(optional)</span>
             </label>
             <select
@@ -172,7 +172,7 @@ export function SupportTicketForm({
           </div>
           {reports.length > 0 && (
             <div>
-              <label htmlFor="support-report" className="mb-1 block text-sm text-dash-ink-secondary">
+              <label htmlFor="support-report" className="mb-1.5 block text-sm font-medium text-dash-ink">
                 Report <span className="text-dash-ink-muted">(optional)</span>
               </label>
               <select
@@ -194,7 +194,7 @@ export function SupportTicketForm({
       )}
 
       <div>
-        <label htmlFor="support-message" className="mb-1 block text-sm text-dash-ink-secondary">
+        <label htmlFor="support-message" className="mb-1.5 block text-sm font-medium text-dash-ink">
           What went wrong or what do you need?
         </label>
         <textarea
@@ -227,7 +227,7 @@ export function SupportTicketForm({
       ) : null}
 
       <div>
-        <label htmlFor="support-attachment" className="mb-1 block text-sm text-dash-ink-secondary">
+        <label htmlFor="support-attachment" className="mb-1.5 block text-sm font-medium text-dash-ink">
           Attach CSV, deck, or screenshot{" "}
           <span className="text-dash-ink-muted">(optional, max 10 MB each — you can pick multiple files)</span>
         </label>

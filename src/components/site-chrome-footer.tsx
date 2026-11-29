@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { SocialLinksFooter } from "@/components/social-links";
 import { FooterLinkColumn } from "@/components/footer-link-column";
+import { themeAreaForPath } from "@/lib/site-theme";
 import { SiteThemeControls } from "@/components/site-theme-controls";
 import { BETA_HIDE_PRICING } from "@/lib/beta";
 import {
@@ -74,7 +75,7 @@ export function SiteChromeFooter() {
           </p>
         </div>
       </footer>
-      <WhatsAppButton />
+      {themeAreaForPath(pathname ?? "/") === "site" && <WhatsAppButton />}
     </>
   );
 }

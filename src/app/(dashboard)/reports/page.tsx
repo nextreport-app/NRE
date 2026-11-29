@@ -65,7 +65,7 @@ export default async function ReportsPage({
   const button =
     "inline-flex min-h-11 items-center justify-center rounded-xl border border-dash-border px-4 py-2 text-sm font-medium hover:bg-dash-card focus-visible:outline-2 focus-visible:outline-dash-accent";
   return (
-    <div className="mx-auto max-w-5xl text-dash-ink">
+    <div className="nre-reports-page mx-auto max-w-5xl text-dash-ink">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Reports across all clients</h1>
@@ -119,10 +119,10 @@ export default async function ReportsPage({
                     className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dash-border bg-dash-card p-4"
                   >
                     <div className="min-w-0">
-                      <p className="text-xs text-dash-ink-secondary">
+                      <p className="text-sm font-medium text-dash-ink-secondary">
                         Client: {report.client.accountName}
                       </p>
-                      <h2 className="mt-1 break-words text-sm font-semibold">
+                      <h2 className="mt-1 break-words text-base font-semibold">
                         {report.displayName ??
                           defaultReportDisplayName(
                             report.reportType,
@@ -130,7 +130,7 @@ export default async function ReportsPage({
                             report.weekEnd,
                           )}
                       </h2>
-                      <p className="mt-1 text-xs text-dash-ink-secondary">
+                      <p className="mt-2 text-[13px] text-dash-ink-secondary">
                         <time
                           dateTime={report.createdAt.toISOString()}
                           title={report.client.timezone}
