@@ -233,7 +233,9 @@ export function ClientForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} className="nre-client-form space-y-5">
+      <div className={!clientId ? "nre-new-client-basics space-y-4 rounded-xl border border-dash-border bg-dash-card p-5" : "space-y-5"}>
+      {!clientId && <h2 className="text-lg font-semibold text-dash-ink">Client details</h2>}
       <div>
         <label htmlFor="client-account-name" className="mb-1 block text-sm text-dash-ink-secondary">Account name</label>
         <input
@@ -282,6 +284,7 @@ export function ClientForm({
       </div>
 
       <p className="text-[12px] leading-relaxed text-dash-ink-secondary">{createTask === "search-console" ? "Currency and timezone are workspace defaults. Search Console reporting uses Pacific dates." : "Match the currency and timezone used in the ad account. These control report formatting and date windows."}</p>
+      </div>
       <details open={!!clientId} className="group/client-options rounded-lg border border-dash-border">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-dash-ink [&::-webkit-details-marker]:hidden">Branding, budget &amp; notes <span className="text-xs text-dash-ink-secondary">Optional ▾</span></summary>
         <div className="space-y-5 border-t border-dash-border p-4">
