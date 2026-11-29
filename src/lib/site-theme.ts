@@ -1,9 +1,11 @@
-/** Separate public-site and workspace preferences; legacy choices are preserved once. */
+/** Separate public-site and workspace preferences; the workspace starts light. */
 
 export type SiteThemeMode = "system" | "light" | "dark";
 
 export const SITE_THEME_STORAGE_KEY = "nre.site-theme";
-export const WORKSPACE_THEME_STORAGE_KEY = "nre.workspace-theme";
+// Versioned to discard the dark preference automatically inherited in #905.
+// Explicit choices made after this rollout remain persistent.
+export const WORKSPACE_THEME_STORAGE_KEY = "nre.workspace-theme.v2";
 export const WORKSPACE_PATHS = [
   "/clients",
   "/performance",
@@ -39,14 +41,10 @@ export function readThemePreferences(
     const workspace = storage.getItem(WORKSPACE_THEME_STORAGE_KEY);
     const preferences = {
       site: isThemeMode(site) ? site : defaults.site,
-      workspace: isThemeMode(workspace)
-        ? workspace
-        : isThemeMode(site)
-          ? site
-          : defaults.workspace,
+      workspace: isThemeMode(workspace) ? workspace : defaults.workspace,
     };
-    // Existing explicit choices carry over once. Subsequent site changes cannot
-    // overwrite workspace choices, even when first visiting the public website.
+    // Public preferences and the old auto-inherited workspace setting must not
+    // override the light-first rollout. Future workspace choices stay independent.
     if (!isThemeMode(workspace)) {
       try {
         storage.setItem(WORKSPACE_THEME_STORAGE_KEY, preferences.workspace);

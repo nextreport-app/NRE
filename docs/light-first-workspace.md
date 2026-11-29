@@ -11,9 +11,11 @@ Dark workspace mode is still available.
 
 ## Preferences
 
-`nre.site-theme` stores the public preference; `nre.workspace-theme` stores the
-workspace preference. Existing explicit Light/Dark/System preferences migrate once
-to the workspace. Subsequent choices in either area are independent. The inline boot
+`nre.site-theme` stores the public preference; `nre.workspace-theme.v2` stores the
+workspace preference. The versioned workspace key starts existing users in light
+mode without inheriting the old site preference or the automatically copied
+`nre.workspace-theme` value from #905. Future explicit Light/Dark/System choices
+persist independently in each area. The inline boot
 script applies the route's theme before paint; the provider handles client navigation
 and live system appearance changes. Blocked storage falls back to the route defaults.
 
@@ -46,7 +48,7 @@ content, disabled controls and decorative separators.
 
 ## Verification
 
-Theme tests cover route boundaries, defaults, migration, independent preferences,
+Theme tests cover route boundaries, defaults, rollout reset, independent preferences,
 storage failures and the before-paint script. Browser preference checks cover route
 changes, persisted choices, reloads and System mode media changes updating both the
 document and React context. Route rendering, API integration and report choice suites
@@ -62,3 +64,8 @@ The broader component suite has eight existing failures in
 The same eight failures reproduce on the unchanged base commit `9b02014e` in an
 isolated checkout; the remaining 73 component tests pass. Those failures are not
 introduced by this theme change.
+
+The rollout correction is verified with both old keys saved as dark: the boot
+script and mounted provider open the workspace light while leaving the public site
+dark. Fresh explicit workspace choices survive route changes and reloads; System
+mode continues to follow appearance changes. Theme/route tests: 33 passed.
