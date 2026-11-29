@@ -9,15 +9,13 @@ import { useWizardContext } from "../wizard-context";
 import { WizardImportDownloadInstructions } from "../ui/wizard-import-download-instructions";
 import { isWizardApiSyncVisible } from "@/lib/ad-platform-api-sync";
 import { WizardDataSourcePanel, WizardDataSourceToggle } from "@/components/wizard-data-source-panel";
-import { MetaAdsBrandIcon, GoogleAdsBrandIcon, TikTokAdsBrandIcon } from "@/components/platform-brand-icons";
 import {
-  wizardPlatformImportDescription,
   isNoDataRowsError,
   isSpecificFieldError,
 } from "../utils";
 import { SpecificFieldWarning } from "../ui/specific-field-warning";
 import { NoDataRowsWarning, PreviousMonthSummaryOption } from "../ui/warnings";
-import { WizardPlatformCompactBar, WizardPlatformPickerGrid } from "../ui/platform-picker";
+import { WizardPlatformPickerGrid } from "../ui/platform-picker";
 import { PlatformBetaNotice } from "@/components/platform-beta-badge";
 import { isPlatformBeta } from "@/lib/platform-beta";
 import { isWizardPlatformSwitchEnabled } from "@/lib/meta-launch-scope";
@@ -109,28 +107,7 @@ export function WizardImportStep() {
     <fieldset disabled={apiSyncStatus === "loading" || analyzeStatus === "loading"} className="nre-wizard-step-content min-w-0 space-y-4 rounded-xl border border-dash-border bg-dash-card p-5 shadow-sm">
       {selectedPlatformCard && (hasSavedPlatformPreference || !platformSwitchEnabled) ? (
         <>
-          <WizardPlatformCompactBar
-            icon={
-              selectedPlatformCard === "META" ? (
-                <MetaAdsBrandIcon />
-              ) : selectedPlatformCard === "GOOGLE" ? (
-                <GoogleAdsBrandIcon />
-              ) : (
-                <TikTokAdsBrandIcon />
-              )
-            }
-            heading={
-              selectedPlatformCard === "META"
-                ? "Meta Ads"
-                : selectedPlatformCard === "GOOGLE"
-                  ? "Google Ads"
-                  : "TikTok Ads"
-            }
-            description={dataSourceMode === "api" ? "Import campaign data from your Meta ad account" : wizardPlatformImportDescription(selectedPlatformCard)}
-            expanded={platformPickerExpanded}
-            onToggle={() => setPlatformPickerExpanded((open) => !open)}
-            allowPlatformChange={platformSwitchEnabled}
-          />
+          {platformSwitchEnabled && <button type="button" onClick={() => setPlatformPickerExpanded((open) => !open)} aria-expanded={platformPickerExpanded} className="text-sm font-medium text-dash-accent underline">Change platform</button>}
           {platformSwitchEnabled && platformPickerExpanded ? (
             <div className="space-y-3 border-t border-dash-border pt-4">
               <p className="text-[13px] text-dash-ink-secondary">Switch to a different platform</p>

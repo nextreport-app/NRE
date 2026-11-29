@@ -170,3 +170,11 @@ sizes in light and dark modes, including generation and streamed Drive stages at
 report-choice tests and 143 focused wizard/visual tests pass. TypeScript and CSS compile
 checks pass; targeted lint has no errors (one existing hook-dependency warning).
 Fixtures do not validate live provider authorization or production deployment.
+
+
+### Compact wizard header follow-up
+
+Restored the compact step pills, completion dots and desktop arrows. Platform identity
+is combined with the client header (for example, “Reporting for Meta Ads”), with the
+Meta API import description underneath the client details. The separate platform
+summary box is removed; the feature-gated platform-switch control remains available.
