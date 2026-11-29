@@ -4,7 +4,7 @@ Public marketing, authentication and help pages default to dark. Workspace route
 (`/clients`, `/performance`, `/reports`, `/account`, `/billing`, `/support`, `/admin`
 and their children) default to light. Report presentation themes remain independent.
 
-The light workspace uses a pale slate canvas, white cards, dark slate text and blue
+The light workspace uses a subtle sky-blue canvas, white cards, navy text and azure
 primary actions. Green means connected/success, amber means a warning, and red means
 an error. Logos, screenshots and exported report designs retain their original colors.
 Dark workspace mode is still available.
@@ -131,3 +131,24 @@ copy, long names, menus, search/sort/pagination, all active tab variants and hov
 colors at desktop/mobile sizes. Existing dark-mode client flows remain functional.
 Thirteen focused tests, TypeScript and targeted lint pass; browser contrast and
 overflow checks pass using safe fixtures.
+
+
+## Approved azure/navy palette
+
+The implemented light workspace follows the approved sky-blue-background preview:
+white cards, deep navy `#142d4e` headings, readable `#31465f` supporting copy, and
+azure `#1769d2` primary actions with `#1255af` hover. Fine `#c4d7eb` borders and pale
+blue secondary surfaces complete the palette. The canvas has a quiet, finite sky-blue
+wash near the top/right fading into `#f8fbff`; it is not a fixed or animated effect.
+The existing amber logo and semantic green/amber/red statuses retain their identity.
+
+The change is scoped to the light workspace, including clients, all performance tabs,
+reports, account/billing/support, reminders/scheduling, and the report wizard. Public
+pages and dark-mode palettes keep their existing styles. Saved preferences, report
+presentation themes and all backend behavior are unchanged.
+
+Verified using real component fixtures and compiled application CSS on desktop/mobile,
+including populated dashboards and interactive wizard/calendar/menu flows. Primary
+white-on-azure labels have 5.27:1 contrast; supporting text on the deepest canvas tint
+has 8.52:1 contrast. All 76 route/viewport renders pass text contrast and horizontal overflow checks;
+45 focused tests and TypeScript pass. Browser requests use mocked provider/data boundaries.
