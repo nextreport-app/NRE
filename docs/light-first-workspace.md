@@ -178,3 +178,18 @@ Restored the compact step pills, completion dots and desktop arrows. Platform id
 is combined with the client header (for example, “Reporting for Meta Ads”), with the
 Meta API import description underneath the client details. The separate platform
 summary box is removed; the feature-gated platform-switch control remains available.
+
+
+### Wizard selected states and weekly defaults
+
+Selected report types and the current compact step use solid azure with white labels.
+Other step labels use blue outlines/text. Client names use deep navy #08265e, and
+secondary wizard copy uses darker #25364a. These refinements apply to the light wizard.
+
+Fresh weekly reports ignore stale date preferences from a previously completed report
+and start at Last 7 days. Explicit edits, active sync date freezing, content report
+periods, other report types and draft recovery retain their existing date handling.
+Verified with saved custom preferences in desktop/mobile light/dark browser flows,
+including subsequent custom-range selection. All 142 focused wizard tests and
+TypeScript pass; CSS compiles. Hook lint findings match the unchanged baseline
+(six errors and nine warnings); no new lint findings. API boundaries were mocked.

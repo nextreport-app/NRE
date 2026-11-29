@@ -21,7 +21,7 @@ export function StepIndicator({
   const { locale } = useSiteTheme();
   const steps = getVisibleWizardSteps(flow).filter(step=>!contentReport||step!==3);
   return (
-    <nav aria-label="Report progress" className={`grid ${steps.length === 4 ? "grid-cols-4" : steps.length === 3 ? "grid-cols-3" : "grid-cols-2"} items-center gap-2 text-[12px] sm:flex sm:flex-wrap sm:gap-y-3 sm:text-[14px]`}>
+    <nav aria-label="Report progress" className={`nre-wizard-progress grid ${steps.length === 4 ? "grid-cols-4" : steps.length === 3 ? "grid-cols-3" : "grid-cols-2"} items-center gap-2 text-[12px] sm:flex sm:flex-wrap sm:gap-y-3 sm:text-[14px]`}>
       {steps.map((s, i) => {
         const isCompleted = s < step && visitedSteps.has(s);
         return (
