@@ -1503,10 +1503,12 @@ html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-page 
 html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-page .nre-search-trend { --nre-search-focus: #1d4ed8; }
 
 /* Stronger client status labels and a clear primary/secondary platform switcher. */
-html[data-site-area="workspace"][data-site-theme="light"] .nre-client-card .nre-dash-status--good {
+html[data-site-area="workspace"][data-site-theme="light"] .nre-client-card .nre-dash-status--good,
+html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-linked-badge {
   color: #064e3b;
   background: #d1fae5;
   border-color: #6ab89a;
+  font-weight: 600;
 }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-client-card .nre-dash-status--neutral {
   color: #1e293b;
