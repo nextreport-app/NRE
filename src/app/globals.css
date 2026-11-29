@@ -1583,3 +1583,14 @@ html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard .nr
 html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard .nre-wizard-client-bar a:hover { background: #edf5fe; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard .nre-wizard-report-help { background: #f1f0fb; border-color: #c9c5e7; border-left: 3px solid #8275bd; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard .nre-wizard-report-help .nre-wizard-feedback-link { min-height: 0; line-height: inherit; font-weight: 600; }
+
+/* Client settings: clear connection status and readable source details. */
+html[data-site-area="workspace"][data-site-theme="light"] .nre-client-settings { --nre-dash-ink-secondary: #1c2c40; --nre-dash-ink-muted: #31465f; color: #172b46; font-weight: 500; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-client-settings :is(p, .text-dash-ink-secondary):not(.font-semibold):not(.font-bold) { font-weight: 500; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-client-settings .nre-client-connection-card { background: #f8fbff; border-color: #b6cde5; border-left: 3px solid #3984d6; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-client-settings .nre-connection-status { font-size: .75rem; font-weight: 600; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-client-settings .nre-connection-status-connected { background: #1769d2; color: #ffffff; border-color: #1769d2; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-client-settings .nre-client-linked { padding: .625rem .75rem; border: 1px solid #9ac1ed; border-radius: .5rem; background: #edf5fe; color: #1255af; font-weight: 600; overflow-wrap: anywhere; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-client-settings .nre-client-linked span { color: inherit; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-client-settings .nre-client-connections :is(button, a)[class~="border"] { background: #ffffff; border-color: #9ab8da; font-weight: 600; min-height: 2.75rem; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-client-settings .nre-client-connections :is(button, a)[class~="bg-dash-accent"] { background: #1769d2; color: #ffffff; border-color: #1769d2; }

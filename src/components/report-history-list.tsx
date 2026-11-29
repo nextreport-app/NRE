@@ -4,7 +4,6 @@ import { useState } from "react";
 import { buildShareReportAbsoluteUrl } from "@/lib/report-share-url";
 import Link from "next/link";
 import { useToast } from "@/components/toast";
-import { reportHistoryMetaSubtitle } from "@/lib/report-list-shared";
 
 export interface ReportHistoryItem {
   id: string;
@@ -47,9 +46,6 @@ export function ReportHistoryList({
   clientId,
   initialReports,
   hasMoreReports = false,
-  clientTimezone,
-  clientCurrency,
-  reportRetentionDays,
 }: {
   clientId: string;
   initialReports: ReportHistoryItem[];
@@ -205,7 +201,7 @@ export function ReportHistoryList({
 
       <ul className="divide-y divide-dash-border rounded-lg border border-dash-border bg-dash-card">
         {reports.map((r) => (
-          <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+          <li key={r.id} className="flex flex-col items-stretch gap-4 px-4 py-4">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <input
                 type="checkbox"
@@ -233,7 +229,7 @@ export function ReportHistoryList({
                   />
                 ) : (
                   <p className="flex items-center gap-1.5 text-[15px] text-dash-ink">
-                    <span className="truncate">{r.displayName}{r.approvalPending ? " · Private draft" : ""}</span>
+                    <span className="break-words font-semibold">{r.displayName}{r.approvalPending ? " · Private draft" : ""}</span>
                     <button
                       type="button"
                       onClick={() => startEditing(r)}
@@ -244,19 +240,7 @@ export function ReportHistoryList({
                     </button>
                   </p>
                 )}
-                {(() => {
-                  const meta = reportHistoryMetaSubtitle(r, {
-                    timeZone: clientTimezone,
-                    currency: clientCurrency,
-                    retentionDays: reportRetentionDays,
-                  });
-                  return (
-                    <>
-                      <p className="mt-1 text-[14px] font-medium tabular-nums text-dash-ink">{meta.generatedLine}</p>
-                      <p className="mt-0.5 text-[13px] text-dash-ink-secondary">{meta.detailLine}</p>
-                    </>
-                  );
-                })()}
+
               </div>
             </div>
 
@@ -323,7 +307,7 @@ export function ReportHistoryList({
         ))}
       </ul>
       <div className="mt-3 flex items-center justify-between gap-3">
-        <p className="text-[13px] text-dash-ink-secondary">Showing your {reports.length} most recent reports.</p>
+        <p className="text-[13px] text-dash-ink-secondary">{reports.length} recent {reports.length === 1 ? "report" : "reports"}.</p>
         {hasMoreReports && (
           <Link href={`/clients/${clientId}/reports`} className="text-[13px] font-semibold text-dash-accent hover:underline">
             View all reports →

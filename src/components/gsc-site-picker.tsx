@@ -72,7 +72,7 @@ export function GscSitePicker({
     "inline-flex min-h-11 items-center rounded-lg border border-dash-border px-3 py-2 text-xs font-semibold hover:border-dash-accent disabled:opacity-50";
   return (
     <div className="space-y-3">
-      <p className="break-all text-sm">
+      <p className={`break-all text-sm ${saved ? "nre-client-linked" : ""}`}>
         {saved ? (
           <>
             Linked site: <strong>{saved}</strong>
