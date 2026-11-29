@@ -230,3 +230,19 @@ Validated populated GA4, Search Console, Meta and Drive states, disconnected sou
 and report rows at desktop/mobile sizes using real component fixtures and mocked
 network boundaries. No horizontal overflow. Seven focused tests and TypeScript pass;
 changed files lint cleanly and CSS compiles. No live provider changes were performed.
+
+
+### New client form
+
+New client setup has a white, blue-edged Client details card, a separate optional
+branding/budget/notes disclosure, and a pale-blue connection help panel. Labels use
+stronger weight, copy uses darker tones, fields have consistent height/borders and
+visible focus outlines, and the primary Create client action spans the form width.
+A Back to Clients link provides clear navigation. Page-specific styling leaves
+existing client-edit presentation independent. Save and validation behavior remain
+unchanged.
+
+Desktop/mobile browser fixtures exercised name/currency, optional budget and notes
+fields and reviewed collapsed/expanded screenshots without horizontal overflow.
+TypeScript and CSS compilation pass; targeted lint has no errors and the existing
+logo-image warning. No live clients were created.

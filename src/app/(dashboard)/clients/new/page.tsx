@@ -40,11 +40,12 @@ export default async function NewClientPage({searchParams}: {searchParams: Promi
   }
 
   return (
-    <div className="mx-auto max-w-xl">
-      <h1 className="mb-6 text-[24px] font-bold text-dash-ink">New client</h1>
+    <div className="nre-new-client mx-auto max-w-xl">
+      <Link href="/clients" className="mb-4 inline-flex min-h-10 items-center text-sm font-semibold text-dash-accent hover:underline">← Back to Clients</Link>
+      <h1 className="mb-3 text-[24px] font-bold text-dash-ink">New client</h1>
       <p className="mb-5 text-sm leading-relaxed text-dash-ink-secondary">{seo ? "Create a workspace for this client, then connect Google Search Console and choose its site. No report import is needed." : "Create a workspace for this client. It is not tied to a platform; you’ll choose an available report source next."}</p>
-      <p className="mb-5 text-xs text-dash-ink-secondary">Need to connect an account? <Link href="/account" target="_blank" rel="noopener noreferrer" className="font-medium text-dash-accent hover:underline">Manage connections in Account settings ↗</Link></p>
-      <ClientForm createTask={seo ? "search-console" : "report"} showTemplatePicker={!seo} submitLabel={seo ? "Create client & choose site" : undefined} />
+      <p className="nre-new-client-connections mb-5 rounded-lg border border-dash-border bg-dash-card px-4 py-3 text-xs text-dash-ink-secondary">Need to connect an account? <Link href="/account" target="_blank" rel="noopener noreferrer" className="font-medium text-dash-accent hover:underline">Manage connections in Account settings ↗</Link></p>
+      <ClientForm submitFullWidth createTask={seo ? "search-console" : "report"} showTemplatePicker={!seo} submitLabel={seo ? "Create client & choose site" : undefined} />
     </div>
   );
 }

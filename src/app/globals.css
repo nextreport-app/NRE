@@ -1594,3 +1594,18 @@ html[data-site-area="workspace"][data-site-theme="light"] .nre-client-settings .
 html[data-site-area="workspace"][data-site-theme="light"] .nre-client-settings .nre-client-linked span { color: inherit; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-client-settings .nre-client-connections :is(button, a)[class~="border"] { background: #ffffff; border-color: #9ab8da; font-weight: 600; min-height: 2.75rem; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-client-settings .nre-client-connections :is(button, a)[class~="bg-dash-accent"] { background: #1769d2; color: #ffffff; border-color: #1769d2; }
+
+/* New client setup shares the readable light workspace form treatment. */
+html[data-site-area="workspace"][data-site-theme="light"] .nre-new-client { --nre-dash-ink-secondary: #1c2c40; --nre-dash-ink-muted: #31465f; color: #172b46; font-weight: 500; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-new-client :is(p, .text-dash-ink-secondary):not(.font-semibold):not(.font-bold) { font-weight: 500; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-new-client h1 { color: #08265e; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-new-client .nre-new-client-basics { border-color: #b6cde5; border-left: 3px solid #3984d6; box-shadow: 0 2px 6px #142d4e06; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-new-client .nre-new-client-connections { background: #edf5fe; border-color: #b6cde5; line-height: 1.65; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-new-client .nre-client-form label { color: #172b46; font-weight: 600; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-new-client .nre-client-form :is(input:not([type="file"]), select, textarea) { min-height: 2.75rem; border-radius: .5rem; border-color: #9ab3ce; background: #ffffff; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-new-client .nre-client-form :is(input, select, textarea):focus-visible { outline: 2px solid #1769d2; outline-offset: 2px; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-new-client .nre-client-form details { border-radius: .75rem; border-color: #b6cde5; background: #ffffff; overflow: hidden; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-new-client .nre-client-form summary { background: #edf5fe; color: #142d4e; font-weight: 600; min-height: 3rem; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-new-client .nre-client-form input[type="file"] { width: 100%; min-width: 0; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-new-client .nre-client-form button[type="submit"] { min-height: 3rem; border-radius: .625rem; background: #1769d2; color: #ffffff; font-weight: 600; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-new-client .nre-client-form button[type="submit"]:hover:not(:disabled) { background: #1255af; }
