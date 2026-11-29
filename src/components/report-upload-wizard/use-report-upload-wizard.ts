@@ -3,7 +3,7 @@ import { readOperationResponse } from "@/lib/read-operation-response";
 import { automationSampleDateSelection } from "@/lib/report-schedules/wizard-options";
 import type { AutomationReportConfiguration, ScheduledWizardOptions } from "@/lib/report-schedules/wizard-options";
 import { campaignSpendRequestKey } from "@/lib/nre/campaign-selection-spend";
-import {metaReportSelectionSchema,metaReportTitle,type MetaReportSelection} from "@/lib/nre/meta-report-content/selection";
+import {metaReportTitle,type MetaReportSelection} from "@/lib/nre/meta-report-content/selection";
 import { formatClientCalendarDate, formatClientCalendarRange } from "@/lib/client-date-format";
 import { fetchWizardUpload, uploadFailureMessage } from "./upload-transport";
 import { dailyMainTablePages } from "@/lib/nre/daily-report-presentation";
@@ -16,7 +16,7 @@ import { comparisonOptionalMetrics, isComparisonCoreMetric, paginateComparisonMe
 import { comparisonPresetPeriods } from "@/lib/nre/comparison-period-selection";
 
 import { paginateExtraMetrics } from "@/lib/nre/metric-pagination";
-import { historicalPeriods, selectedSinglePeriod, monthlySelectionFromBounds, previousCompleteMonth, reportCalendarYesterday, restoredMonthCount } from "@/lib/nre/report-period-selection";
+import { historicalPeriods, selectedSinglePeriod, monthlySelectionFromBounds, previousCompleteMonth, reportCalendarYesterday } from "@/lib/nre/report-period-selection";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -556,29 +556,15 @@ export function useReportUploadWizard({
     clientPrefsHydratedRef.current = false;
     if (automationCadence) return;
     const prefs = readClientWizardPreferences(clientId);
-    setReportSelection(metaReportSelectionSchema.safeParse(prefs?.reportSelection).data??null);
+    // Every fresh client wizard starts Weekly; only explicit draft recovery
+    // restores a previous report configuration.
+    setReportSelection(null);
+    setReportType("WEEKLY");
+    setHistoricalMonthCount(1);
+    setDateMode("last7");
+    setCustomStart("");
+    setCustomEnd("");
     if (prefs) {
-      if (prefs.reportType && isLaunchReportTypeEnabled(prefs.reportType)) {
-        const coerced = coerceLaunchReportType(prefs.reportType);
-        setReportType(coerced);
-        setHistoricalMonthCount(restoredMonthCount(prefs.historicalMonthCount, prefs.reportType, prefs.customStart, prefs.customEnd));
-      }
-      // A new weekly report starts with the rolling last seven days. Exact dates
-      // frozen after a previous sync must not become the next report's default.
-      // Draft recovery and explicit date changes still restore their own selection.
-      if ((!prefs.reportType || prefs.reportType === "WEEKLY") && !metaReportSelectionSchema.safeParse(prefs.reportSelection).success) {
-        setDateMode("last7");
-        setCustomStart("");
-        setCustomEnd("");
-      } else if (prefs.dateMode) {
-        if (prefs.dateMode === "custom" && prefs.customStart && prefs.customEnd) {
-          setDateMode("custom");
-          setCustomStart(prefs.customStart);
-          setCustomEnd(prefs.customEnd);
-        } else if (prefs.dateMode !== "custom") {
-          setDateMode(prefs.dateMode);
-        }
-      }
       if (typeof prefs.showBudgetOnCover === "boolean") {
         setShowBudgetOnCover(prefs.showBudgetOnCover);
       }

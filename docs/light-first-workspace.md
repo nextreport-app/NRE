@@ -193,3 +193,22 @@ Verified with saved custom preferences in desktop/mobile light/dark browser flow
 including subsequent custom-range selection. All 142 focused wizard tests and
 TypeScript pass; CSS compiles. Hook lint findings match the unchanged baseline
 (six errors and nine warnings); no new lint findings. API boundaries were mocked.
+
+
+### Readability, fresh defaults and open campaign metrics
+
+Fresh client wizards now always start with Weekly and Last 7 days instead of restoring
+the previous report type/content selection. Explicit draft recovery and automation
+configuration remain separate. Import-source and cover-budget preferences still persist.
+All campaign metric panels render open without collapse controls; validation remains
+visible and blocks invalid selections.
+
+Light-wizard body/support copy uses medium weight and deeper #1c2c40 text while bold
+headings keep their emphasis. Change client uses a blue outline as a secondary action.
+Report help has a lavender tint/edge; feedback text shares a baseline, and the inline
+feedback link no longer inherits the support buttons' minimum height.
+
+Verified all four steps with saved Monthly/custom preferences at desktop/mobile sizes
+in light/dark modes using mocked APIs, plus custom date reselection and report-ready
+layout. All 142 focused tests and TypeScript pass; changed presentation modules lint
+cleanly and CSS compiles. No live integrations or production migrations were invoked.

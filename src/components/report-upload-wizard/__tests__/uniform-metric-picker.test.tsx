@@ -42,14 +42,14 @@ describe("concise metric review copy", () => {
     const html = renderToStaticMarkup(<WizardMetricsStep />);
     expect(html).toContain("3 campaigns");
     expect(html).not.toContain("Summary only");
-    expect(html).toContain("Metrics are selected from your CSV. Review or expand to customize.");
+    expect(html).toContain("Metrics are selected from your CSV. Review and customize the metrics below.");
     expect(html).not.toContain("selected from your imported data");
     expect(html).not.toContain("Included metrics");
   });
   it("identifies API imports accurately", () => {
     state.type = "WEEKLY"; state.source = "api";
     const html = renderToStaticMarkup(<WizardMetricsStep />);
-    expect(html).toContain("Metrics are selected from Meta API. Review or expand to customize.");
+    expect(html).toContain("Metrics are selected from Meta API. Review and customize the metrics below.");
     expect(html).toContain("Available metrics detected from Meta API.");
     expect(html).not.toContain("your CSV");
   });

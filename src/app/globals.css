@@ -1554,7 +1554,7 @@ html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard .nr
 html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard .nre-wizard-step-help,
 html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard .nre-wizard-report-help { border-radius: .75rem; border-color: var(--nre-dash-border); background: #f8fbff; box-shadow: none; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard .nre-wizard-report-help h3 { font-size: .9375rem; }
-html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard .nre-wizard-report-help a { min-height: 2.75rem; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard .nre-wizard-report-help a:not(.nre-wizard-feedback-link) { min-height: 2.75rem; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard .nre-wizard-generate-success__header { background: #edf5fe; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard .nre-wizard-generate-success__title { color: var(--nre-dash-ink); }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard button[class~="bg-dash-accent"][aria-busy="true"]:disabled { opacity: 1; background: #1769d2; border-color: #1769d2; color: #ffffff; }
@@ -1575,3 +1575,11 @@ html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard .nr
 html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard input.peer:checked + .nre-wizard-report-type { background: #1769d2; border-color: #1769d2; color: #ffffff; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard input.peer:checked + .nre-wizard-report-type :is(svg, span) { color: #ffffff; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard input.peer:checked + .nre-wizard-report-type span.rounded-full { background: #1255af; border-color: #b5d4f6; }
+
+/* Readable copy throughout the light wizard; secondary navigation stays outlined. */
+html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard { color: #1c2c40; font-weight: 500; --nre-dash-ink-secondary: #1c2c40; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard :is(p, .text-dash-ink-secondary, .font-normal):not(.font-semibold):not(.font-bold) { font-weight: 500; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard .nre-wizard-client-bar a { color: #1255af; background: #ffffff; border: 1px solid #1769d2; font-weight: 600; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard .nre-wizard-client-bar a:hover { background: #edf5fe; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard .nre-wizard-report-help { background: #f1f0fb; border-color: #c9c5e7; border-left: 3px solid #8275bd; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard .nre-wizard-report-help .nre-wizard-feedback-link { min-height: 0; line-height: inherit; font-weight: 600; }
