@@ -119,6 +119,12 @@ export async function persistOAuthProvider(
     await tx.client.updateMany({where: {userId, providerConnections: {none: {provider: "google-drive"}}}, data: {lastDriveFolderId: null, lastDriveFolderName: null}});
     return tx.user.update({where: {id: userId}, data});
   });
+  if (provider === "ga4") return prisma.$transaction(async tx => {
+    const inherited = {userId, providerConnections: {none: {provider: "ga4"}}};
+    await tx.client.updateMany({where: inherited, data: {ga4PropertyId: null, ga4PropertyName: null}});
+    await tx.websiteDashboardSnapshot.deleteMany({where: {client: inherited}});
+    return tx.user.update({where: {id: userId}, data});
+  });
   if (provider === "gsc") return prisma.$transaction(async tx => {
     const inherited = {userId, providerConnections: {none: {provider: "gsc"}}};
     await tx.client.updateMany({where: inherited, data: {gscSiteUrl: null}});
