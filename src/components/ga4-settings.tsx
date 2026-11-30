@@ -144,7 +144,7 @@ export function Ga4Settings({
           </p>
           <p className="mt-1 text-[12px] text-emerald-200/80">
             Read-only access — NextReport can list GA4 properties and pull
-            website traffic metrics. It cannot change your Analytics settings.
+            website traffic metrics. It cannot change your Analytics settings. Replacing this shared login clears property links for clients using it; those clients must choose a property again. Client-specific logins are unaffected.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
