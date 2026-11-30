@@ -8,7 +8,7 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     const templates = await prisma.agencyTemplate.findMany({
-      where: { userId: session.user.id },
+      where: { userId: session.user.id, status: { notIn: ["STAFF_UPLOADING", "STAFF_REVIEW"] } },
       orderBy: { createdAt: "desc" },
       select: {
         id: true,

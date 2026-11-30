@@ -1,0 +1,105 @@
+# Managed template conversion
+
+## What this release provides
+
+A real managed service workflow: customers upload their original PPTX, staff receive
+it in a protected queue, perform conversion offline, upload a mapped template, review
+sample reports and explicitly publish it. Only published output becomes selectable
+in a client's existing Report design control. It is not automatic deck mapping.
+
+The communicated estimate is usually **3 business days after requirements are
+confirmed**, per the product owner's choice. Complex work may take longer. Staff set
+a specific estimated completion date on each request and use the customer message to
+confirm scope, explain revisions or decline an unsupported design. This is an estimate,
+not a guaranteed deadline that starts merely when a file is uploaded.
+
+## Customer journey
+
+1. Account → Custom report templates: upload a PPTX under 4 MB, name it and choose
+   a particular client or “Reusable across my clients.” Add preservation requirements.
+2. The private original is stored as a conversion request; it cannot generate reports.
+3. Track Submitted → Being converted → Quality review → Ready to use. If staff need
+   information, update the requirements in the request card and resubmit.
+4. On publication, the status updates in the app and the server attempts a readiness
+   email through the existing Resend configuration. If email is not configured/fails,
+   the status remains authoritative and staff see an email-failure notice.
+5. Download the generated sample, then open that client's Report design settings and
+   select the new design. Nothing automatically replaces an existing client design.
+6. Use different templates for different clients, or the same design for several.
+   New revisions are separate requests/assets; existing reports keep their immutable
+   template reference. The target client on the request is guidance, not automatic
+   activation or a restriction on reuse by the same owner.
+
+## Staff journey
+
+Staff must have an email in the existing ADMIN_EMAILS allowlist. The queue is at
+`/admin/templates`, linked from Account and Admin Support. It shows the oldest 200
+active requests first; a toggle shows the most recently updated closed requests.
+
+1. Review the source and requirements. Treat source decks as untrusted attachments;
+   inspect in a protected Office environment with external content disabled. Source
+   validation rejects macro/OLE payloads; standard embedded XLSX chart data is allowed
+   after ZIP-budget/active-content checks. Do not use confidential sample client data
+   beyond the submitted requirements.
+2. Confirm feasibility, layout changes and the estimate with the customer using the
+   request message. Set In progress and an estimated completion date. Use Need more
+   information where necessary; decline with a clear reason if the design cannot be
+   adapted faithfully enough.
+3. Download a supported dark/light base from the existing starter endpoint and adapt
+   the original design offline to the renderer contract. Map the cover, campaign,
+   ad-set, metric/table, chart and narrative regions. This engineering/PowerPoint work
+   remains a staff responsibility; there is no automatic arbitrary-coordinate mapping
+   editor in this release. The current renderer's generated layouts impose limits:
+   negotiate changes rather than promise pixel-identical reproduction of every deck.
+4. Upload the converted PPTX with its matching base variant. Existing strict template
+   validation checks slide structure, placeholder text, geometry and active content;
+   normalization and real sample rendering run before it is staged.
+5. The mapped asset remains STAFF_REVIEW and is hidden from the normal owner library,
+   self-approval route, download route and client picker. An original source file can
+   never be chosen as a report design. Re-uploading a staged conversion replaces its
+   unapproved asset and invalidates the old review version.
+6. Download the weekly sample and on-demand monthly, daily, comparison and stress QA
+   samples. These use synthetic multi-objective data with ad sets; stress samples add
+   many long campaign names. Inspect cover, campaign/ad-set slides, tables/numbers,
+   charts, AI text wrapping, monthly overview, abbreviation/units and overflow. Open
+   the samples in PowerPoint and convert them to Slides for visual review. Synthetic
+   rendering does not automatically prove pixel fit or Slides fidelity.
+7. Complete every review checkbox and record the exact samples, numeric reconciliation
+   and visual checks in Review evidence. Approval records reviewer email, evidence and
+   checks against the latest request version. Publication transitions the matching
+   owner's asset to READY with approval, then marks the request Approved in one
+   transaction. Stale/deleted files or concurrent edits fail closed.
+8. The owner is notified and can select the design per client. Publication does not
+   impersonate the customer or change their saved client design.
+
+## Limits and operations
+
+- First release targets Meta Ads PPTX and Google Slides reports. Browser reports keep
+  their responsive layout. GA4/other platform template conversion is not advertised.
+- Private original + private converted deck + private sample; routes check owner/staff
+  authorization and return no raw storage URLs in list responses.
+- Submission needs an active verified account, enforces selected-client ownership,
+  a request/body size limit and rate limit. A serialized 200-request-per-owner ceiling
+  covers managed templates/versions across a 100-client plan. This does not replace
+  the client plan cap or impose extra client slots for each template.
+- Existing self-service base restyling remains an Advanced option with its previous
+  capacity rules. Its approval cannot publish STAFF_REVIEW managed assets.
+- A new additive migration creates TemplateConversionRequest. No production migration,
+  source submission, review action, Blob write or email was executed during development.
+- Staff must monitor the queue and provide the manual conversion service. This code
+  does not itself supply staffing, automatic layout conversion, guaranteed delivery
+  or a guaranteed three-day SLA. Retention/cleanup for historical original requests
+  follows operational handling; do not promise automatic source deletion. Failed
+  uploads/replaced staged assets use the existing blob-deletion outbox.
+
+## Validation
+
+Unit/API tests cover arbitrary-source admission versus mapped validation, private
+storage, foreign-client ownership rejection, staff-only actions, version conflicts,
+review checklist/evidence, approval gating and transaction-scoped owner binding.
+Existing template renderer/selection tests remain in force. Weekly/monthly/daily/
+comparison/stress samples render with populated metrics and no unresolved placeholders.
+Desktop/mobile fixtures exercise submission, estimate update, staging, checklist,
+publication and the correct target-client assignment link. Network/storage/email
+boundaries are mocked; live Google Slides and actual manual conversion of customer
+files require the staff QA process above.

@@ -4,7 +4,7 @@ import {writeFileSync} from "node:fs";
 const {state}=vi.hoisted(()=>({state:{connected:true}}));
 vi.mock("@/lib/auth",()=>({auth:async()=>({user:{id:"test"}})}));
 vi.mock("@/lib/prisma",()=>({prisma:{user:{findUnique:async()=>({email:"test@example.invalid",reportBrandingMode:"hidden",planId:"starter",reportRetentionDays:30,metaConnectedName:state.connected?"Example user":null,metaConnectedUserId:state.connected?"123":null})}}}));
-vi.mock("@/lib/subscription",()=>({getSubscriptionStatus:()=>({planId:"starter",isAdminOverride:false})}));
+vi.mock("@/lib/subscription",()=>({isAdminEmail:()=>false,getSubscriptionStatus:()=>({planId:"starter",isAdminOverride:false})}));
 vi.mock("@/lib/visitor-geo",()=>({getVisitorCountryCode:async()=>"US",isIndiaCountryCode:()=>false}));
 vi.mock("next/navigation",()=>({notFound:()=>{throw Error("not found")},useRouter:()=>({refresh(){}})}));
 vi.mock("@/components/toast",()=>({useToast:()=>({showToast(){}})}));
@@ -25,7 +25,7 @@ describe("Meta launch settings",()=>{
   expect(html).toContain(connected?"Meta connected":"Connect Meta Ads");
   const deferred=html.match(/<details[^>]*>\s*<summary[^>]*>Other platform connections[\s\S]*?<\/details>/)?.[0];
   expect(deferred).toBeDefined();expect(deferred?.split(">")[0]).not.toContain("open");
-  for(const text of ["Google Ads API Sync","Google Analytics (GA4)","TikTok Ads"])expect(deferred).toContain(text);
+  for(const text of ["Google Ads API Sync","TikTok Ads"])expect(deferred).toContain(text);
   expect(html).toContain("Report notifications &amp; automations");
   for(const text of ["How to get a Slack webhook","Catch Hook","Run once","Save integrations"])expect(html).toContain(text);
   if(connected && process.env.NRE_ACCOUNT_REVIEW_HTML)writeFileSync(process.env.NRE_ACCOUNT_REVIEW_HTML,html);
@@ -34,9 +34,9 @@ describe("Meta launch settings",()=>{
   const html=renderToStaticMarkup(await AccountPage({searchParams:Promise.resolve({google_ads_connected:"1"})}));
   expect(html).toMatch(/<details[^>]*open=""[^>]*>\s*<summary[^>]*>Other platform connections/);
  });
- it("keeps client connection setup Meta-only",()=>{
+ it("keeps Meta and GA4 client setup available while hiding unreleased ad platforms",()=>{
   const config={connected:false,detail:null,configured:true};
   const html=renderToStaticMarkup(<ClientPlatformConnections meta={config} googleAds={config} ga4={config} tiktok={config}/>);
-  expect(html).toContain("Meta Ads");expect(html).not.toMatch(/Google Ads|TikTok|GA4/);
+  expect(html).toContain("Meta Ads");expect(html).toContain("GA4");expect(html).not.toMatch(/Google Ads|TikTok/);
  });
 });

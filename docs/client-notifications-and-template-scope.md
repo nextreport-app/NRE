@@ -41,6 +41,11 @@ a destination is cleared, matching the existing UI request format.
 
 ## Templates: present capability and missing capability
 
+Managed source-deck intake, staff conversion review and publication are now available;
+see [Managed template conversion](managed-template-conversion.md). The base-styling
+constraints below still apply to mapped output and the advanced self-service option.
+Original source submissions are separate and are never used directly for generation.
+
 The current feature is custom styling of a NextReport base, not arbitrary deck
 conversion. The simplified UI removes the customization disclosure and explains
 this directly. Base downloads remain necessary to make the existing upload feature
