@@ -24,10 +24,13 @@ describe("live Meta import choice", () => {
     const html = renderToStaticMarkup(<WizardDataSourceToggle value="api" apiUnavailable onChange={() => {}} />);
     expect(html).toContain("Upload CSV"); expect(html).toContain("temporarily unavailable"); expect(html).not.toContain("Launching soon");
   });
-  it("presents account connections as live, optional and read-only", () => {
+  it("keeps account copy concise and read-only while CSV remains an import option", () => {
     const html = renderToStaticMarkup(<MetaAdsSettings initialConnectedName="Agency" initialConnectedUserId="123" justConnected={false} connectError={null} metaConfigured />);
-    expect(html).toContain("Live"); expect(html).toContain("cannot create or edit ads");
-    expect(html).toContain("Manual CSV upload is also available"); expect(html).not.toContain("In testing");
+    expect(html).toContain("Live"); expect(html).toContain("Read-only API reporting.");
+    expect(html).toContain("✓ Connected"); expect(html).not.toContain("In testing");
+    const importChoices = renderToStaticMarkup(<WizardDataSourceToggle value="api" onChange={() => {}} />);
+    expect(importChoices).toContain("Upload CSV");
+    expect(importChoices).toContain('aria-label="Upload CSV"');
   });
 });
 
