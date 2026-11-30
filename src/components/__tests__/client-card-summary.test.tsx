@@ -50,7 +50,8 @@ describe("client card summary", () => {
   it.each(["connected", "reconnect", "not-linked"] as const)("shows Search Console %s without old card metadata", (gscConnection) => {
     const html = renderToStaticMarkup(<ClientList clients={[{ ...card, hasPreviousMonthData: true, previousMonthDataUpdatedAt: "2026-11-01T00:00:00Z", gscConnection }]} totalCount={1}/>);
     expect(html).toContain(`Search Console ${gscConnection === "not-linked" ? "not linked" : gscConnection}`);
-    expect(html).toContain("Client tasks");
+    expect(html).toContain("Client settings");
+    expect(html).not.toContain("Client tasks");
     expect(html).not.toContain("Previous-month data");
     expect(html).not.toContain("USD");
     expect(html).not.toContain("Pacific Time");

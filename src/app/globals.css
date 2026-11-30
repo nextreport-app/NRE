@@ -1628,3 +1628,6 @@ html[data-site-area="workspace"][data-site-theme="light"] .nre-billing-page .nre
 html[data-site-area="workspace"][data-site-theme="light"] .nre-account-page .nre-account-live { background: #087443; border-color: #087443; color: #ffffff; font-weight: 600; }
 
 html[data-site-area="workspace"][data-site-theme="light"] .nre-client-settings .nre-integration-channel .nre-account-connected { padding: .25rem .625rem; border: 1px solid #7dbb95; border-radius: 999px; background: #e4f5eb; color: #065f36; font-size: .75rem; font-weight: 600; }
+
+/* Feature availability is blue; connected identities retain their green status. */
+html[data-site-area="workspace"][data-site-theme="light"] .nre-account-page .nre-account-availability { background: #1769d2; border-color: #1769d2; color: #ffffff; }

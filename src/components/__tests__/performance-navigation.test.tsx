@@ -24,8 +24,11 @@ describe("client performance discovery", () => {
     const actions = clientCardActions(client.id, scheduling);
     expect(actions.map(a => a.href)).toEqual(["/performance/meta-ads?client=client-1", scheduling ? "/clients/client-1/reports/new" : "/clients/client-1/schedules", "/clients/client-1"]);
     expect(actions[0].label).toBe("Performance (Meta Ads, GA4 & SEO)");
-    expect(html).toContain('aria-label="Client actions for Example"');
-    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('aria-label="Client settings for Example"');
+    expect(html).toContain('href="/clients/client-1/reports"');
+    expect(html).toContain('href="/clients/client-1/schedules"');
+    expect(html).not.toContain("Client tasks");
+    expect(html).toContain('href="/performance/meta-ads?client=client-1"');
     expect(html).toContain(`href="/clients/client-1/${scheduling ? "schedules" : "reports/new"}"`);
 
   });

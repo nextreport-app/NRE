@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { ReminderLabel } from "./report-reminder-dashboard";
 import type { ReminderView } from "@/lib/report-reminders/model";
-import { ClientCardActions } from "./client-card-actions";
 import { clientActivityDate, type ClientConnectionState } from "@/lib/client-card-summary";
 import type { Currency } from "@/generated/prisma/enums";
 
@@ -175,7 +174,7 @@ function StatusChip({
   );
 }
 
-function ClientCard({ client, scheduling = false, actionsOpen, onActionsToggle, onActionsClose }: { client: ClientListItem; scheduling?: boolean; actionsOpen: boolean; onActionsToggle: () => void; onActionsClose: () => void }) {
+function ClientCard({ client, scheduling = false }: { client: ClientListItem; scheduling?: boolean }) {
 
   return (
     <article className="nre-client-card flex flex-col overflow-hidden rounded-xl border border-dash-border bg-dash-card transition-colors hover:border-dash-accent/70">
@@ -186,11 +185,11 @@ function ClientCard({ client, scheduling = false, actionsOpen, onActionsToggle, 
               <Link href={`/clients/${client.id}`} className="hover:underline focus-visible:outline-dash-accent">{client.accountName}</Link>
             </h3>
           </div>
-          <ClientCardActions clientId={client.id} clientName={client.accountName} scheduling={scheduling} open={actionsOpen} onToggle={onActionsToggle} onClose={onActionsClose} />
+          <Link href={`/clients/${client.id}`} aria-label={`Client settings for ${client.accountName}`} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-dash-border px-3 py-2 text-xs font-semibold text-dash-ink hover:border-dash-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent">Client settings</Link>
         </div>
         <div className="flex flex-wrap gap-1.5" aria-label="Platform connections">
           {([ ["Meta", client.metaConnection, client.metaAccountName], ["GA4", client.ga4Connection, client.ga4PropertyName], ["Search Console", client.gscConnection ?? "not-linked", client.gscSiteName] ] as const).map(([platform, status, name]) => status ? (
-            <StatusChip key={platform} tone={status === "connected" ? "good" : status === "reconnect" ? "warn" : "neutral"} label={`${platform} ${status === "connected" ? "connected" : status === "reconnect" ? "reconnect" : "not linked"}`} title={status === "connected" ? name ?? `${platform} linked` : status === "reconnect" ? `Reconnect ${platform} in Account settings` : `Link ${platform} to this client`} />
+            <StatusChip key={platform} tone={status === "connected" ? "good" : status === "reconnect" ? "warn" : "neutral"} label={`${platform} ${status === "connected" ? "connected" : status === "reconnect" ? "reconnect" : "not linked"}`} title={status === "connected" ? name ?? `${platform} linked` : status === "reconnect" ? `Reconnect ${platform} in Client settings` : `Link ${platform} to this client`} />
           ) : null)}
         </div>
         <dl className="nre-client-activity flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-dash-ink-secondary">
@@ -202,7 +201,13 @@ function ClientCard({ client, scheduling = false, actionsOpen, onActionsToggle, 
       </div>
       <div className="nre-client-card__divider mt-auto grid grid-cols-2 gap-2 border-t border-dash-border px-4 py-2.5 sm:px-5">
         <Link href={scheduling ? `/clients/${client.id}/schedules` : `/clients/${client.id}/reports/new`} aria-label={`${scheduling ? "Automate reporting" : "Generate report"} for ${client.accountName}`} className="col-span-2 inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-dash-accent px-4 py-3 text-center text-[13px] font-semibold text-[#102033] shadow-sm transition hover:bg-dash-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent">{scheduling ? "Automate reporting" : "Generate report"} <span aria-hidden="true">→</span></Link>
-
+        <nav aria-label={`Quick links for ${client.accountName}`} className="col-span-2 grid grid-cols-3 gap-1">
+          {[
+            {href: `/performance/meta-ads?client=${encodeURIComponent(client.id)}`, label: "Performance"},
+            {href: `/clients/${client.id}/reports`, label: "Reports"},
+            {href: `/clients/${client.id}/${scheduling ? "reports/new" : "schedules"}`, label: scheduling ? "Generate report" : "Automate"},
+          ].map(action => <Link key={action.label} href={action.href} className="inline-flex min-h-11 min-w-0 items-center justify-center rounded-lg px-1 py-2 text-center text-xs font-semibold text-dash-accent hover:bg-dash-accent/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent">{action.label}</Link>)}
+        </nav>
       </div>
     </article>
   );
@@ -210,7 +215,6 @@ function ClientCard({ client, scheduling = false, actionsOpen, onActionsToggle, 
 
 export function ClientList({ clients, totalCount, scheduling = false }: { clients: ClientListItem[]; totalCount: number; scheduling?: boolean }) {
   const [search, setSearch] = useState("");
-  const [openClientId, setOpenClientId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState("recent");
 
@@ -246,7 +250,7 @@ export function ClientList({ clients, totalCount, scheduling = false }: { client
         <input
           type="search"
           value={search}
-          onChange={(e) => { setSearch(e.target.value); setOpenClientId(null); }}
+          onChange={(e) => { setSearch(e.target.value); }}
           placeholder="Search clients…"
           aria-label="Search clients"
           className="nre-dash-surface w-full rounded-lg border border-dash-border bg-dash-bg py-2.5 pl-10 pr-10 text-[14px] text-dash-ink placeholder:text-dash-ink-secondary [&::-webkit-search-cancel-button]:appearance-none outline-none focus:border-dash-accent focus:ring-2 focus:ring-dash-accent/30"
@@ -254,7 +258,7 @@ export function ClientList({ clients, totalCount, scheduling = false }: { client
         {search ? (
           <button
             type="button"
-            onClick={() => { setSearch(""); setOpenClientId(null); }}
+            onClick={() => { setSearch(""); }}
             aria-label="Clear search"
             className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-dash-ink-secondary hover:bg-dash-border hover:text-dash-ink"
           >
@@ -262,7 +266,7 @@ export function ClientList({ clients, totalCount, scheduling = false }: { client
           </button>
         ) : null}
       </div>
-      <label className="flex items-center gap-2 text-[12px] text-dash-ink-secondary"><span>Sort</span><select aria-label="Sort clients" value={sort} onChange={e => { setSort(e.target.value); setPage(1); setOpenClientId(null); }} className="min-w-0 flex-1 rounded-lg border border-dash-border bg-dash-bg px-3 py-2.5 text-[13px] text-dash-ink outline-none focus:border-dash-accent sm:w-44"><option value="recent">Recently added</option><option value="name-asc">Name: A–Z</option><option value="name-desc">Name: Z–A</option></select></label>
+      <label className="flex items-center gap-2 text-[12px] text-dash-ink-secondary"><span>Sort</span><select aria-label="Sort clients" value={sort} onChange={e => { setSort(e.target.value); setPage(1); }} className="min-w-0 flex-1 rounded-lg border border-dash-border bg-dash-bg px-3 py-2.5 text-[13px] text-dash-ink outline-none focus:border-dash-accent sm:w-44"><option value="recent">Recently added</option><option value="name-asc">Name: A–Z</option><option value="name-desc">Name: Z–A</option></select></label>
       </div>
       {search.trim() ? (
         <p className="mb-4 text-[14px] text-dash-ink-secondary">
@@ -275,7 +279,7 @@ export function ClientList({ clients, totalCount, scheduling = false }: { client
           <p className="text-[16px] text-dash-ink-secondary">No clients match your search.</p>
           <button
             type="button"
-            onClick={() => { setSearch(""); setOpenClientId(null); }}
+            onClick={() => { setSearch(""); }}
             className="mt-3 text-[15px] font-medium text-dash-accent underline hover:no-underline"
           >
             Clear search
@@ -285,11 +289,11 @@ export function ClientList({ clients, totalCount, scheduling = false }: { client
         <>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {paginated.map((client) => (
-              <ClientCard key={client.id} client={client} scheduling={scheduling} actionsOpen={openClientId === client.id} onActionsToggle={() => setOpenClientId(id => id === client.id ? null : client.id)} onActionsClose={() => setOpenClientId(null)} />
+              <ClientCard key={client.id} client={client} scheduling={scheduling} />
             ))}
           </div>
           {totalPages > 1 ? (
-            <Pagination page={page} totalPages={totalPages} totalCount={filtered.length} onPageChange={page => { setPage(page); setOpenClientId(null); }} />
+            <Pagination page={page} totalPages={totalPages} totalCount={filtered.length} onPageChange={page => { setPage(page); }} />
           ) : null}
         </>
       )}
