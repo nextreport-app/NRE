@@ -86,8 +86,8 @@ export function MetaAdsSettings({
     "inline-flex min-h-10 items-center justify-center rounded-lg border border-dash-border px-3 py-2 text-xs font-semibold disabled:opacity-50";
   return (
     <div className="space-y-4 rounded-lg border border-dash-border bg-dash-card p-5">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="nre-account-live rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-400">
+      <div className="flex flex-wrap items-center justify-end gap-2 text-right text-sm">
+        <span className="nre-account-availability rounded-full border border-blue-600 bg-blue-600 px-2 py-0.5 text-xs font-semibold text-white">
           Live
         </span>
         <p>Read-only API reporting.</p>

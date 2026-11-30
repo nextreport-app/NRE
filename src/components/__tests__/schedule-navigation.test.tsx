@@ -16,7 +16,10 @@ describe("Scheduling navigation and ownership", () => {
   it.each([false, true])("client chooser exposes a direct schedule destination (schedule mode %s)", (scheduling) => {
     const html = renderToStaticMarkup(<ClientList clients={[client]} totalCount={1} scheduling={scheduling} />);
     expect(html).toContain(`href="/clients/client-1/${scheduling ? "schedules" : "reports/new"}"`);
-    expect(html).toContain('aria-label="Client actions for Example"');
+    expect(html).toContain('aria-label="Client settings for Example"');
+    expect(html).toContain('href="/clients/client-1/reports"');
+    expect(html).toContain('href="/clients/client-1/schedules"');
+    expect(html).not.toContain("Client tasks");
     expect(clientCardActions(client.id, scheduling)).toContainEqual(expect.objectContaining({ href: scheduling ? "/clients/client-1/reports/new" : "/clients/client-1/schedules" }));
   });
   it("loads only the signed-in owner's client and returns to the client chooser without a cross-task toolbar", async () => {
