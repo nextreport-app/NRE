@@ -1,0 +1,540 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  CONVERSION_CHECKS,
+  CONVERSION_CHECK_LABELS,
+  CONVERSION_ESTIMATE,
+  CONVERSION_LABELS,
+} from "@/lib/template-conversions/policy";
+type RequestItem = {
+  id: string;
+  name: string;
+  originalFileName: string;
+  requirements: string;
+  status: string;
+  customerMessage: string;
+  estimatedReadyAt: string | null;
+  mappedTemplateId: string | null;
+  reviewNotes?: string;
+  approvedBy?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  client: { id: string; accountName: string } | null;
+  user?: { email: string };
+};
+const control =
+  "min-h-11 w-full rounded-lg border border-dash-border bg-dash-card px-3 py-2 text-sm text-dash-ink";
+const button =
+  "inline-flex min-h-11 items-center justify-center rounded-lg border border-dash-border px-3 py-2 text-sm font-semibold disabled:opacity-50";
+export function TemplateConversionWorkspace({
+  admin = false,
+}: {
+  admin?: boolean;
+}) {
+  const [items, setItems] = useState<RequestItem[]>([]),
+    [clients, setClients] = useState<
+      Array<{ id: string; accountName: string }>
+    >([]),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false),
+    [notice, setNotice] = useState(""),
+    [history, setHistory] = useState(false);
+  const load = useCallback(async () => {
+    const res = await fetch(
+      admin
+        ? `/api/admin/template-conversions?history=${history ? 1 : 0}`
+        : "/api/template-conversions",
+      { cache: "no-store" },
+    );
+    const data = await res.json();
+    if (!res.ok) throw Error(data.error ?? "Could not load template requests.");
+    setItems(data.requests);
+    setClients(data.clients ?? []);
+  }, [admin, history]);
+  useEffect(() => {
+    const refresh = () => void load().catch((e) => setError(e.message));
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [load]);
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const res = await fetch("/api/template-conversions", {
+        method: "POST",
+        body: new FormData(form),
+      });
+      const data = await res.json();
+      if (!res.ok) throw Error(data.error ?? "Upload failed.");
+      form.reset();
+      setNotice(
+        "Submitted. Track your conversion below; your current report design stays unchanged.",
+      );
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Upload failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="space-y-5">
+      {!admin && (
+        <>
+          <p className="text-sm text-dash-ink-secondary">
+            Upload your deck. Our team prepares and checks a Meta Ads template
+            for PowerPoint and Google Slides.
+          </p>
+          <p className="rounded-lg border border-dash-border bg-dash-bg p-3 text-sm font-medium">
+            {CONVERSION_ESTIMATE}
+          </p>
+          <form
+            onSubmit={submit}
+            className="space-y-4 rounded-xl border border-dash-border p-4"
+          >
+            <label className="block text-sm font-semibold">
+              Template name
+              <input name="name" required maxLength={80} className={control} />
+            </label>
+            <label className="block text-sm font-semibold">
+              Client
+              <select aria-label="Client" name="clientId" className={control}>
+                <option value="">Reusable across my clients</option>
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.accountName}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-sm font-semibold">
+              Your original PowerPoint
+              <input
+                name="file"
+                required
+                type="file"
+                accept=".pptx"
+                className="mt-1 block w-full min-w-0 text-sm"
+              />
+            </label>
+            <p className="text-xs text-dash-ink-secondary">
+              PPTX · up to 4 MB. Remove confidential example data and macros. We
+              confirm layout compatibility before conversion; only approved
+              templates can generate reports.
+            </p>
+            <label className="block text-sm font-semibold">
+              What should we preserve?
+              <textarea
+                name="requirements"
+                maxLength={4000}
+                rows={3}
+                placeholder="Brand colors, layouts, report types, charts and any client-specific requirements"
+                className={control}
+              />
+            </label>
+            <button
+              disabled={busy}
+              className={`${button} nre-account-primary bg-dash-accent`}
+            >
+              {busy ? "Submitting…" : "Submit for conversion"}
+            </button>
+          </form>
+          <p className="text-sm text-dash-ink-secondary">
+            Use separate templates per client or reuse one. We’ll email when
+            it’s ready; existing reports stay unchanged.
+          </p>
+        </>
+      )}
+      {admin && (
+        <div className="flex flex-wrap gap-3">
+          <button onClick={() => setHistory((v) => !v)} className={button}>
+            {history ? "Show active queue" : "Show closed requests"}
+          </button>
+          <button
+            onClick={() => void load().catch((e) => setError(e.message))}
+            className={button}
+          >
+            Refresh
+          </button>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-dash-error">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="text-sm text-dash-success">
+          {notice}
+        </p>
+      )}
+      {items.length === 0 ? (
+        <p className="text-sm text-dash-ink-secondary">
+          No template requests yet.
+        </p>
+      ) : (
+        items.map((item) => (
+          <ConversionCard
+            key={`${item.id}-${item.updatedAt}`}
+            item={item}
+            admin={admin}
+            onSaved={async (message) => {
+              if (message) setNotice(message);
+              await load();
+            }}
+          />
+        ))
+      )}
+    </div>
+  );
+}
+function ConversionCard({
+  item,
+  admin,
+  onSaved,
+}: {
+  item: RequestItem;
+  admin: boolean;
+  onSaved: (message?: string) => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [checks, setChecks] = useState<Record<string, boolean>>({});
+  async function send(
+    body: FormData | Record<string, unknown>,
+    method: "POST" | "PATCH",
+    endpoint?: string,
+  ) {
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch(
+        endpoint ?? `/api/admin/template-conversions/${item.id}`,
+        {
+          method,
+          ...(body instanceof FormData
+            ? { body }
+            : {
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  ...body,
+                  expectedVersion: item.updatedAt,
+                }),
+              }),
+        },
+      );
+      const data = await res.json();
+      if (!res.ok) throw Error(data.error ?? "Update failed.");
+      await onSaved(
+        data.emailSent === false
+          ? "Published. The in-app status is updated, but the email could not be sent."
+          : undefined,
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Update failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  const closed = ["APPROVED", "REJECTED"].includes(item.status);
+  return (
+    <article className="space-y-3 rounded-xl border border-dash-border bg-dash-bg/30 p-4">
+      <div className="flex flex-wrap justify-between gap-2">
+        <h3 className="min-w-0 max-w-full break-words font-semibold">
+          {item.name}
+        </h3>
+        <span className="rounded-full border border-dash-border px-2 py-1 text-xs font-semibold">
+          {CONVERSION_LABELS[item.status] ?? item.status}
+        </span>
+      </div>
+      <p className="break-words text-xs text-dash-ink-secondary">
+        {item.client?.accountName ?? "Reusable template"}
+        {admin && item.user?.email ? ` · ${item.user.email}` : ""}
+      </p>
+      <p className="text-xs text-dash-ink-secondary">
+        Submitted{" "}
+        {new Date(item.createdAt).toLocaleDateString("en-IN", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          timeZone: "Asia/Kolkata",
+        })}
+      </p>
+      {item.estimatedReadyAt && (
+        <p className="text-sm font-medium">
+          Estimated completion:{" "}
+          {new Date(item.estimatedReadyAt).toLocaleDateString("en-IN", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+            timeZone: "Asia/Kolkata",
+          })}
+        </p>
+      )}
+      {item.customerMessage && (
+        <p className="break-words whitespace-pre-wrap text-sm">
+          {item.customerMessage}
+        </p>
+      )}
+      <p className="break-words whitespace-pre-wrap text-sm text-dash-ink-secondary">
+        {item.requirements}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <a
+          className={button}
+          href={`/api/template-conversions/${item.id}/download`}
+        >
+          Download original
+        </a>
+        {item.mappedTemplateId && (admin || item.status === "APPROVED") && (
+          <a
+            className={button}
+            href={`/api/template-conversions/${item.id}/download?kind=preview`}
+          >
+            Download sample report
+          </a>
+        )}
+        {admin &&
+          item.mappedTemplateId &&
+          ["MONTHLY", "DAILY", "COMPARISON", "STRESS"].map((kind) => (
+            <a
+              key={kind}
+              className={button}
+              href={`/api/template-conversions/${item.id}/download?kind=qa&reportType=${kind}`}
+            >
+              {kind.toLowerCase()} QA sample
+            </a>
+          ))}
+        {admin && item.mappedTemplateId && (
+          <a
+            className={button}
+            href={`/api/template-conversions/${item.id}/download?kind=mapped`}
+          >
+            Download mapped template
+          </a>
+        )}
+        {item.status === "APPROVED" && (
+          <Link
+            className={button}
+            href={
+              item.client
+                ? `/clients/${item.client.id}#report-design`
+                : "/clients"
+            }
+          >
+            Choose for a client →
+          </Link>
+        )}
+      </div>
+      {admin && item.reviewNotes && (
+        <details className="rounded-lg border border-dash-border p-3">
+          <summary className="cursor-pointer text-sm font-semibold">
+            Approval evidence{item.approvedBy ? ` · ${item.approvedBy}` : ""}
+          </summary>
+          <pre className="mt-2 whitespace-pre-wrap break-words text-xs">
+            {item.reviewNotes}
+          </pre>
+        </details>
+      )}
+      {!admin && item.status === "NEEDS_INFO" && (
+        <form
+          className="space-y-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send(
+              {
+                requirements: String(
+                  new FormData(e.currentTarget).get("requirements"),
+                ),
+              },
+              "PATCH",
+              `/api/template-conversions/${item.id}`,
+            );
+          }}
+        >
+          <label className="block text-sm font-semibold">
+            Update your requirements
+            <textarea
+              name="requirements"
+              defaultValue={item.requirements}
+              required
+              maxLength={4000}
+              className={control}
+            />
+          </label>
+          <button disabled={busy} className={button}>
+            Send information
+          </button>
+        </form>
+      )}
+      {admin && !closed && (
+        <>
+          <form
+            className="space-y-3 border-t border-dash-border pt-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const data = new FormData(e.currentTarget);
+              const date = String(data.get("date") ?? "");
+              void send(
+                {
+                  action: "update",
+                  status: String(data.get("status")),
+                  customerMessage: String(data.get("message") ?? ""),
+                  estimatedReadyAt: date
+                    ? new Date(`${date}T12:00:00+05:30`).toISOString()
+                    : null,
+                },
+                "PATCH",
+              );
+            }}
+          >
+            <label className="block text-sm font-semibold">
+              Status
+              <select
+                aria-label="Request status"
+                name="status"
+                className={control}
+                defaultValue="IN_PROGRESS"
+              >
+                <option value="IN_PROGRESS">In progress</option>
+                <option value="NEEDS_INFO">Need customer information</option>
+                <option value="REJECTED">Unable to convert</option>
+              </select>
+            </label>
+            <label className="block text-sm font-semibold">
+              Estimated completion date
+              <input
+                type="date"
+                name="date"
+                defaultValue={item.estimatedReadyAt?.slice(0, 10)}
+                className={control}
+              />
+            </label>
+            <label className="block text-sm font-semibold">
+              Message shown to customer
+              <textarea
+                name="message"
+                defaultValue={item.customerMessage}
+                maxLength={2000}
+                className={control}
+              />
+            </label>
+            <button disabled={busy} className={button}>
+              Update request
+            </button>
+          </form>
+          {["IN_PROGRESS", "READY_FOR_REVIEW"].includes(item.status) && (
+            <form
+              className="space-y-3 border-t border-dash-border pt-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const form = new FormData(e.currentTarget);
+                form.set("expectedVersion", item.updatedAt);
+                void send(form, "POST");
+              }}
+            >
+              <p className="text-sm">
+                Map the original design offline into a supported renderer
+                template. Upload the converted deck to validate it and generate
+                a sample; this does not publish it.
+              </p>
+              <input
+                name="name"
+                aria-label="Converted template name"
+                defaultValue={item.name}
+                required
+                maxLength={80}
+                className={control}
+              />
+              <select
+                name="variant"
+                aria-label="Renderer base variant"
+                className={control}
+              >
+                <option value="DARK">Dark base</option>
+                <option value="LIGHT">Light base</option>
+              </select>
+              <input
+                name="file"
+                aria-label="Converted PowerPoint"
+                type="file"
+                accept=".pptx"
+                required
+                className="block w-full min-w-0 text-sm"
+              />
+              <button disabled={busy} className={button}>
+                Validate converted template
+              </button>
+            </form>
+          )}
+          {item.status === "READY_FOR_REVIEW" && (
+            <form
+              className="space-y-3 border-t border-dash-border pt-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void send(
+                  {
+                    action: "publish",
+                    checks,
+                    reviewNotes: String(
+                      new FormData(e.currentTarget).get("notes"),
+                    ),
+                  },
+                  "PATCH",
+                );
+              }}
+            >
+              <h4 className="font-semibold">Staff quality approval</h4>
+              <p className="text-sm">
+                Review representative weekly, monthly and daily/comparison
+                reports, including long names and many campaigns/ad sets. Verify
+                the mapped deck and Slides export manually.
+              </p>
+              {CONVERSION_CHECKS.map((key) => (
+                <label key={key} className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={!!checks[key]}
+                    onChange={(e) =>
+                      setChecks({ ...checks, [key]: e.target.checked })
+                    }
+                  />
+                  {CONVERSION_CHECK_LABELS[key]}
+                </label>
+              ))}
+              <label className="block text-sm font-semibold">
+                Review evidence
+                <textarea
+                  name="notes"
+                  required
+                  minLength={20}
+                  maxLength={8000}
+                  placeholder="Sample reports, date ranges, numeric reconciliation and overflow checks reviewed"
+                  className={control}
+                />
+              </label>
+              <button
+                disabled={
+                  busy || !CONVERSION_CHECKS.every((key) => checks[key])
+                }
+                className={`${button} nre-account-primary bg-dash-accent`}
+              >
+                Approve and publish
+              </button>
+            </form>
+          )}
+        </>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-dash-error">
+          {error}
+        </p>
+      )}
+    </article>
+  );
+}

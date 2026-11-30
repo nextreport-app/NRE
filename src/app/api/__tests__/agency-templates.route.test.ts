@@ -81,7 +81,7 @@ it("lists only the owner's designs and does not return private file URLs", async
   expect(response.headers.get("cache-control")).toBe("private, no-store");
   expect(prisma.agencyTemplate.findMany).toHaveBeenCalledWith(
     expect.objectContaining({
-      where: { userId: "owner" },
+      where: { userId: "owner", status: { notIn: ["STAFF_UPLOADING", "STAFF_REVIEW"] } },
       select: expect.not.objectContaining({ filePath: true }),
     }),
   );

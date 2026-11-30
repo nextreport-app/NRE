@@ -38,3 +38,15 @@ it.each(["DARK", "LIGHT"] as const)(
   },
   20000,
 );
+
+it.each(["MONTHLY", "DAILY", "COMPARISON", "STRESS"] as const)(
+  "generates a populated %s staff QA sample from the mapped template",
+  async kind => {
+    const output = await JSZip.loadAsync(await renderAgencyTemplatePreview(await loadTemplateBuffer("DARK"), "DARK", kind));
+    const slides = await Promise.all(Object.keys(output.files).filter(path => /^ppt\/slides\/slide\d+\.xml$/.test(path)).map(path => output.file(path)!.async("string")));
+    expect(slides.length).toBeGreaterThan(3);
+    expect(slides.join(" ")).not.toMatch(/\{\{[A-Z0-9_]+\}\}/);
+    expect(slides.join(" ")).toContain("Sample lead campaign");
+    if (kind === "STRESS") expect(slides.length).toBeGreaterThan(20);
+  }, 20000,
+);

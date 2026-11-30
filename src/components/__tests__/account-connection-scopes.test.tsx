@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 vi.mock("@/lib/auth", () => ({ auth: async () => ({ user: { id: "owner" } }) }));
 vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: async () => ({ email: "owner@example.test", reportBrandingMode: "hidden", planId: "agency_plus", reportRetentionDays: 30 }) } } }));
-vi.mock("@/lib/subscription", () => ({ getSubscriptionStatus: () => ({ planId: "agency_plus" }) }));
+vi.mock("@/lib/subscription", () => ({ isAdminEmail: () => false, getSubscriptionStatus: () => ({ planId: "agency_plus" }) }));
 vi.mock("@/lib/visitor-geo", () => ({ getVisitorCountryCode: async () => "US", isIndiaCountryCode: () => false }));
 vi.mock("next/navigation", () => ({ notFound: () => { throw Error("not found"); }, useRouter: () => ({ refresh() {} }) }));
 vi.mock("@/components/toast", () => ({ useToast: () => ({ showToast() {} }) }));

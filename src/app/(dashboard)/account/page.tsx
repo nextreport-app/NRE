@@ -1,3 +1,4 @@
+import { TemplateConversionWorkspace } from "@/components/template-conversion-workspace";
 import { AgencyTemplateLibrary } from "@/components/agency-template-library";
 import { getVisitorCountryCode, isIndiaCountryCode } from "@/lib/visitor-geo";
 import Link from "next/link";
@@ -16,7 +17,7 @@ import { GoogleDriveSettings } from "@/components/google-drive-settings";
 import { MetaAdsSettings } from "@/components/meta-ads-settings";
 import { GoogleAdsSettings } from "@/components/google-ads-settings";
 import { IntegrationSettings } from "@/components/integration-settings";
-import { getSubscriptionStatus } from "@/lib/subscription";
+import { getSubscriptionStatus, isAdminEmail } from "@/lib/subscription";
 import { isGoogleAdsApiConfigured, isMetaApiConfigured, isTikTokApiConfigured } from "@/lib/integrations-config";
 import { TikTokAdsSettings } from "@/components/tiktok-ads-settings";
 
@@ -128,7 +129,7 @@ export default async function AccountSettingsPage({
         />
       </section>
 
-      <section id="report-designs" className="mb-10 scroll-mt-6"><SectionHeading>Custom report styling</SectionHeading><AgencyTemplateLibrary/></section>
+      <section id="report-designs" className="mb-10 scroll-mt-6"><SectionHeading>Custom report templates</SectionHeading>{isAdminEmail(user.email) && <Link href="/admin/templates" className="mb-4 inline-flex text-sm font-semibold text-dash-accent">Staff template review queue →</Link>}<TemplateConversionWorkspace/><details className="mt-6 rounded-lg border border-dash-border p-4"><summary className="cursor-pointer text-sm font-semibold">Advanced: customize a NextReport base yourself</summary><div className="mt-4"><AgencyTemplateLibrary/></div></details></section>
 
       <section id="retention" className="mb-10 scroll-mt-6">
         <SectionHeading>Report retention</SectionHeading>

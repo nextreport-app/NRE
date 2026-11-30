@@ -13,6 +13,7 @@ datasource db {
 // ─────────────────────────── AUTH (Auth.js v5) ────────────────────────────
 
 model User {
+  templateConversionRequests TemplateConversionRequest[]
   id            String    @id @default(cuid())
   name          String?
   email         String    @unique
@@ -292,6 +293,7 @@ enum Platform {
 }
 
 model Client {
+  templateConversionRequests TemplateConversionRequest[]
   // Defaults are inherited unless this client explicitly chooses its own destinations.
   reportNotificationsOverride Boolean @default(false)
   slackWebhookUrl String? @db.Text
@@ -507,6 +509,7 @@ model WebsiteDashboardSnapshot {
 }
 
 model AgencyTemplate {
+  conversionRequest TemplateConversionRequest?
   id String @id @default(cuid())
   userId String
   name String
@@ -835,4 +838,27 @@ model ReportReminder {
   lastCheckedAt DateTime?
   updatedAt DateTime @updatedAt
   @@index([enabled, emailEnabled, lastCheckedAt])
+}
+
+model TemplateConversionRequest {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  clientId String?
+  client Client? @relation(fields:[clientId],references:[id],onDelete:SetNull)
+  name String
+  originalFileName String
+  sourcePath String
+  requirements String @db.Text
+  status String @default("SUBMITTED")
+  customerMessage String @default("") @db.Text
+  reviewNotes String @default("") @db.Text
+  estimatedReadyAt DateTime?
+  mappedTemplateId String? @unique
+  mappedTemplate AgencyTemplate? @relation(fields:[mappedTemplateId],references:[id],onDelete:SetNull)
+  approvedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([userId,createdAt])
+  @@index([status,updatedAt])
 }

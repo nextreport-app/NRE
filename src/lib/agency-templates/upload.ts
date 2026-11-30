@@ -11,6 +11,7 @@ export async function uploadAgencyTemplate(
   name: string,
   variant: "DARK" | "LIGHT",
   buffer: Buffer,
+  options: { staffReview?: boolean } = {},
 ) {
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
   if (!user.emailVerified || getSubscriptionStatus(user).isBlocked)
@@ -27,7 +28,10 @@ export async function uploadAgencyTemplate(
     previewPath = `agency-templates/${userId}/${id}-preview.pptx`;
   await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(734013)`;
-    if ((await tx.agencyTemplate.count({ where: { userId } })) >= 10)
+    if (
+      !options.staffReview &&
+      (await tx.agencyTemplate.count({ where: { userId } })) >= 10
+    )
       throw new ServiceError(
         "You can save up to 10 designs, including archived versions still used by reports. Remove an unused design first.",
         409,
@@ -41,6 +45,7 @@ export async function uploadAgencyTemplate(
         filePath,
         previewPath,
         digest,
+        ...(options.staffReview ? { status: "STAFF_UPLOADING" } : {}),
       },
     });
   });
@@ -68,14 +73,22 @@ export async function uploadAgencyTemplate(
     const [file, sample] = [stored[0].value, stored[1].value];
     await prisma.agencyTemplate.update({
       where: { id },
-      data: { filePath: file.url, previewPath: sample.url, status: "READY" },
+      data: {
+        filePath: file.url,
+        previewPath: sample.url,
+        status: options.staffReview ? "STAFF_REVIEW" : "READY",
+      },
     });
     return id;
   } catch (error) {
     await prisma.$transaction(async (tx) => {
       await queueBlobDeletions(tx, [filePath, previewPath]);
       await tx.agencyTemplate.deleteMany({
-        where: { id, userId, status: "UPLOADING" },
+        where: {
+          id,
+          userId,
+          status: options.staffReview ? "STAFF_UPLOADING" : "UPLOADING",
+        },
       });
     });
     throw error;

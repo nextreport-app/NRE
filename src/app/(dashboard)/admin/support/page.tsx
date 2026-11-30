@@ -24,6 +24,7 @@ export default async function AdminSupportPage() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
+          <Link href="/admin/templates" className="mb-3 inline-block text-sm font-semibold text-dash-accent">Template conversion queue →</Link>
           <h1 className="text-2xl font-semibold text-dash-ink">Support tickets</h1>
           <p className="mt-1 text-sm text-dash-ink-secondary">Latest 100 tickets from logged-in users.</p>
         </div>
