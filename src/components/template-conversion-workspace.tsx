@@ -293,7 +293,7 @@ function ConversionCard({
         </a>}
         {item.mappedTemplateId && (admin || item.status === "APPROVED") && (
           <a
-            className={button}
+            className={`${button} nre-account-primary bg-dash-accent text-white hover:bg-dash-accent-hover`}
             href={`/api/template-conversions/${item.id}/download?kind=preview`}
           >
             Download sample report
@@ -320,7 +320,7 @@ function ConversionCard({
         )}
         {item.status === "APPROVED" && (
           <Link
-            className={button}
+            className={`${button} nre-account-primary bg-dash-accent text-white hover:bg-dash-accent-hover`}
             href={
               item.client
                 ? `/clients/${item.client.id}#report-design`
@@ -367,7 +367,7 @@ function ConversionCard({
               className={control}
             />
           </label>
-          <button disabled={busy} className={button}>
+          <button disabled={busy} className={`${button} nre-account-primary bg-dash-accent text-white hover:bg-dash-accent-hover`}>
             Send information
           </button>
         </form>
