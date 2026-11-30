@@ -110,7 +110,7 @@ export function GoogleAdsSettings({
               type="button"
               onClick={handleVerifyAccess}
               disabled={loadingCustomers}
-              className="rounded-md border border-dash-border px-3 py-1.5 text-[13px] text-dash-ink-secondary hover:bg-dash-border disabled:opacity-50"
+              className="nre-account-primary inline-flex min-h-11 items-center justify-center rounded-lg bg-dash-accent px-3 py-2 text-sm font-semibold text-white hover:bg-dash-accent-hover disabled:opacity-50"
             >
               {loadingCustomers ? "Checking API access…" : "Verify API access"}
             </button>

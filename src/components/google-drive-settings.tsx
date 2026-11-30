@@ -84,7 +84,7 @@ export function GoogleDriveSettings({
         </div>
       )}
 
-      {connectedEmail && <div className="border-t border-dash-border pt-4"><Link href="/clients" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-dash-border px-3 py-2 text-sm font-semibold text-dash-accent hover:border-dash-accent">Use another Drive for a client →</Link><p className="mt-2 text-xs text-dash-ink-secondary">Choose a client, then connect its Drive in Client settings.</p></div>}
+      {connectedEmail && <div className="border-t border-dash-border pt-4"><Link href="/clients" className="nre-account-primary inline-flex min-h-11 items-center justify-center rounded-lg bg-dash-accent px-3 py-2 text-sm font-semibold text-white hover:bg-dash-accent-hover">Use another Drive for a client →</Link><p className="mt-2 text-xs text-dash-ink-secondary">Choose a client, then connect its Drive in Client settings.</p></div>}
 
       {justConnected && !connectError && <p className="text-sm text-green-400">Google Drive connected.</p>}
       {connectError && (

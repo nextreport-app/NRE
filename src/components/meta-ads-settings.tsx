@@ -127,7 +127,7 @@ export function MetaAdsSettings({
             {profile.connected ? (
               <>
                 <button
-                  className={button}
+                  className={`${button} nre-account-primary bg-dash-accent text-white hover:bg-dash-accent-hover`}
                   disabled={!!busy}
                   onClick={() => void action(profile)}
                 >
@@ -142,7 +142,7 @@ export function MetaAdsSettings({
                 </button>
               </>
             ) : (
-              <a className={button} href="/api/meta/connect">
+              <a className={`${button} nre-account-primary bg-dash-accent text-white hover:bg-dash-accent-hover`} href="/api/meta/connect">
                 Reconnect profile
               </a>
             )}
