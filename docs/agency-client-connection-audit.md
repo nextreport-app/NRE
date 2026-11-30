@@ -25,11 +25,11 @@ remain in place until a complete team authorization model replaces them.
 | Search Console login and site | Client | Google OAuth grant plus selected accessible site |
 | Branding, storage and automation defaults | Account | Shared owner settings |
 
-Account settings now prioritizes: account access, client connection guidance, shared
-Meta, shared Drive, billing, branding, designs, retention, automations. Existing shared
-GA4/GSC controls are retained in a collapsed compatibility section below these settings
-so existing clients are not silently disconnected. New setup directs users to Client
-settings. OAuth success/error opens that section for feedback.
+Account settings prioritizes account access, concise client setup guidance, shared
+Meta and Drive, branding, designs, retention and other platforms. Automations is last
+and collapsed. Billing stays on its dedicated page. GA4/GSC controls are removed from
+Account; saved grants and existing inherited client links remain intact. New setup
+and legacy OAuth callback feedback direct users to Client settings.
 
 ## Example with ten distinct Google identities
 
@@ -100,3 +100,19 @@ member logins, not ten subscriptions or a shared password:
 A Team settings screen is only appropriate once those persistence, authorization and
 migration requirements are implemented and tested. This audit does not add a cosmetic
 invite control or weaken current ownership checks to simulate team access.
+
+
+## Profile count versus plan capacity
+
+One shared Meta default is stored at Account level. Clients can authorize different
+Facebook profiles individually, all under the same subscription. The plan cap counts
+active Client records across the owner, not Facebook profiles, visible Meta assets or
+a lifetime count of every ad-account ID ever used. A client links one Meta ad-account
+at a time. Provider connection rows do not create extra client slots.
+
+`createClientWithinCapacity` locks the owner row, counts all its Client records and
+rejects creation at the plan limit, including concurrent create/duplicate requests.
+Therefore a 100-client plan can have 40 clients using profile A and 60 using profile B;
+creating client 101 is rejected. Accounts accessible on Facebook but not added as
+clients do not consume slots. This change does not impose a separate Facebook-login
+cap or introduce a global multi-profile catalogue.
