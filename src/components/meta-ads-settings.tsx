@@ -92,7 +92,7 @@ export function MetaAdsSettings({
   return (
     <div className="space-y-4 rounded-lg border border-dash-border bg-dash-card p-5">
       <div className="flex flex-wrap items-center gap-2 text-[13px] text-dash-ink-secondary">
-        <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-400">Live</span>
+        <span className="nre-account-live rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-400">Live</span>
         <p>Sync campaign data directly in the report wizard. Manual CSV upload is also available.</p>
       </div>
       {!metaConfigured && !(connectedName || connectedUserId) && (
@@ -104,7 +104,7 @@ export function MetaAdsSettings({
       {connectedName || connectedUserId ? (
         <div className="rounded-lg border border-dash-border bg-dash-bg/50 p-4">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-400">✓ Connected</span>
+            <span className="nre-account-live rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-400">✓ Connected</span>
             <p className="text-sm font-semibold text-dash-ink">{connectedName || "Meta account"}</p>
           </div>
           <p className="mt-2 text-[13px] text-dash-ink-secondary">Read-only reporting access. NextReport cannot create or edit ads.</p>

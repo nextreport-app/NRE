@@ -49,7 +49,7 @@ export function GscConnectionSettings({
             `Connection was not completed (${initialError}). Try again and allow read-only Search Console access.`}
         </p>
       )}
-      <p className="mt-3 text-sm font-medium">
+      <p className={`mt-3 text-sm font-medium ${connected ? "nre-account-connected" : ""}`}>
         {connected ? `Connected${email ? ` · ${email}` : ""}` : "Not connected"}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">

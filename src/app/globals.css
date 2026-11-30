@@ -1609,3 +1609,20 @@ html[data-site-area="workspace"][data-site-theme="light"] .nre-new-client .nre-c
 html[data-site-area="workspace"][data-site-theme="light"] .nre-new-client .nre-client-form input[type="file"] { width: 100%; min-width: 0; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-new-client .nre-client-form button[type="submit"] { min-height: 3rem; border-radius: .625rem; background: #1769d2; color: #ffffff; font-weight: 600; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-new-client .nre-client-form button[type="submit"]:hover:not(:disabled) { background: #1255af; }
+
+/* Account and billing: readable settings, clear saved states and aligned uploads. */
+html[data-site-area="workspace"][data-site-theme="light"] :is(.nre-account-page, .nre-billing-page) { --nre-dash-ink-secondary: #1c2c40; --nre-dash-ink-muted: #31465f; color: #172b46; font-weight: 500; }
+html[data-site-area="workspace"][data-site-theme="light"] :is(.nre-account-page, .nre-billing-page) :is(p, .text-dash-ink-secondary):not(.font-semibold):not(.font-bold) { font-weight: 500; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-account-page > section[id] { border-left: 3px solid #3984d6; }
+html[data-site-area="workspace"][data-site-theme="light"] :is(.nre-account-page, .nre-billing-page) label { font-weight: 600; color: #172b46; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-account-page input[type="file"] { display: block; width: 100%; min-width: 0; min-height: 3rem; padding: .375rem; border: 1px solid #9ab3ce; border-radius: .5rem; background: #ffffff; color: #1c2c40; line-height: 1.5; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-account-page input[type="file"]::file-selector-button { margin: 0 .75rem 0 0; padding: .5rem .75rem; border: 0; border-radius: .375rem; background: #1769d2; color: #ffffff; font-weight: 600; vertical-align: middle; }
+html[data-site-area="workspace"][data-site-theme="light"] :is(.nre-account-page, .nre-billing-page) :is(input, select):focus-visible { outline: 2px solid #1769d2; outline-offset: 2px; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-account-page :is([class~="border-emerald-800"], .nre-account-connected) { background: #e4f5eb; border: 1px solid #7dbb95; border-left: 3px solid #16804a; border-radius: .5rem; padding: .75rem; color: #065f36; font-weight: 600; overflow-wrap: anywhere; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-account-page [class~="border-emerald-800"] :is(p, span) { color: #065f36; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-account-page .nre-integration-channel { background: #f8fbff; border-color: #b6cde5; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-account-page .nre-integration-channel .nre-account-connected { padding: .25rem .625rem; border-radius: 999px; font-size: .75rem; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-billing-page .nre-billing-active { background: #087443; border: 1px solid #087443; color: #ffffff; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-billing-page .nre-page-card { border-left: 3px solid #3984d6; }
+
+html[data-site-area="workspace"][data-site-theme="light"] .nre-account-page .nre-account-live { background: #087443; border-color: #087443; color: #ffffff; font-weight: 600; }
