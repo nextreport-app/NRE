@@ -200,13 +200,12 @@ function ClientCard({ client, scheduling = false }: { client: ClientListItem; sc
         <p className="nre-client-reminder text-[13px] font-medium">{client.reminder ? <Link href={`/clients/${client.id}/reminders`} className="hover:underline"><ReminderLabel reminder={client.reminder} now={client.reminderNow??new Date().toISOString()}/></Link> : <Link href={`/clients/${client.id}/reminders`} className="text-dash-accent hover:underline">Set report reminder →</Link>}</p>
       </div>
       <div className="nre-client-card__divider mt-auto grid grid-cols-2 gap-2 border-t border-dash-border px-4 py-2.5 sm:px-5">
-        <Link href={scheduling ? `/clients/${client.id}/schedules` : `/clients/${client.id}/reports/new`} aria-label={`${scheduling ? "Automate reporting" : "Generate report"} for ${client.accountName}`} className="col-span-2 inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-dash-accent px-4 py-3 text-center text-[13px] font-semibold text-[#102033] shadow-sm transition hover:bg-dash-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent">{scheduling ? "Automate reporting" : "Generate report"} <span aria-hidden="true">→</span></Link>
-        <nav aria-label={`Quick links for ${client.accountName}`} className="col-span-2 grid grid-cols-3 gap-1">
+        <Link href={scheduling ? `/clients/${client.id}/schedules` : `/clients/${client.id}/reports/new`} aria-label={`${scheduling ? "Automate Report" : "Generate report"} for ${client.accountName}`} className="col-span-2 inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-dash-accent px-4 py-3 text-center text-[13px] font-semibold text-[#102033] shadow-sm transition hover:bg-dash-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent">{scheduling ? "Automate Report" : "Generate report"} <span aria-hidden="true">→</span></Link>
+        <nav aria-label={`Quick links for ${client.accountName}`} className="col-span-2 grid grid-cols-2 gap-2">
           {[
             {href: `/performance/meta-ads?client=${encodeURIComponent(client.id)}`, label: "Performance"},
-            {href: `/clients/${client.id}/reports`, label: "Reports"},
-            {href: `/clients/${client.id}/${scheduling ? "reports/new" : "schedules"}`, label: scheduling ? "Generate report" : "Automate"},
-          ].map(action => <Link key={action.label} href={action.href} className="inline-flex min-h-11 min-w-0 items-center justify-center rounded-lg px-1 py-2 text-center text-xs font-semibold text-dash-accent hover:bg-dash-accent/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent">{action.label}</Link>)}
+            {href: `/clients/${client.id}/${scheduling ? "reports/new" : "schedules"}`, label: scheduling ? "Generate report" : "Automate Report"},
+          ].map(action => <Link key={action.label} href={action.href} className="inline-flex min-h-11 min-w-0 items-center justify-center rounded-lg border border-dash-border bg-dash-card px-3 py-2 text-center text-xs font-semibold text-dash-accent hover:bg-dash-accent/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent">{action.label}</Link>)}
         </nav>
       </div>
     </article>
