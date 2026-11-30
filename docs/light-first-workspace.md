@@ -269,3 +269,17 @@ pass. Desktop/mobile component fixtures verify hidden branding selection, file c
 layout, masked URLs, failed save/retry, configured states and overflow. Billing
 presentation was captured with sample plan data. Provider/delivery calls were mocked;
 no production accounts, billing settings or database migrations were changed.
+
+
+### Compact Account settings
+
+Client-connection guidance is one sentence and a client-list action. Shared Meta has
+brief default-login copy with no user-ID disclosure. Billing and GA4/GSC controls are
+removed from Account without deleting saved grants or client links; legacy OAuth
+feedback directs to Client settings. Automations is a collapsed disclosure after
+Other platform connections. Google Ads connect uses centered flex alignment.
+
+Verified actual Account page markup for scope and section ordering, plus desktop/mobile
+component fixtures for compact Meta, centered Google Ads and automation expansion.
+Fifty-seven layout/subscription/provider tests and TypeScript pass. Changed-file lint
+matches the existing Google Ads baseline (one error/one warning); no new findings.
