@@ -1,3 +1,4 @@
+import { deliverTemplateSubmission } from "@/lib/template-conversions/notifications";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -84,7 +85,8 @@ export async function POST(req: Request) {
       fileName: file.name.slice(0, 200),
       bytes: Buffer.from(await file.arrayBuffer()),
     });
-    return NextResponse.json({ id }, { status: 201 });
+    const notifications = await deliverTemplateSubmission(id);
+    return NextResponse.json({ id, notifications }, { status: 201 });
   } catch (error) {
     return apiErrorResponse(error, "template-conversions:submit");
   }

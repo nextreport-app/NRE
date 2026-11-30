@@ -86,11 +86,14 @@ export function MetaAdsSettings({
     "inline-flex min-h-10 items-center justify-center rounded-lg border border-dash-border px-3 py-2 text-xs font-semibold disabled:opacity-50";
   return (
     <div className="space-y-4 rounded-lg border border-dash-border bg-dash-card p-5">
-      <div className="flex flex-wrap items-center justify-end gap-2 text-right text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
+        <p>Save Facebook profiles here for API sync.</p>
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2 text-right">
         <span className="nre-account-availability rounded-full border border-blue-600 bg-blue-600 px-2 py-0.5 text-xs font-semibold text-white">
           Live
         </span>
         <p>Read-only API reporting.</p>
+        </div>
       </div>
       {justConnected && (
         <p role="status" className="text-sm text-dash-success">
@@ -179,8 +182,8 @@ export function MetaAdsSettings({
           </p>
         )}
         <p className="mt-2 text-xs text-dash-ink-secondary">
-          Switch accounts on Facebook before authorizing a different person.
-          Reconnecting an existing profile updates it for its linked clients.
+          Facebook uses your current login. To add another profile, switch to that
+          account on Facebook first.
         </p>
       </div>
       {error && (

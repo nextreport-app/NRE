@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import JSZip from "jszip";
 const m = vi.hoisted(() => ({
+  receipt: vi.fn(),
   user: vi.fn(),
   client: vi.fn(),
   count: vi.fn(),
@@ -17,6 +18,7 @@ const m = vi.hoisted(() => ({
   queue: vi.fn(),
   deleteMany: vi.fn(),
 }));
+vi.mock("../notifications",()=>({queueTemplateSubmission:m.receipt}));
 vi.mock("../../prisma", () => ({
   prisma: {
     $transaction: m.tx,
@@ -71,7 +73,7 @@ async function source() {
 beforeEach(() => {
   vi.clearAllMocks();
   m.tx.mockImplementation((fn: (tx: typeof prisma) => unknown) => fn(prisma));
-  m.user.mockResolvedValue({ emailVerified: new Date() });
+  m.user.mockResolvedValue({ email: "owner@example.test", emailVerified: new Date() });
   m.client.mockResolvedValue({ id: "client" });
   m.count.mockResolvedValue(0);
   m.put.mockResolvedValue({ url: "https://private.test/source" });
@@ -124,6 +126,7 @@ describe("managed template conversion", () => {
       clientId: "client",
     });
     expect(m.update.mock.calls[0][0].data.status).toBe("SUBMITTED");
+    expect(m.receipt).toHaveBeenCalledWith(prisma,expect.objectContaining({userId:"owner",email:"owner@example.test",name:"Deck",clientId:"client"}));
     expect(m.upload).not.toHaveBeenCalled();
   });
   it("denies non-staff conversion and publication", async () => {
