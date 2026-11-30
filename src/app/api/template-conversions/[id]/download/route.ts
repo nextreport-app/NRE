@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { isAdminEmail } from "@/lib/subscription";
+import { adminAccess } from "@/lib/admin-access";
 import { reportDownloadResponse } from "@/lib/report-download-response";
 import { readReportFile } from "@/lib/storage";
 import { renderAgencyTemplatePreview } from "@/lib/agency-templates/preview";
@@ -16,7 +16,7 @@ export async function GET(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     const { id } = await params;
-    const admin = !!session.user.email && isAdminEmail(session.user.email);
+    const admin = await adminAccess(session) === "allowed";
     const item = await prisma.templateConversionRequest.findFirst({
       where: { id, ...(admin ? {} : { userId: session.user.id }) },
       include: { mappedTemplate: true },

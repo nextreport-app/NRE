@@ -44,6 +44,8 @@ describe("workflow entry and login context", () => {
     "/signup?callbackUrl=/login",
     "/clients/../login",
     "/%6cogin",
+    "/admin/login",
+    "/admin/login?callbackUrl=/admin",
     "/%2F%2Fevil.test",
   ])("rejects unsafe or looping auth callbacks %s", (value) =>
     expect(safeAuthRedirect(value)).toBe("/clients"),
@@ -57,3 +59,5 @@ describe("workflow entry and login context", () => {
     ).toBe("1");
   });
 });
+
+it("opens the dedicated admin login without authentication and preserves a private review callback",()=>{expect(invoke("/admin/login").headers.get("x-middleware-next")).toBe("1");const next=new URL(invoke("/admin/templates?request=123").headers.get("location")!);expect(next.pathname).toBe("/admin/login");expect(next.searchParams.get("callbackUrl")).toBe("/admin/templates?request=123");});

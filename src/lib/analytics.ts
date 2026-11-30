@@ -43,6 +43,50 @@ export function analyticsPageLocation(
   return `${origin}${pathname}${safe.size ? `?${safe}` : ""}`;
 }
 
+/** Analytics is optional: missing, blocked or clobbered browser globals must never break the app. */
+export function analyticsClient(target: object) {
+  const globals = target as { dataLayer?: unknown; gtag?: unknown };
+  let queue: unknown[] = [];
+  try {
+    if (
+      Array.isArray(globals.dataLayer) &&
+      typeof globals.dataLayer.push === "function"
+    )
+      queue = globals.dataLayer;
+    else globals.dataLayer = queue;
+  } catch {
+    /* A browser extension may make globals read-only. Keep a local queue. */
+  }
+  const push = (...items: unknown[]) => {
+    try {
+      return queue.push(...items);
+    } catch {
+      return queue.length;
+    }
+  };
+  const enqueue: (...args: unknown[]) => void = function () {
+    // gtag commands use an Arguments object, as required by the consent queue.
+    // eslint-disable-next-line prefer-rest-params
+    push(arguments);
+  };
+  let gtag = enqueue;
+  try {
+    const existing = globals.gtag;
+    if (typeof existing === "function")
+      gtag = (...args: unknown[]) => {
+        try {
+          existing.apply(target, args);
+        } catch {
+          enqueue(...args);
+        }
+      };
+    else globals.gtag = enqueue;
+  } catch {
+    /* Optional tracking must not take down a private workspace. */
+  }
+  return { dataLayer: { push }, gtag };
+}
+
 /** Public container identifier, not a credential. No network requests before consent. */
 export const GTM_CONTAINER_ID = "GTM-PZPXTRPH";
-export const GTM_CONSENT_BOOT_SCRIPT = `window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};window.gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});`;
+export const GTM_CONSENT_BOOT_SCRIPT = `(function(){try{if(!Array.isArray(window.dataLayer))window.dataLayer=[];if(typeof window.gtag!=='function')window.gtag=function(){window.dataLayer.push(arguments);};window.gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});}catch(e){}})();`;

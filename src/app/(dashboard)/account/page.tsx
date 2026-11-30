@@ -30,6 +30,7 @@ export default async function AccountSettingsPage({
   searchParams,
 }: {
   searchParams: Promise<{
+    templateRequest?: string;
     google_drive_connected?: string;
     google_drive_error?: string;
     meta_ads_connected?: string;
@@ -130,7 +131,7 @@ export default async function AccountSettingsPage({
         />
       </section>
 
-      <section id="report-designs" className="mb-10 scroll-mt-6"><SectionHeading>Custom report templates</SectionHeading>{isAdminEmail(user.email) && <Link href="/admin/templates" className="mb-4 inline-flex text-sm font-semibold text-dash-accent">Staff template review queue →</Link>}<TemplateConversionWorkspace/></section>
+      <section id="report-designs" className="mb-10 scroll-mt-6"><SectionHeading>Custom report templates</SectionHeading>{user.emailVerified && isAdminEmail(user.email) && <Link href="/admin/templates" className="mb-4 inline-flex text-sm font-semibold text-dash-accent">Staff template review queue →</Link>}<TemplateConversionWorkspace key={params.templateRequest??"all"} focusRequestId={typeof params.templateRequest==="string" && params.templateRequest.length<=120 ? params.templateRequest : undefined}/></section>
 
       <section id="retention" className="mb-10 scroll-mt-6">
         <SectionHeading>Report retention</SectionHeading>
