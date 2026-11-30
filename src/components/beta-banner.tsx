@@ -48,16 +48,7 @@ export function BetaBanner() {
       className="nre-announcement flex items-center justify-center gap-2 px-3 py-1.5 sm:gap-3 sm:px-4 sm:py-2"
     >
       <p className="min-w-0 flex-1 text-center text-[11px] font-medium leading-snug sm:text-[13px]">
-        <span className="block sm:inline">
-          🚀 Meta Ads reporting is live · API sync or CSV upload — 7-day free trial, no card required
-        </span>
-        <span className="hidden sm:inline"> · </span>
-        <a
-          href="mailto:hello@nextreport.in"
-          className="mt-0.5 hidden underline hover:no-underline sm:mt-0 sm:inline"
-        >
-          hello@nextreport.in
-        </a>
+        Meta Ads reports via API or CSV · 7-day free trial · No card required
       </p>
       <button
         type="button"
