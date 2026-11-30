@@ -1,0 +1,164 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+export type MetaProfileChoice = {
+  id: string | null;
+  connected: boolean;
+  name: string;
+};
+type Profile = {
+  id: string;
+  name: string;
+  connected: boolean;
+  isDefault: boolean;
+};
+export function MetaProfileSelect({
+  clientId,
+  disabled = false,
+  onReady,
+  onChanging,
+  onChanged,
+}: {
+  clientId: string;
+  disabled?: boolean;
+  onReady?: (profile: MetaProfileChoice) => void;
+  onChanging?: () => void;
+  onChanged?: (profile: MetaProfileChoice) => void;
+}) {
+  const [profiles, setProfiles] = useState<Profile[]>([]),
+    [selected, setSelected] = useState(""),
+    [busy, setBusy] = useState(true),
+    [error, setError] = useState("");
+  const callbacks = useRef({ onReady, onChanging, onChanged });
+  useEffect(() => {
+    callbacks.current = { onReady, onChanging, onChanged };
+  }, [onReady, onChanging, onChanged]);
+  const previous = useRef<string | null>(null);
+  const requestSequence = useRef(0);
+  const changing = useRef(false);
+  const load = useCallback(async () => {
+    const sequence = ++requestSequence.current;
+    const res = await fetch(
+      `/api/meta/profiles?clientId=${encodeURIComponent(clientId)}`,
+      { cache: "no-store" },
+    );
+    const data = await res.json();
+    if(sequence !== requestSequence.current)return;
+    if (!res.ok) throw Error(data.error ?? "Could not load Facebook profiles.");
+    setProfiles(data.profiles);
+    setSelected(data.selectedId ?? "");
+    const item = data.profiles.find((p: Profile) => p.id === data.selectedId);
+    const value = {
+      id: data.selectedId ?? null,
+      connected: item?.connected ?? false,
+      name: item?.name ?? "",
+    };
+    const key = `${value.id}|${value.connected}`;
+    if (previous.current !== null && previous.current !== key)
+      callbacks.current.onChanged?.(value);
+    else callbacks.current.onReady?.(value);
+    previous.current = key;
+  }, [clientId]);
+  useEffect(() => {
+    let active = true;
+    const refresh = () => {
+      if(changing.current)return;
+      void load()
+        .catch((e) => {
+          if (active) setError(e.message);
+        })
+        .finally(() => {
+          if (active) setBusy(false);
+        });
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    window.addEventListener("meta-profiles-changed", refresh);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("meta-profiles-changed", refresh);
+    };
+  }, [load]);
+  async function choose(id: string) {
+    changing.current = true;
+    requestSequence.current++;
+    setBusy(true);
+    setError("");
+    callbacks.current.onChanging?.();
+    try {
+      const res = await fetch(`/api/clients/${clientId}/meta-profile`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profileId: id }),
+      });
+      const data = await res.json();
+      if (!res.ok)
+        throw Error(data.error ?? "Could not choose Facebook profile.");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not choose profile.");
+      await load().catch(() => {});
+    } finally {
+      changing.current = false;
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="mb-4 space-y-2">
+      <label className="block text-sm font-semibold">
+        Facebook profile
+        <select
+          aria-label="Facebook profile"
+          disabled={disabled || busy}
+          value={selected}
+          onChange={(e) => void choose(e.target.value)}
+          className="mt-1 min-h-11 w-full rounded-lg border border-dash-border bg-dash-card px-3 py-2 text-sm text-dash-ink"
+        >
+          <option value="" disabled>
+            {busy ? "Loading profiles…" : "Choose a Facebook profile"}
+          </option>
+          {profiles.map((profile) => (
+            <option
+              key={profile.id}
+              value={profile.id}
+              disabled={!profile.connected}
+            >
+              {profile.name}
+              {profile.isDefault ? " · default" : ""}
+              {profile.connected ? "" : " · reconnect needed"}
+            </option>
+          ))}
+        </select>
+      </label>
+      <a
+        href="/api/meta/connect"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex min-h-10 items-center text-xs font-semibold text-dash-accent underline"
+      >
+        Add Facebook profile ↗
+      </a>
+      {error && (
+        <div>
+          <p role="alert" className="text-sm text-dash-error">
+            {error}
+          </p>
+          <button
+            type="button"
+            disabled={disabled || busy}
+            onClick={() => {
+              setBusy(true);
+              void load()
+                .then(() => setError(""))
+                .catch((e) => setError(e.message))
+                .finally(() => setBusy(false));
+            }}
+            className="min-h-10 text-xs font-semibold text-dash-accent underline"
+          >
+            Retry profiles
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -179,6 +179,7 @@ export function WizardImportStep() {
               tiktokConnected={tiktokConnected}
               onSynced={handleApiSynced}
               onUseCsv={() => handleDataSourceModeChange("csv")}
+              onMetaProfileSelected={w.handleApiProfileSelection}
               onMetaAccountChanged={w.handleApiAccountChange}
               onMetaAccountSelectionChange={w.setSelectedApiAdAccountId}
               syncStatus={analyzeStatus === "loading" ? "loading" : apiSyncStatus}

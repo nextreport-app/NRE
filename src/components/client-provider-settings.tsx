@@ -1,4 +1,5 @@
 "use client";
+import { MetaProfileSelect } from "./meta-profile-select";
 import { type ReactNode, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ClientProvider } from "@/lib/client-provider-connections";
@@ -74,10 +75,11 @@ export function ClientProviderSettings({
               </div>
               <span className={`nre-connection-status ${c.connected ? "nre-connection-status-connected" : ""} shrink-0 rounded-full border px-2 py-1 text-[11px] ${c.connected ? "border-emerald-500/30 text-emerald-500" : "border-dash-border text-dash-ink-secondary"}`}>{c.connected ? "Connected" : c.configured ? "Not connected" : "Unavailable"}</span>
             </div>
-            <div className="mt-4 flex flex-wrap gap-2">
+            {c.provider !== "meta" && <div className="mt-4 flex flex-wrap gap-2">
               {c.configured && <a href={`/api/${c.provider}/connect?clientId=${encodeURIComponent(clientId)}`} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-dash-border px-3 py-2 text-xs font-semibold hover:border-dash-accent focus-visible:outline-2 focus-visible:outline-dash-accent">{c.connected ? "Choose different login" : "Connect for this client"}</a>}
               {c.scoped && <button type="button" disabled={!!busy} onClick={() => void handleResetConnection(c.provider)} className="min-h-11 rounded-lg border border-dash-border px-3 text-xs hover:border-dash-accent disabled:opacity-50">{busy === c.provider ? "Updating…" : clientGoogleProvider ? "Disconnect login" : "Use default profile"}</button>}
-            </div>
+            </div>}
+            {c.provider === "meta" && c.configured && <div className="mt-4 border-t border-dash-border pt-4"><MetaProfileSelect clientId={clientId} onChanged={() => router.refresh()}/></div>}
             {c.provider === "ga4" && ga4Property}
             {c.provider === "gsc" && gscSite}
           </article>;

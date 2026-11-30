@@ -4,7 +4,7 @@ import { ClientProviderSettings } from "../client-provider-settings";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 describe("Client connection workspace", () => {
-  it("keeps property selection with GA4 and labels shared automations without changing OAuth scope", () => {
+  it("keeps property selection with GA4 and labels shared automations and offers the saved Meta profile chooser", () => {
     const html = renderToStaticMarkup(<ClientProviderSettings
       clientId="client-a"
       connections={[
@@ -19,7 +19,9 @@ describe("Client connection workspace", () => {
     expect(ga4Card).toContain('id="website-analytics"');
     expect(ga4Card).toContain("Property selector");
     expect(html).toContain('href="/api/ga4/connect?clientId=client-a"');
-    expect(html).toContain('href="/api/meta/connect?clientId=client-a"');
+    expect(html).toContain('aria-label="Facebook profile"');
+    expect(html).toContain('href="/api/meta/connect"');
+    expect(html).not.toContain('href="/api/meta/connect?clientId=client-a"');
     expect(html).not.toContain("/api/tiktok/connect");
     expect(html).toContain("Choose different login");
     expect(ga4Card).toContain("Google login");

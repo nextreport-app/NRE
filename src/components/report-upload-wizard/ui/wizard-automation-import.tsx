@@ -50,6 +50,7 @@ export function WizardAutomationImport() {
           w.setApiSyncError(message);
         }}
         onMetaAccountChanged={w.handleApiAccountChange}
+        onMetaProfileSelected={w.handleApiProfileSelection}
         onMetaAccountSelectionChange={w.setSelectedApiAdAccountId}
       />
     </div>

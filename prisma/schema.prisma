@@ -13,6 +13,7 @@ datasource db {
 // ─────────────────────────── AUTH (Auth.js v5) ────────────────────────────
 
 model User {
+  sharedMetaProfiles SharedMetaProfile[]
   templateConversionRequests TemplateConversionRequest[]
   id            String    @id @default(cuid())
   name          String?
@@ -530,7 +531,7 @@ model AgencyTemplate {
 model Report {
   renderTemplateVariant ReportTemplate?
   agencyTemplateId String?
-  agencyTemplate AgencyTemplate? @relation("ReportAgencyTemplate",fields:[agencyTemplateId],references:[id],onDelete:Restrict)
+  agencyTemplate AgencyTemplate? @relation("ReportAgencyTemplate",fields:[agencyTemplateId],references:[id],onDelete:SetNull)
   requiresApproval Boolean @default(false)
   approvedAt DateTime?
   scheduleRunId String? @unique
@@ -793,6 +794,8 @@ model ReportRepairAttempt {
 
 // Each client can override an agency-wide provider login independently.
 model ClientProviderConnection {
+  sharedMetaProfileId String?
+  sharedMetaProfile SharedMetaProfile? @relation(fields:[sharedMetaProfileId],references:[id],onDelete:SetNull)
   id String @id @default(cuid())
   clientId String
   client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
@@ -802,6 +805,7 @@ model ClientProviderConnection {
   updatedAt DateTime @updatedAt
   @@unique([clientId, provider])
   @@index([provider, externalId])
+  @@index([sharedMetaProfileId])
 }
 
 model SearchConsoleSnapshot {
@@ -861,4 +865,17 @@ model TemplateConversionRequest {
   updatedAt DateTime @updatedAt
   @@index([userId,createdAt])
   @@index([status,updatedAt])
+}
+
+model SharedMetaProfile {
+ id String @id @default(cuid())
+ userId String
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ externalId String
+ credentials String @db.Text
+ clients ClientProviderConnection[]
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([userId,externalId])
+ @@index([userId])
 }

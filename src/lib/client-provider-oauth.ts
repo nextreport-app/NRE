@@ -3,6 +3,7 @@ import {
   safeMetaOAuthReturnTo,
 } from "./meta-oauth-return";
 import { type NextRequest, NextResponse } from "next/server";
+import {saveSharedMetaProfile,chooseClientMetaProfile} from "./shared-meta-profiles";
 import { prisma } from "./prisma";
 import { encryptMetaToken, decryptMetaToken } from "./meta-token-storage";
 import {
@@ -113,6 +114,16 @@ export async function persistOAuthProvider(
   data: Record<string, unknown>,
 ) {
   const context = providerOAuthContext(req, provider, userId);
+  if (provider === "meta") {
+    const profileId = await saveSharedMetaProfile(
+      userId,
+      data,
+      !context.clientId,
+    );
+    if (context.clientId)
+      await chooseClientMetaProfile(userId, context.clientId, profileId);
+    return;
+  }
   if (context.clientId)
     return saveClientProvider(userId, context.clientId, provider, data);
   if (provider === "google-drive") return prisma.$transaction(async tx => {

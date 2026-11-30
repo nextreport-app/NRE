@@ -42,6 +42,10 @@ export async function POST(req: NextRequest) {
 
   await prisma.clientProviderConnection.updateMany({where:{provider:"meta",externalId:payload.user_id},data:{externalId:null,credentials:encryptMetaToken(JSON.stringify({metaAdsEnabled:false,metaAccessToken:null,metaTokenExpiresAt:null,metaConnectedUserId:null,metaConnectedName:null}))}});
 
+  // The FK becomes null; disconnected placeholder credentials keep these clients
+  // disconnected instead of falling back to an unrelated default identity.
+  await prisma.sharedMetaProfile.deleteMany({where:{externalId:payload.user_id}});
+
   const baseUrl = process.env.NEXTAUTH_URL?.replace(/\/$/, "") ?? "https://nextreport.in";
   const statusUrl = `${baseUrl}/data-deletion?code=${encodeURIComponent(confirmationCode)}`;
 
