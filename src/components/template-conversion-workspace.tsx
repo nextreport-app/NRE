@@ -29,9 +29,13 @@ const button =
   "inline-flex min-h-11 items-center justify-center rounded-lg border border-dash-border px-3 py-2 text-sm font-semibold disabled:opacity-50";
 export function TemplateConversionWorkspace({
   admin = false,
+  focusRequestId,
 }: {
   admin?: boolean;
+  focusRequestId?: string;
 }) {
+  const [selectedRequestId, setSelectedRequestId] = useState(focusRequestId);
+  const [loaded, setLoaded] = useState(false);
   const [items, setItems] = useState<RequestItem[]>([]),
     [clients, setClients] = useState<
       Array<{ id: string; accountName: string }>
@@ -43,15 +47,18 @@ export function TemplateConversionWorkspace({
   const load = useCallback(async () => {
     const res = await fetch(
       admin
-        ? `/api/admin/template-conversions?history=${history ? 1 : 0}`
+        ? `/api/admin/template-conversions?${focusRequestId ? `request=${encodeURIComponent(focusRequestId)}` : `history=${history ? 1 : 0}`}`
         : "/api/template-conversions",
       { cache: "no-store" },
     );
     const data = await res.json();
     if (!res.ok) throw Error(data.error ?? "Could not load template requests.");
+    if (!Array.isArray(data.requests))
+      throw Error("Could not load template requests. Please try again.");
     setItems(data.requests);
     setClients(data.clients ?? []);
-  }, [admin, history]);
+    setLoaded(true);
+  }, [admin, history, focusRequestId]);
   useEffect(() => {
     const refresh = () => void load().catch((e) => setError(e.message));
     refresh();
@@ -72,8 +79,11 @@ export function TemplateConversionWorkspace({
       const data = await res.json();
       if (!res.ok) throw Error(data.error ?? "Upload failed.");
       form.reset();
+      if (typeof data.id === "string") setSelectedRequestId(data.id);
       setNotice(
-        data.notifications?.receiptSent ? "Submitted. A confirmation email with your uploaded PowerPoint has been sent." : "Submitted. Your confirmation email is queued for delivery. Track your request below.",
+        data.notifications?.receiptSent
+          ? "Submitted. A confirmation email with your uploaded PowerPoint has been sent."
+          : "Submitted. Your confirmation email is queued for delivery. Track your request below.",
       );
       await load();
     } catch (e) {
@@ -82,6 +92,21 @@ export function TemplateConversionWorkspace({
       setBusy(false);
     }
   }
+  const featured =
+    items.find((item) => item.id === selectedRequestId) ?? items[0];
+  const otherItems = items.filter((item) => item.id !== featured?.id);
+  const latest = featured?.id === items[0]?.id;
+  const renderCard = (item: RequestItem) => (
+    <ConversionCard
+      key={`${item.id}-${item.updatedAt}`}
+      item={item}
+      admin={admin}
+      onSaved={async (message) => {
+        if (message) setNotice(message);
+        await load();
+      }}
+    />
+  );
   return (
     <div className="space-y-5">
       {!admin && (
@@ -152,9 +177,16 @@ export function TemplateConversionWorkspace({
       )}
       {admin && (
         <div className="flex flex-wrap gap-3">
-          <button onClick={() => setHistory((v) => !v)} className={button}>
-            {history ? "Show active queue" : "Show closed requests"}
-          </button>
+          {!focusRequestId && (
+            <button onClick={() => setHistory((v) => !v)} className={button}>
+              {history ? "Show active queue" : "Show closed requests"}
+            </button>
+          )}
+          {focusRequestId && (
+            <Link href="/admin/templates" className={button}>
+              All template requests
+            </Link>
+          )}
           <button
             onClick={() => void load().catch((e) => setError(e.message))}
             className={button}
@@ -164,31 +196,67 @@ export function TemplateConversionWorkspace({
         </div>
       )}
       {error && (
-        <p role="alert" className="text-sm text-dash-error">
-          {error}
-        </p>
+        <div role="alert" className="text-sm text-dash-error">
+          <p>{error}</p>
+          <button
+            type="button"
+            onClick={() =>
+              void load()
+                .then(() => setError(""))
+                .catch((e) => setError(e.message))
+            }
+            className="mt-2 font-semibold text-dash-accent underline"
+          >
+            Try again
+          </button>
+        </div>
       )}
+      {!admin &&
+        loaded &&
+        !busy &&
+        selectedRequestId &&
+        !items.some((item) => item.id === selectedRequestId) && (
+          <p role="alert" className="text-sm text-dash-error">
+            This submission isn’t available for this account. Sign in with the
+            email used to upload it.
+          </p>
+        )}
       {notice && (
         <p role="status" className="text-sm text-dash-success">
           {notice}
         </p>
       )}
       {items.length === 0 ? (
-        <p className="text-sm text-dash-ink-secondary">
-          No template requests yet.
-        </p>
+        error ? null : (
+          <p className="text-sm text-dash-ink-secondary">
+            {!loaded
+              ? "Loading template requests…"
+              : admin && focusRequestId
+                ? "This template request is unavailable. Open all template requests to find it."
+                : "No template requests yet."}
+          </p>
+        )
+      ) : admin ? (
+        items.map(renderCard)
       ) : (
-        items.map((item) => (
-          <ConversionCard
-            key={`${item.id}-${item.updatedAt}`}
-            item={item}
-            admin={admin}
-            onSaved={async (message) => {
-              if (message) setNotice(message);
-              await load();
-            }}
-          />
-        ))
+        <>
+          <h3 className="text-sm font-semibold text-dash-ink">
+            {latest ? "Latest submission" : "Your submission"}
+          </h3>
+          {renderCard(featured)}
+          {otherItems.length > 0 && (
+            <details
+              key={featured.id}
+              className="border-t border-dash-border pt-4"
+            >
+              <summary className="cursor-pointer text-sm font-semibold text-dash-accent">
+                {latest ? "Earlier submissions" : "Other submissions"} (
+                {otherItems.length})
+              </summary>
+              <div className="mt-4 space-y-4">{otherItems.map(renderCard)}</div>
+            </details>
+          )}
+        </>
       )}
     </div>
   );
@@ -285,12 +353,14 @@ function ConversionCard({
         {item.requirements}
       </p>
       <div className="flex flex-wrap gap-2">
-        {admin && <a
-          className={button}
-          href={`/api/template-conversions/${item.id}/download`}
-        >
-          Download uploaded PowerPoint
-        </a>}
+        {admin && (
+          <a
+            className={button}
+            href={`/api/template-conversions/${item.id}/download`}
+          >
+            Download uploaded PowerPoint
+          </a>
+        )}
         {item.mappedTemplateId && (admin || item.status === "APPROVED") && (
           <a
             className={`${button} nre-account-primary bg-dash-accent text-white hover:bg-dash-accent-hover`}
@@ -367,7 +437,10 @@ function ConversionCard({
               className={control}
             />
           </label>
-          <button disabled={busy} className={`${button} nre-account-primary bg-dash-accent text-white hover:bg-dash-accent-hover`}>
+          <button
+            disabled={busy}
+            className={`${button} nre-account-primary bg-dash-accent text-white hover:bg-dash-accent-hover`}
+          >
             Send information
           </button>
         </form>

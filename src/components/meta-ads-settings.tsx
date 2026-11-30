@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { MetaAdsBrandIcon } from "./platform-brand-icons";
 type Profile = {
   id: string;
   name: string;
@@ -34,6 +35,7 @@ export function MetaAdsSettings({
           ]
         : [],
     ),
+    [profilesLoading, setProfilesLoading] = useState(true),
     [accounts, setAccounts] = useState<Record<string, Account[]>>({}),
     [busy, setBusy] = useState(""),
     [error, setError] = useState("");
@@ -44,13 +46,16 @@ export function MetaAdsSettings({
     setProfiles(data.profiles);
   }, []);
   useEffect(() => {
-    const refresh = () => void load().catch((e) => setError(e.message));
+    const refresh = () =>
+      void load()
+        .catch((e) => setError(e.message))
+        .finally(() => setProfilesLoading(false));
     refresh();
     window.addEventListener("focus", refresh);
     return () => window.removeEventListener("focus", refresh);
   }, [load]);
   async function action(profile: Profile, disconnect = false) {
-    setBusy(profile.id);
+    setBusy(`${disconnect ? "disconnect" : "load"}:${profile.id}`);
     setError("");
     try {
       const res = await fetch(
@@ -84,15 +89,18 @@ export function MetaAdsSettings({
   }
   const button =
     "inline-flex min-h-10 items-center justify-center rounded-lg border border-dash-border px-3 py-2 text-xs font-semibold disabled:opacity-50";
+  const primary = `${button} nre-account-primary bg-dash-accent text-white hover:bg-dash-accent-hover`;
   return (
-    <div className="space-y-4 rounded-lg border border-dash-border bg-dash-card p-5">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
-        <p>Save Facebook profiles here for API sync.</p>
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-2 text-right">
-        <span className="nre-account-availability rounded-full border border-blue-600 bg-blue-600 px-2 py-0.5 text-xs font-semibold text-white">
-          Live
-        </span>
-        <p>Read-only API reporting.</p>
+        <p className="text-dash-ink-secondary">
+          Save Facebook profiles here for API sync.
+        </p>
+        <div className="ml-auto flex items-center gap-2 text-xs text-dash-ink-secondary">
+          <span className="nre-account-availability rounded-full border border-blue-600 bg-blue-600 px-2 py-0.5 font-semibold text-white">
+            Live
+          </span>
+          <span>Read-only API reporting.</span>
         </div>
       </div>
       {justConnected && (
@@ -103,77 +111,114 @@ export function MetaAdsSettings({
       )}
       {connectError && (
         <p role="alert" className="text-sm text-dash-error">
-          Facebook connection was not completed. Try again and authorize the
-          intended profile.
+          Facebook connection was not completed. Try again with the intended
+          profile.
         </p>
       )}
-      {profiles.map((profile) => (
-        <section
-          key={profile.id}
-          className="space-y-3 rounded-xl border border-dash-border bg-dash-bg/50 p-4"
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`rounded-full border px-2 py-1 text-xs font-semibold ${profile.connected ? "nre-account-live border-emerald-500/25 text-emerald-400" : "border-dash-border text-dash-ink-secondary"}`}
-            >
-              {profile.connected ? "✓ Connected" : "Disconnected"}
-            </span>
-            <h3 className="min-w-0 break-words text-sm font-semibold">
-              {profile.name}
-              {profile.isDefault ? " · default" : ""}
-            </h3>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {profile.connected ? (
-              <>
-                <button
-                  className={`${button} nre-account-primary bg-dash-accent text-white hover:bg-dash-accent-hover`}
-                  disabled={!!busy}
-                  onClick={() => void action(profile)}
-                >
-                  {busy === profile.id ? "Loading…" : "Load ad accounts"}
-                </button>
-                <button
-                  className={button}
-                  disabled={!!busy}
-                  onClick={() => void action(profile, true)}
-                >
-                  Disconnect
-                </button>
-              </>
-            ) : (
-              <a className={`${button} nre-account-primary bg-dash-accent text-white hover:bg-dash-accent-hover`} href="/api/meta/connect">
-                Reconnect profile
-              </a>
-            )}
-          </div>
-          {accounts[profile.id] && (
-            <div>
-              <p className="text-xs text-dash-ink-secondary">
-                {accounts[profile.id].length} accessible ad accounts
-              </p>
-              <ul className="mt-2 max-h-48 space-y-1 overflow-auto text-xs">
-                {accounts[profile.id].map((account) => (
-                  <li key={account.id} className="break-words">
-                    {account.name} · {account.accountId ?? account.id}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </section>
-      ))}
-      {!profiles.length && (
-        <p className="text-sm text-dash-ink-secondary">
-          No saved Facebook profiles.
-        </p>
-      )}
-      <div className="border-t border-dash-border pt-4">
-        {metaConfigured ? (
-          <a
-            href="/api/meta/connect"
-            className={`${button} nre-account-primary bg-dash-accent`}
+      <div className="space-y-3">
+        {profiles.map((profile) => (
+          <section
+            key={profile.id}
+            aria-label={profile.name}
+            className="overflow-hidden rounded-xl border border-dash-border bg-dash-bg/50"
           >
+            <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-center gap-3">
+                <span aria-hidden="true" className="shrink-0">
+                  <MetaAdsBrandIcon />
+                </span>
+                <div className="min-w-0">
+                  <h3 className="break-words text-base font-semibold text-dash-ink">
+                    {profile.name}
+                  </h3>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                    <span
+                      className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${profile.connected ? "nre-account-live border-emerald-500/25 text-emerald-400" : "border-dash-border text-dash-ink-secondary"}`}
+                    >
+                      {profile.connected ? "✓ Connected" : "Disconnected"}
+                    </span>
+                    {profile.isDefault && (
+                      <span className="text-xs font-medium text-dash-ink-secondary">
+                        Default profile
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <div className="flex shrink-0 flex-wrap gap-2">
+                {profile.connected ? (
+                  <>
+                    <button
+                      type="button"
+                      className={primary}
+                      disabled={!!busy}
+                      onClick={() => void action(profile)}
+                    >
+                      {busy === `load:${profile.id}`
+                        ? "Loading…"
+                        : "Load ad accounts"}
+                    </button>
+                    <button
+                      type="button"
+                      className={button}
+                      disabled={!!busy}
+                      onClick={() => void action(profile, true)}
+                    >
+                      {busy === `disconnect:${profile.id}`
+                        ? "Disconnecting…"
+                        : "Disconnect"}
+                    </button>
+                  </>
+                ) : (
+                  <a className={primary} href="/api/meta/connect">
+                    Reconnect profile
+                  </a>
+                )}
+              </div>
+            </div>
+            {accounts[profile.id] && (
+              <div className="border-t border-dash-border px-4 py-3">
+                <p className="text-xs font-semibold text-dash-ink-secondary">
+                  {accounts[profile.id].length} accessible ad accounts
+                </p>
+                <ul className="mt-2 max-h-48 space-y-2 overflow-auto text-sm">
+                  {accounts[profile.id].map((account) => (
+                    <li
+                      key={account.id}
+                      className="flex flex-wrap justify-between gap-x-3 gap-y-1"
+                    >
+                      <span className="min-w-0 break-words font-medium">
+                        {account.name}
+                      </span>
+                      <span className="text-xs text-dash-ink-secondary">
+                        ID: {account.accountId ?? account.id}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+        ))}
+        {!profiles.length && !error && (
+          <p className="rounded-xl border border-dashed border-dash-border p-4 text-sm text-dash-ink-secondary">
+            {profilesLoading
+              ? "Loading Facebook profiles…"
+              : "No saved Facebook profiles."}
+          </p>
+        )}
+      </div>
+      <div className="flex flex-col gap-3 border-t border-dash-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+        {metaConfigured && (
+          <p className="max-w-sm text-xs leading-relaxed text-dash-ink-secondary">
+            To connect another login, switch accounts on Facebook first.
+          </p>
+        )}
+        {metaConfigured ? (
+          <a href="/api/meta/connect" className={`${primary} shrink-0`}>
+            <span aria-hidden="true" className="mr-1.5">
+              ＋
+            </span>
             Add Facebook profile
           </a>
         ) : (
@@ -181,10 +226,6 @@ export function MetaAdsSettings({
             Meta connections are unavailable. Use CSV reporting.
           </p>
         )}
-        <p className="mt-2 text-xs text-dash-ink-secondary">
-          Facebook uses your current login. To add another profile, switch to that
-          account on Facebook first.
-        </p>
       </div>
       {error && (
         <p role="alert" className="text-sm text-dash-error">

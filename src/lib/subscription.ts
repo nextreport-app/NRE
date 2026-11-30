@@ -1,3 +1,4 @@
+import { OWNER_ADMIN_EMAILS } from "./admin-accounts";
 import { AGENCY_CLIENT_LIMIT, PROFESSIONAL_CLIENT_LIMIT, AGENCY_PLUS_CLIENT_LIMIT, TRIAL_CLIENT_LIMIT } from "./launch-limits";
 /**
  * Single source of truth for what a user's subscription plan allows —
@@ -24,14 +25,13 @@ export type PlanId = "trial" | "starter" | "professional" | "agency_plus" | "can
 
 function parseAdminEmails(): Set<string> {
   return new Set(
-    (process.env.ADMIN_EMAILS ?? "")
-      .split(",")
+    [...OWNER_ADMIN_EMAILS, ...(process.env.ADMIN_EMAILS ?? "").split(",")]
       .map((e) => e.trim().toLowerCase())
       .filter(Boolean),
   );
 }
 
-/** Case-insensitive membership check against ADMIN_EMAILS — exported so callers outside getSubscriptionStatus (e.g. a future admin-only route) can reuse the exact same rule without re-parsing the env var themselves. */
+/** Case-insensitive membership check against owner identities and ADMIN_EMAILS — exported so callers outside getSubscriptionStatus (e.g. a future admin-only route) can reuse the exact same rule without re-parsing the env var themselves. */
 export function isAdminEmail(email: string | null | undefined): boolean {
   if (!email) return false;
   return parseAdminEmails().has(email.trim().toLowerCase());

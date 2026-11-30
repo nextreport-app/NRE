@@ -1,3 +1,4 @@
+import {isAdminEmail} from "./subscription";
 import { takeRateLimit, requestAddress } from "./usage-rate-limit";
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
@@ -95,7 +96,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         name: user.name,
         provider: "google",
       });
-      if (user.id && user.email) {
+      if (user.id && user.email && !isAdminEmail(user.email)) {
         const row = await prisma.user.findUnique({
           where: { id: user.id },
           select: { email: true, name: true, trialEndsAt: true },

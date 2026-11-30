@@ -1,10 +1,10 @@
+import { requireAdminAccess } from "@/lib/admin-access";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { apiErrorResponse } from "@/lib/api-error";
 import {
-  requireTemplateReviewer,
   stageConvertedTemplate,
   publishConvertedTemplate,
   SOURCE_LIMIT,
@@ -17,7 +17,7 @@ export async function PATCH(
 ) {
   const session = await auth();
   try {
-    requireTemplateReviewer(session?.user?.email);
+    await requireAdminAccess(session);
     const { id } = await params;
     const parsed = z
       .object({
@@ -107,7 +107,7 @@ export async function POST(
 ) {
   const session = await auth();
   try {
-    requireTemplateReviewer(session?.user?.email);
+    await requireAdminAccess(session);
     const { id } = await params;
     if (Number(req.headers.get("content-length") ?? 0) > SOURCE_LIMIT + 20000)
       return NextResponse.json(

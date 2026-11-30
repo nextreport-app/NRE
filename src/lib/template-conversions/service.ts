@@ -87,14 +87,13 @@ export async function submitTemplateConversion(
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
   if (!user.emailVerified || getSubscriptionStatus(user).isBlocked)
     throw new ServiceError("An active, verified account is required.", 403);
-  if (
-    input.clientId &&
-    !(await prisma.client.findFirst({
-      where: { id: input.clientId, userId },
-      select: { id: true },
-    }))
-  )
-    throw new ServiceError("Not found", 404);
+  const client = input.clientId
+    ? await prisma.client.findFirst({
+        where: { id: input.clientId, userId },
+        select: { id: true, accountName: true },
+      })
+    : null;
+  if (input.clientId && !client) throw new ServiceError("Not found", 404);
   await validateConversionSource(input.bytes);
   const id = randomUUID(),
     path = `template-conversions/${userId}/${id}/source.pptx`;
@@ -127,9 +126,20 @@ export async function submitTemplateConversion(
       contentType:
         "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     });
-    await prisma.$transaction(async tx=>{
-      await tx.templateConversionRequest.update({where:{id},data:{sourcePath:file.url,status:"SUBMITTED"}});
-      await queueTemplateSubmission(tx,{id,userId,email:user.email,name:input.name,requirements:input.requirements,clientId:input.clientId});
+    await prisma.$transaction(async (tx) => {
+      await tx.templateConversionRequest.update({
+        where: { id },
+        data: { sourcePath: file.url, status: "SUBMITTED" },
+      });
+      await queueTemplateSubmission(tx, {
+        id,
+        userId,
+        email: user.email,
+        name: input.name,
+        requirements: input.requirements,
+        clientId: input.clientId,
+        clientName: client?.accountName,
+      });
     });
     return id;
   } catch (error) {

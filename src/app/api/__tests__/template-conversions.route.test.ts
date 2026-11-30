@@ -65,6 +65,7 @@ beforeEach(() => {
   m.auth.mockResolvedValue({
     user: { id: "owner", email: "owner@example.test" },
   });
+  m.user.mockImplementation(async(args:{where:{id:string}})=>({email:args.where.id==="staff"?"staff@example.test":"owner@example.test",emailVerified:new Date()}));
   m.list.mockResolvedValue([]);
   m.clients.mockResolvedValue([]);
   m.update.mockResolvedValue({ count: 1 });
@@ -160,7 +161,7 @@ it("keeps publication successful when the readiness notification lookup fails", 
     user: { id: "staff", email: "staff@example.test" },
   });
   m.publish.mockResolvedValue("owner");
-  m.user.mockRejectedValue(new Error("temporary email lookup failure"));
+  m.user.mockImplementation(async(args:{where:{id:string}})=>{if(args.where.id==="staff")return {email:"staff@example.test",emailVerified:new Date()};throw new Error("temporary email lookup failure");});
   const response = await review(
     new Request("https://test", {
       method: "PATCH",
@@ -179,3 +180,10 @@ it("keeps publication successful when the readiness notification lookup fails", 
 
 it("awaits receipt delivery after persisting a valid submission and returns its true status",async()=>{vi.mocked(submitTemplateConversion).mockResolvedValue("00000000-0000-4000-8000-000000000001");m.receipt.mockResolvedValue({receiptSent:false,teamNotified:true});const form=new FormData();form.set("file",new File(["test bytes"],"test.pptx"));form.set("name","Test deck");const res=await submit(new Request("https://app.test/api/template-conversions",{method:"POST",body:form}));expect(res.status).toBe(201);expect(await res.json()).toEqual({id:"00000000-0000-4000-8000-000000000001",notifications:{receiptSent:false,teamNotified:true}});expect(m.receipt).toHaveBeenCalledWith("00000000-0000-4000-8000-000000000001");expect(vi.mocked(submitTemplateConversion).mock.invocationCallOrder[0]).toBeLessThan(m.receipt.mock.invocationCallOrder[0]);});
 it("does not notify anyone for an invalid upload",async()=>{const form=new FormData();form.set("name","No file");expect((await submit(new Request("https://app.test/api/template-conversions",{method:"POST",body:form}))).status).toBe(400);expect(m.receipt).not.toHaveBeenCalled();});
+it("opens the exact submitted request for staff, including a request already in history",async()=>{m.auth.mockResolvedValue({user:{id:"staff",email:"staff@example.test"}});m.list.mockResolvedValue([]);const res=await adminList(new Request("https://app.test/api/admin/template-conversions?request=request-1"));expect(res.status).toBe(200);expect(m.list).toHaveBeenCalledWith(expect.objectContaining({where:{id:"request-1",status:{not:"UPLOADING"}}}));});
+it("does not allow a notification recipient's normal account to fetch staff requests",async()=>{const res=await adminList(new Request("https://app.test/api/admin/template-conversions?request=request-1"));expect(res.status).toBe(404);expect(m.list).not.toHaveBeenCalled();});
+
+it("blocks a claimed admin email whose ownership has not been verified",async()=>{m.auth.mockResolvedValue({user:{id:"staff",email:"staff@example.test"}});m.user.mockResolvedValue({email:"staff@example.test",emailVerified:null});const res=await adminList(new Request("https://test/api/admin/template-conversions"));expect(res.status).toBe(404);expect(m.list).not.toHaveBeenCalled();});
+
+it("does not publish or stage templates for an unverified admin claim",async()=>{m.auth.mockResolvedValue({user:{id:"staff",email:"staff@example.test"}});m.user.mockResolvedValue({email:"staff@example.test",emailVerified:null});const patch=await review(new Request("https://test",{method:"PATCH",body:JSON.stringify({action:"publish"})}),params);expect(patch.status).toBe(404);expect(m.publish).not.toHaveBeenCalled();const post=await stage(new Request("https://test",{method:"POST",body:new FormData()}),params);expect(post.status).toBe(404);expect(m.stage).not.toHaveBeenCalled();});
+it("keeps an unverified admin claim scoped to its own downloads",async()=>{m.auth.mockResolvedValue({user:{id:"staff",email:"staff@example.test"}});m.user.mockResolvedValue({email:"staff@example.test",emailVerified:null});m.find.mockResolvedValue(null);expect((await download(new Request("https://test/download"),params)).status).toBe(404);expect(m.find).toHaveBeenCalledWith(expect.objectContaining({where:{id:"request",userId:"staff"}}));});

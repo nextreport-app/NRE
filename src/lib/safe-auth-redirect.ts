@@ -23,7 +23,7 @@ export function safeAuthRedirect(value: string | null | undefined): string {
     if (
       url.origin !== base ||
       normalized.origin !== base ||
-      ["/login", "/signup"].includes(normalized.pathname.replace(/\/$/, ""))
+      ["/login", "/signup", "/admin/login"].includes(normalized.pathname.replace(/\/$/, ""))
     )
       return DEFAULT_DESTINATION;
     return `${url.pathname}${url.search}${url.hash}`;

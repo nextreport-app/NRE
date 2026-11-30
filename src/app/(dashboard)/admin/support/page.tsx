@@ -2,7 +2,7 @@ import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
-import { isAdminEmail } from "@/lib/subscription";
+import { adminAccess } from "@/lib/admin-access";
 
 export const metadata = { title: "Support tickets (admin)", robots: { index: false, follow: false } };
 
@@ -12,7 +12,7 @@ function formatDate(d: Date) {
 
 export default async function AdminSupportPage() {
   const session = await auth();
-  if (!session?.user?.email || !isAdminEmail(session.user.email)) notFound();
+  if (await adminAccess(session)!=="allowed") notFound();
 
   const tickets = await prisma.supportTicket.findMany({
     orderBy: { createdAt: "desc" },

@@ -23,7 +23,7 @@ function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(href + "/");
 }
 
-export function Nav() {
+export function Nav({admin=false}:{admin?:boolean}) {
   const { data: session } = useSession();
   const pathname = usePathname();
   const { dashboard: d } = useSiteCopy();
@@ -59,6 +59,7 @@ export function Nav() {
               </Link>
             );
           })}
+          {admin && <Link href="/admin" aria-current={pathname.startsWith("/admin")?"page":undefined} className="shrink-0 font-semibold text-dash-accent">Admin</Link>}
           {session?.user?.email && (
             <span className="hidden max-w-[140px] truncate text-[13px] lg:inline" title={session.user.email}>
               {session.user.email}

@@ -7,6 +7,7 @@ import {
   ANALYTICS_PREFERENCES_EVENT,
   ANALYTICS_PUBLIC_PATHS,
   analyticsPageLocation,
+  analyticsClient,
   GTM_CONTAINER_ID,
 } from "@/lib/analytics";
 
@@ -59,10 +60,7 @@ export function GoogleAnalytics() {
     return () => window.removeEventListener(ANALYTICS_PREFERENCES_EVENT, openPreferences);
   }, []);
   useEffect(() => {
-    const win = window as unknown as {
-      dataLayer: Record<string, unknown>[];
-      gtag: (...args: unknown[]) => void;
-    };
+    const win = analyticsClient(window);
     const allowed = consent === "granted" && publicPage;
     win.gtag("consent", "update", {
       analytics_storage: allowed ? "granted" : "denied",

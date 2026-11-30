@@ -1,3 +1,4 @@
+import {isVerifiedAdminAccount} from "@/lib/admin-access";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -20,7 +21,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <ToastProvider>
       <div className={`${APP_SHELL_CLASS} flex min-h-screen flex-1 flex-col`}>
-        <Nav />
+        <Nav admin={isVerifiedAdminAccount(user,session.user.email)} />
         {user && !user.emailVerified && <EmailVerificationBanner />}
         {status && <TrialBanner status={status} />}
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
