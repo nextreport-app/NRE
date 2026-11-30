@@ -5,13 +5,18 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/components/toast";
 
 export function IntegrationSettings({
+  clientId,
+  initialUseCustom = true,
   initialSlackWebhookUrl,
   initialAutomationWebhookUrl,
 }: {
+  clientId?: string;
+  initialUseCustom?: boolean;
   initialSlackWebhookUrl: string | null;
   initialAutomationWebhookUrl: string | null;
 }) {
   const router = useRouter();
+  const [useCustom, setUseCustom] = useState(initialUseCustom);
   const { showToast } = useToast();
   const [slackWebhookUrl, setSlackWebhookUrl] = useState(initialSlackWebhookUrl ?? "");
   const [automationWebhookUrl, setAutomationWebhookUrl] = useState(initialAutomationWebhookUrl ?? "");
@@ -26,10 +31,11 @@ export function IntegrationSettings({
     setLoading(true);
 
     try {
-    const res = await fetch("/api/account/integrations", {
+    const res = await fetch(clientId ? `/api/clients/${clientId}/integrations` : "/api/account/integrations", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        ...(clientId ? {useCustom} : {}),
         slackWebhookUrl: slackWebhookUrl.trim() || null,
         automationWebhookUrl: automationWebhookUrl.trim() || null,
       }),
@@ -45,7 +51,13 @@ export function IntegrationSettings({
     }
 
     showToast("Integration settings saved.");
-    setSavedUrls({ slack: slackWebhookUrl.trim(), automation: automationWebhookUrl.trim() });
+    if (clientId && !useCustom) {
+      setSlackWebhookUrl("");
+      setAutomationWebhookUrl("");
+      setSavedUrls({slack:"",automation:""});
+    } else {
+      setSavedUrls({ slack: slackWebhookUrl.trim(), automation: automationWebhookUrl.trim() });
+    }
     router.refresh();
     } catch {
       const message = "Could not save integrations. Check your connection and try again.";
@@ -59,9 +71,13 @@ export function IntegrationSettings({
   return (
     <form onSubmit={handleSubmit} className="nre-integration-settings space-y-5 rounded-lg border border-dash-border bg-dash-card p-5">
       <p className="text-[13px] text-dash-ink-secondary">
-        Optional: send a report summary to Slack or start an automation in Zapier or Make when a report is generated. Leave a field blank to turn that notification off.
+        When a report is ready, send its summary and link to the Slack channel for this webhook. Send a report.generated event to Zapier/Make; your Zap or scenario controls the next action. Files are not attached.
       </p>
 
+      <p className="text-xs leading-relaxed text-dash-ink-secondary">{clientId ? "These destinations apply only to this client." : "Default destinations for all clients. Set different destinations in each client’s settings."} Drafts awaiting approval do not send notifications. Delivery depends on an active webhook.</p>
+      {clientId && <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={useCustom} onChange={event => setUseCustom(event.target.checked)}/>Use separate destinations for this client</label>}
+      {clientId && !useCustom && <p className="text-sm text-dash-ink-secondary">Using Account defaults. Enable separate destinations to send elsewhere or turn notifications off for this client.</p>}
+      <fieldset disabled={loading || (!!clientId && !useCustom)} hidden={!!clientId && !useCustom} className="min-w-0 space-y-5">
       <button type="button" onClick={() => setShowUrls(value => !value)} aria-pressed={showUrls} className="text-sm font-semibold text-dash-accent underline">{showUrls ? "Hide webhook URLs" : "Show webhook URLs"}</button>
       <div className="nre-integration-channel rounded-xl border border-dash-border p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">Slack notifications</h3><span className={savedUrls.slack && savedUrls.slack === slackWebhookUrl.trim() ? "nre-account-connected" : "text-xs text-dash-ink-secondary"}>{savedUrls.slack !== slackWebhookUrl.trim() ? "Unsaved changes" : savedUrls.slack ? "Configured" : "Not configured"}</span></div>
@@ -120,6 +136,8 @@ export function IntegrationSettings({
         </details>
       </div>
 
+      <p className="text-xs text-dash-ink-secondary">Leave either URL blank to turn that destination off.</p>
+      </fieldset>
       {error && <p className="text-sm text-dash-error">{error}</p>}
 
       <button

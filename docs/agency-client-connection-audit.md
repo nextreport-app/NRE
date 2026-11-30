@@ -24,6 +24,7 @@ remain in place until a complete team authorization model replaces them.
 | GA4 login and property | Client | Google OAuth grant plus selected property |
 | Search Console login and site | Client | Google OAuth grant plus selected accessible site |
 | Branding, storage and automation defaults | Account | Shared owner settings |
+| Separate Slack/automation destinations | Client | Optional override; blank destinations explicitly disable delivery |
 
 Account settings prioritizes account access, concise client setup guidance, shared
 Meta and Drive, branding, designs, retention and other platforms. Automations is last

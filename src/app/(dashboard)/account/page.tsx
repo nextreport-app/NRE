@@ -128,7 +128,7 @@ export default async function AccountSettingsPage({
         />
       </section>
 
-      <section id="report-designs" className="mb-10 scroll-mt-6"><SectionHeading>Agency report designs</SectionHeading><AgencyTemplateLibrary/></section>
+      <section id="report-designs" className="mb-10 scroll-mt-6"><SectionHeading>Custom report styling</SectionHeading><AgencyTemplateLibrary/></section>
 
       <section id="retention" className="mb-10 scroll-mt-6">
         <SectionHeading>Report retention</SectionHeading>
