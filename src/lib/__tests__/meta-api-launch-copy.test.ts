@@ -9,7 +9,7 @@ import { META_ADS_SCOPES } from "../meta-api";
 describe("Meta API public launch claims", () => {
   it.each(SITE_LOCALES)("keeps live API and deferred platforms accurate for $id", ({id}) => {
     const home = homeCopy(id);
-    expect(marketingCopy(id).heroSubtext).toMatch(/API sync/);
+    expect(marketingCopy(id).heroSubtext).toMatch(/Meta Ads/);
     expect(JSON.stringify(marketingCopy(id))).not.toMatch(/Google Ads|TikTok/);
     expect(home.howItWorksSteps[0].description).toMatch(/sync/);
     expect(home.features[0].description).toMatch(/API sync/);

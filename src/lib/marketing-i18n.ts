@@ -45,7 +45,7 @@ const EN: MarketingCopy = {
   heroHeadlineAccent: "client reporting",
   heroHeadlineAfter: " for agencies in minutes.",
   heroSubtext:
-    "Turn read-only Meta API sync or a CSV into branded reports. Spot account performance changes, track budget pacing, see GA4 website traffic and schedule drafts for your review.",
+    "Turn Meta Ads data into client-ready reports. Monitor performance, track budgets, explore GA4 traffic and automate report drafts for your review.",
   heroStartTrial: "Start free trial",
   heroGoDashboard: "Go to Dashboard",
   heroRequestDemo: "Request a demo",
