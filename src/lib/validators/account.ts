@@ -5,7 +5,7 @@ const webhookUrlField = z
   .string()
   .trim()
   .max(500)
-  .optional()
+  .nullish()
   .transform((v) => (v === undefined ? undefined : v || null));
 
 const reportBrandingModeSchema = z

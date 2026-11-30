@@ -1,3 +1,4 @@
+import { resolveNotificationDestinations } from "@/lib/report-notification-destinations";
 import { completeReportGeneration } from "@/lib/report-generation-events";
 import { enforceWizardLimits } from "@/lib/usage-rate-limit";
 import { createReportWithinCapacity, failReportGeneration } from "@/lib/report-capacity";
@@ -158,9 +159,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       },
     });
 
-    void notifyReportGeneratedForUser({
+    await notifyReportGeneratedForUser({
       userId: session.user.id,
-      integrationSelect: user,
+      integrationSelect: resolveNotificationDestinations(user, client),
       reportId: report.id,
       shareToken: report.shareToken,
       clientName: client.accountName,

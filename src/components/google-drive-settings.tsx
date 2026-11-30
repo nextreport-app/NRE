@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 const CONNECT_ERROR_MESSAGES: Record<string, string> = {
@@ -58,6 +59,7 @@ export function GoogleDriveSettings({
           <p className="text-sm text-emerald-300">
             Connected: {connectedEmail} <span aria-hidden="true">✓</span>
           </p>
+          <Link href="/clients" className="mt-3 mr-3 inline-flex min-h-10 items-center rounded-md border border-dash-border px-3 py-1.5 text-[13px] font-semibold text-dash-accent">Use another Drive for a client →</Link>
           <button
             type="button"
             onClick={handleDisconnect}

@@ -179,9 +179,9 @@ export default async function ClientDetailPage({
           ) : null}
           automations={
             <details className="mt-4 rounded-xl border border-dash-border bg-dash-bg p-4">
-              <summary className="flex cursor-pointer flex-wrap items-center gap-2 text-sm font-semibold"><svg aria-hidden="true" className="shrink-0 text-dash-accent" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="2" y="8" width="6" height="6" rx="1.5"/><rect x="16" y="2" width="6" height="6" rx="1.5"/><rect x="16" y="16" width="6" height="6" rx="1.5"/><path d="M8 11h4V5h4M12 11v8h4"/></svg> Slack, Zapier &amp; Make <span className="rounded-full border border-dash-border px-2 py-1 text-[11px] font-normal text-dash-ink-secondary">Agency-wide</span></summary>
-              <p className="my-3 text-xs text-dash-ink-secondary">These notification and automation settings apply to reports for all your clients.</p>
-              <IntegrationSettings initialSlackWebhookUrl={rawOwner?.slackWebhookUrl ?? null} initialAutomationWebhookUrl={rawOwner?.automationWebhookUrl ?? null} />
+              <summary className="flex cursor-pointer flex-wrap items-center gap-2 text-sm font-semibold"><svg aria-hidden="true" className="shrink-0 text-dash-accent" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="2" y="8" width="6" height="6" rx="1.5"/><rect x="16" y="2" width="6" height="6" rx="1.5"/><rect x="16" y="16" width="6" height="6" rx="1.5"/><path d="M8 11h4V5h4M12 11v8h4"/></svg> Slack, Zapier &amp; Make <span className="rounded-full border border-dash-border px-2 py-1 text-[11px] font-normal text-dash-ink-secondary">This client</span></summary>
+              <p className="my-3 text-xs text-dash-ink-secondary">Use Account defaults or choose separate destinations for this client.</p>
+              <IntegrationSettings clientId={client.id} initialUseCustom={client.reportNotificationsOverride} initialSlackWebhookUrl={client.slackWebhookUrl} initialAutomationWebhookUrl={client.automationWebhookUrl} />
             </details>
           }
         />

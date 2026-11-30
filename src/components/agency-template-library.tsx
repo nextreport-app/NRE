@@ -104,41 +104,23 @@ export function AgencyTemplateLibrary() {
   }
   return (
     <div className="rounded-xl border border-dash-border bg-dash-card p-4 text-dash-ink">
-      <p className="text-sm">
-        Download a starter, restyle it, then upload and check a sample.{" "}
-        <span className="text-xs text-dash-ink-secondary">
-          Beta · Meta PPTX &amp; Google Slides
-        </span>
-      </p>
-      <details className="mt-3 text-sm">
-        <summary className="cursor-pointer text-dash-ink-secondary">
-          What can I customize?
-        </summary>
-        <p className="mt-2 text-dash-ink-secondary">
-          Use your artwork, fills and borders. Keep the starter&apos;s four
-          slides, text, placeholders, data-box positions and table sizes. Data
-          fonts and generated report sections use the standard readable layout.
-        </p>
-        <p className="mt-2 text-dash-ink-secondary">
-          Existing agency decks need adaptation to this starter. Browser reports
-          keep their responsive layout and your account branding. Uploads are
-          limited to 4 MB.
-        </p>
-      </details>
+      <p className="text-sm font-medium">Customize a NextReport PowerPoint template with your branding.</p>
+      <p className="mt-2 text-sm text-dash-ink-secondary">Download a base below, change its artwork and colors, then upload it. Keep its slide layouts and data placeholders. Maximum 4 MB.</p>
+      <p className="mt-2 text-sm text-dash-ink-secondary">An existing agency deck needs template conversion first; arbitrary PowerPoints cannot be used directly. Approved designs apply to PPTX and Google Slides exports.</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <a
           className={button}
           href="/api/account/templates/starter?variant=DARK"
           download
         >
-          Download dark starter
+          Download dark base
         </a>
         <a
           className={button}
           href="/api/account/templates/starter?variant=LIGHT"
           download
         >
-          Download light starter
+          Download light base
         </a>
       </div>
       <form
@@ -157,7 +139,7 @@ export function AgencyTemplateLibrary() {
           />
         </label>
         <label className="text-sm">
-          Starter used
+          Base template
           <select
             className="mt-1 block w-full rounded-lg border border-dash-border bg-dash-bg px-3 py-2"
             value={variant}
@@ -168,7 +150,7 @@ export function AgencyTemplateLibrary() {
           </select>
         </label>
         <label className="text-sm sm:col-span-2">
-          Restyled PowerPoint
+          Upload customized PowerPoint
           <input
             ref={fileInput}
             required

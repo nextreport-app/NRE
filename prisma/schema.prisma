@@ -292,6 +292,10 @@ enum Platform {
 }
 
 model Client {
+  // Defaults are inherited unless this client explicitly chooses its own destinations.
+  reportNotificationsOverride Boolean @default(false)
+  slackWebhookUrl String? @db.Text
+  automationWebhookUrl String? @db.Text
   lastReportSentAt DateTime?
   reportReminder ReportReminder?
   // Credentials live in encrypted, separately loaded rows, never in client form props.

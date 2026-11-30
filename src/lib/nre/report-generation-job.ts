@@ -1,3 +1,4 @@
+import { resolveNotificationDestinations } from "@/lib/report-notification-destinations";
 import { loadReportTemplate } from "@/lib/agency-templates/load";
 import { recordQualityIncident } from "@/lib/quality-agents/incidents";
 import { completeReportGeneration } from "@/lib/report-generation-events";
@@ -65,7 +66,7 @@ async function loadLogoAsset(url: string | null | undefined): Promise<ImageAsset
   };
 }
 
-function dispatchReportNotifications(params: {
+async function dispatchReportNotifications(params: {
   userId: string;
   integrations: { slackWebhookUrl: string | null; automationWebhookUrl: string | null } | null;
   client: Client;
@@ -79,9 +80,9 @@ function dispatchReportNotifications(params: {
   healthScore?: number | null;
   healthBadge?: string | null;
 }) {
-  void notifyReportGeneratedForUser({
+  await notifyReportGeneratedForUser({
     userId: params.userId,
-    integrationSelect: params.integrations,
+    integrationSelect: resolveNotificationDestinations(params.integrations, params.client),
     reportId: params.report.id,
     shareToken: params.report.shareToken,
     clientName: params.client.accountName,
@@ -166,7 +167,7 @@ export async function processReportGeneration(reportId: string): Promise<void> {
         data: { status: "COMPLETE", filePath, summaryJson: JSON.stringify(shareData), jobPayload: null },
       });
 
-      dispatchReportNotifications({
+      await dispatchReportNotifications({
         userId: job.userId,
         integrations: userIntegrations,
         client,
@@ -217,7 +218,7 @@ export async function processReportGeneration(reportId: string): Promise<void> {
         },
       });
 
-      dispatchReportNotifications({
+      await dispatchReportNotifications({
         userId: job.userId,
         integrations: userIntegrations,
         client,
@@ -279,7 +280,7 @@ export async function processReportGeneration(reportId: string): Promise<void> {
         data: { status: "COMPLETE", filePath, summaryJson: JSON.stringify(shareWithArchive), jobPayload: null },
       });
 
-      dispatchReportNotifications({
+      await dispatchReportNotifications({
         userId: job.userId,
         integrations: userIntegrations,
         client,
@@ -337,7 +338,7 @@ export async function processReportGeneration(reportId: string): Promise<void> {
         data: { status: "COMPLETE", filePath, summaryJson: JSON.stringify(shareWithArchive), jobPayload: null },
       });
 
-      dispatchReportNotifications({
+      await dispatchReportNotifications({
         userId: job.userId,
         integrations: userIntegrations,
         client,
@@ -411,7 +412,7 @@ export async function processReportGeneration(reportId: string): Promise<void> {
       data: { status: "COMPLETE", filePath, summaryJson: JSON.stringify(shareWithArchive), jobPayload: null },
     });
 
-    dispatchReportNotifications({
+    await dispatchReportNotifications({
       userId: job.userId,
       integrations: userIntegrations,
       client,

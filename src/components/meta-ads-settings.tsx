@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 const CONNECT_ERROR_MESSAGES: Record<string, string> = {
@@ -109,6 +110,7 @@ export function MetaAdsSettings({
           </div>
 
           <div className="mt-3 flex flex-wrap gap-2">
+            <Link href="/clients" className="inline-flex min-h-10 items-center rounded-md border border-dash-border px-3 py-1.5 text-[13px] font-semibold text-dash-accent">Use another profile for a client →</Link>
             <button
               type="button"
               onClick={handleVerifyAccess}

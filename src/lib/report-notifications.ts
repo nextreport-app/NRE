@@ -72,6 +72,7 @@ async function postJson(url: string, body: unknown): Promise<boolean> {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(8000),
     });
     return res.ok;
   } catch (err) {
@@ -80,7 +81,7 @@ async function postJson(url: string, body: unknown): Promise<boolean> {
   }
 }
 
-/** Fire-and-forget — never throws; failures are logged only. */
+/** Bounded delivery attempt; failures are logged and do not invalidate the generated report. */
 export async function notifyReportGenerated(
   integrations: { slackWebhookUrl: string | null; automationWebhookUrl: string | null },
   payload: ReportNotificationPayload,
@@ -109,7 +110,7 @@ export function buildShareUrl(shareToken: string | null | undefined, baseUrl?: s
   return `${origin}/r/${shareToken}`;
 }
 
-/** Loads user webhooks and sends notifications — safe to call without awaiting in hot path. */
+/** Sends report-ready notifications to the supplied effective destinations. Await before ending a worker/request. */
 export async function notifyReportGeneratedForUser(params: {
   userId: string;
   reportId: string;
