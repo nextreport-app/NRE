@@ -49,3 +49,12 @@ it("escapes uploaded names and notes in HTML and names the selected client", () 
   expect(mail.html).toContain("Express Text");
   expect(mail.text).toContain("For: Express Text");
 });
+
+it.each(["owner", "team"] as const)(
+  "uses the website logo in %s template emails",
+  (audience) => {
+    const mail = buildTemplateSubmissionEmail(input, audience);
+    expect(mail.html).toContain('src="https://app.test/logo.png"');
+    expect(mail.html).toContain('alt="NextReport logo"');
+  },
+);

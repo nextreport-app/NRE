@@ -72,8 +72,7 @@ export function GoogleDriveSettings({
         <div className="space-y-2 rounded-md border border-dash-border bg-dash-bg p-3">
           <p className="text-[13px] text-dash-ink-secondary">
             You can connect any Google account — it does not have to be the same account you use to log into
-            NextReport. A Google account picker will appear so you can select whichever Google Drive you want your
-            reports saved to.
+            NextReport.
           </p>
           <a
             href="/api/google-drive/connect"

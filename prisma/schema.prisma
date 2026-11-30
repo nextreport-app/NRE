@@ -19,6 +19,11 @@ model User {
   name          String?
   email         String    @unique
   emailVerified DateTime?
+  lastLoginAt   DateTime?
+  totalCompletedReports Int @default(0)
+  firstCompletedReportAt DateTime?
+  firstReportDateEstimated Boolean @default(false)
+  reportHistoryIncomplete Boolean @default(false)
   image         String?
   // bcrypt hash — null for OAuth-only accounts
   passwordHash  String?
@@ -735,6 +740,7 @@ model ReportGenerationEvent {
   legacy Boolean @default(false)
   @@unique([reportId, outcome])
   @@index([occurredAt, outcome])
+
 }
 
 // Durable email intent, provider acknowledgement and recovery lease.

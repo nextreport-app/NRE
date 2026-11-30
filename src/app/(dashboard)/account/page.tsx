@@ -144,7 +144,7 @@ export default async function AccountSettingsPage({
 
 
 
-      <section className="mb-10 rounded-lg border border-dash-border bg-dash-card/30 p-4">
+      <section id="other-platform-connections" className="mb-10 scroll-mt-6 rounded-lg border border-dash-border bg-dash-card/30 p-4">
         <SectionHeading>Other platform connections</SectionHeading>
         <p className="mt-2 text-[13px] text-dash-ink-secondary">For testing only. These platforms are not included in the current Meta Ads reporting launch.</p>
         <div className="mt-6">
