@@ -1,9 +1,9 @@
 import {beforeEach,afterEach,describe,expect,it,vi} from "vitest";
 vi.mock("@/lib/auth",()=>({auth:vi.fn()}));
-vi.mock("@/lib/prisma",()=>({prisma:{client:{findUnique:vi.fn(),findUniqueOrThrow:vi.fn(),update:vi.fn(),updateMany:vi.fn()},user:{findUnique:vi.fn(),update:vi.fn()}}}));
+vi.mock("@/lib/prisma",()=>({prisma:{client:{findUnique:vi.fn(),findUniqueOrThrow:vi.fn(),findFirst:vi.fn(),update:vi.fn(),updateMany:vi.fn()},clientProviderConnection:{findMany:vi.fn()},user:{findUnique:vi.fn(),update:vi.fn()}}}));
 vi.mock("@/lib/subscription-guard",()=>({requireActiveSubscription:vi.fn().mockResolvedValue(null)}));
 vi.mock("@/lib/usage-rate-limit",()=>({enforceWizardLimits:vi.fn().mockResolvedValue(null)}));
-vi.mock("@/lib/meta-token-storage",()=>({decryptMetaToken:()=>"fake-token",encryptMetaToken:()=>"protected-token",isEncryptedMetaToken:()=>true}));
+vi.mock("@/lib/meta-token-storage",()=>({decryptMetaToken:(value:string)=>value.startsWith("{")?value:"fake-token",encryptMetaToken:()=>"protected-token",isEncryptedMetaToken:()=>true}));
 vi.mock("@/lib/meta-api",async original=>({...await original<typeof import("@/lib/meta-api")>(),ensureFreshMetaAccessToken:vi.fn(),fetchMetaAdAccountMetadata:vi.fn()}));
 vi.mock("@/lib/nre/meta-api-sync",()=>({fetchMetaReportCsv:vi.fn()}));
 vi.mock("@/lib/nre/sync-previous-month-from-api",()=>({maybeSyncPreviousMonthDataFromMetaApi:vi.fn(),maybeSyncPreviousMonthDataFromGoogleApi:vi.fn(),maybeSyncPreviousMonthDataFromTikTokApi:vi.fn()}));
@@ -199,4 +199,99 @@ it("does not rewrite a client's timezone just because Meta uses an IANA alias", 
  expect(response.status).toBe(200);
  expect(prisma.client.update).not.toHaveBeenCalled();
  expect(fetchMetaReportCsv).toHaveBeenCalledWith(expect.objectContaining({timezone:"Canada/Eastern",currency:"CAD"}));
+});
+
+describe("saved profile import protection", () => {
+  const profileValues = {
+    metaAdsEnabled: true,
+    metaAccessToken: "protected-b",
+    metaConnectedUserId: "fb-b",
+  };
+  function setup() {
+    vi.mocked(prisma.client.findUnique).mockResolvedValue({
+      id: "client_1",
+      userId: "owner",
+      hasProviderConnections: true,
+      metaAdAccountId: "123",
+      timezone: "UTC",
+    } as never);
+    vi.mocked(prisma.clientProviderConnection.findMany).mockResolvedValue([
+      {
+        id: "binding",
+        provider: "meta",
+        sharedMetaProfileId: "saved-b",
+        credentials: "placeholder",
+        sharedMetaProfile: {
+          id: "saved-b",
+          userId: "owner",
+          credentials: JSON.stringify(profileValues),
+        },
+      },
+    ] as never);
+    vi.mocked(prisma.client.findFirst).mockResolvedValue({
+      id: "client_1",
+    } as never);
+  }
+  it("rejects an old browser profile selection before contacting Meta", async () => {
+    setup();
+    const res = await POST(
+      request({ ...body, metaProfileId: "default" }),
+      params,
+    );
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ metaProfileChanged: true });
+    expect(fetchMetaReportCsv).not.toHaveBeenCalled();
+  });
+  it("uses and guards the selected shared profile", async () => {
+    setup();
+    expect(
+      (await POST(request({ ...body, metaProfileId: "saved-b" }), params))
+        .status,
+    ).toBe(200);
+    expect(prisma.client.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: "client_1",
+        userId: "owner",
+        providerConnections: {
+          some: expect.objectContaining({
+            id: "binding",
+            sharedMetaProfile: {
+              id: "saved-b",
+              userId: "owner",
+              credentials: JSON.stringify(profileValues),
+            },
+          }),
+        },
+      },
+      select: { id: true },
+    });
+  });
+  it("rejects results if the profile changed during the provider request", async () => {
+    setup();
+    vi.mocked(prisma.client.findFirst).mockResolvedValue(null);
+    const res = await POST(
+      request({ ...body, metaProfileId: "saved-b" }),
+      params,
+    );
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ metaProfileChanged: true });
+    expect(prisma.client.update).not.toHaveBeenCalled();
+    expect(prisma.client.updateMany).not.toHaveBeenCalled();
+  });
+  it("guards timezone writes against a late profile change", async () => {
+    setup();
+    vi.mocked(fetchMetaAdAccountMetadata).mockResolvedValue({
+      id: "act_123",
+      currency: "AUD",
+      timezone_name: "Australia/Sydney",
+    });
+    vi.mocked(prisma.client.updateMany).mockResolvedValue({ count: 0 });
+    const res = await POST(
+      request({ ...body, metaProfileId: "saved-b" }),
+      params,
+    );
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ metaProfileChanged: true });
+    expect(prisma.client.update).not.toHaveBeenCalled();
+  });
 });

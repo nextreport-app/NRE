@@ -1307,6 +1307,27 @@ export function useReportUploadWizard({
     setDataSourceMode(mode);
   }
 
+  const selectedMetaProfileRef = useRef<string | null>(null);
+  const apiProfileRevisionRef = useRef(0);
+  function handleApiProfileSelection(
+    profileId: string | null,
+    changed: boolean,
+  ) {
+    if (
+      changed ||
+      (selectedMetaProfileRef.current !== null &&
+        selectedMetaProfileRef.current !== profileId)
+    ) {
+      apiProfileRevisionRef.current++;
+      clearImportedWizardData();
+      setMetaAdAccountId("");
+      setSelectedApiAdAccountId(null);
+      setLinkedMetaAdAccountId(null);
+      setLinkedMetaAdAccountName(null);
+    }
+    selectedMetaProfileRef.current = profileId;
+  }
+
   function handleApiAccountChange(accountId: string) {
     if (metaAdAccountId && metaAdAccountId !== accountId) clearImportedWizardData();
     setMetaAdAccountId(accountId);
@@ -1329,6 +1350,7 @@ export function useReportUploadWizard({
 
   /** After API sync returns a CSV File — analyze with the selected platform forced (no mismatch pause). */
   async function handleApiSynced(file: File, meta?: ApiSyncMeta) {
+    const profileRevision = apiProfileRevisionRef.current;
     if (!selectedPlatformCard) return;
     const syncedDateSelection = currentDateSelection();
     setUploadSessionId(null);
@@ -1369,6 +1391,7 @@ export function useReportUploadWizard({
       }),
     }).catch(() => null);
     const json = await res?.json().catch(() => null);
+    if(profileRevision !== apiProfileRevisionRef.current)return;
 
     if (!res?.ok || !json) {
       setAnalyzeStatus("error");
@@ -3023,6 +3046,7 @@ export function useReportUploadWizard({
     handleApiSynced,
     handleApiSyncStart,
     handleApiAccountChange,
+    handleApiProfileSelection,
     handleMismatchContinueAnyway,
     handleMismatchGoBack,
     mismatchWarning,

@@ -28,6 +28,8 @@ type Scope = {
   id: string;
   credentials: string;
   values: Record<string, unknown>;
+  sharedMeta?: { id: string; credentials: string; userId: string };
+  directShared?: boolean;
 };
 type Scoped = { [scopes]?: Partial<Record<ClientProvider, Scope>> };
 export type ConnectionClient = {
@@ -48,11 +50,15 @@ export function providerOf(data: Record<string, unknown>): ClientProvider {
   return provider;
 }
 function unavailable(provider: ClientProvider): Record<string, unknown> {
-  const prefix=prefixes[provider];
-  return { [`${prefix}${provider === "meta" || provider === "tiktok" ? "AdsEnabled" : provider === "google-drive" ? "DriveEnabled" : "Enabled"}`]: false,
-    [`${prefix}AccessToken`]: null, [`${prefix}RefreshToken`]: null,
-    [`${prefix}ConnectedEmail`]: null, [`${prefix}ConnectedName`]: null,
-    ...(provider === "meta" ? {metaConnectedUserId:null} : {}) };
+  const prefix = prefixes[provider];
+  return {
+    [`${prefix}${provider === "meta" || provider === "tiktok" ? "AdsEnabled" : provider === "google-drive" ? "DriveEnabled" : "Enabled"}`]: false,
+    [`${prefix}AccessToken`]: null,
+    [`${prefix}RefreshToken`]: null,
+    [`${prefix}ConnectedEmail`]: null,
+    [`${prefix}ConnectedName`]: null,
+    ...(provider === "meta" ? { metaConnectedUserId: null } : {}),
+  };
 }
 function decode(credentials: string): Record<string, unknown> {
   if (!isEncryptedMetaToken(credentials))
@@ -68,26 +74,55 @@ export async function resolveClientUser<T extends object | null>(
   client: ConnectionClient,
 ): Promise<T> {
   if (!user) return user;
-  const rows = client.hasProviderConnections ? await prisma.clientProviderConnection.findMany({
-    where: { clientId: client.id, client: { userId: client.userId } },
-  }) : [];
+  const rows = client.hasProviderConnections
+    ? await prisma.clientProviderConnection.findMany({
+        where: { clientId: client.id, client: { userId: client.userId } },
+        include: { sharedMetaProfile: true },
+      })
+    : [];
   const resolved = { ...user } as T & Scoped;
   const metadata: Scoped[typeof scopes] = {};
   for (const row of rows) {
     if (!providerKeys.includes(row.provider as ClientProvider)) continue;
     const provider = row.provider as ClientProvider;
-    let values: Record<string,unknown>;
-    try { values=decode(row.credentials); if(providerOf(values)!==provider) throw Error(); }
-    catch { values=unavailable(provider); }
+    let values: Record<string, unknown>;
+    try {
+      if (
+        row.sharedMetaProfileId &&
+        (provider !== "meta" ||
+          !row.sharedMetaProfile ||
+          row.sharedMetaProfile.userId !== client.userId)
+      )
+        throw Error();
+      values = decode(row.sharedMetaProfile?.credentials ?? row.credentials);
+      if (providerOf(values) !== provider) throw Error();
+    } catch {
+      values = unavailable(provider);
+    }
     // A damaged override stays disconnected; it must never inherit another identity's tokens.
 
     Object.assign(resolved, values);
-    metadata[provider] = { id: row.id, credentials: row.credentials, values };
+    metadata[provider] = {
+      id: row.id,
+      credentials: row.credentials,
+      values,
+      ...(row.sharedMetaProfile
+        ? {
+            sharedMeta: {
+              id: row.sharedMetaProfile.id,
+              credentials: row.sharedMetaProfile.credentials,
+              userId: client.userId,
+            },
+          }
+        : {}),
+    };
   }
   // An agency grant is not a client's setup. Keep existing resource links
   // working, but require explicit OAuth for each unconfigured client.
-  if (!metadata.ga4 && !client.ga4PropertyId) Object.assign(resolved, unavailable("ga4"));
-  if (!metadata.gsc && !client.gscSiteUrl) Object.assign(resolved, unavailable("gsc"));
+  if (!metadata.ga4 && !client.ga4PropertyId)
+    Object.assign(resolved, unavailable("ga4"));
+  if (!metadata.gsc && !client.gscSiteUrl)
+    Object.assign(resolved, unavailable("gsc"));
   Object.defineProperty(resolved, scopes, { value: metadata });
   return resolved;
 }
@@ -102,12 +137,40 @@ export async function updateResolvedProviderUser(
   const provider = providerOf(args.data as Record<string, unknown>),
     scope = (user as Scoped)[scopes]?.[provider];
   if (!scope) {
-    const values=user as Record<string,unknown>;
-    const prefix=prefixes[provider];
-    const tokenKey=values[`${prefix}RefreshToken`] ? `${prefix}RefreshToken` : `${prefix}AccessToken`;
-    const token=values[tokenKey];
+    const values = user as Record<string, unknown>;
+    const prefix = prefixes[provider];
+    const tokenKey = values[`${prefix}RefreshToken`]
+      ? `${prefix}RefreshToken`
+      : `${prefix}AccessToken`;
+    const token = values[tokenKey];
     // A refresh started on the agency grant cannot overwrite a newly connected identity.
-    return prisma.user.update({...args,where:{...args.where,...(typeof token==="string"?{[tokenKey]:token}:{})}});
+    return prisma.user.update({
+      ...args,
+      where: {
+        ...args.where,
+        ...(typeof token === "string" ? { [tokenKey]: token } : {}),
+      },
+    });
+  }
+  if (scope.sharedMeta) {
+    const values = { ...scope.values, ...args.data };
+    const credentials = encryptMetaToken(JSON.stringify(values));
+    const saved = await prisma.sharedMetaProfile.updateMany({
+      where: {
+        id: scope.sharedMeta.id,
+        userId: args.where.id,
+        credentials: scope.sharedMeta.credentials,
+      },
+      data: { credentials },
+    });
+    if (!saved.count)
+      throw new ServiceError(
+        "This Facebook profile changed. Reload and try again.",
+        409,
+      );
+    scope.sharedMeta.credentials = credentials;
+    scope.values = values;
+    return saved;
   }
   const values = { ...scope.values, ...args.data };
   const credentials = encryptMetaToken(JSON.stringify(values));
@@ -154,6 +217,7 @@ export async function saveClientProvider(
         credentials: encryptMetaToken(JSON.stringify(data)),
       },
       update: {
+        ...(provider === "meta" ? { sharedMetaProfileId: null } : {}),
         externalId:
           typeof data.metaConnectedUserId === "string"
             ? data.metaConnectedUserId
@@ -163,8 +227,11 @@ export async function saveClientProvider(
     });
     // A different identity must explicitly choose its own assets. Never infer by name.
     if (provider === "gsc") {
-      await tx.client.update({where: {id: clientId}, data: {gscSiteUrl: null}});
-      await tx.searchConsoleSnapshot.deleteMany({where: {clientId}});
+      await tx.client.update({
+        where: { id: clientId },
+        data: { gscSiteUrl: null },
+      });
+      await tx.searchConsoleSnapshot.deleteMany({ where: { clientId } });
     }
     if (provider === "ga4") {
       await tx.client.update({
@@ -193,7 +260,13 @@ export async function resolveClientUserById<T extends object | null>(
   if (!clientId) return user;
   const client = await prisma.client.findUnique({
     where: { id: clientId },
-    select: { id: true, userId: true, hasProviderConnections: true, ga4PropertyId: true, gscSiteUrl: true },
+    select: {
+      id: true,
+      userId: true,
+      hasProviderConnections: true,
+      ga4PropertyId: true,
+      gscSiteUrl: true,
+    },
   });
   if (!client || client.userId !== userId)
     throw new ServiceError("Not found", 404);
@@ -201,7 +274,21 @@ export async function resolveClientUserById<T extends object | null>(
 }
 export function clientProviderGuard(user: object, provider: ClientProvider) {
   const scope = (user as Scoped)[scopes]?.[provider];
-  return scope ? { id: scope.id, credentials: scope.credentials } : null;
+  return scope && !scope.directShared
+    ? {
+        id: scope.id,
+        credentials: scope.credentials,
+        ...(scope.sharedMeta
+          ? {
+              sharedMetaProfile: {
+                id: scope.sharedMeta.id,
+                userId: scope.sharedMeta.userId,
+                credentials: scope.sharedMeta.credentials,
+              },
+            }
+          : {}),
+      }
+    : null;
 }
 export async function clientProviderSummaries(
   user: object,
@@ -230,11 +317,53 @@ export async function clientProviderSummaries(
 }
 
 /** Guard asset writes against an OAuth profile replacement while a provider request runs. */
-export function clientProviderWriteWhere(user: object, provider: ClientProvider): Prisma.ClientWhereInput {
+export function clientProviderWriteWhere(
+  user: object,
+  provider: ClientProvider,
+): Prisma.ClientWhereInput {
   const scoped = clientProviderGuard(user, provider);
   if (scoped) return { providerConnections: { some: { ...scoped, provider } } };
   const values = user as Record<string, unknown>;
   const prefix = prefixes[provider];
-  const key = values[`${prefix}RefreshToken`] ? `${prefix}RefreshToken` : `${prefix}AccessToken`;
-  return { providerConnections: { none: { provider } }, user: { [key]: values[key] ?? null } };
+  const key = values[`${prefix}RefreshToken`]
+    ? `${prefix}RefreshToken`
+    : `${prefix}AccessToken`;
+  return {
+    providerConnections: { none: { provider } },
+    user: { [key]: values[key] ?? null },
+  };
+}
+
+/** Account-level listing uses one explicitly owned saved profile, without changing any client. */
+export function attachSharedMetaProfile<T extends object>(
+  user: T,
+  profile: { id: string; userId: string; credentials: string },
+): T {
+  let values: Record<string, unknown>;
+  try {
+    values = decode(profile.credentials);
+    if (providerOf(values) !== "meta") throw Error();
+  } catch {
+    values = unavailable("meta");
+  }
+  const result = { ...user, ...values };
+  Object.defineProperty(result, scopes, {
+    value: {
+      meta: {
+        id: "",
+        credentials: "",
+        values,
+        sharedMeta: {
+          id: profile.id,
+          userId: profile.userId,
+          credentials: profile.credentials,
+        },
+        directShared: true,
+      },
+    },
+  });
+  return result as T;
+}
+export function sharedMetaProfileId(user: object): string | null {
+  return (user as Scoped)[scopes]?.meta?.sharedMeta?.id ?? null;
 }

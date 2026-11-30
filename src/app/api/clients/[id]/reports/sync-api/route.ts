@@ -1,4 +1,4 @@
-import { resolveClientUser, updateResolvedProviderUser } from "@/lib/client-provider-connections";
+import { resolveClientUser, updateResolvedProviderUser, sharedMetaProfileId, clientProviderIsScoped, clientProviderWriteWhere } from "@/lib/client-provider-connections";
 import { timezonesEquivalent } from "@/lib/timezone-equivalence";
 import {metaReportSelectionSchema} from "@/lib/nre/meta-report-content/selection";
 import { metaClientAccountStatus, normalizeMetaAccountId } from "@/lib/meta-client-account";
@@ -42,6 +42,7 @@ const syncApiBodySchema = z.object({
   comparisonPeriodB: comparisonPeriodSchema.optional(),
   historicalMonthCount: z.number().int().min(1).max(12).optional(),
   confirmedMetaAdAccountId: z.string().trim().regex(/^(act_)?\d+$/).optional(),
+  metaProfileId: z.string().trim().max(120).optional(),
   metaAdAccountId: z.string().trim().regex(/^(act_)?\d+$/).optional(),
   googleCustomerId: z.string().trim().min(1).optional(),
   tiktokAdvertiserId: z.string().trim().min(1).optional(),
@@ -159,6 +160,20 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         return NextResponse.json({ error: "Meta Ads is not connected" }, { status: 400 });
       }
 
+      const effectiveProfile =
+        sharedMetaProfileId(user) ??
+        (clientProviderIsScoped(user, "meta") ? "client" : "default");
+      if (
+        parsed.data.metaProfileId &&
+        parsed.data.metaProfileId !== effectiveProfile
+      )
+        return NextResponse.json(
+          {
+            error: "The Facebook profile changed. Choose its ad account again.",
+            metaProfileChanged: true,
+          },
+          { status: 409 },
+        );
       const fresh = await ensureFreshMetaAccessToken({
         accessToken: decryptMetaToken(user.metaAccessToken),
         tokenExpiresAt: user.metaTokenExpiresAt,
@@ -181,10 +196,51 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         timezone: account.timezone_name, currency: account.currency,
         ...range, requireDirectResultEvidence: true,
       });
+      if (
+        sharedMetaProfileId(user) &&
+        !(await prisma.client.findFirst({
+          where: {
+            id: client.id,
+            userId: session.user.id,
+            ...clientProviderWriteWhere(user, "meta"),
+          },
+          select: { id: true },
+        }))
+      )
+        return NextResponse.json(
+          {
+            error:
+              "The Facebook profile changed during import. Choose it again.",
+            metaProfileChanged: true,
+          },
+          { status: 409 },
+        );
       // Report generation reads the client timezone, so keep it aligned with
       // the account calendar used for this import (including relative presets).
       if (!timezonesEquivalent(client.timezone, account.timezone_name)) {
-        await prisma.client.update({ where: { id: client.id }, data: { timezone: account.timezone_name } });
+        if (sharedMetaProfileId(user)) {
+          const updated = await prisma.client.updateMany({
+            where: {
+              id: client.id,
+              userId: session.user.id,
+              ...clientProviderWriteWhere(user, "meta"),
+            },
+            data: { timezone: account.timezone_name },
+          });
+          if (!updated.count)
+            return NextResponse.json(
+              {
+                error:
+                  "The Facebook profile changed during import. Choose it again.",
+                metaProfileChanged: true,
+              },
+              { status: 409 },
+            );
+        } else
+          await prisma.client.update({
+            where: { id: client.id },
+            data: { timezone: account.timezone_name },
+          });
       }
       // Remember the first successful nonempty import as this client's baseline.
       // Acknowledging a mismatch permits one report, never silent relinking.
@@ -192,7 +248,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       let linkedMetaAdAccountName = client.metaAdAccountName ?? null;
       if (!linkedMetaAdAccountId && result.rowCount > 0) {
         const linked = await prisma.client.updateMany({
-          where: { id: client.id, userId: session.user.id, metaAdAccountId: null },
+          where: { id: client.id, userId: session.user.id, metaAdAccountId: null, ...(sharedMetaProfileId(user) ? clientProviderWriteWhere(user, "meta") : {}) },
           data: { metaAdAccountId: normalizeMetaAccountId(metaAdAccountId), metaAdAccountName: account.name ?? null },
         });
         if (!linked.count) {

@@ -1,0 +1,12 @@
+import {beforeEach,expect,it,vi} from "vitest";
+vi.mock("@/lib/prisma",()=>({prisma:{user:{updateMany:vi.fn()},clientProviderConnection:{updateMany:vi.fn()},sharedMetaProfile:{deleteMany:vi.fn()}}}));
+vi.mock("@/lib/meta-api",()=>({parseMetaSignedRequest:vi.fn(),createMetaDeletionConfirmationCode:()=>"confirmation"}));
+import {prisma} from "@/lib/prisma";
+import {parseMetaSignedRequest} from "@/lib/meta-api";
+import {decryptMetaToken} from "@/lib/meta-token-storage";
+import {NextRequest} from "next/server";
+import {POST} from "../meta/data-deletion/route";
+const req=()=>{const body=new FormData();body.set("signed_request","signed");return new NextRequest("https://app.test/api/meta/data-deletion",{method:"POST",body});};
+beforeEach(()=>{vi.resetAllMocks();vi.stubEnv("AUTH_SECRET","deletion-profile-test-key-at-least-32-characters");});
+it("requires Facebook's verified deletion request",async()=>{vi.mocked(parseMetaSignedRequest).mockReturnValue(null);expect((await POST(req())).status).toBe(400);expect(prisma.sharedMetaProfile.deleteMany).not.toHaveBeenCalled();});
+it("removes all saved grants for the verified Facebook person and disables matching private bindings",async()=>{vi.mocked(parseMetaSignedRequest).mockReturnValue({user_id:"fb-b"} as never);expect((await POST(req())).status).toBe(200);expect(prisma.sharedMetaProfile.deleteMany).toHaveBeenCalledWith({where:{externalId:"fb-b"}});expect(prisma.user.updateMany).toHaveBeenCalledWith(expect.objectContaining({where:{metaConnectedUserId:"fb-b"}}));const args=vi.mocked(prisma.clientProviderConnection.updateMany).mock.calls[0][0];expect(args.where).toEqual({provider:"meta",externalId:"fb-b"});expect(JSON.parse(decryptMetaToken(args.data.credentials as string))).toMatchObject({metaAdsEnabled:false,metaAccessToken:null,metaConnectedUserId:null});});

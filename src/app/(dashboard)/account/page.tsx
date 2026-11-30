@@ -59,6 +59,7 @@ export default async function AccountSettingsPage({
         showAgencyNameOnCover: true,
         googleConnectedEmail: true,
         metaConnectedName: true,
+        metaAdsEnabled: true,
         metaConnectedUserId: true,
         googleAdsConnectedEmail: true,
         googleAdsEnabled: true,
@@ -90,7 +91,7 @@ export default async function AccountSettingsPage({
       <h1 className="mb-8 text-[24px] font-bold text-dash-ink">Account settings</h1>
 
       <p className="-mt-5 mb-5 text-[14px] leading-relaxed text-dash-ink-secondary">Manage your login and shared connections here. Choose each client’s data sources and report destinations in Client settings.</p>
-      <nav aria-label="Account sections" className="mb-6 flex flex-wrap gap-2 text-[12px] text-dash-ink-secondary">{[["client-connections","Client connections"],["meta-ads","Shared Meta"],["google-drive","Shared Drive"],["branding","Branding"],["report-designs","Report designs"],["retention","Storage"],["automations","Automations"]].map(([id,label]) => <a key={id} href={`#${id}`} className="rounded-full border border-dash-border px-3 py-1.5 hover:text-dash-ink">{label}</a>)}</nav>
+      <nav aria-label="Account sections" className="mb-6 flex flex-wrap gap-2 text-[12px] text-dash-ink-secondary">{[["client-connections","Client connections"],["meta-ads","Facebook profiles"],["google-drive","Shared Drive"],["branding","Branding"],["report-designs","Report designs"],["retention","Storage"],["automations","Automations"]].map(([id,label]) => <a key={id} href={`#${id}`} className="rounded-full border border-dash-border px-3 py-1.5 hover:text-dash-ink">{label}</a>)}</nav>
       <section className="mb-7 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-dash-border bg-dash-card p-5"><div><h2 className="text-[14px] font-semibold text-dash-ink">Your account</h2><p className="mt-1 break-all text-[13px] text-dash-ink-secondary">{user.email}</p><p className={`mt-1 text-xs ${user.emailVerified ? "text-emerald-400" : "text-dash-accent"}`}>{user.emailVerified ? "✓ Email verified" : "Email verification needed"}</p></div><Link href={`/forgot-password?email=${encodeURIComponent(user.email)}`} className="text-[13px] font-medium text-dash-accent hover:underline">Password &amp; account access →</Link></section>
       {(params.ga4_connected || params.ga4_error || params.gsc_connected || params.gsc_error) && <p role="status" className="mb-4 text-sm text-dash-ink-secondary">Manage analytics and Search Console connections in the relevant client’s settings. <Link href="/clients" className="text-dash-accent underline">Open My Clients</Link></p>}
       <section id="client-connections" className="mb-10 scroll-mt-6">
@@ -99,8 +100,9 @@ export default async function AccountSettingsPage({
         <Link href="/clients" className="nre-account-primary mt-4 inline-flex min-h-11 items-center rounded-lg bg-dash-accent px-4 py-2 text-sm font-semibold text-white">Open My Clients →</Link>
       </section>
       <section id="meta-ads" className="mb-10 scroll-mt-6">
-        <SectionHeading>Shared Meta profile</SectionHeading><p className="mb-4 text-sm text-dash-ink-secondary">Default for clients without their own Meta login. Add a different login in Client settings.</p>
+        <SectionHeading>Facebook profiles</SectionHeading><p className="mb-4 text-sm text-dash-ink-secondary">Save Facebook profiles here. On Import, choose a profile, then its ad account.</p>
         <MetaAdsSettings
+          initialConnected={user.metaAdsEnabled}
           initialConnectedName={user.metaConnectedName}
           initialConnectedUserId={user.metaConnectedUserId}
           justConnected={meta_ads_connected === "1"}
