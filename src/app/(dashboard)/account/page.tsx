@@ -1,3 +1,4 @@
+import { AccountReportTemplate } from "@/components/account-report-template";
 import { TemplateConversionWorkspace } from "@/components/template-conversion-workspace";
 import { getVisitorCountryCode, isIndiaCountryCode } from "@/lib/visitor-geo";
 import Link from "next/link";
@@ -56,6 +57,7 @@ export default async function AccountSettingsPage({
         agencyName: true,
         agencyLogoUrl: true,
         reportBrandingMode: true,
+        defaultReportTemplate: true,
         showAgencyNameOnCover: true,
         googleConnectedEmail: true,
         metaConnectedName: true,
@@ -91,7 +93,7 @@ export default async function AccountSettingsPage({
       <h1 className="mb-8 text-[24px] font-bold text-dash-ink">Account settings</h1>
 
       <p className="-mt-5 mb-5 text-[14px] leading-relaxed text-dash-ink-secondary">Manage your login and shared connections here. Choose each client’s data sources and report destinations in Client settings.</p>
-      <nav aria-label="Account sections" className="mb-6 flex flex-wrap gap-2 text-[12px] text-dash-ink-secondary">{[["client-connections","Client connections"],["meta-ads","Facebook profiles"],["google-drive","Shared Drive"],["branding","Branding"],["report-designs","Report designs"],["retention","Storage"],["automations","Automations"]].map(([id,label]) => <a key={id} href={`#${id}`} className="rounded-full border border-dash-border px-3 py-1.5 hover:text-dash-ink">{label}</a>)}</nav>
+      <nav aria-label="Account sections" className="mb-6 flex flex-wrap gap-2 text-[12px] text-dash-ink-secondary">{[["client-connections","Client connections"],["meta-ads","Facebook profiles"],["google-drive","Shared Drive"],["branding","Branding"],["report-designs","Report templates"],["retention","Storage"],["automations","Automations"]].map(([id,label]) => <a key={id} href={`#${id}`} className="rounded-full border border-dash-border px-3 py-1.5 hover:text-dash-ink">{label}</a>)}</nav>
       <section className="mb-7 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-dash-border bg-dash-card p-5"><div><h2 className="text-[14px] font-semibold text-dash-ink">Your account</h2><p className="mt-1 break-all text-[13px] text-dash-ink-secondary">{user.email}</p><p className={`mt-1 text-xs ${user.emailVerified ? "text-emerald-400" : "text-dash-accent"}`}>{user.emailVerified ? "✓ Email verified" : "Email verification needed"}</p></div><Link href={`/forgot-password?email=${encodeURIComponent(user.email)}`} className="text-[13px] font-medium text-dash-accent hover:underline">Password &amp; account access →</Link></section>
       {(params.ga4_connected || params.ga4_error || params.gsc_connected || params.gsc_error) && <p role="status" className="mb-4 text-sm text-dash-ink-secondary">Manage analytics and Search Console connections in the relevant client’s settings. <Link href="/clients" className="text-dash-accent underline">Open My Clients</Link></p>}
       <section id="client-connections" className="mb-10 scroll-mt-6">
@@ -131,7 +133,7 @@ export default async function AccountSettingsPage({
         />
       </section>
 
-      <section id="report-designs" className="mb-10 scroll-mt-6"><SectionHeading>Custom report templates</SectionHeading>{user.emailVerified && isAdminEmail(user.email) && <Link href="/admin/templates" className="mb-4 inline-flex text-sm font-semibold text-dash-accent">Staff template review queue →</Link>}<TemplateConversionWorkspace key={params.templateRequest??"all"} focusRequestId={typeof params.templateRequest==="string" && params.templateRequest.length<=120 ? params.templateRequest : undefined}/></section>
+      <section id="report-designs" className="mb-10 scroll-mt-6"><SectionHeading>Report templates</SectionHeading><AccountReportTemplate initialTemplate={user.defaultReportTemplate}/>{user.emailVerified && isAdminEmail(user.email) && <Link href="/admin/templates" className="mb-4 inline-flex text-sm font-semibold text-dash-accent">Staff template review queue →</Link>}<TemplateConversionWorkspace key={params.templateRequest??"all"} focusRequestId={typeof params.templateRequest==="string" && params.templateRequest.length<=120 ? params.templateRequest : undefined}/></section>
 
       <section id="retention" className="mb-10 scroll-mt-6">
         <SectionHeading>Report retention</SectionHeading>

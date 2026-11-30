@@ -72,6 +72,7 @@ model User {
   agencyLogoUrl String?
   // Client-facing report branding: hidden for new accounts; nextreport or agency can be selected.
   reportBrandingMode String @default("hidden")
+  defaultReportTemplate ReportTemplate @default(DARK)
 
   // Google Drive connection (account settings) — deliberately independent
   // of both the Credentials/Google sign-in above AND the NextAuth Account

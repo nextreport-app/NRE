@@ -16,7 +16,7 @@ export default async function NewClientPage({searchParams}: {searchParams: Promi
   const [user, capacity] = await Promise.all([
     prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { name: true, email: true, planId: true, trialEndsAt: true, paidThrough: true, emailVerified: true },
+      select: { defaultReportTemplate: true, name: true, email: true, planId: true, trialEndsAt: true, paidThrough: true, emailVerified: true },
     }),
     getClientCapacityUsage(session.user.id),
   ]);
@@ -45,7 +45,7 @@ export default async function NewClientPage({searchParams}: {searchParams: Promi
       <h1 className="mb-3 text-[24px] font-bold text-dash-ink">New client</h1>
       <p className="mb-5 text-sm leading-relaxed text-dash-ink-secondary">{seo ? "Create a workspace for this client, then connect Google Search Console and choose its site. No report import is needed." : "Create a workspace for this client. It is not tied to a platform; you’ll choose an available report source next."}</p>
       <p className="nre-new-client-connections mb-5 rounded-lg border border-dash-border bg-dash-card px-4 py-3 text-xs text-dash-ink-secondary">Need to connect an account? <Link href="/account" target="_blank" rel="noopener noreferrer" className="font-medium text-dash-accent hover:underline">Manage connections in Account settings ↗</Link></p>
-      <ClientForm submitFullWidth createTask={seo ? "search-console" : "report"} showTemplatePicker={!seo} submitLabel={seo ? "Create client & choose site" : undefined} />
+      <ClientForm initial={{ template: user.defaultReportTemplate }} submitFullWidth createTask={seo ? "search-console" : "report"} showTemplatePicker={!seo} submitLabel={seo ? "Create client & choose site" : undefined} />
     </div>
   );
 }
