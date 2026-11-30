@@ -90,6 +90,7 @@ export function MetaAdsSettings({
   const button =
     "inline-flex min-h-10 items-center justify-center rounded-lg border border-dash-border px-3 py-2 text-xs font-semibold disabled:opacity-50";
   const primary = `${button} nre-account-primary bg-dash-accent text-white hover:bg-dash-accent-hover`;
+  const profileAction = "nre-meta-profile-action disabled:opacity-50";
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
@@ -148,7 +149,7 @@ export function MetaAdsSettings({
                   <>
                     <button
                       type="button"
-                      className={primary}
+                      className={`${profileAction} nre-meta-profile-action--load`}
                       disabled={!!busy}
                       onClick={() => void action(profile)}
                     >
@@ -158,7 +159,7 @@ export function MetaAdsSettings({
                     </button>
                     <button
                       type="button"
-                      className={button}
+                      className={profileAction}
                       disabled={!!busy}
                       onClick={() => void action(profile, true)}
                     >
