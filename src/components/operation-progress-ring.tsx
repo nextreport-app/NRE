@@ -18,14 +18,6 @@ export function OperationProgressRing({
       fill="none"
       className="nre-operation-ring shrink-0"
       data-on-amber={onAmber || undefined}
-      style={
-        onAmber
-          ? ({
-              "--ring-green": "#14532d",
-              "--ring-amber": "#854d0e",
-            } as import("react").CSSProperties)
-          : undefined
-      }
       role={label ? "progressbar" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
