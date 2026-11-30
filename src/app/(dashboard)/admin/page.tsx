@@ -28,7 +28,7 @@ export default async function AdminPage() {
     },
     {
       title: "Support requests",
-      text: "Read customer support tickets and their account context.",
+      text: "Review customer tickets, download evidence, and close or reopen requests.",
       href: "/admin/support",
       action: "Open support requests",
     },
