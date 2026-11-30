@@ -74,14 +74,71 @@ describe.skipIf(!optedIn)("lifecycle delivery and digest with real PostgreSQL", 
     const account=await user();const client=await prisma.client.create({data:{userId:account.id,accountName:"Anonymous brand"}});
     const report=await prisma.report.create({data:{clientId:client.id,status:"GENERATING",createdAt:new Date("2030-02-01T18:29:00Z")}});
     await completeReportGeneration({where:{id:report.id},data:{status:"COMPLETE"}});await completeReportGeneration({where:{id:report.id},data:{status:"COMPLETE"}});
+    const tracked = await prisma.user.findUniqueOrThrow({ where: { id: account.id } });
+    expect(tracked.totalCompletedReports).toBe(1);
+    expect(tracked.firstCompletedReportAt).toEqual(new Date());
     const yesterday=await buildDailyReportDigestStats(istDayBoundsForDigest(new Date("2030-02-01T19:00:00Z")));
     const today=await buildDailyReportDigestStats(istDayBoundsForDigest(new Date("2030-02-02T19:00:00Z")));
     expect(yesterday.total).toBe(0);expect(today.total).toBe(1);expect(today.byPlan).toEqual({Trial:1});
     await prisma.client.delete({where:{id:client.id}});
     const after=await buildDailyReportDigestStats(istDayBoundsForDigest(new Date("2030-02-02T19:00:00Z")));
     expect(after.total).toBe(1);expect(after.byUser[0].clients).toEqual(["Deleted client"]);
+    await prisma.reportGenerationEvent.deleteMany({ where: { userId: account.id } });
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: account.id } })).totalCompletedReports).toBe(1);
   });
-  it("does not send a second digest for the same IST day", async () => {
+  it("increments the persistent total once for concurrent completion attempts", async () => {
+      const account = await user();
+      const client = await prisma.client.create({
+        data: { userId: account.id, accountName: "Concurrent" },
+      });
+      const report = await prisma.report.create({
+        data: { clientId: client.id, status: "GENERATING" },
+      });
+      await Promise.all([
+        completeReportGeneration({ where: { id: report.id }, data: {} }),
+        completeReportGeneration({ where: { id: report.id }, data: {} }),
+      ]);
+      expect(
+        (await prisma.user.findUniqueOrThrow({ where: { id: account.id } }))
+          .totalCompletedReports,
+      ).toBe(1);
+      await prisma.reportGenerationEvent.deleteMany({
+        where: { userId: account.id },
+      });
+      await prisma.report.update({
+        where: { id: report.id },
+        data: { status: "GENERATING" },
+      });
+      await completeReportGeneration({ where: { id: report.id }, data: {} });
+      expect(
+        (await prisma.user.findUniqueOrThrow({ where: { id: account.id } }))
+          .totalCompletedReports,
+      ).toBe(1);
+    });
+    it("tracks first completion from overlapping older application instances", async () => {
+      const account = await user();
+      const client = await prisma.client.create({
+        data: { userId: account.id, accountName: "Old instance" },
+      });
+      const report = await prisma.report.create({
+        data: { clientId: client.id, status: "GENERATING" },
+      });
+      const first = new Date("2026-11-30T12:00:00Z");
+      await prisma.report.update({
+        where: { id: report.id },
+        data: { status: "COMPLETE", completedAt: first },
+      });
+      await prisma.report.update({
+        where: { id: report.id },
+        data: { completedAt: new Date("2026-11-30T13:00:00Z") },
+      });
+      const summary = await prisma.user.findUniqueOrThrow({
+        where: { id: account.id },
+      });
+      expect(summary.totalCompletedReports).toBe(1);
+      expect(summary.firstCompletedReportAt).toEqual(first);
+    });
+    it("does not send a second digest for the same IST day", async () => {
     vi.stubEnv("RESEND_API_KEY","fake-local-key");send.mockResolvedValue({data:{id:"digest_accepted"},error:null});
     const when=new Date("2031-01-02T19:00:00Z");
     const first=await sendAdminDailyReportDigest(when), second=await sendAdminDailyReportDigest(when);

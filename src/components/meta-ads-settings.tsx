@@ -97,9 +97,7 @@ export function MetaAdsSettings({
           Save Facebook profiles here for API sync.
         </p>
         <div className="ml-auto flex items-center gap-2 text-xs text-dash-ink-secondary">
-          <span className="font-semibold">
-            Live
-          </span>
+          <span className="font-semibold">Live</span>
           <span>Read-only API reporting.</span>
         </div>
       </div>
@@ -177,26 +175,10 @@ export function MetaAdsSettings({
               </div>
             </div>
             {accounts[profile.id] && (
-              <div className="border-t border-dash-border px-4 py-3">
-                <p className="text-xs font-semibold text-dash-ink-secondary">
-                  {accounts[profile.id].length} accessible ad accounts
-                </p>
-                <ul className="mt-2 max-h-48 space-y-2 overflow-auto text-sm">
-                  {accounts[profile.id].map((account) => (
-                    <li
-                      key={account.id}
-                      className="flex flex-wrap justify-between gap-x-3 gap-y-1"
-                    >
-                      <span className="min-w-0 break-words font-medium">
-                        {account.name}
-                      </span>
-                      <span className="text-xs text-dash-ink-secondary">
-                        ID: {account.accountId ?? account.id}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <MetaAccountList
+                accounts={accounts[profile.id]}
+                profileName={profile.name}
+              />
             )}
           </section>
         ))}
@@ -230,6 +212,75 @@ export function MetaAdsSettings({
       {error && (
         <p role="alert" className="text-sm text-dash-error">
           {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function MetaAccountList({
+  accounts,
+  profileName,
+}: {
+  accounts: Account[];
+  profileName: string;
+}) {
+  const [query, setQuery] = useState("");
+  const filtered = accounts.filter((account) =>
+    `${account.name} ${account.accountId ?? account.id}`
+      .toLowerCase()
+      .includes(query.toLowerCase().trim()),
+  );
+  return (
+    <div className="border-t border-dash-border p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm font-semibold">
+          {accounts.length} accessible ad accounts
+        </p>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          aria-label={`Search ad accounts for ${profileName}`}
+          placeholder="Search name or account ID"
+          className="min-h-10 min-w-0 w-full rounded-lg border border-dash-border bg-dash-card px-3 text-sm sm:w-64"
+        />
+      </div>
+      <p className="mt-2 text-xs text-dash-ink-secondary">
+        Choose a profile and ad account on Import to sync a report.
+      </p>
+      {filtered.length ? (
+        <ul
+          aria-label={`Ad accounts for ${profileName}`}
+          className="mt-3 max-h-72 overflow-y-auto rounded-lg border border-dash-border bg-dash-card divide-y divide-dash-border"
+        >
+          {filtered.map((account) => (
+            <li
+              key={account.id}
+              className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-3 text-sm"
+            >
+              <span className="min-w-0 break-words font-semibold">
+                {account.name || "Unnamed ad account"}
+              </span>
+              <span className="shrink-0 text-xs text-dash-ink-secondary">
+                ID:{" "}
+                <span className="font-mono">
+                  {account.accountId ?? account.id}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-3 rounded-lg border border-dashed border-dash-border p-4 text-sm text-dash-ink-secondary">
+          {accounts.length
+            ? "No matching ad accounts."
+            : "No ad accounts available for this profile."}
+        </p>
+      )}
+      {!!query && (
+        <p className="mt-2 text-xs text-dash-ink-secondary">
+          Showing {filtered.length} of {accounts.length} accounts
         </p>
       )}
     </div>

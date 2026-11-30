@@ -1,3 +1,4 @@
+import { recordSuccessfulSignIn } from "./auth-activity";
 import {isAdminEmail} from "./subscription";
 import { takeRateLimit, requestAddress } from "./usage-rate-limit";
 import NextAuth from "next-auth";
@@ -113,8 +114,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     // passes to this event regardless of whether linkAccount ran, keeps the
     // Account row current every time.
     async signIn({ user, account }) {
-      if (!account || account.provider !== "google" || !user.id) return;
-      await prisma.user.update({ where: { id: user.id }, data: { emailVerified: new Date() } });
+      if (!user.id) return;
+      await recordSuccessfulSignIn(user.id, account?.provider === "google");
+      if (!account || account.provider !== "google") return;
       const tokens = {
         access_token: account.access_token,
         refresh_token: account.refresh_token,
