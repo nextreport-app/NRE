@@ -1260,6 +1260,7 @@ html[data-site-theme="light"] .nre-search-trend { --nre-search-focus: #047857; }
 /* Shared operation status ring; measured progress uses the same two-color treatment. */
 .nre-operation-ring { --ring-green: #34d399; --ring-amber: #f5b45a; }
 html[data-site-theme="light"] .nre-operation-ring { --ring-green: #047857; --ring-amber: #a16207; }
+.nre-app-shell .nre-operation-ring[data-on-amber] { --ring-green: #14532d; --ring-amber: #854d0e; }
 
 /* Client directory: a restrained amber border, separate from connection status colors. */
 .nre-clients-page .nre-client-card,
@@ -1558,11 +1559,11 @@ html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard .nr
 html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard .nre-wizard-generate-success__header { background: #edf5fe; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard .nre-wizard-generate-success__title { color: var(--nre-dash-ink); }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard button[class~="bg-dash-accent"][aria-busy="true"]:disabled { opacity: 1; background: #1769d2; border-color: #1769d2; color: #ffffff; }
-html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard [aria-busy="true"] .nre-operation-ring { --ring-amber: #fde68a; --ring-green: #6ee7b7; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard [aria-busy="true"] .nre-operation-ring { --ring-amber: #ffffff80; --ring-green: #ffffff; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard .nre-wizard-drive-save-success__title { color: #065f46; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard a.underline { color: var(--nre-dash-accent); }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard .nre-wizard-success-secondary[aria-busy="true"] { opacity: 1; background: #edf5fe; border-color: #1769d2; color: #142d4e; }
-html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard .nre-wizard-success-secondary[aria-busy="true"] .nre-operation-ring { --ring-amber: #a16207; --ring-green: #065f46; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard .nre-wizard-success-secondary[aria-busy="true"] .nre-operation-ring { --ring-amber: #1769d240; --ring-green: #1769d2; }
 
 /* Stronger light-wizard typography and unmistakable selected controls. */
 html[data-site-area="workspace"][data-site-theme="light"] .nre-report-wizard {
