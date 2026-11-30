@@ -103,3 +103,10 @@ Desktop/mobile fixtures exercise submission, estimate update, staging, checklist
 publication and the correct target-client assignment link. Network/storage/email
 boundaries are mocked; live Google Slides and actual manual conversion of customer
 files require the staff QA process above.
+
+
+## Submission receipts and Account UI
+
+New submissions atomically queue two emails: a receipt to the verified account email and a staff alert to TEMPLATE_NOTIFY_EMAILS (or existing support notification recipients). Both attach the original uploaded PPTX. Queue payloads retain only a request reference; the sender checks ownership, reads the private source and uses the original filename. Attachments are not duplicated into the database or exposed through public blob URLs. Email delivery uses the existing provider idempotency keys and retry queue; the monitoring retry cron includes TEMPLATE_RECEIPT and TEMPLATE_TEAM. A failed send leaves the submission saved and the receipt visibly queued. RESEND_API_KEY and the configured recipient inbox routing must work in deployment. Old submissions are not automatically emailed retroactively.
+
+Customers see Dark and Light as built-in choices in Client settings, plus the managed upload flow for their own template. The self-service NextReport-base editor is removed from Account. Staff retains download access to the uploaded original for conversion; the customer card keeps the reviewed sample and client-selection actions. No branding remains the new-account default; existing saved branding preferences are preserved. Other platform connections and report notifications are visible sections, with optional setup help still available inside notifications.

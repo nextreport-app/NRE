@@ -12,7 +12,7 @@ it("requires the cron secret before attempting delivery", async () => {
   expect((await GET(new Request("https://example.test"))).status).toBe(401);
   expect(m.retry).not.toHaveBeenCalled();
 });
-it("retries only monitoring and reminder emails with a bounded batch", async () => {
+it("retries monitoring, reminder and template emails with a bounded batch", async () => {
   const r = await GET(
     new Request("https://example.test", {
       headers: { authorization: "Bearer test-secret" },
@@ -23,6 +23,8 @@ it("retries only monitoring and reminder emails with a bounded batch", async () 
     "PERFORMANCE_ALERT",
     "BUDGET_ALERT",
     "REPORT_REMINDER",
+    "TEMPLATE_RECEIPT",
+    "TEMPLATE_TEAM",
   ]);
 });
 it("fails closed if the cron secret is missing", async () => {

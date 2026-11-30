@@ -5,10 +5,11 @@ import { scheduledDeliveryIsCurrent } from "./report-schedules/delivery-guard";
 import { budgetAlertKey } from "./budget-alert-key";
 import { budgetWindow, budgetAlertPresentation, readBudgetSnapshot } from "./budget-monitor-facts";
 import { prisma } from "./prisma";
+import { readReportFile } from "./storage";
 import { FROM_ADDRESS, getResendClient } from "./email";
 import { getSubscriptionStatus } from "./subscription";
 import { isPerformanceFresh, readPerformanceSnapshot } from "./performance-monitor/facts";
-export interface QueuedEmail { to: string[]; subject: string; text: string; html: string }
+export interface QueuedEmail { to: string[]; subject: string; text: string; html: string; templateSource?: string }
 export interface EmailDeliveryResult { accepted: boolean; alreadyAccepted?: boolean; busy?: boolean; cancelled?: boolean; error?: string }
 const LEASE_MS = 5 * 60_000;
 const PROVIDER_IDEMPOTENCY_WINDOW_MS = 23 * 60 * 60_000;
@@ -91,7 +92,20 @@ export async function deliverQueuedEmail(key: string, now = new Date()): Promise
   if (!claimed.count) return { accepted: false, busy: true };
   try {
     const payload = JSON.parse(row.payloadJson) as QueuedEmail;
-    const { data, error } = await getResendClient().emails.send({ from: FROM_ADDRESS, replyTo: FROM_ADDRESS, ...payload }, { idempotencyKey: key });
+    const {templateSource,...message}=payload;
+    let attachments;
+    if (["TEMPLATE_RECEIPT","TEMPLATE_TEAM"].includes(row.kind)) {
+      const request=templateSource ? await prisma.templateConversionRequest.findFirst({where:{id:templateSource,userId:row.userId??"",status:{not:"UPLOADING"}},include:{user:{select:{email:true}}}}) : null;
+      if(!request || (row.kind==="TEMPLATE_RECEIPT" && (message.to.length!==1 || message.to[0]!==request.user.email))) {
+        await prisma.emailDelivery.updateMany({where:{key,status:"SENDING",lastAttemptAt:claimTime},data:{status:"CANCELLED",leaseUntil:null}});
+        return {accepted:false,cancelled:true};
+      }
+      const bytes=await readReportFile(request.sourcePath);
+      if(bytes.length>4*1024*1024)throw new Error("Template attachment exceeds the upload limit.");
+      const filename=request.originalFileName.replace(/[\\/\r\n"<>]/g,"_");
+      attachments=[{filename,content:bytes.toString("base64"),contentType:"application/vnd.openxmlformats-officedocument.presentationml.presentation"}];
+    }
+    const { data, error } = await getResendClient().emails.send({ from: FROM_ADDRESS, replyTo: FROM_ADDRESS, ...message, ...(attachments ? {attachments}: {}) }, { idempotencyKey: key });
     if (error) {
       await prisma.emailDelivery.updateMany({ where: { key, status: "SENDING", lastAttemptAt: claimTime }, data: { status: "PENDING", leaseUntil, lastError: error.message.slice(0, 500) } });
       return { accepted: false, error: error.message };

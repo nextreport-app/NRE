@@ -8,6 +8,7 @@ import { assertWorkbookUploadBudget } from "../nre/workbook-upload-budget";
 import { uploadAgencyTemplate } from "../agency-templates/upload";
 import { removeAgencyTemplate } from "../agency-templates/service";
 import { queueBlobDeletions } from "../blob-deletion-outbox";
+import { queueTemplateSubmission } from "./notifications";
 import { CONVERSION_CHECKS } from "./policy";
 export const SOURCE_LIMIT = 4 * 1024 * 1024;
 export function requireTemplateReviewer(email: string | null | undefined) {
@@ -126,9 +127,9 @@ export async function submitTemplateConversion(
       contentType:
         "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     });
-    await prisma.templateConversionRequest.update({
-      where: { id },
-      data: { sourcePath: file.url, status: "SUBMITTED" },
+    await prisma.$transaction(async tx=>{
+      await tx.templateConversionRequest.update({where:{id},data:{sourcePath:file.url,status:"SUBMITTED"}});
+      await queueTemplateSubmission(tx,{id,userId,email:user.email,name:input.name,requirements:input.requirements,clientId:input.clientId});
     });
     return id;
   } catch (error) {

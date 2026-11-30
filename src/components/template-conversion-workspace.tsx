@@ -73,7 +73,7 @@ export function TemplateConversionWorkspace({
       if (!res.ok) throw Error(data.error ?? "Upload failed.");
       form.reset();
       setNotice(
-        "Submitted. Track your conversion below; your current report design stays unchanged.",
+        data.notifications?.receiptSent ? "Submitted. A confirmation email with your uploaded PowerPoint has been sent." : "Submitted. Your confirmation email is queued for delivery. Track your request below.",
       );
       await load();
     } catch (e) {
@@ -87,8 +87,8 @@ export function TemplateConversionWorkspace({
       {!admin && (
         <>
           <p className="text-sm text-dash-ink-secondary">
-            Upload your deck. Our team prepares and checks a Meta Ads template
-            for PowerPoint and Google Slides.
+            Choose Dark or Light in Client settings, or upload your own template
+            below for our team to prepare and review.
           </p>
           <p className="rounded-lg border border-dash-border bg-dash-bg p-3 text-sm font-medium">
             {CONVERSION_ESTIMATE}
@@ -285,12 +285,12 @@ function ConversionCard({
         {item.requirements}
       </p>
       <div className="flex flex-wrap gap-2">
-        <a
+        {admin && <a
           className={button}
           href={`/api/template-conversions/${item.id}/download`}
         >
-          Download original
-        </a>
+          Download uploaded PowerPoint
+        </a>}
         {item.mappedTemplateId && (admin || item.status === "APPROVED") && (
           <a
             className={button}

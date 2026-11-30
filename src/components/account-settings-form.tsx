@@ -235,11 +235,11 @@ export function AccountSettingsForm({
     <form onSubmit={handleSubmit} className="space-y-0">
       <fieldset disabled={loading}>
         <legend className="mb-1 block text-sm font-medium text-dash-ink">
-          Client-facing credit on reports
+          Report branding
         </legend>
         <div className="mb-4 space-y-1 text-[13px] leading-snug text-dash-ink-secondary">
           <p>
-            Pick one option below. It applies to the same report everywhere.
+            Applies to future reports. Existing reports keep their branding.
           </p>
         </div>
         <div className="space-y-2">

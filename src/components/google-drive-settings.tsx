@@ -55,16 +55,15 @@ export function GoogleDriveSettings({
   return (
     <div className="space-y-4 rounded-lg border border-dash-border bg-dash-card p-5">
       {connectedEmail ? (
-        <div className="rounded-md border border-emerald-800 bg-emerald-950/30 p-3">
-          <p className="text-sm text-emerald-300">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-800 bg-emerald-950/30 p-3">
+          <p className="min-w-0 flex-1 break-words text-sm font-semibold text-emerald-300">
             Connected: {connectedEmail} <span aria-hidden="true">✓</span>
           </p>
-          <Link href="/clients" className="mt-3 mr-3 inline-flex min-h-10 items-center rounded-md border border-dash-border px-3 py-1.5 text-[13px] font-semibold text-dash-accent">Use another Drive for a client →</Link>
           <button
             type="button"
             onClick={handleDisconnect}
             disabled={disconnecting}
-            className="mt-2 rounded-md border border-dash-border px-3 py-1.5 text-[13px] text-dash-ink-secondary hover:bg-dash-border disabled:opacity-50"
+            className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-dash-border px-3 py-2 text-sm font-semibold text-dash-ink-secondary hover:bg-dash-border disabled:opacity-50"
           >
             {disconnecting ? "Disconnecting…" : "Disconnect"}
           </button>
@@ -84,6 +83,8 @@ export function GoogleDriveSettings({
           </a>
         </div>
       )}
+
+      {connectedEmail && <div className="border-t border-dash-border pt-4"><Link href="/clients" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-dash-border px-3 py-2 text-sm font-semibold text-dash-accent hover:border-dash-accent">Use another Drive for a client →</Link><p className="mt-2 text-xs text-dash-ink-secondary">Choose a client, then connect its Drive in Client settings.</p></div>}
 
       {justConnected && !connectError && <p className="text-sm text-green-400">Google Drive connected.</p>}
       {connectError && (

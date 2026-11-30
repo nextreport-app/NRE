@@ -156,20 +156,20 @@ export const REPORT_BRANDING_MODE_LABELS: Record<
 > = {
   nextreport: {
     title: "NextReport",
-    description: `“Prepared by NextReport” on the cover and NextReport on the ${REPORT_BRANDING_SURFACES}.`,
+    description: "Add NextReport credit to your reports.",
   },
   agency: {
     title: "Show my or agency name",
-    description: `Your name on the cover (“Prepared by …”), your logo and name on the ${REPORT_BRANDING_SURFACES}.`,
+    description: "Use your name and logo instead of NextReport.",
   },
   hidden: {
     title: "No branding (default)",
-    description: `No “Prepared by” line and no NextReport or agency name on the ${REPORT_BRANDING_SURFACES}.`,
+    description: "Hide NextReport and agency credits.",
   },
 };
 
 /** Branding choices on Account settings — one applies everywhere. */
-export const ACCOUNT_REPORT_BRANDING_MODES = ["nextreport", "agency", "hidden"] as const satisfies readonly ReportBrandingMode[];
+export const ACCOUNT_REPORT_BRANDING_MODES = ["hidden", "agency", "nextreport"] as const satisfies readonly ReportBrandingMode[];
 
 /**
  * Name used after “Prepared by” on the deck cover — driven by the same mode as share/email branding.

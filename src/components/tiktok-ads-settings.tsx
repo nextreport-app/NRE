@@ -2,8 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { PlatformBetaNotice } from "@/components/platform-beta-badge";
-import { isAdPlatformApiSyncEnabled } from "@/lib/ad-platform-api-sync";
 
 const CONNECT_ERROR_MESSAGES: Record<string, string> = {
   access_denied: "TikTok authorisation was cancelled — your ad account was not connected.",
@@ -91,7 +89,6 @@ export function TikTokAdsSettings({
 
   return (
     <div id="tiktok-ads" className="scroll-mt-24">
-      <PlatformBetaNotice platform="TIKTOK" />
       <p className="mb-4 mt-4 text-[14px] leading-relaxed text-dash-ink-secondary">
         {regionRestricted ? "TikTok Ads connections are unavailable in India. Other platforms are unaffected by this regional restriction." : "Connect TikTok Ads Manager for read-only access outside India. TikTok reporting is still in testing."}
       </p>

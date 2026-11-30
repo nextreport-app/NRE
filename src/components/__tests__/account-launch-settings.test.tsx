@@ -18,13 +18,14 @@ vi.mock("@/components/tiktok-ads-settings",()=>({TikTokAdsSettings:()=> <button>
 import AccountPage from "@/app/(dashboard)/account/page";
 import {ClientPlatformConnections} from "@/components/client-platform-connections";
 describe("Meta launch settings",()=>{
- it.each([true,false])("collapses unreleased platforms while preserving Meta and automation help (connected=%s)",async connected=>{
+ it.each([true,false])("shows other platform connections while preserving Meta and automation help (connected=%s)",async connected=>{
   state.connected=connected;
   const html=renderToStaticMarkup(await AccountPage({searchParams:Promise.resolve({})}));
   expect(html).not.toContain("Choose Meta API sync or manual CSV upload in the report wizard.");
   expect(html).toContain(connected?"Meta connected":"Connect Meta Ads");
-  const deferred=html.match(/<details[^>]*>\s*<summary[^>]*>Other platform connections[\s\S]*?<\/details>/)?.[0];
-  expect(deferred).toBeDefined();expect(deferred?.split(">")[0]).not.toContain("open");
+  const deferred=html.slice(html.indexOf("Other platform connections"));
+  expect(html).not.toMatch(/<summary[^>]*>Other platform connections/);
+    expect(html).not.toMatch(/<summary[^>]*>Report notifications/);
   for(const text of ["Google Ads API Sync","TikTok Ads"])expect(deferred).toContain(text);
   expect(html).toContain("Report notifications &amp; automations");
   for(const text of ["How to get a Slack webhook","Catch Hook","Run once","Save integrations"])expect(html).toContain(text);
@@ -32,7 +33,9 @@ describe("Meta launch settings",()=>{
  });
  it("shows the result when returning from a deferred connection flow",async()=>{
   const html=renderToStaticMarkup(await AccountPage({searchParams:Promise.resolve({google_ads_connected:"1"})}));
-  expect(html).toMatch(/<details[^>]*open=""[^>]*>\s*<summary[^>]*>Other platform connections/);
+  expect(html).toContain("Other platform connections");
+  expect(html).not.toMatch(/<summary[^>]*>Other platform connections/);
+    expect(html).not.toMatch(/<summary[^>]*>Report notifications/);
  });
  it("keeps Meta and GA4 client setup available while hiding unreleased ad platforms",()=>{
   const config={connected:false,detail:null,configured:true};

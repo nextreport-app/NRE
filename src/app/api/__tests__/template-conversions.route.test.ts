@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
+  receipt: vi.fn(),
   auth: vi.fn(),
   list: vi.fn(),
   clients: vi.fn(),
@@ -10,6 +11,7 @@ const m = vi.hoisted(() => ({
   download: vi.fn(),
   user: vi.fn(),
 }));
+vi.mock("@/lib/template-conversions/notifications",()=>({deliverTemplateSubmission:m.receipt}));
 vi.mock("@/lib/auth", () => ({ auth: m.auth }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
@@ -48,7 +50,8 @@ vi.mock("@/lib/email", () => ({
   FROM_ADDRESS: "noreply@example.test",
   getResendClient: vi.fn(),
 }));
-import { GET as list } from "../template-conversions/route";
+import {submitTemplateConversion} from "@/lib/template-conversions/service";
+import { GET as list, POST as submit } from "../template-conversions/route";
 import { PATCH as reply } from "../template-conversions/[id]/route";
 import { GET as download } from "../template-conversions/[id]/download/route";
 import {
@@ -173,3 +176,6 @@ it("keeps publication successful when the readiness notification lookup fails", 
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ ok: true, emailSent: false });
 });
+
+it("awaits receipt delivery after persisting a valid submission and returns its true status",async()=>{vi.mocked(submitTemplateConversion).mockResolvedValue("00000000-0000-4000-8000-000000000001");m.receipt.mockResolvedValue({receiptSent:false,teamNotified:true});const form=new FormData();form.set("file",new File(["test bytes"],"test.pptx"));form.set("name","Test deck");const res=await submit(new Request("https://app.test/api/template-conversions",{method:"POST",body:form}));expect(res.status).toBe(201);expect(await res.json()).toEqual({id:"00000000-0000-4000-8000-000000000001",notifications:{receiptSent:false,teamNotified:true}});expect(m.receipt).toHaveBeenCalledWith("00000000-0000-4000-8000-000000000001");expect(vi.mocked(submitTemplateConversion).mock.invocationCallOrder[0]).toBeLessThan(m.receipt.mock.invocationCallOrder[0]);});
+it("does not notify anyone for an invalid upload",async()=>{const form=new FormData();form.set("name","No file");expect((await submit(new Request("https://app.test/api/template-conversions",{method:"POST",body:form}))).status).toBe(400);expect(m.receipt).not.toHaveBeenCalled();});

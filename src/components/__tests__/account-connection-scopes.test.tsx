@@ -16,16 +16,18 @@ vi.mock("@/components/tiktok-ads-settings", () => ({ TikTokAdsSettings: () => nu
 import AccountPage from "@/app/(dashboard)/account/page";
 
 describe("Account connection scope layout", () => {
-  it("keeps client analytics out of Account and automations collapsed at the bottom", async () => {
+  it("keeps client analytics out of Account and automations visible at the bottom", async () => {
     const html = renderToStaticMarkup(await AccountPage({ searchParams: Promise.resolve({}) }));
     expect(html).toContain("Manage Meta accounts, GA4 properties, Search Console sites and Drive folders in each client");
     expect(html).not.toContain('id="google-analytics"');
     expect(html).not.toContain('id="search-console"');
     expect(html).not.toContain('id="account-billing"');
     expect(html).not.toContain("Existing shared analytics profiles");
-    const start = html.indexOf('<details id="automations"');
+    const start = html.indexOf('<section id="automations"');
     expect(start).toBeGreaterThan(html.indexOf("Other platform connections"));
-    expect(html.slice(start, html.indexOf(">", start))).not.toContain("open");
+    expect(html).not.toMatch(/<summary[^>]*>Other platform connections/);
+    expect(html).not.toMatch(/<summary[^>]*>Report notifications/);
+    expect(html).not.toContain("Advanced: customize a NextReport base");
     expect(html).toContain("Save integrations");
   });
   it("routes old analytics callback feedback to client settings without rendering shared controls", async () => {
