@@ -71,10 +71,10 @@ export function IntegrationSettings({
   return (
     <form onSubmit={handleSubmit} className="nre-integration-settings space-y-5 rounded-lg border border-dash-border bg-dash-card p-5">
       <p className="text-[13px] text-dash-ink-secondary">
-        When a report is ready, send its summary and link to the Slack channel for this webhook. Send a report.generated event to Zapier/Make; your Zap or scenario controls the next action. Files are not attached.
+        Send ready report summaries and links to Slack, and trigger your Zapier/Make automation. No file attachments.
       </p>
 
-      <p className="text-xs leading-relaxed text-dash-ink-secondary">{clientId ? "These destinations apply only to this client." : "Default destinations for all clients. Set different destinations in each client’s settings."} Drafts awaiting approval do not send notifications. Delivery depends on an active webhook.</p>
+      <p className="text-xs leading-relaxed text-dash-ink-secondary">{clientId ? "These destinations apply only to this client." : "Applies to all clients; override in Client settings."} Requires active webhooks. Drafts send only after approval.</p>
       {clientId && <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={useCustom} onChange={event => setUseCustom(event.target.checked)}/>Use separate destinations for this client</label>}
       {clientId && !useCustom && <p className="text-sm text-dash-ink-secondary">Using Account defaults. Enable separate destinations to send elsewhere or turn notifications off for this client.</p>}
       <fieldset disabled={loading || (!!clientId && !useCustom)} hidden={!!clientId && !useCustom} className="min-w-0 space-y-5">

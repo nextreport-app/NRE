@@ -15,7 +15,10 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     const requests = await prisma.templateConversionRequest.findMany({
-      where: { userId: session.user.id, status: { not: "UPLOADING" } },
+      where: {
+        userId: session.user.id,
+        status: { notIn: ["UPLOADING", "REMOVED"] },
+      },
       orderBy: { createdAt: "desc" },
       select: {
         id: true,

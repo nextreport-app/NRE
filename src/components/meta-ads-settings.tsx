@@ -97,7 +97,7 @@ export function MetaAdsSettings({
           Save Facebook profiles here for API sync.
         </p>
         <div className="ml-auto flex items-center gap-2 text-xs text-dash-ink-secondary">
-          <span className="nre-account-availability rounded-full border border-blue-600 bg-blue-600 px-2 py-0.5 font-semibold text-white">
+          <span className="font-semibold">
             Live
           </span>
           <span>Read-only API reporting.</span>

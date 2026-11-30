@@ -40,7 +40,7 @@ export function Nav({ admin = false }: { admin?: boolean }) {
 
   return (
     <header className="nre-dash-nav border-b border-dash-border">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-12 gap-y-2 px-4 py-3">
         <Link
           href="/"
           className="flex shrink-0 items-center gap-2 no-underline"
@@ -57,7 +57,7 @@ export function Nav({ admin = false }: { admin?: boolean }) {
             NextReport
           </span>
         </Link>
-        <div className="flex flex-wrap min-w-0 basis-full flex-1 items-center justify-start md:basis-auto md:justify-start gap-x-3 gap-y-2 text-[14px] sm:gap-x-4">
+        <div className="flex flex-wrap min-w-0 basis-full flex-1 items-center justify-start md:basis-auto md:justify-end gap-x-3 gap-y-2 text-[14px] sm:gap-x-4">
           {LINK_HREFS.map((link) => {
             const active = isActive(pathname, link.href);
             const label = d[link.key];
@@ -97,10 +97,7 @@ export function Nav({ admin = false }: { admin?: boolean }) {
             </Link>
           )}
           {session?.user?.email && (
-            <span
-              className="sr-only"
-              title={session.user.email}
-            >
+            <span className="sr-only" title={session.user.email}>
               {session.user.email}
             </span>
           )}

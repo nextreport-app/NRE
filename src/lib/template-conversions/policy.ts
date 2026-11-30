@@ -19,6 +19,7 @@ export const CONVERSION_LABELS: Record<string, string> = {
   APPROVED: "Ready to use",
   REJECTED: "Unable to convert",
   CLOSED: "Closed",
+  REMOVED: "Removed by customer",
 };
 
 export const CONVERSION_CHECK_LABELS: Record<string, string> = {
