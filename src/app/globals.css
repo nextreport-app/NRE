@@ -1631,3 +1631,27 @@ html[data-site-area="workspace"][data-site-theme="light"] .nre-client-settings .
 
 /* Feature availability is blue; connected identities retain their green status. */
 html[data-site-area="workspace"][data-site-theme="light"] .nre-account-page .nre-account-availability { background: #1769d2; border-color: #1769d2; color: #ffffff; }
+
+/* Compact profile actions echo the outlined integration pills. */
+.nre-app-shell .nre-meta-profile-action {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--nre-dash-border);
+  border-radius: 999px;
+  padding: .375rem .875rem;
+  background: var(--nre-dash-card);
+  color: var(--nre-dash-ink);
+  font-size: .8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s;
+}
+.nre-app-shell .nre-meta-profile-action:hover:not(:disabled) { border-color: var(--nre-dash-ink-secondary); }
+.nre-app-shell .nre-meta-profile-action:focus-visible { outline: 2px solid var(--nre-dash-accent); outline-offset: 3px; }
+.nre-app-shell .nre-meta-profile-action:disabled { cursor: wait; }
+.nre-app-shell .nre-meta-profile-action--load { background: #123c32; border-color: #3c8c70; color: #b5f0d4; }
+.nre-app-shell .nre-meta-profile-action--load:hover:not(:disabled) { background: #194e40; border-color: #6bc59c; }
+html[data-site-theme="light"] .nre-app-shell .nre-meta-profile-action--load { background: #e4f5eb; border-color: #7dbb95; color: #065f36; }
+html[data-site-theme="light"] .nre-app-shell .nre-meta-profile-action--load:hover:not(:disabled) { background: #d5eddf; border-color: #16804a; }
