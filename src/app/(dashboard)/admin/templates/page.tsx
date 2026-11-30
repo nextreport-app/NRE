@@ -22,18 +22,22 @@ export default async function TemplateReviewPage({
   const callback = `/admin/templates${requestId ? `?request=${encodeURIComponent(requestId)}` : ""}`;
   if (!session?.user?.email)
     redirect(`/admin/login?callbackUrl=${encodeURIComponent(callback)}`);
-  const access=await adminAccess(session);
-  if (access!=="allowed")
+  const access = await adminAccess(session);
+  if (access !== "allowed")
     return (
-      <TemplateReviewAccess email={session.user.email} returnTo={callback} needsVerification={access==="unverified"}/>
+      <TemplateReviewAccess
+        email={session.user.email}
+        returnTo={callback}
+        needsVerification={access === "unverified"}
+      />
     );
   return (
     <div className="nre-account-page mx-auto max-w-3xl">
       <Link
-        href="/account#report-designs"
+        href="/admin"
         className="mb-4 inline-flex text-sm font-semibold text-dash-accent"
       >
-        ← Account settings
+        ← Admin workspace
       </Link>
       <h1 className="mb-3 text-2xl font-bold">Template conversion queue</h1>
       <p className="mb-5 text-sm text-dash-ink-secondary">

@@ -34,6 +34,9 @@ export function TemplateConversionWorkspace({
   admin?: boolean;
   focusRequestId?: string;
 }) {
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [search, setSearch] = useState("");
   const [selectedRequestId, setSelectedRequestId] = useState(focusRequestId);
   const [loaded, setLoaded] = useState(false);
   const [items, setItems] = useState<RequestItem[]>([]),
@@ -47,7 +50,7 @@ export function TemplateConversionWorkspace({
   const load = useCallback(async () => {
     const res = await fetch(
       admin
-        ? `/api/admin/template-conversions?${focusRequestId ? `request=${encodeURIComponent(focusRequestId)}` : `history=${history ? 1 : 0}`}`
+        ? `/api/admin/template-conversions?${focusRequestId ? `request=${encodeURIComponent(focusRequestId)}` : `history=${history ? 1 : 0}&page=${page}&q=${encodeURIComponent(search)}`}`
         : "/api/template-conversions",
       { cache: "no-store" },
     );
@@ -55,10 +58,12 @@ export function TemplateConversionWorkspace({
     if (!res.ok) throw Error(data.error ?? "Could not load template requests.");
     if (!Array.isArray(data.requests))
       throw Error("Could not load template requests. Please try again.");
+    setTotal(data.total ?? data.requests.length);
     setItems(data.requests);
     setClients(data.clients ?? []);
     setLoaded(true);
-  }, [admin, history, focusRequestId]);
+    setError("");
+  }, [admin, history, focusRequestId, page, search]);
   useEffect(() => {
     const refresh = () => void load().catch((e) => setError(e.message));
     refresh();
@@ -176,9 +181,21 @@ export function TemplateConversionWorkspace({
         </>
       )}
       {admin && (
+        <p className="text-sm text-dash-ink-secondary">
+          {total} {history ? "closed" : "active"} requests. Showing up to 50 per
+          page. Closed requests keep their files and review history.
+        </p>
+      )}
+      {admin && (
         <div className="flex flex-wrap gap-3">
           {!focusRequestId && (
-            <button onClick={() => setHistory((v) => !v)} className={button}>
+            <button
+              onClick={() => {
+                setPage(1);
+                setHistory((v) => !v);
+              }}
+              className={button}
+            >
               {history ? "Show active queue" : "Show closed requests"}
             </button>
           )}
@@ -194,6 +211,46 @@ export function TemplateConversionWorkspace({
             Refresh
           </button>
         </div>
+      )}
+      {admin && !focusRequestId && (
+        <>
+          <form
+            className="flex flex-wrap gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setPage(1);
+              setSearch(
+                String(new FormData(e.currentTarget).get("q") ?? "").trim(),
+              );
+            }}
+          >
+            <input
+              name="q"
+              aria-label="Search template requests"
+              placeholder="Search template, email or client"
+              maxLength={120}
+              className={`${control} max-w-sm`}
+            />
+            <button className={button}>Search requests</button>
+          </form>
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <button
+              disabled={page === 1}
+              className={button}
+              onClick={() => setPage((p) => p - 1)}
+            >
+              Previous page
+            </button>
+            <span>Page {page}</span>
+            <button
+              disabled={page * 50 >= total}
+              className={button}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              Next page
+            </button>
+          </div>
+        </>
       )}
       {error && (
         <div role="alert" className="text-sm text-dash-error">
@@ -309,7 +366,8 @@ function ConversionCard({
       setBusy(false);
     }
   }
-  const closed = ["APPROVED", "REJECTED"].includes(item.status);
+  const [closing, setClosing] = useState(false);
+  const closed = ["APPROVED", "REJECTED", "CLOSED"].includes(item.status);
   return (
     <article className="space-y-3 rounded-xl border border-dash-border bg-dash-bg/30 p-4">
       <div className="flex flex-wrap justify-between gap-2">
@@ -333,6 +391,17 @@ function ConversionCard({
           timeZone: "Asia/Kolkata",
         })}
       </p>
+      {admin && (
+        <p className="break-words text-xs text-dash-ink-secondary">
+          Source: {item.originalFileName} · Last updated:{" "}
+          {new Date(item.updatedAt).toLocaleString("en-IN", {
+            dateStyle: "medium",
+            timeStyle: "short",
+            timeZone: "Asia/Kolkata",
+          })}{" "}
+          IST
+        </p>
+      )}
       {item.estimatedReadyAt && (
         <p className="text-sm font-medium">
           Estimated completion:{" "}
@@ -445,6 +514,74 @@ function ConversionCard({
           </button>
         </form>
       )}
+      {admin && (
+        <div className="space-y-3 border-t border-dash-border pt-3">
+          <p className="text-xs text-dash-ink-secondary">
+            {item.status === "APPROVED"
+              ? "Done: this template is approved and available to the customer."
+              : closed
+                ? "This request is in closed history."
+                : "Mark done by validating the converted deck and approving it after quality review. Close duplicate, test or withdrawn requests below."}
+          </p>
+          {!closed && (
+            <button
+              type="button"
+              disabled={busy}
+              className={button}
+              onClick={() => setClosing(!closing)}
+            >
+              {closing ? "Cancel closing" : "Close request"}
+            </button>
+          )}
+          {closing && !closed && (
+            <form
+              className="space-y-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void send(
+                  {
+                    action: "close",
+                    customerMessage: String(
+                      new FormData(e.currentTarget).get("reason"),
+                    ),
+                  },
+                  "PATCH",
+                );
+              }}
+            >
+              <label className="block text-sm font-semibold">
+                Reason shown to customer
+                <textarea
+                  name="reason"
+                  required
+                  maxLength={2000}
+                  className={control}
+                />
+              </label>
+              <p className="text-xs text-dash-ink-secondary">
+                Moves this request to closed history and keeps its files. It
+                does not publish a template or send an email.
+              </p>
+              <button
+                disabled={busy}
+                className={`${button} nre-account-primary bg-dash-accent text-white`}
+              >
+                Confirm close request
+              </button>
+            </form>
+          )}
+          {["CLOSED", "REJECTED"].includes(item.status) && (
+            <button
+              type="button"
+              disabled={busy}
+              className={button}
+              onClick={() => void send({ action: "reopen" }, "PATCH")}
+            >
+              Reopen request
+            </button>
+          )}
+        </div>
+      )}
       {admin && !closed && (
         <>
           <form
@@ -472,7 +609,13 @@ function ConversionCard({
                 aria-label="Request status"
                 name="status"
                 className={control}
-                defaultValue="IN_PROGRESS"
+                defaultValue={
+                  ["IN_PROGRESS", "NEEDS_INFO", "REJECTED"].includes(
+                    item.status,
+                  )
+                    ? item.status
+                    : "IN_PROGRESS"
+                }
               >
                 <option value="IN_PROGRESS">In progress</option>
                 <option value="NEEDS_INFO">Need customer information</option>
@@ -497,6 +640,11 @@ function ConversionCard({
                 className={control}
               />
             </label>
+            <p className="text-xs text-dash-ink-secondary">
+              Status and messages appear in the customer’s Account settings.
+              These updates do not send email; publishing sends the ready
+              notification.
+            </p>
             <button disabled={busy} className={button}>
               Update request
             </button>
@@ -597,7 +745,7 @@ function ConversionCard({
                 }
                 className={`${button} nre-account-primary bg-dash-accent`}
               >
-                Approve and publish
+                Mark done — approve and publish
               </button>
             </form>
           )}

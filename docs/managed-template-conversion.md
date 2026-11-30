@@ -130,3 +130,11 @@ The owner explicitly authorized nextreport.in@gmail.com as the permanent admin i
 Every private admin page and template-review API rechecks the authenticated user ID, the current database email and emailVerified. An unverified registration claiming an approved email cannot read requests, download another user’s deck, update review state or publish a design. Existing additional ADMIN_EMAILS entries remain supported but must also have verified email. Normal uploader and notification-recipient accounts receive no admin permissions. Admin login callbacks stay under /admin and exclude the login route itself to avoid redirect loops.
 
 The shared customer login form is reused with staff-specific copy and navigation. Owner-admin Google signup skips customer trial-welcome email; existing verified-admin subscription overrides remain in force. The owner has to sign in personally—implementation does not log in to Google, create a password, send live login messages or modify a production user row.
+
+### Admin queue operations
+
+- `/admin` sections share navigation. Template queues can search template names, customer emails and client names, with 50-row pages; active and closed history include totals.
+- Staff can close duplicate/test/withdrawn requests with a customer-visible reason. `CLOSED` is an archive state, not a deletion or publication. Files and review evidence remain available; `CLOSED`/`REJECTED` can reopen into conversion. Approved templates remain done and usable. Staging/publication still require the existing version and quality checks.
+- Support tickets have verified-admin-only, version-guarded close/reopen actions. Open/closed filters, search and pagination cover the full inbox. The stored primary attachment streams through an authenticated admin endpoint; raw private URLs are never rendered. Other original attachments remain in the existing support email.
+- Closing and routine status updates do not send email. Publication retains the ready-notification behavior. Replying to support uses the customer's email link.
+- Metrics paginate/search all users, show saved plan and email verification, and compute the first retained completed report across every client. Summary totals explicitly include staff/test accounts. Times are displayed in IST; retained reports are not a lifetime analytics ledger.

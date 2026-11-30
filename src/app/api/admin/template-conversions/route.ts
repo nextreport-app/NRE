@@ -15,18 +15,41 @@ export async function GET(req: Request) {
         { error: "Invalid request link." },
         { status: 400 },
       );
+    const q = (query.get("q") ?? "").trim().slice(0, 120);
+    const page = Math.max(
+      1,
+      Math.min(10000, Math.floor(Number(query.get("page")) || 1)),
+    );
+    const where = {
+      ...(requestId
+        ? { id: requestId, status: { not: "UPLOADING" } }
+        : {
+            status: history
+              ? { in: ["APPROVED", "REJECTED", "CLOSED"] }
+              : { notIn: ["APPROVED", "REJECTED", "CLOSED", "UPLOADING"] },
+          }),
+      ...(!requestId && q
+        ? {
+            OR: [
+              { name: { contains: q, mode: "insensitive" as const } },
+              {
+                user: { email: { contains: q, mode: "insensitive" as const } },
+              },
+              {
+                client: {
+                  accountName: { contains: q, mode: "insensitive" as const },
+                },
+              },
+            ],
+          }
+        : {}),
+    };
+    const total = await prisma.templateConversionRequest.count({ where });
     const requests = await prisma.templateConversionRequest.findMany({
-      where: {
-        ...(requestId
-          ? { id: requestId, status: { not: "UPLOADING" } }
-          : {
-              status: history
-                ? { in: ["APPROVED", "REJECTED"] }
-                : { notIn: ["APPROVED", "REJECTED", "UPLOADING"] },
-            }),
-      },
+      where,
       orderBy: history ? { updatedAt: "desc" } : { createdAt: "asc" },
-      take: 200,
+      take: 50,
+      skip: requestId ? 0 : (page - 1) * 50,
       select: {
         id: true,
         name: true,
@@ -45,7 +68,7 @@ export async function GET(req: Request) {
       },
     });
     return NextResponse.json(
-      { requests },
+      { requests, total, page },
       { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (error) {

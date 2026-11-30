@@ -32,10 +32,10 @@ export default function TemplateReviewError({
           Try again
         </button>
         <Link
-          href="/account#report-designs"
+          href="/admin"
           className="inline-flex min-h-11 items-center rounded-lg border border-dash-border px-4 py-2 text-sm font-semibold"
         >
-          Account settings
+          Admin workspace
         </Link>
       </div>
     </section>

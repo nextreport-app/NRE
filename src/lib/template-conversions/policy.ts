@@ -18,6 +18,7 @@ export const CONVERSION_LABELS: Record<string, string> = {
   READY_FOR_REVIEW: "Quality review",
   APPROVED: "Ready to use",
   REJECTED: "Unable to convert",
+  CLOSED: "Closed",
 };
 
 export const CONVERSION_CHECK_LABELS: Record<string, string> = {

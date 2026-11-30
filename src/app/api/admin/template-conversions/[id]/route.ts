@@ -21,7 +21,7 @@ export async function PATCH(
     const { id } = await params;
     const parsed = z
       .object({
-        action: z.enum(["update", "publish"]),
+        action: z.enum(["update", "publish", "close", "reopen"]),
         expectedVersion: z.iso.datetime(),
         status: z.enum(["IN_PROGRESS", "NEEDS_INFO", "REJECTED"]).optional(),
         customerMessage: z.string().trim().max(2000).optional(),
@@ -36,6 +36,44 @@ export async function PATCH(
         { status: 400 },
       );
     const input = parsed.data;
+    if (input.action === "close" || input.action === "reopen") {
+      if (input.action === "close" && !input.customerMessage)
+        return NextResponse.json(
+          { error: "Explain why this request is being closed." },
+          { status: 400 },
+        );
+      const saved = await prisma.templateConversionRequest.updateMany({
+        where: {
+          id,
+          updatedAt: new Date(input.expectedVersion),
+          status:
+            input.action === "close"
+              ? {
+                  in: [
+                    "SUBMITTED",
+                    "IN_PROGRESS",
+                    "NEEDS_INFO",
+                    "READY_FOR_REVIEW",
+                  ],
+                }
+              : { in: ["CLOSED", "REJECTED"] },
+        },
+        data: {
+          status: input.action === "close" ? "CLOSED" : "IN_PROGRESS",
+          customerMessage:
+            input.customerMessage ?? "Request reopened for conversion.",
+        },
+      });
+      return saved.count
+        ? NextResponse.json({ ok: true })
+        : NextResponse.json(
+            {
+              error:
+                "Reload this request; it changed or cannot be closed/reopened.",
+            },
+            { status: 409 },
+          );
+    }
     if (input.action === "publish") {
       const owner = await publishConvertedTemplate(id, session!.user.email!, {
         expectedVersion: input.expectedVersion,
