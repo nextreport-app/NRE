@@ -127,9 +127,8 @@ export function GoogleAdsSettings({
       ) : (
         <div className="space-y-2 rounded-md border border-dash-border bg-dash-bg p-3">
           <p className="text-[13px] text-dash-ink-secondary">
-            Connect the Google account that manages your Google Ads campaigns. This is separate from your
-            NextReport login and from Google Drive — you will be redirected to Google&apos;s consent screen to
-            authorise read-only reporting access.
+            Connect the Google account that manages your Google Ads campaigns. You will be redirected to
+            Google&apos;s consent screen to authorise read-only reporting access.
           </p>
           {googleAdsConfigured ? (
             <a

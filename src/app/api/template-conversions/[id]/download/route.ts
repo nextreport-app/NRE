@@ -16,9 +16,14 @@ export async function GET(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     const { id } = await params;
-    const admin = await adminAccess(session) === "allowed";
+    const admin = (await adminAccess(session)) === "allowed";
     const item = await prisma.templateConversionRequest.findFirst({
-      where: { id, ...(admin ? {} : { userId: session.user.id }) },
+      where: {
+        id,
+        ...(admin
+          ? {}
+          : { userId: session.user.id, status: { not: "REMOVED" } }),
+      },
       include: { mappedTemplate: true },
     });
     if (!item)

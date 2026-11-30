@@ -25,8 +25,16 @@ export async function GET(req: Request) {
         ? { id: requestId, status: { not: "UPLOADING" } }
         : {
             status: history
-              ? { in: ["APPROVED", "REJECTED", "CLOSED"] }
-              : { notIn: ["APPROVED", "REJECTED", "CLOSED", "UPLOADING"] },
+              ? { in: ["APPROVED", "REJECTED", "CLOSED", "REMOVED"] }
+              : {
+                  notIn: [
+                    "APPROVED",
+                    "REJECTED",
+                    "CLOSED",
+                    "REMOVED",
+                    "UPLOADING",
+                  ],
+                },
           }),
       ...(!requestId && q
         ? {

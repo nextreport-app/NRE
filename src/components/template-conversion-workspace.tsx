@@ -332,7 +332,7 @@ function ConversionCard({
     [checks, setChecks] = useState<Record<string, boolean>>({});
   async function send(
     body: FormData | Record<string, unknown>,
-    method: "POST" | "PATCH",
+    method: "POST" | "PATCH" | "DELETE",
     endpoint?: string,
   ) {
     setBusy(true);
@@ -356,9 +356,11 @@ function ConversionCard({
       const data = await res.json();
       if (!res.ok) throw Error(data.error ?? "Update failed.");
       await onSaved(
-        data.emailSent === false
-          ? "Published. The in-app status is updated, but the email could not be sent."
-          : undefined,
+        data.removed
+          ? "Submission removed. You can upload a replacement above."
+          : data.emailSent === false
+            ? "Published. The in-app status is updated, but the email could not be sent."
+            : undefined,
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Update failed.");
@@ -367,7 +369,10 @@ function ConversionCard({
     }
   }
   const [closing, setClosing] = useState(false);
-  const closed = ["APPROVED", "REJECTED", "CLOSED"].includes(item.status);
+  const [removing, setRemoving] = useState(false);
+  const closed = ["APPROVED", "REJECTED", "CLOSED", "REMOVED"].includes(
+    item.status,
+  );
   return (
     <article className="space-y-3 rounded-xl border border-dash-border bg-dash-bg/30 p-4">
       <div className="flex flex-wrap justify-between gap-2">
@@ -479,6 +484,41 @@ function ConversionCard({
             {item.reviewNotes}
           </pre>
         </details>
+      )}
+      {!admin && (
+        <div className="border-t border-dash-border pt-3">
+          <button
+            type="button"
+            disabled={busy}
+            className={button}
+            onClick={() => setRemoving(!removing)}
+          >
+            {removing ? "Keep submission" : "Remove submission"}
+          </button>
+          {removing && (
+            <div className="mt-3 space-y-3">
+              <p className="text-sm text-dash-ink-secondary">
+                Remove this submission from your list and stop its review?
+                Approved designs and existing reports stay unchanged. Upload a
+                replacement using the form above.
+              </p>
+              <button
+                type="button"
+                disabled={busy}
+                className={button}
+                onClick={() =>
+                  void send(
+                    {},
+                    "DELETE",
+                    `/api/template-conversions/${item.id}`,
+                  )
+                }
+              >
+                Confirm removal
+              </button>
+            </div>
+          )}
+        </div>
       )}
       {!admin && item.status === "NEEDS_INFO" && (
         <form

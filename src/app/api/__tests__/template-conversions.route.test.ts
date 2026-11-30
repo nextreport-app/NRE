@@ -56,7 +56,10 @@ vi.mock("@/lib/email", () => ({
 }));
 import { submitTemplateConversion } from "@/lib/template-conversions/service";
 import { GET as list, POST as submit } from "../template-conversions/route";
-import { PATCH as reply } from "../template-conversions/[id]/route";
+import {
+  DELETE as remove,
+  PATCH as reply,
+} from "../template-conversions/[id]/route";
 import { GET as download } from "../template-conversions/[id]/download/route";
 import {
   POST as stage,
@@ -118,6 +121,7 @@ it("never serves another customer's source file", async () => {
   expect(m.find.mock.calls[0][0].where).toEqual({
     id: "request",
     userId: "owner",
+    status: { not: "REMOVED" },
   });
   expect(m.download).not.toHaveBeenCalled();
 });
@@ -311,7 +315,9 @@ it("keeps an unverified admin claim scoped to its own downloads", async () => {
     (await download(new Request("https://test/download"), params)).status,
   ).toBe(404);
   expect(m.find).toHaveBeenCalledWith(
-    expect.objectContaining({ where: { id: "request", userId: "staff" } }),
+    expect.objectContaining({
+      where: { id: "request", userId: "staff", status: { not: "REMOVED" } },
+    }),
   );
 });
 
@@ -380,4 +386,74 @@ it("searches and pages the full template queue instead of hiding requests beyond
       ]),
     },
   });
+});
+
+it("lets the owner remove their own submission with a stale-version guard while preserving its assets", async () => {
+  const version = "2026-11-30T00:00:00.000Z";
+  const response = await remove(
+    new Request("https://test", {
+      method: "DELETE",
+      body: JSON.stringify({
+        expectedVersion: version,
+        userId: "another-owner",
+      }),
+    }),
+    params,
+  );
+  expect(await response.json()).toEqual({ ok: true, removed: true });
+  expect(m.update).toHaveBeenCalledWith({
+    where: {
+      id: "request",
+      userId: "owner",
+      updatedAt: new Date(version),
+      status: { notIn: ["UPLOADING", "REMOVED"] },
+    },
+    data: { status: "REMOVED" },
+  });
+  expect(m.publish).not.toHaveBeenCalled();
+  m.update.mockResolvedValue({ count: 0 });
+  expect(
+    (
+      await remove(
+        new Request("https://test", {
+          method: "DELETE",
+          body: JSON.stringify({ expectedVersion: version }),
+        }),
+        params,
+      )
+    ).status,
+  ).toBe(409);
+});
+it("requires authenticated ownership and a valid version to remove submissions", async () => {
+  expect(
+    (
+      await remove(
+        new Request("https://test", { method: "DELETE", body: "{}" }),
+        params,
+      )
+    ).status,
+  ).toBe(400);
+  m.auth.mockResolvedValue(null);
+  expect(
+    (
+      await remove(
+        new Request("https://test", { method: "DELETE", body: "{}" }),
+        params,
+      )
+    ).status,
+  ).toBe(401);
+  expect(m.update).not.toHaveBeenCalled();
+});
+it("hides removed submissions from customers and active review while preserving staff history", async () => {
+  await list();
+  expect(m.list.mock.calls[0][0].where.status.notIn).toContain("REMOVED");
+  m.auth.mockResolvedValue({
+    user: { id: "staff", email: "staff@example.test" },
+  });
+  await adminList(new Request("https://test/api/admin/template-conversions"));
+  expect(m.list.mock.calls[1][0].where.status.notIn).toContain("REMOVED");
+  await adminList(
+    new Request("https://test/api/admin/template-conversions?history=1"),
+  );
+  expect(m.list.mock.calls[2][0].where.status.in).toContain("REMOVED");
 });
