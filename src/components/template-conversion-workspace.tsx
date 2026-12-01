@@ -4,7 +4,6 @@ import Link from "next/link";
 import {
   CONVERSION_CHECKS,
   CONVERSION_CHECK_LABELS,
-  CONVERSION_ESTIMATE,
   CONVERSION_LABELS,
 } from "@/lib/template-conversions/policy";
 type RequestItem = {
@@ -113,23 +112,21 @@ export function TemplateConversionWorkspace({
     />
   );
   return (
-    <div className="space-y-5">
+    <div className={admin ? "space-y-5" : "space-y-3"}>
       {!admin && (
         <>
           <div className="space-y-1">
             <h3 className="text-base font-semibold">
               Upload your own template
             </h3>
-            <p className="text-sm text-dash-ink-secondary">
-              We’ll prepare your PowerPoint for use in NextReport.
+            <p className="text-xs text-dash-ink-secondary">
+              Usually 3 business days after requirements are confirmed. Complex
+              decks may take longer.
             </p>
           </div>
-          <p className="rounded-lg border border-dash-border bg-dash-bg p-3 text-sm font-medium">
-            {CONVERSION_ESTIMATE}
-          </p>
           <form
             onSubmit={submit}
-            className="space-y-4 rounded-xl border border-dash-border p-4"
+            className="nre-template-upload grid gap-3 sm:grid-cols-2"
           >
             <label className="block text-sm font-semibold">
               Template name
@@ -146,41 +143,49 @@ export function TemplateConversionWorkspace({
                 ))}
               </select>
             </label>
-            <label className="block text-sm font-semibold">
-              Your original PowerPoint
+            <div className="min-w-0">
+              <label
+                htmlFor="template-conversion-file"
+                className="block text-sm font-semibold"
+              >
+                Your original PowerPoint
+              </label>
               <input
+                id="template-conversion-file"
                 name="file"
                 required
                 type="file"
                 accept=".pptx"
+                aria-describedby="template-conversion-file-help"
                 className="mt-1 block w-full min-w-0 text-sm"
               />
-            </label>
-            <p className="text-xs text-dash-ink-secondary">
-              PPTX · up to 4 MB. Remove confidential example data and macros. We
-              confirm layout compatibility before conversion; only approved
-              templates can generate reports.
-            </p>
+              <p
+                id="template-conversion-file-help"
+                className="mt-1 text-xs text-dash-ink-secondary"
+              >
+                PPTX · up to 4 MB. Remove confidential data and macros. Approval
+                required before use.
+              </p>
+            </div>
             <label className="block text-sm font-semibold">
-              What should we preserve?
+              Requirements (optional)
               <textarea
                 name="requirements"
                 maxLength={4000}
-                rows={3}
-                placeholder="Brand colors, layouts, report types, charts and any client-specific requirements"
+                rows={2}
+                placeholder="Colors, layouts or client-specific requirements"
                 className={control}
               />
             </label>
             <button
               disabled={busy}
-              className={`${button} nre-account-primary bg-dash-accent`}
+              className={`${button} nre-account-primary justify-self-start bg-dash-accent sm:col-span-2`}
             >
               {busy ? "Submitting…" : "Submit for conversion"}
             </button>
           </form>
-          <p className="text-sm text-dash-ink-secondary">
-            Use separate templates per client or reuse one. We’ll email when
-            it’s ready; existing reports stay unchanged.
+          <p className="text-xs text-dash-ink-secondary">
+            We’ll email when it’s ready. Existing reports stay unchanged.
           </p>
         </>
       )}

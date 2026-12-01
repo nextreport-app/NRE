@@ -1719,3 +1719,4 @@ html[data-site-theme="light"] .nre-app-shell .nre-meta-profile-action--load:hove
 }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-account-page .nre-account-primary { font-size: .875rem; line-height: 1.25rem; }
 .nre-account-page > nav[aria-label="Account sections"] a { display: inline-flex; min-height: 2.5rem; align-items: center; }
+.nre-account-page .nre-template-upload textarea { min-height: 4.5rem; }
