@@ -19,3 +19,11 @@ Verified: production build including TypeScript, targeted ESLint, 109 tests, 50 
 Baseline `9cc55d1a`. The shared footer now uses a pale blue link area (`#edf4fe`) and navy utility band (`#0b285a`), with a darker blue link area in dark appearance. Copyright and controls sit in a full-width band while retaining the same aligned content width. Links, labels, logo and theme/language controls use contrasting colors and visible focus. The change covers public and authenticated layouts; shared browser reports continue to omit the footer. Links, copy and control behavior are preserved.
 
 Footer verification: production build including TypeScript, targeted ESLint and 59 regression tests passed. Forty fixture checks cover public, client, account and billing footers in both appearances at 320/390/768/1440px. Desktop/mobile screenshots reviewed; public-page contrast and theme/language controls also checked without any account mutations.
+
+## Public page section refinements
+
+Baseline `a40b1a04`. Remove the animated “Wizard flow preview” from How It Works and the “From a Meta CSV to a client deck” film from Book a Demo. Both pages retain their main walkthrough video. Product feedback is the final Contact page section after the form, immediately before the shared footer; its directional copy now refers to the form above.
+
+The pricing comparison keeps the same three plans, nine feature rows and limits. Navy headers, alternating surfaces, an Agency column accent, included check indicators and Beta tags improve scanning. A horizontally scrollable, keyboard-focusable region retains native table headers and anchors feature labels on small screens. The mobile scroll hint explains the horizontal comparison.
+
+Verified: production build including TypeScript, targeted ESLint, 109 tests and 50 page/theme/width browser checks passed. Assertions cover removed sections, retained main walkthrough headings, feedback order, table structure/status counts and sticky feature labels while scrolling at 320px. Existing pricing toggles, FAQs and form-focus checks passed without submissions or checkout. Both themes were checked at 320/390/768/1024/1440px with no overflow or client exceptions. Computed contrast review found no failures; desktop/mobile screenshots reviewed.

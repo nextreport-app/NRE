@@ -34,7 +34,16 @@ const routes = ['/how-it-works', '/help/download', '/book-demo', '/pricing', '/c
         assert.equal(await main.evaluate(e => getComputedStyle(e).fontWeight), '500');
         assert(await main.locator('.nre-detail-icon').count() >= 1);
         if (route === '/how-it-works') {
-          assert.equal(await main.locator('.nre-keep-dark-surface p.text-ink-secondary').evaluate(e => getComputedStyle(e).color), 'rgb(203, 208, 219)', 'dark wizard preview retains readable light copy');
+          assert.equal(await main.getByRole('heading', { name: 'Wizard flow preview', exact: true }).count(), 0);
+          assert.equal(await main.getByRole('heading', { name: 'Full walkthrough (video)', exact: true }).count(), 1);
+        }
+        if (route === '/book-demo') {
+          assert.equal(await main.getByRole('heading', { name: 'From a Meta CSV to a client deck', exact: true }).count(), 0);
+          assert.equal(await main.getByRole('heading', { name: 'Watch the product end-to-end (5 min)', exact: true }).count(), 1);
+        }
+        if (route === '/contact') {
+          assert(await main.evaluate(e => e.lastElementChild.matches('.nre-contact-feedback-callout')), 'feedback is the last page section');
+          assert(await main.locator('form').evaluate(e => Boolean(e.compareDocumentPosition(document.querySelector('.nre-contact-feedback-callout')) & Node.DOCUMENT_POSITION_FOLLOWING)));
         }
         if (['/contact', '/book-demo'].includes(route)) {
           const input = main.locator('input[type="text"]').first();
@@ -52,11 +61,24 @@ const routes = ['/how-it-works', '/help/download', '/book-demo', '/pricing', '/c
           await main.locator('summary').first().click();
           assert.equal(await main.locator('details').first().getAttribute('open'), '');
           assert.equal(await main.locator('.nre-plan-cta').count(), 3);
+          assert.equal(await main.locator('.nre-comparison-table thead th').count(), 4);
+          assert.equal(await main.locator('.nre-comparison-table tbody tr').count(), 9);
+          assert.equal(await main.locator('.nre-comparison-included').count(), 15);
+          assert.equal(await main.locator('.nre-comparison-beta').count(), 3);
           assert.equal(await main.locator('.nre-plan-cta').first().evaluate(e => getComputedStyle(e).borderTopColor), theme === 'light' ? 'rgb(23, 105, 210)' : 'rgb(140, 194, 255)');
         }
         for (const width of [320, 390, 768, 1024, 1440]) {
           await page.setViewportSize({ width, height: 1000 });
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), route + ' overflow ' + width);
+          if (route === '/pricing' && width === 320) {
+            const scroll = main.locator('.nre-comparison-scroll');
+            const feature = main.locator('.nre-comparison-table tbody th').first();
+            const before = await feature.boundingBox();
+            await scroll.evaluate(e => { e.scrollLeft = e.scrollWidth; });
+            const after = await feature.boundingBox();
+            assert(Math.abs(before.x - after.x) < 2, 'feature labels stay anchored while comparing plans');
+            await scroll.evaluate(e => { e.scrollLeft = 0; });
+          }
           if ([390, 1440].includes(width)) {
             await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
             await page.waitForTimeout(100);

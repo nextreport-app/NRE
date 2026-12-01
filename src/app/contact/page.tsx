@@ -47,21 +47,21 @@ export default async function ContactPage() {
           WhatsApp is optional — add it if you want a faster reply there. We respond by email within one business day.
         </p>
 
-        <section className="nre-contact-feedback-callout mt-10 rounded-lg border border-navy-border bg-navy-panel/60 p-5 text-left">
+        <div className="mt-6">
+          <ContactForm />
+        </div>
+
+        <section className="nre-contact-feedback-callout mt-8 rounded-lg border border-navy-border bg-navy-panel/60 p-5 text-left">
           <h2 className="text-base font-semibold text-white">Product feedback</h2>
           <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
             Ideas, UX notes, or &quot;I wish the tool could…&quot; — use subject{" "}
-            <span className="font-medium text-white">Product Feedback</span> below, or{" "}
+            <span className="font-medium text-white">Product Feedback</span> in the form above, or{" "}
             <Link href="/feedback" className="text-accent-orange underline underline-offset-4 hover:decoration-2">
               open the feedback page
             </Link>
             .
           </p>
         </section>
-
-        <div className="mt-6">
-          <ContactForm />
-        </div>
       </main>
     </>
   );
