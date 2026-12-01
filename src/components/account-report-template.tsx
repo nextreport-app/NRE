@@ -39,39 +39,26 @@ export function AccountReportTemplate({
     }
   }
   return (
-    <div className="mb-6 space-y-4 border-b border-dash-border pb-6">
+    <div className="mb-4 space-y-3 border-b border-dash-border pb-4">
       <fieldset disabled={busy} className="min-w-0">
-        <legend className="text-base font-semibold">Built-in designs</legend>
-        <p className="mt-1 text-sm text-dash-ink-secondary">
-          Choose a default for new clients. Change individual designs in Client
-          settings.
+        <legend className="sr-only">Built-in designs</legend>
+        <p className="text-sm text-dash-ink-secondary">
+          Choose a default for new clients. Override in Client settings.
         </p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="mt-3 grid grid-cols-2 gap-2">
           {(["DARK", "LIGHT"] as const).map((template) => (
             <label
               key={template}
-              className={`cursor-pointer rounded-xl border p-4 ${selection === template ? "border-dash-accent bg-dash-accent/5" : "border-dash-border bg-dash-card"}`}
+              className={`flex min-w-0 cursor-pointer items-center gap-2 rounded-lg border px-3 py-3 ${selection === template ? "border-dash-accent bg-dash-accent/5" : "border-dash-border bg-dash-card"}`}
             >
-              <div
+              <span
                 aria-hidden="true"
-                className="mb-3 rounded-lg border border-dash-border p-3"
+                className="h-8 w-8 shrink-0 rounded-md border border-dash-border"
                 style={{
                   background: template === "DARK" ? "#0d1b2e" : "#f7f2e8",
-                  color: template === "DARK" ? "#ffffff" : "#172b46",
                 }}
-              >
-                <span className="block text-xs uppercase tracking-wide opacity-70">
-                  NextReport
-                </span>
-                <span className="mt-2 block text-base font-semibold">
-                  Performance report
-                </span>
-                <span
-                  className="mt-3 block h-1 w-12 rounded-full"
-                  style={{ background: "#f6ad55" }}
-                />
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
+              />
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                 <input
                   type="radio"
                   name="account-report-template"
@@ -86,16 +73,14 @@ export function AccountReportTemplate({
                   {template === "DARK" ? "Dark" : "Light"}
                 </span>
                 {template === "DARK" && (
-                  <span className="rounded-full border border-dash-border px-2 py-0.5 text-xs font-medium">
+                  <span
+                    title="Our most-tested design"
+                    className="text-xs font-medium text-dash-ink-secondary"
+                  >
                     Recommended
                   </span>
                 )}
               </div>
-              <p className="mt-2 text-xs text-dash-ink-secondary">
-                {template === "DARK"
-                  ? "Deep navy · our most-tested design."
-                  : "Cream background · dark text."}
-              </p>
             </label>
           ))}
         </div>
