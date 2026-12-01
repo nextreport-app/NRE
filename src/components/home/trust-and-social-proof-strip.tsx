@@ -13,7 +13,7 @@ export function TrustAndSocialProofStrip({
   const showCounter = initial != null && initial.totalReports > 0;
 
   return (
-    <section className="border-y border-navy-border bg-navy-panel px-4 py-5 sm:px-6 sm:py-6" aria-label="Trust and activity">
+    <section className="nre-trust-section border-y border-navy-border bg-navy-panel px-4 py-5 sm:px-6 sm:py-6" aria-label="Trust and activity">
       <div className="mx-auto max-w-4xl text-center">
         <p className="text-[13px] leading-snug text-ink-muted sm:text-sm sm:leading-normal md:whitespace-nowrap">
           {home.trustStrip}

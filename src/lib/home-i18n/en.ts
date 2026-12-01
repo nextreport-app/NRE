@@ -47,7 +47,7 @@ export const HOME_EN: HomeCopy = {
   ],
   trustStrip: "Your data stays yours. Read-only access. No campaign changes.",
   reportPreviewTitle: "A report your clients will want to read.",
-  reportPreviewSubtitle: "Clear metrics, editable summaries and your branding. Explore both designs.",
+  reportPreviewSubtitle: "Clear metrics, editable summaries and your branding.",
   reportPreviewFootnote: "Illustrative preview. Your reports use your data and branding. Custom template conversion is in Beta.",
   reportSlideNames: ["Campaign Summary", "Ad Set", "MTD Performance", "Combined Total"],
   reportPrevSlide: "Previous slide",

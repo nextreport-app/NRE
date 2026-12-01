@@ -23,7 +23,6 @@ import { TrustAndSocialProofStrip } from "@/components/home/trust-and-social-pro
 import { ReportPreviewSection } from "@/components/home/report-preview-section";
 import { SampleReportSection } from "@/components/home/sample-report-section";
 import { LeadCaptureSection } from "@/components/home/lead-capture-section";
-import { PricingTeaserStrip } from "@/components/home/pricing-teaser-strip";
 import { TestimonialsSection } from "@/components/home/testimonials-section";
 import { TryNextReportCtaSection } from "@/components/home/try-next-report-cta-section";
 import { SpecialistTimeSavingsSection } from "@/components/home/specialist-time-savings-section";
@@ -52,7 +51,7 @@ export default async function Home() {
       <JsonLd data={HOME_JSON_LD} />
       <BetaBanner />
       <PublicNav loggedIn={loggedIn} />
-      <main className="flex-1">
+      <main className="nre-homepage flex-1">
         <HeroSection loggedIn={loggedIn} />
         <SampleReportSection />
         <SpecialistTimeSavingsSection />
@@ -69,7 +68,6 @@ export default async function Home() {
         <ReportPreviewSection />
         <TestimonialsSection />
         <LeadCaptureSection />
-        <PricingTeaserStrip />
         <TryNextReportCtaSection loggedIn={loggedIn} />
       </main>
     </>

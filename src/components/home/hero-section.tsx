@@ -6,7 +6,7 @@ import { CtaTrustBadges } from "@/components/marketing/cta-trust-badges";
 import { useSiteCopy } from "@/hooks/use-site-copy";
 import { HERO_SAMPLE_VALUES } from "@/lib/marketing-report-sample";
 
-/** Illustrative metrics use the same values in either preview design. */
+/** All eight original illustrative metrics share one verified sample. */
 function MetricCard({ label, value }: { label: string; value: string }) {
   return (
     <div className="nre-preview-metric">
@@ -101,10 +101,9 @@ export function HeroSection({ loggedIn }: { loggedIn: boolean }) {
             campaign={home.heroMockCampaign}
             weekly={home.heroMockWeekly}
             metrics={home.heroMetrics
-              .map((metric, index) => ({ ...metric, value: HERO_SAMPLE_VALUES[index] ?? metric.value }))
-              .filter((_, index) => [0, 1, 3, 4].includes(index))}
+              .map((metric, index) => ({ ...metric, value: HERO_SAMPLE_VALUES[index] ?? metric.value }))}
           />
-          <p className="mt-3 text-xs text-ink-muted">Illustrative data · preview either report design</p>
+          <p className="mt-3 text-xs text-ink-muted">Illustrative data · rates calculated from the figures shown</p>
         </div>
       </div>
     </section>

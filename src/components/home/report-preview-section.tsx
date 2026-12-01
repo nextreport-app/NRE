@@ -17,7 +17,7 @@ function MetricCard({ label, value }: { label: string; value: string }) {
   return (
     <div className="nre-preview-metric p-2.5 sm:p-3">
       <p className="nre-preview-metric-label">{label}</p>
-      <p className="mt-1 text-sm font-semibold text-white sm:text-lg">{value}</p>
+      <p className="nre-preview-metric-value">{value}</p>
     </div>
   );
 }
