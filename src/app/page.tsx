@@ -20,14 +20,12 @@ const MetaWalkthroughPromoSection = dynamic(
   },
 );
 import { FeaturesSection } from "@/components/home/features-section";
-import { TrustAndSocialProofStrip } from "@/components/home/trust-and-social-proof-strip";
 import { ReportPreviewSection } from "@/components/home/report-preview-section";
 import { SampleReportSection } from "@/components/home/sample-report-section";
 import { LeadCaptureSection } from "@/components/home/lead-capture-section";
 import { TestimonialsSection } from "@/components/home/testimonials-section";
 import { TryNextReportCtaSection } from "@/components/home/try-next-report-cta-section";
 import { SpecialistTimeSavingsSection } from "@/components/home/specialist-time-savings-section";
-import { getSocialProofStats } from "@/lib/social-proof-stats";
 
 export const metadata = pageMetadata({
   title: "Meta Ads Reporting, Budget Alerts & GA4 Overview",
@@ -45,7 +43,6 @@ export const metadata = pageMetadata({
 export default async function Home() {
   const session = await auth();
   const loggedIn = !!session?.user;
-  const socialProofInitial = await getSocialProofStats();
 
   return (
     <>
@@ -65,7 +62,6 @@ export default async function Home() {
           </div>
         </section>
         <FeaturesSection />
-        <TrustAndSocialProofStrip initial={socialProofInitial} />
         <ReportPreviewSection />
         <TestimonialsSection />
         <LeadCaptureSection />
