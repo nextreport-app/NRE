@@ -36,6 +36,19 @@ fs.mkdirSync(outputDir, { recursive: true });
     assert.equal(await page.locator(".public-site-header a[href='/pricing']").count(), 1);
     assert.equal(await page.evaluate(() => localStorage.getItem("nre.theme.v3")), "light");
 
+    const heroBox = await hero.boundingBox();
+    const headlineBox = await hero.locator("h1").boundingBox();
+    assert(headlineBox.y - heroBox.y < 170, "hero copy should use the upper space");
+    assert(!(await hero.evaluate(element => getComputedStyle(element).backgroundImage)).includes("reporting-ribbon"), "hero backdrop should be subtle");
+    for (const button of [hero.locator(".nre-hero-cta-secondary"), page.locator('.nre-bottom-cta a[href="/contact"]')]) {
+      const style = await button.evaluate(element => { const value = getComputedStyle(element); return { border: value.borderTopWidth, color: value.borderTopColor, radius: parseFloat(value.borderTopLeftRadius) }; });
+      assert.equal(style.border, "2px");
+      assert.equal(style.color, "rgb(23, 105, 210)");
+      assert(style.radius >= 24);
+    }
+    assert.equal(await page.locator('.nre-feature-visual[aria-hidden="true"]').count(), 6);
+    assert((await page.locator(".nre-studio-pilot-section").boundingBox()).height < 300, "pilot should remain compact on desktop");
+
     const carousel = page.locator(".nre-report-carousel");
     assert(await carousel.locator(".nre-preview-metric-value").evaluateAll(elements => elements.every(element => parseFloat(getComputedStyle(element).fontSize) <= 16)));
     const widths = [390, 768, 1024, 1440];

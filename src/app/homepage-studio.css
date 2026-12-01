@@ -1,9 +1,9 @@
 /* Isolated homepage design. Baseline: 5492ba4bc4eb5a235d4c6636bc2a0bf2dacf2ca2. */
 .nre-homepage-studio { --studio-ink: #0b285a; --studio-muted: #33435b; --studio-blue: #1769d2; }
 .nre-homepage-studio :is(section, figure) { min-width: 0; }
-.nre-homepage-studio .nre-hero-section { padding: 5.75rem 2rem 6.5rem; }
-.nre-homepage-studio .nre-studio-hero-layout { width: 100%; max-width: 1280px; margin: auto; display: grid; grid-template-columns: 1.06fr 1fr; align-items: center; gap: 4rem; }
-.nre-homepage-studio .nre-hero-copy { text-align: left; max-width: 660px; min-width: 0; }
+.nre-homepage-studio .nre-hero-section { padding: 3.5rem 2rem 4rem; }
+.nre-homepage-studio .nre-studio-hero-layout { width: 100%; max-width: 1280px; margin: auto; display: grid; grid-template-columns: 1.06fr 1fr; align-items: start; gap: 4rem; }
+.nre-homepage-studio .nre-hero-copy { text-align: left; max-width: 660px; min-width: 0; padding-top: .5rem; }
 .nre-homepage-studio .nre-studio-eyebrow { display: flex; align-items: center; gap: .75rem; font-size: .8125rem; font-weight: 650; color: var(--nre-site-ink); }
 .nre-homepage-studio .nre-studio-eyebrow-icon { display: inline-flex; width: 2.75rem; height: 2.75rem; align-items: center; justify-content: center; border-radius: .875rem; color: #1465c8; background: #e4efff; border: 1px solid #c7def8; box-shadow: inset 0 1px 0 #ffffffa8; }
 .nre-studio-eyebrow-icon svg { width: 1.5rem; height: 1.5rem; }
@@ -11,12 +11,12 @@
 .nre-homepage-studio .nre-studio-accent { display: block; color: var(--studio-blue); }
 .nre-homepage-studio .nre-hero-subtitle { margin: 1.7rem 0 0; max-width: 560px; font-size: 1.125rem; line-height: 1.65; color: var(--nre-site-ink); font-weight: 400; }
 .nre-homepage-studio .nre-studio-hero-actions { display: flex; flex-wrap: wrap; gap: .875rem; margin-top: 2rem; }
-.nre-homepage-studio .nre-studio-hero-actions a { min-height: 3.25rem; padding: .85rem 1.4rem; border-radius: .75rem; font-size: .9375rem; font-weight: 650; width: auto; box-shadow: 0 3px 8px #123e7b08; }
+.nre-homepage-studio .nre-studio-hero-actions a { min-height: 3.25rem; padding: .85rem 1.4rem; border-radius: 999px; font-size: .9375rem; font-weight: 650; width: auto; box-shadow: 0 3px 8px #123e7b08; }
 .nre-homepage-studio .nre-studio-hero-trust { display: flex; justify-content: flex-start; margin-top: 1.25rem; font-size: .75rem; }
 .nre-homepage-studio .nre-hero-visual { width: 100%; margin: 0; display: block; }
 .nre-homepage-studio .nre-hero-visual::before { display: none; }
 .nre-homepage-studio .nre-studio-product-stage { position: relative; padding: 3.75rem .75rem 4rem 1rem; max-width: 550px; margin: 0 auto; }
-.nre-studio-product-backplate { position: absolute; inset: 1rem -.5rem 1.25rem .5rem; border-radius: 1.75rem; background: linear-gradient(135deg, #e2f3ff, #bccfff); border: 1px solid #b9d8f2; box-shadow: 0 18px 60px #2565af20; transform: rotate(-7deg); }
+.nre-studio-product-backplate { position: absolute; inset: 1rem -.5rem 1.25rem .5rem; border-radius: 1.75rem; background: linear-gradient(135deg, #f1f7ff, #e2edfa); border: 1px solid #d5e4f4; box-shadow: 0 14px 44px #2565af10; transform: rotate(-5deg); }
 .nre-homepage-studio .nre-hero-visual .nre-report-example { position: relative; border-radius: 1.1rem; box-shadow: 0 20px 50px #072c6126, 0 3px 10px #072c6114; }
 .nre-homepage-studio .nre-hero-visual .nre-marketing-report { padding: 1.3rem; }
 .nre-homepage-studio .nre-hero-visual .nre-preview-metric { padding: .7rem .8rem; border-radius: .65rem; }
@@ -59,32 +59,30 @@
 .nre-homepage-studio .nre-step-card p { line-height: 1.7; }
 .nre-homepage-studio .nre-features-section { border-radius: 0; padding: 5.5rem 2rem; }
 .nre-homepage-studio .nre-features-section > div { max-width: 1180px; }
-.nre-homepage-studio .nre-feature-card { padding: 1.7rem; border-radius: 1.3rem; position: relative; overflow: hidden; }
-.nre-homepage-studio .nre-feature-card::after { content: ""; position: absolute; width: 9rem; height: 9rem; border-radius: 50%; right: -5.5rem; top: -5.5rem; background: #e8f2ff; pointer-events: none; }
-.nre-homepage-studio .nre-feature-card:nth-child(3n + 2)::after { background: #e5f7f0; }
-.nre-homepage-studio .nre-feature-card:nth-child(3n)::after { background: #f0eaff; }
+.nre-homepage-studio .nre-feature-card { padding: 0; border: 0; border-radius: 0; position: relative; overflow: visible; background: transparent; box-shadow: none; text-align: center; }
+.nre-homepage-studio .nre-feature-card::after { display: none; }
 .nre-homepage-studio .nre-feature-icon { width: 3.25rem; height: 3.25rem; border-radius: 1.05rem; box-shadow: 0 4px 10px #1769d208; }
-.nre-homepage-studio .nre-feature-card h3 { font-size: 1.125rem; }
-.nre-homepage-studio .nre-feature-card p { font-size: .9375rem; line-height: 1.7; }
+.nre-homepage-studio .nre-feature-card h3 { font-size: 1.25rem; line-height: 1.35; margin: 1.25rem auto 0; max-width: 22ch; color: var(--studio-ink); }
+.nre-homepage-studio .nre-feature-card p { font-size: .9375rem; line-height: 1.7; max-width: 35ch; margin: .65rem auto 0; }
 .nre-homepage-studio .nre-trust-section { border: 0; padding-block: 1.7rem; }
 .nre-homepage-studio .nre-preview-section { padding: 5.5rem 2rem; }
 .nre-homepage-studio .nre-preview-section::before { display: none; }
 .nre-homepage-studio .nre-report-carousel { max-width: 900px; }
 .nre-homepage-studio .nre-report-carousel .nre-report-example { box-shadow: 0 24px 60px #123d7920; }
-.nre-homepage-studio .nre-studio-pilot-section { margin: 0 auto; padding: 4rem 2rem; }
-.nre-homepage-studio .nre-studio-pilot-section > div { border: 1px solid var(--nre-site-border); border-radius: 1.5rem; padding: 3rem 2rem; background: var(--nre-site-panel); }
+.nre-homepage-studio .nre-studio-pilot-section { margin: 0 auto; padding: 2rem; }
+.nre-homepage-studio .nre-studio-pilot-section > div { border: 1px solid var(--nre-site-border); border-radius: 1.25rem; padding: 1.5rem 1.75rem; background: var(--nre-site-panel); }
 .nre-homepage-studio .nre-enquiry-section { padding: 4rem 2rem; }
 .nre-homepage-studio .nre-enquiry-section > div > div { border-radius: 1.5rem; }
 .nre-homepage-studio .nre-bottom-cta { padding: 5rem 2rem; }
 .nre-homepage-studio .nre-bottom-cta h2 { font-size: clamp(2rem, 3vw, 3rem); }
-html[data-site-theme="light"] .nre-homepage-studio .nre-hero-section { background: #fff url('/marketing/reporting-ribbon.webp') right center / cover no-repeat; padding-bottom: 6.5rem; }
+html[data-site-theme="light"] .nre-homepage-studio .nre-hero-section { background: radial-gradient(ellipse 50% 80% at 94% 42%, #edf4fe, transparent 95%), #fff; padding-bottom: 4rem; }
 html[data-site-theme="light"] .nre-homepage-studio .nre-hero-section::before { display: none; }
 html[data-site-theme="light"] .nre-homepage-studio .nre-hero-section::after { background: #fff; height: 5rem; bottom: -3rem; border-radius: 50% 50% 0 0; }
 html[data-site-theme="light"] .nre-homepage-studio .nre-workflow-section { background: radial-gradient(ellipse at 0% 50%, #e8f4ff, transparent 70%), #f4f8ff; border-block: 1px solid #e1eaf7; }
 html[data-site-theme="light"] .nre-homepage-studio .nre-steps-section { background: #fff; }
 html[data-site-theme="light"] .nre-homepage-studio .nre-step-card { background: transparent; box-shadow: none; }
 html[data-site-theme="light"] .nre-homepage-studio .nre-features-section { background: linear-gradient(180deg, #fff, #f1f7ff); }
-html[data-site-theme="light"] .nre-homepage-studio .nre-feature-card { border-color: #dce5f1; box-shadow: 0 10px 30px #1d457d07; }
+html[data-site-theme="light"] .nre-homepage-studio .nre-feature-card { border: 0; background: transparent; box-shadow: none; }
 html[data-site-theme="light"] .nre-homepage-studio .nre-trust-section { background: #eaf4ff; }
 html[data-site-theme="light"] .nre-homepage-studio .nre-preview-section { background: #eef4ff; }
 html[data-site-theme="light"] .nre-homepage-studio .nre-studio-pilot-section { background: #fff; }
@@ -104,7 +102,7 @@ html[data-site-theme="dark"] .nre-homepage-studio .nre-feature-card::after { opa
 }
 @media (max-width: 900px) {
   .nre-homepage-studio .nre-hero-section { padding: 3.5rem 1.5rem 4.5rem; }
-  html[data-site-theme="light"] .nre-homepage-studio .nre-hero-section { padding-bottom: 4.5rem; background-image: linear-gradient(180deg, #fff 0%, #fff 35%, #ffffffeb 44%, #ffffff00 65%), url('/marketing/reporting-ribbon.webp'); background-size: 100% 100%, auto 80%; background-position: center, right bottom; }
+  html[data-site-theme="light"] .nre-homepage-studio .nre-hero-section { padding-bottom: 4.5rem; background: radial-gradient(ellipse at 80% 80%, #eef5ff, transparent 65%), #fff; }
   .nre-homepage-studio .nre-studio-hero-layout { grid-template-columns: 1fr; gap: 3rem; max-width: 650px; }
   .nre-homepage-studio .nre-hero-copy { max-width: 630px; }
   .nre-homepage-studio .nre-studio-headline { font-size: clamp(2.7rem, 6.7vw, 3.7rem); }
@@ -137,5 +135,33 @@ html[data-site-theme="dark"] .nre-homepage-studio .nre-feature-card::after { opa
   .nre-homepage-studio .nre-step-card + .nre-step-card { border-left: 0; border-top: 1px solid var(--nre-site-border); padding: 2rem 0 0; }
   .nre-homepage-studio :is(.nre-workflow-section, .nre-steps-section, .nre-features-section, .nre-preview-section, .nre-enquiry-section) { padding: 3.5rem 1.5rem; }
   .nre-homepage-studio .nre-studio-workflow-player { padding: .5rem; border-radius: 1rem; }
-  .nre-homepage-studio .nre-feature-card { padding: 1.5rem; }
+  .nre-homepage-studio .nre-feature-card { padding: 0; }
+}
+
+/* Shared pill-shaped calls to action and original illustrative feature tiles. */
+.nre-homepage-studio :is(.nre-hero-cta-primary, .nre-studio-pilot-cta, .nre-studio-sample-section a[href="/sample-report.pptx"], .nre-enquiry-section button[type="submit"]) { border-radius: 999px; border: 2px solid var(--nre-site-accent); }
+.nre-homepage-studio .nre-studio-hero-actions .nre-hero-cta-secondary,
+.nre-homepage-studio .nre-bottom-cta .nre-studio-outline-cta { border: 2px solid var(--studio-blue); border-radius: 999px; color: var(--studio-blue); background: var(--nre-site-panel); }
+.nre-homepage-studio .nre-studio-hero-actions .nre-hero-cta-secondary:hover,
+.nre-homepage-studio .nre-bottom-cta .nre-studio-outline-cta:hover { background: #edf5ff; border-color: #1255af; color: #1255af; }
+.nre-feature-visual { position: relative; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 1.35rem; background: linear-gradient(155deg, #bcdfff, #edf7ff); border: 1px solid #d4e7fa; }
+.nre-feature-visual > svg { width: 100%; height: 100%; filter: drop-shadow(0 7px 9px #255a9724); }
+.nre-feature-visual-badge { position: absolute; right: 7%; top: 10%; width: 2.5rem; height: 2.5rem; display: flex; align-items: center; justify-content: center; color: #1769d2; border: 1px solid #cde1f7; border-radius: .9rem; background: #fff; box-shadow: 0 5px 15px #285a9b17; }
+.nre-homepage-studio .nre-features-section .grid { column-gap: 2rem; row-gap: 2.5rem; }
+.nre-homepage-studio .nre-pilot-strip { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; max-width: 1180px; }
+.nre-homepage-studio .nre-pilot-copy { min-width: 0; max-width: 780px; }
+.nre-homepage-studio .nre-pilot-eyebrow { font-size: .6875rem; line-height: 1.4; }
+.nre-homepage-studio .nre-pilot-copy h2 { font-size: 1.4rem; line-height: 1.3; margin-top: .4rem; text-wrap: pretty; }
+.nre-homepage-studio .nre-pilot-copy > p:last-child { font-size: .875rem; line-height: 1.6; margin-top: .6rem; }
+.nre-homepage-studio .nre-studio-pilot-cta { flex-shrink: 0; align-items: center; justify-content: center; text-align: center; min-height: 3.25rem; font-size: .8125rem; }
+html[data-site-theme="dark"] .nre-homepage-studio .nre-feature-visual { background: linear-gradient(155deg, #264f7b, #16324f); border-color: #35577d; }
+@media (max-width: 900px) {
+  .nre-homepage-studio .nre-pilot-strip { flex-direction: column; align-items: flex-start; }
+  .nre-homepage-studio .nre-hero-copy { padding-top: 0; }
+}
+@media (max-width: 639px) {
+  .nre-homepage-studio .nre-studio-pilot-section { padding: 1.5rem; }
+  .nre-homepage-studio .nre-studio-pilot-section > div { padding: 1.25rem; }
+  .nre-homepage-studio .nre-feature-card h3 { font-size: 1.15rem; }
+  .nre-homepage-studio .nre-studio-pilot-cta { width: 100%; }
 }
