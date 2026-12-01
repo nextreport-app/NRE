@@ -35,7 +35,7 @@ export function TryNextReportCtaSection({ loggedIn }: { loggedIn: boolean }) {
           </Link>
           <Link
             href="/contact"
-            className="inline-flex items-center justify-center rounded-full border border-navy-border bg-navy/80 px-8 py-3.5 text-sm font-semibold text-white transition-colors hover:border-ink-muted hover:bg-navy"
+            className="nre-studio-outline-cta inline-flex items-center justify-center rounded-full border border-navy-border bg-navy/80 px-8 py-3.5 text-sm font-semibold text-white transition-colors hover:border-ink-muted hover:bg-navy"
           >
             {marketing.navContact}
           </Link>

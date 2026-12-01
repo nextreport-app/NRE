@@ -1,7 +1,7 @@
 "use client";
 
 import { useSiteCopy } from "@/hooks/use-site-copy";
-import { HomeFeatureIcon } from "@/components/icons/home-feature-icons";
+import { FeatureVisual } from "@/components/home/feature-visual";
 
 export function FeaturesSection() {
   const { home } = useSiteCopy();
@@ -16,9 +16,7 @@ export function FeaturesSection() {
           {home.features.map((feature, index) => {
             return (
               <div key={feature.title} className="nre-feature-card rounded-xl border border-navy-border bg-navy p-6">
-                <span className={`nre-feature-icon nre-feature-icon-${index % 3}`}>
-                  <HomeFeatureIcon index={index} className="h-6 w-6" />
-                </span>
+                <FeatureVisual index={index} />
                 <h3 className="mt-5 text-lg font-semibold text-white">{feature.title}</h3>
                 <p className="mt-2 text-[15px] leading-relaxed text-ink-secondary">{feature.description}</p>
               </div>
