@@ -27,3 +27,11 @@ The studio/refinement checks passed: production build, TypeScript, targeted ESLi
 Swap the hero title colors, use the shared heading palette for “your first deck” (the later navy brand theme supersedes the earlier emphasis colors), and remove the redundant note beneath the sample download button. Preserve the sample introduction and all other wording. The time-saving statement sits in a compact bordered gradient callout with a decorative clock, while the pilot heading inherits the shared font and uses the same semibold weight as other section headings. Refinement baseline: `95f42f89`.
 
 Color/callout verification: production build (including TypeScript), targeted ESLint, 79 regression tests and 40 built-app URL/theme checks passed. Both appearances were checked at 390, 768, 1024 and 1440px, with an additional 320px overflow check. Browser assertions verify both hero colors, current bottom headline emphasis, removed note and matching pilot font/weight. Desktop and mobile screenshots were reviewed.
+
+## Compact homepage sections
+
+Baseline `5175032c`. The three-move overview uses a compact header/link and a semantic ordered list with smaller inline number markers. It measures about 244px on desktop and stacks on mobile. The sample download is a pale blue panel with a decorative report illustration; the time-saving statement is a borderless icon-and-text note, replacing the previous repeated rounded-card treatment. Copy, download URL and walkthrough URL are preserved.
+
+The entire live activity strip is omitted from the homepage, including its initial social-proof stats fetch. Its reusable component and backend stats remain available for future use; report generation and telemetry are unchanged.
+
+Verified: production build including TypeScript, targeted ESLint, 79 regression tests and 40 built-app URL/theme checks passed. Browser checks assert three steps, compact desktop/mobile geometry, the preserved download link, a borderless time-saving note and the absent live strip. Both appearances were checked at 390/768/1024/1440px, plus a 320px overflow smoke check. Full-page and section screenshots were reviewed on desktop and mobile.
