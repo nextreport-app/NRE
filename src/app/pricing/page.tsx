@@ -40,7 +40,7 @@ export default async function PricingPage() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-16">
         <Breadcrumbs current="Pricing" />
         <div className="text-center">
-          <h1 className="text-3xl font-semibold text-white sm:text-4xl">Launch pricing for agencies of every size</h1>
+          <h1 className="text-3xl font-semibold text-white sm:text-4xl">A plan for every client roster</h1>
         </div>
 
         <p className="mt-4 text-center text-sm leading-relaxed text-ink-muted">
@@ -48,9 +48,9 @@ export default async function PricingPage() {
         </p>
 
         <p className="mx-auto mt-4 max-w-2xl text-center text-sm leading-relaxed text-ink-secondary">
-          Every paid plan includes Meta CSV and API reporting, performance comparisons,
-          budget warnings, a GA4 website dashboard and scheduled Meta drafts with review before sending.
-          Choose your plan by client count. Compatible agency templates and creative reporting remain Beta.
+          Every paid plan includes Meta reports, performance comparisons, budget alerts, GA4 and scheduled drafts.
+          Choose by client count. Review every draft before sending.
+          Custom templates and creative reporting are in Beta.
         </p>
 
         <PricingCurrencyBanner />

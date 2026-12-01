@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { ReportPreviewFrame } from "@/components/marketing/report-preview-frame";
 import { CtaTrustBadges } from "@/components/marketing/cta-trust-badges";
 import { useSiteCopy } from "@/hooks/use-site-copy";
 import { HERO_SAMPLE_VALUES } from "@/lib/marketing-report-sample";
 
-/** One of the 8 metric cards in the hero's slide mockup — amber uppercase label, bold white value, matching the real PPTX campaign slide's own card style. */
+/** Illustrative metrics use the same values in either preview design. */
 function MetricCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-navy-border bg-navy-panel px-3 py-2.5">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-[#f5b45a]">{label}</p>
-      <p className="mt-1 text-base font-bold text-white sm:text-lg">{value}</p>
+    <div className="nre-preview-metric">
+      <p className="nre-preview-metric-label">{label}</p>
+      <p className="nre-preview-metric-value">{value}</p>
     </div>
   );
 }
@@ -25,19 +26,19 @@ function SlideMockup({
   metrics: { label: string; value: string }[];
 }) {
   return (
-    <div className="nre-keep-dark-surface w-full max-w-sm rounded-xl border border-navy-border bg-navy p-5 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.6)] sm:max-w-md">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium uppercase tracking-wide text-ink-muted">{campaign}</span>
-        <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-400">
-          {weekly}
-        </span>
+    <ReportPreviewFrame label="Report preview" compact>
+      <div className="nre-preview-heading">
+        <div><p className="nre-preview-eyebrow">META ADS</p><h2>{campaign}</h2></div>
+        <span className="nre-preview-period">{weekly}</span>
       </div>
-      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3">
-        {metrics.map((m) => (
-          <MetricCard key={m.label} label={m.label} value={m.value} />
-        ))}
+      <div className="nre-preview-metrics">
+        {metrics.map(m => <MetricCard key={m.label} label={m.label} value={m.value} />)}
       </div>
-    </div>
+      <div className="nre-preview-footer">
+        <span className="nre-preview-check" aria-hidden="true">✓</span>
+        <span>Clear metrics. Your brand. Ready to share.</span>
+      </div>
+    </ReportPreviewFrame>
   );
 }
 
@@ -45,14 +46,14 @@ export function HeroSection({ loggedIn }: { loggedIn: boolean }) {
   const { marketing, home } = useSiteCopy();
 
   return (
-    <section className="nre-hero-section bg-navy px-6 py-20 sm:py-28">
+    <section className="nre-hero-section bg-navy px-6 py-16 sm:py-24">
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-12 lg:flex-row lg:items-center lg:justify-between lg:gap-16">
-        <div className="max-w-xl text-center lg:text-left">
+        <div className="nre-hero-copy max-w-xl text-center lg:text-left">
           <span className="inline-block rounded-full border border-navy-border bg-navy-panel px-3 py-1 text-xs font-medium tracking-wide text-ink-secondary">
             {marketing.heroBadge}
           </span>
 
-          <h1 className="mt-5 text-[2.25rem] font-bold leading-tight tracking-tight text-ink sm:text-[3rem]">
+          <h1 className="mt-5 text-[2.4rem] font-bold leading-[1.1] tracking-tight text-ink sm:text-[3.35rem]">
             {marketing.heroHeadlineAccent && marketing.heroHeadlineBefore !== undefined ? (
               <>
                 {marketing.heroHeadlineBefore}
@@ -64,7 +65,7 @@ export function HeroSection({ loggedIn }: { loggedIn: boolean }) {
             )}
           </h1>
 
-          <p className="mt-5 max-w-lg text-base leading-relaxed text-ink-secondary sm:text-lg">
+          <p className="nre-hero-subtitle mt-6 max-w-lg text-base leading-relaxed text-ink-secondary sm:text-lg">
             {marketing.heroSubtext}
           </p>
 
@@ -95,13 +96,15 @@ export function HeroSection({ loggedIn }: { loggedIn: boolean }) {
           <CtaTrustBadges className="mt-4 lg:justify-start" />
         </div>
 
-        <div className="flex w-full flex-col items-center justify-center lg:w-auto">
+        <div className="nre-hero-visual flex w-full min-w-0 flex-col items-center justify-center lg:w-[46%]">
           <SlideMockup
             campaign={home.heroMockCampaign}
             weekly={home.heroMockWeekly}
-            metrics={home.heroMetrics.map((metric, index) => ({ ...metric, value: HERO_SAMPLE_VALUES[index] ?? metric.value }))}
+            metrics={home.heroMetrics
+              .map((metric, index) => ({ ...metric, value: HERO_SAMPLE_VALUES[index] ?? metric.value }))
+              .filter((_, index) => [0, 1, 3, 4].includes(index))}
           />
-          <p className="mt-3 text-xs text-ink-muted">Illustrative example · rates calculated from the figures shown</p>
+          <p className="mt-3 text-xs text-ink-muted">Illustrative data · preview either report design</p>
         </div>
       </div>
     </section>

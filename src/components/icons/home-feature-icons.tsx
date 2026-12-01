@@ -67,14 +67,13 @@ export function FeatureShareIcon(props: IconProps) {
   );
 }
 
-const FEATURE_ICONS = [
-  FeatureUploadIcon,
-  FeatureCalendarIcon,
-  FeatureTargetIcon,
-  FeatureSparkIcon,
-  FeatureCompareIcon,
-  FeatureShareIcon,
-] as const;
+export function FeaturePerformanceIcon(props: IconProps) {
+  return <IconBase {...props}><rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor" fillOpacity=".08" /><path d="M7 16v-3m5 3V8m5 8v-6" strokeLinecap="round" /></IconBase>;
+}
+export function FeatureWebsiteIcon(props: IconProps) {
+  return <IconBase {...props}><circle cx="12" cy="12" r="9" fill="currentColor" fillOpacity=".08" /><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z" strokeLinejoin="round" /></IconBase>;
+}
+const FEATURE_ICONS = [FeatureUploadIcon, FeaturePerformanceIcon, FeatureTargetIcon, FeatureWebsiteIcon, FeatureCalendarIcon, FeatureShareIcon] as const;
 
 export function HomeFeatureIcon({ index, className }: { index: number; className?: string }) {
   const Icon = FEATURE_ICONS[index] ?? FeatureSparkIcon;

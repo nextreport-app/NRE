@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { ReportPreviewFrame } from "@/components/marketing/report-preview-frame";
 import { useSiteCopy } from "@/hooks/use-site-copy";
 import type { HomeCopy } from "@/lib/home-i18n";
 
-const SLIDE_BG = "#14161c";
-const ACCENT = "#f6ad55";
+const ACCENT = "var(--preview-accent)";
 
 function SlideHeader({ label }: { label: string }) {
   return (
@@ -15,8 +15,8 @@ function SlideHeader({ label }: { label: string }) {
 
 function MetricCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-navy-border bg-navy-panel p-2.5 sm:p-3">
-      <p className="text-[9px] uppercase tracking-wide text-ink-muted sm:text-[11px]">{label}</p>
+    <div className="nre-preview-metric p-2.5 sm:p-3">
+      <p className="nre-preview-metric-label">{label}</p>
       <p className="mt-1 text-sm font-semibold text-white sm:text-lg">{value}</p>
     </div>
   );
@@ -24,7 +24,7 @@ function MetricCard({ label, value }: { label: string; value: string }) {
 
 function TextBox({ label, text }: { label: string; text: string }) {
   return (
-    <div className="rounded-lg border border-navy-border bg-navy-panel p-3">
+    <div className="nre-preview-note rounded-lg border border-navy-border bg-navy-panel p-3">
       <p className="text-[9px] font-semibold uppercase tracking-wide sm:text-[10px]" style={{ color: ACCENT }}>
         {label}
       </p>
@@ -38,7 +38,7 @@ function CampaignSummarySlide() {
   return (
     <div className="flex h-full flex-col">
       <SlideHeader label="META ADS · WEEKLY PERFORMANCE REPORT" />
-      <h3 className="mt-1 text-base font-bold text-white sm:text-xl">Coastal Skin Co. — Lead Generation (Campaign)</h3>
+      <h3 className="mt-1 text-base font-bold text-white sm:text-xl">Coastal Skin Co. — Lead Generation</h3>
       <p className="mt-0.5 text-[11px] text-ink-muted sm:text-xs">July 18 - July 24, 2026</p>
 
       <div className="mt-3 grid grid-cols-3 gap-2 sm:mt-4 sm:gap-3">
@@ -53,11 +53,11 @@ function CampaignSummarySlide() {
       <div className="mt-3 grid flex-1 gap-2 sm:mt-4 sm:grid-cols-2 sm:gap-3">
         <TextBox
           label="Campaign Summary"
-          text="During July 18-24, the campaign generated 47 leads at a $6.04 cost per lead, reaching 22,403 people with 48,291 impressions."
+          text="47 leads at $6.04 each. Reached 22,403 people with 48,291 impressions."
         />
         <TextBox
           label="Key Insights"
-          text="Lead volume increased this week with strong CTR performance. To maximise results, budget will shift toward top-performing ads while targeting is refined."
+          text="Review the strongest ads before adjusting budgets or targeting. Campaign changes stay in your control."
         />
       </div>
     </div>
@@ -69,7 +69,7 @@ function AdSetSlide() {
   return (
     <div className="flex h-full flex-col">
       <SlideHeader label="META ADS · WEEKLY PERFORMANCE REPORT" />
-      <h3 className="mt-1 text-base font-bold text-white sm:text-xl">Coastal Skin Co. — Interest Based Targeting (Ad Set)</h3>
+      <h3 className="mt-1 text-base font-bold text-white sm:text-xl">Coastal Skin Co. — Interest Targeting</h3>
       <p className="mt-0.5 text-[11px] text-ink-muted sm:text-xs">July 18 - July 24, 2026</p>
 
       <div className="mt-4 grid flex-1 grid-cols-3 gap-2 sm:mt-6 sm:gap-3">
@@ -88,7 +88,7 @@ function DonutCircle({ percent, color }: { percent: number; color: string }) {
   return (
     <div
       className="mx-auto h-20 w-20 rounded-full sm:h-24 sm:w-24"
-      style={{ background: `conic-gradient(${color} 0% ${percent}%, #383e4c ${percent}% 100%)` }}
+      style={{ background: `conic-gradient(${color} 0% ${percent}%, var(--preview-line) ${percent}% 100%)` }}
       aria-hidden="true"
     >
       <div className="flex h-full w-full items-center justify-center">
@@ -111,12 +111,12 @@ function MtdChartSlide() {
         <div className="text-center">
           <DonutCircle percent={78} color={ACCENT} />
           <p className="mt-2 text-[11px] font-medium text-white sm:text-xs">Coastal Skin Co. — Lead Gen</p>
-          <p className="text-[10px] text-ink-muted sm:text-[11px]">$284 spend · 78% of budget</p>
+          <p className="text-[10px] text-ink-muted sm:text-[11px]">$284 spend · 78% of total spend</p>
         </div>
         <div className="text-center">
           <DonutCircle percent={22} color="#63b3ed" />
           <p className="mt-2 text-[11px] font-medium text-white sm:text-xs">Coastal Skin Co. — Retargeting</p>
-          <p className="text-[10px] text-ink-muted sm:text-[11px]">$82 spend · 22% of budget</p>
+          <p className="text-[10px] text-ink-muted sm:text-[11px]">$82 spend · 22% of total spend</p>
         </div>
       </div>
 
@@ -149,7 +149,7 @@ const COMBINED_ROWS = [
  * viewport, even though `overflow-x-auto`/`overflow-x-hidden` is set on the
  * table wrapper — that only clips/scrolls content within a box that's
  * already sized correctly, it doesn't prevent the box itself from growing.
- * Below md (768px): 8px table text, tighter cell padding, and the 4
+ * Below md (768px): readable 11px table text, tighter cell padding, and the 4
  * lowest-priority columns (Reach, Impressions, CTR, CPC) hidden entirely
  * rather than squeezed, so the remaining 4 columns (Month, Ad Spend, Leads,
  * Cost Per Lead) have room to sit on one line without wrapping.
@@ -161,7 +161,7 @@ function CombinedTotalSlide() {
       <h3 className="mt-1 text-base font-bold text-white sm:text-xl">Campaign Overview — Combined Total</h3>
 
       <div className="mt-4 min-w-0 flex-1 overflow-x-hidden sm:mt-6 md:overflow-x-auto">
-        <table className="w-full min-w-0 border-collapse text-left text-[8px] break-words md:min-w-[520px] md:text-[11px]">
+        <table className="w-full min-w-0 border-collapse text-left text-[11px] break-words md:min-w-[520px] md:text-[11px]">
           <thead>
             <tr className="border-b border-navy-border" style={{ color: ACCENT }}>
               <th className="py-1.5 pr-1 font-semibold uppercase tracking-wide md:py-2 md:pr-2">Month</th>
@@ -232,29 +232,26 @@ function SlideCarousel({
   const goTo = (i: number) => setIndex((i + slides.length) % slides.length);
 
   return (
-    <div className="mx-auto w-full max-w-[680px]">
-      <div className="flex items-center gap-2 sm:gap-4">
+    <div className="nre-report-carousel mx-auto w-full max-w-[800px]">
+      <div className="nre-carousel-row flex items-center gap-2 sm:gap-4">
         <button
           type="button"
           onClick={() => goTo(index - 1)}
           aria-label={prevLabel}
-          className="flex h-9 w-9 flex-none items-center justify-center rounded-full border border-navy-border text-white hover:bg-navy-panel"
+          className="nre-carousel-arrow flex h-11 w-11 flex-none items-center justify-center rounded-full border border-navy-border text-white hover:bg-navy-panel"
         >
           <ArrowIcon direction="left" />
         </button>
 
-        <div
-          className="nre-keep-dark-surface min-h-[420px] w-full min-w-0 overflow-x-hidden rounded-xl border border-navy-border p-4 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.6)] sm:min-h-[380px] sm:p-6"
-          style={{ background: SLIDE_BG }}
-        >
-          {slides[index].render()}
-        </div>
+        <ReportPreviewFrame label="Sample report">
+          <div className="nre-carousel-slide" aria-live="polite">{slides[index].render()}</div>
+        </ReportPreviewFrame>
 
         <button
           type="button"
           onClick={() => goTo(index + 1)}
           aria-label={nextLabel}
-          className="flex h-9 w-9 flex-none items-center justify-center rounded-full border border-navy-border text-white hover:bg-navy-panel"
+          className="nre-carousel-arrow flex h-11 w-11 flex-none items-center justify-center rounded-full border border-navy-border text-white hover:bg-navy-panel"
         >
           <ArrowIcon direction="right" />
         </button>
@@ -269,7 +266,7 @@ function SlideCarousel({
             aria-label={`Show slide ${i + 1}: ${slide.name}`}
             aria-current={i === index}
             className="flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-accent"
-          ><span aria-hidden="true" className="h-2 w-2 rounded-full transition-colors" style={{ background: i === index ? ACCENT : "#383e4c" }} /></button>
+          ><span aria-hidden="true" className="h-2 w-2 rounded-full transition-colors" style={{ background: i === index ? "var(--nre-site-accent)" : "var(--color-navy-border)" }} /></button>
         ))}
       </div>
 
@@ -284,7 +281,7 @@ export function ReportPreviewSection() {
   const { home } = useSiteCopy();
 
   return (
-    <section className="bg-navy-panel px-6 py-20">
+    <section className="nre-preview-section bg-navy-panel px-6 py-16 sm:py-20">
       <div className="mx-auto max-w-5xl text-center">
         <h2 className="text-2xl font-semibold text-white sm:text-3xl">{home.reportPreviewTitle}</h2>
         <p className="mx-auto mt-3 max-w-2xl text-base text-ink-muted">{home.reportPreviewSubtitle}</p>
