@@ -1,5 +1,5 @@
 /**
- * Regenerates option B SVG/PNG wordmarks, the N icon and all favicon copies.
+ * Regenerates the report-sheet SVG/PNG lockup and matching favicon copies.
  * Wordmark outlines are stored in src/lib/brand-artwork.json (Inter 800, OFL).
  * Run: node scripts/regenerate-brand-icons.mjs
  */
@@ -9,13 +9,15 @@ import { join } from "node:path";
 
 const root = join(import.meta.dirname, "..");
 const artwork = JSON.parse(readFileSync(join(root, "src/lib/brand-artwork.json"), "utf8"));
-const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="NextReport"><rect width="64" height="64" rx="15" fill="#1769d2"/><path d="M16 49V15h8l16 21V15h8v34h-8L24 28v21Z" fill="#fff"/></svg>`;
+const mark = artwork.reportIcon;
+const iconPaths = `<path d="${mark.pagePath}" fill="#fff" stroke="${mark.color}" stroke-width="5" stroke-linejoin="round"/><path d="${mark.foldPath}" fill="${mark.color}" stroke="${mark.color}" stroke-width="2" stroke-linejoin="round"/><path d="${mark.linesPath}" stroke="${mark.color}" stroke-width="5" stroke-linecap="round"/>`;
+const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="NextReport">${iconPaths}</svg>`;
 function wordmark(ink) {
-  const t = artwork.accentTail;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${artwork.width} ${artwork.height}" role="img" aria-label="NextReport"><path fill="${ink}" d="${artwork.inkPath}"/><path fill="#1769d2" d="${artwork.accentPath}"/><svg x="${t.x}" y="${t.y}" width="${t.width}" height="${t.height}" viewBox="${t.x} ${t.y} ${t.width} ${t.height}" overflow="hidden"><path fill="${ink}" d="${artwork.accentPath}"/></svg></svg>`;
+  const { iconSize, textOffset } = artwork.lockup;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${artwork.width + textOffset} ${artwork.height}" role="img" aria-label="NextReport"><svg x="0" y="${(artwork.height - iconSize) / 2}" width="${iconSize}" height="${iconSize}" viewBox="0 0 64 64">${iconPaths}</svg><g transform="translate(${textOffset} 0)" fill="${ink}"><path d="${artwork.inkPath}"/><path d="${artwork.accentPath}"/></g></svg>`;
 }
 for (const name of ["logo.svg", "favicon.svg", "brand/nextreport-icon.svg"]) writeFileSync(join(root, "public", name), icon);
-for (const [suffix, ink] of [["", "#101114"], ["-inverse", "#ffffff"]]) {
+for (const [suffix, ink] of [["", "#0b285a"], ["-inverse", "#ffffff"]]) {
   const svg = wordmark(ink);
   writeFileSync(join(root, `public/brand/nextreport-wordmark${suffix}.svg`), svg);
   writeFileSync(join(root, `public/brand/nextreport-wordmark${suffix}.png`), await sharp(Buffer.from(svg), { density: 300 }).resize({ width: 1200 }).png().toBuffer());
@@ -72,4 +74,4 @@ writeFileSync(join(root, "public/brand/nextreport-icon-32.png"), fav32);
 writeFileSync(join(root, "public/brand/nextreport-icon-512.png"), await pngFromSvg(logoSvg, 512));
 writeFileSync(join(root, "public/brand/nextreport-icon-180.png"), await pngFromSvg(faviconSvg, 180));
 
-console.log("Regenerated NextReport wordmarks, N icon and favicon assets");
+console.log("Regenerated NextReport report-sheet wordmarks and favicon assets");

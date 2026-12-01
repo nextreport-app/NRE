@@ -8,5 +8,15 @@
     "y": 48.973,
     "width": 27.254,
     "height": 25.781
+  },
+  "reportIcon": {
+    "pagePath": "M18 5H40L54 19V51Q54 59 46 59H18Q10 59 10 51V13Q10 5 18 5Z",
+    "foldPath": "M40 5V19H54Z",
+    "linesPath": "M22 30H42M22 41H42",
+    "color": "#1769d2"
+  },
+  "lockup": {
+    "iconSize": 90,
+    "textOffset": 100
   }
 }

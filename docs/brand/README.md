@@ -1,19 +1,19 @@
-# NextReport — option B identity
+# NextReport — report-sheet identity (option B)
 
-The wordmark stands on its own, with blue on the x and a near-black body. The standalone blue N is for favicons and compact app identity; do not add it beside the wordmark in navigation.
+This is option B from the latest simple-logo concept board: a blue report-sheet symbol beside a single-color NextReport wordmark. It replaces the earlier wordmark-only / N favicon identity.
 
-- Primary blue: `#1769d2`; light-surface wordmark: `#101114`.
-- `public/brand/nextreport-wordmark.svg` and `.png`: primary wordmark, transparent background.
-- `nextreport-wordmark-inverse.svg` / `.png`: white lettering for dark surfaces, with the same blue accent.
-- `nextreport-icon.svg`: scalable blue rounded-square N.
-- `nextreport-icon-{16,32,180,512}.png`: favicon, touch icon and high-resolution app/organization icon.
-- `src/components/brand-wordmark.tsx`: accessible inline vector; `inverse` is available for permanently dark report headers. Normal lettering inherits the interface's theme color.
-- Emails use PNG wordmarks with alternate text for clients that block remote images. Existing customer-branding and hidden-branding rules still apply.
+- Primary blue: `#1769d2`; light-surface lettering: navy `#0b285a`.
+- The wordmark is entirely navy on light surfaces, including the x. Dark surfaces use light/inverse lettering with the same blue sheet icon.
+- `public/brand/nextreport-wordmark.svg` and `.png`: transparent primary lockup, including the icon.
+- `nextreport-wordmark-inverse.svg` / `.png`: white lettering with the blue sheet icon for permanently dark surfaces.
+- `nextreport-icon.svg` and `nextreport-icon-{16,32,180,512}.png`: matching report-sheet favicon, touch and app icons.
+- `src/components/brand-wordmark.tsx`: accessible, font-independent inline vector shared by public navigation, account navigation, footer, authentication and permitted NextReport report headers.
+- Email headers use matching PNG lockups with correct aspect-ratio attributes and alternate text. No existing messages are resent. Customer-logo and hidden-branding rules remain unchanged.
 
-Preserve the wordmark's aspect ratio. The outlined artwork is shared between the React component and exported assets through `src/lib/brand-artwork.json`, so rendering does not depend on installed fonts. It uses Inter ExtraBold outlines (weight 800, optical size 32), with custom spacing and a blue x treatment. The source font's SIL Open Font License is included in `Inter-OFL.txt`.
+The report sheet uses a thick blue outline, folded corner and two short lines so it remains recognizable at favicon size. Its white paper interior stays clear against light and dark browser chrome. The lettering uses the existing Inter ExtraBold outlines (weight 800, optical size 32), with custom spacing. The source font's SIL Open Font License is included in `Inter-OFL.txt`.
 
-Run `node scripts/regenerate-brand-icons.mjs` to regenerate all exports. This also replaces the legacy square logo/favicon paths and synchronizes `public/favicon.ico` with Next.js's `src/app/favicon.ico`. The ICO stores 16, 32 and 48px images. Metadata points to the new brand icon paths so existing bookmark/browser caches have a fresh URL.
+Preserve the lockup aspect ratio. Shared outlines, icon geometry and spacing live in `src/lib/brand-artwork.json`, consumed by the React component and export generator. Run `node scripts/regenerate-brand-icons.mjs` to regenerate SVG/PNG exports, legacy logo paths and the matching 16/32/48px ICO copies in `public/favicon.ico` and `src/app/favicon.ico`. Metadata uses versioned icon URLs to refresh browser caches.
 
-Verification includes asset dimensions/alpha, ICO frame decoding, accessible wordmarks, email output and customer-branding rules. Browser review covers both interface themes, navigation/authentication, 16/32px icon rendering and responsive layouts. No existing emails are resent by this change.
+Baseline: `9ac3511d`. Verification covers transparent image dimensions, ICO frame decoding, matching favicon copies, accessible vectors, email output and customer-branding rules, plus responsive light/dark browser checks.
 
-Validation for this implementation: production compile and TypeScript passed; targeted ESLint passed; 65 tests passed. A fixture sweep covered 39 pages in both themes at four widths (312 checks) without horizontal overflow. Built-app browser review covered 72 route/theme/width combinations without client exceptions, verified the new favicon URLs, and inspected light/dark email previews. Private workspace/report states used fixture accounts; no messages were sent and no production account data was changed.
+Verified: production build including TypeScript, targeted ESLint and 75 tests passed, including asset exports, ICO decoding, email markup and customer-branding rules. A fixture sweep passed 390 page/theme/width checks with no overflow; the built app passed 40 public URL/theme checks. Five favicon metadata links served successfully with refreshed URLs. Reviewed desktop/mobile navigation, inverse lettering and actual 16/32px icons. No account data was changed and no emails were sent.
