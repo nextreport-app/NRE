@@ -8,7 +8,7 @@ The refinement checkpoint is `d2385b69902399e1098a8304c9a7144a5afa9964` (the mer
 
 ## Final direction
 
-- Exact headline: “Generate client reports in minutes. Automate the next one.” In light appearance, “client reports in minutes.” is dark navy; “Generate” and “Automate the next one.” use the existing brighter blue. Dark appearance uses the corresponding readable light palette.
+- Exact headline: “Generate client reports in minutes. Automate the next one.” In light appearance, “Generate client reports in minutes.” is dark navy; “Automate the next one.” uses the existing brighter blue. Dark appearance uses the corresponding readable light palette.
 - Hero subtext: “Performance at a glance across Meta Ads, GA4 and Search Console. Create branded reports and schedule drafts for review before sending.” Eight sample values, report designs, pricing removal and video configuration are preserved. The hero eyebrow lists Meta Ads, GA4 and Search Console rather than restricting the audience to agencies. Google Ads reporting is not advertised as launched.
 - A subtle pale blue CSS glow sits behind the HTML product composition. Hero copy aligns near the top of the illustration, reducing unused space. The report figures remain selectable HTML; floating cards illustrate connected data and review-before-sending without displaying actual account state.
 - Six original decorative SVG panels illustrate reporting, performance, budgets, website traffic, scheduling and branding. Feature copy is unchanged. The agency pilot is a compact horizontal strip that stacks on small screens. Homepage CTAs use rounded pill shapes; Request a demo and Contact us share a visible 2px blue outline.
@@ -49,4 +49,4 @@ Verification includes the production build with TypeScript, targeted ESLint and 
 
 Baseline `cb3a7912`. Apply the approved title and subheadline above, emphasize “client reports in minutes.” in navy, and use a slightly smaller desktop title size so the longer copy wraps cleanly. Preserve the connected-nodes icon, report-sheet branding, buttons and all sample figures.
 
-Hero copy verification: production build including TypeScript, targeted ESLint, 79 tests and 40 built-app URL/theme checks passed. Assertions cover the exact approved title/subheadline, navy target phrase, blue surrounding text and unchanged sample metrics. Desktop/mobile screenshots and both appearances at 390/768/1024/1440px were reviewed.
+Hero copy verification: production build including TypeScript, targeted ESLint, 79 tests and 40 built-app URL/theme checks passed. Assertions cover the exact approved title/subheadline, navy target phrase, blue automation text and unchanged sample metrics. Desktop/mobile screenshots and both appearances at 390/768/1024/1440px were reviewed.
