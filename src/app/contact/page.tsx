@@ -1,3 +1,5 @@
+import "@/app/marketing-detail.css";
+import { MarketingPageIcon } from "@/components/marketing/page-icon";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { auth } from "@/lib/auth";
@@ -21,8 +23,9 @@ export default async function ContactPage() {
     <>
       <BetaBanner />
       <PublicNav loggedIn={loggedIn} />
-      <main className="mx-auto w-full max-w-[600px] flex-1 px-6 py-16 pb-24 sm:pb-16">
-        <div className="text-center">
+      <main className="nre-marketing-detail nre-detail-contact mx-auto w-full max-w-[600px] flex-1 px-6 py-16 pb-24 sm:pb-16">
+        <div className="nre-detail-intro text-center">
+          <MarketingPageIcon name="contact" />
           <h1 className="text-3xl font-semibold text-white">Get in Touch</h1>
           <p className="mt-4 text-sm leading-relaxed text-ink-secondary">
             Have a question, feedback, or need help with your NextReport account? We will respond

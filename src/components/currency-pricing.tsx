@@ -56,7 +56,7 @@ function PlanCard({
   const p = home.pricing;
   const planCopy = home.pricing.plans[planId];
   const name = getPlanDisplayName(planId);
-  const ctaClassName = `min-h-11 w-full rounded-md px-5 py-2.5 text-center text-sm font-medium ${
+  const ctaClassName = `nre-plan-cta min-h-11 w-full rounded-md px-5 py-2.5 text-center text-sm font-medium ${
     highlighted
       ? "bg-accent text-[#0d1b2e] hover:bg-accent-hover"
       : "border border-navy-border text-white hover:bg-navy"

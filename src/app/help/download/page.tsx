@@ -1,3 +1,5 @@
+import "@/app/marketing-detail.css";
+import { MarketingPageIcon } from "@/components/marketing/page-icon";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { auth } from "@/lib/auth";
@@ -53,9 +55,10 @@ export default async function DownloadGuidePage() {
     <>
       <BetaBanner />
       <PublicNav loggedIn={loggedIn} />
-      <main className="flex-1">
-        <section className="bg-navy px-6 py-12 text-center">
+      <main className="nre-marketing-detail nre-detail-download flex-1">
+        <section className="nre-detail-hero bg-navy px-6 py-12 text-center">
           <div className="mx-auto max-w-2xl">
+            <MarketingPageIcon name="download" />
             <h1 className="text-3xl font-bold text-white sm:text-4xl">CSV export — quick guide</h1>
             <p className="mt-3 text-base text-ink-muted">
               Export once in Ads Manager, upload on Import.{" "}
