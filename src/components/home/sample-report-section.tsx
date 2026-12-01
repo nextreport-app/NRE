@@ -19,7 +19,6 @@ export function SampleReportSection() {
           >
             {home.sampleCta}
           </a>
-          <p className="text-center text-xs leading-relaxed text-ink-muted">{home.sampleFootnote}</p>
         </div>
       </div>
     </section>

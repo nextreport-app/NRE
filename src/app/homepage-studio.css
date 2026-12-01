@@ -7,8 +7,8 @@
 .nre-homepage-studio .nre-studio-eyebrow { display: flex; align-items: center; gap: .75rem; font-size: .8125rem; font-weight: 650; color: var(--nre-site-ink); }
 .nre-homepage-studio .nre-studio-eyebrow-icon { display: inline-flex; width: 2.75rem; height: 2.75rem; align-items: center; justify-content: center; border-radius: .875rem; color: #1465c8; background: #e4efff; border: 1px solid #c7def8; box-shadow: inset 0 1px 0 #ffffffa8; }
 .nre-studio-eyebrow-icon svg { width: 1.5rem; height: 1.5rem; }
-.nre-homepage-studio .nre-studio-headline { margin: 1.5rem 0 0; font-size: clamp(3.1rem, 4.3vw, 4.1rem); line-height: 1.07; font-weight: 700; letter-spacing: -.045em; color: var(--studio-ink); text-wrap: balance; }
-.nre-homepage-studio .nre-studio-accent { display: block; color: var(--studio-blue); }
+.nre-homepage-studio .nre-studio-headline { margin: 1.5rem 0 0; font-size: clamp(3.1rem, 4.3vw, 4.1rem); line-height: 1.07; font-weight: 700; letter-spacing: -.045em; color: var(--studio-blue); text-wrap: balance; }
+.nre-homepage-studio .nre-studio-accent { display: block; color: var(--studio-ink); }
 .nre-homepage-studio .nre-hero-subtitle { margin: 1.7rem 0 0; max-width: 560px; font-size: 1.125rem; line-height: 1.65; color: var(--nre-site-ink); font-weight: 400; }
 .nre-homepage-studio .nre-studio-hero-actions { display: flex; flex-wrap: wrap; gap: .875rem; margin-top: 2rem; }
 .nre-homepage-studio .nre-studio-hero-actions a { min-height: 3.25rem; padding: .85rem 1.4rem; border-radius: 999px; font-size: .9375rem; font-weight: 650; width: auto; box-shadow: 0 3px 8px #123e7b08; }
@@ -164,4 +164,19 @@ html[data-site-theme="dark"] .nre-homepage-studio .nre-feature-visual { backgrou
   .nre-homepage-studio .nre-studio-pilot-section > div { padding: 1.25rem; }
   .nre-homepage-studio .nre-feature-card h3 { font-size: 1.15rem; }
   .nre-homepage-studio .nre-studio-pilot-cta { width: 100%; }
+}
+
+/* Shared headline palette and a compact time-saving callout. */
+html[data-site-theme] .nre-homepage-studio .nre-bottom-cta .nre-marketing-accent-phrase { color: var(--studio-ink); }
+.nre-homepage-studio .nre-studio-pilot-section { font-family: inherit; }
+.nre-homepage-studio .nre-pilot-copy h2 { font-family: inherit; font-weight: 600; }
+.nre-homepage-studio .nre-time-savings-card { display: flex; align-items: center; gap: 1.5rem; max-width: 1180px; margin: 0 auto; padding: 1.5rem 2rem; border: 1px solid var(--nre-site-border); border-left: 4px solid var(--studio-blue); border-radius: 1.25rem; background: var(--nre-site-panel); box-shadow: 0 8px 24px #123d7908; }
+.nre-homepage-studio .nre-time-savings-icon { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 4rem; height: 4rem; border-radius: 1.2rem; color: var(--studio-blue); background: #eaf3ff; border: 1px solid #d3e5fc; }
+.nre-homepage-studio .nre-time-savings-icon svg { width: 2.25rem; height: 2.25rem; }
+.nre-homepage-studio .nre-time-savings-card p { margin: 0; max-width: none; text-align: left; font-size: .9375rem; line-height: 1.7; color: var(--nre-site-ink); }
+html[data-site-theme="light"] .nre-homepage-studio .nre-time-savings-card { background: linear-gradient(110deg, #f0f7ff, #fff 85%); }
+html[data-site-theme="dark"] .nre-homepage-studio .nre-time-savings-icon { background: #19324e; border-color: #324862; }
+@media (max-width: 639px) {
+  .nre-homepage-studio .nre-time-savings-card { align-items: flex-start; flex-direction: column; gap: 1rem; padding: 1.25rem; }
+  .nre-homepage-studio .nre-time-savings-icon { width: 3.25rem; height: 3.25rem; border-radius: 1rem; }
 }
