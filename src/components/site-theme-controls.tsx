@@ -28,9 +28,9 @@ function ThemeIcon({ kind }: { kind: "system" | "light" | "dark" }) {
 }
 
 const THEME_OPTIONS: { mode: SiteThemeMode; label: string; icon: "system" | "light" | "dark" }[] = [
-  { mode: "system", label: "System theme", icon: "system" },
   { mode: "light", label: "Light theme", icon: "light" },
   { mode: "dark", label: "Dark theme", icon: "dark" },
+  { mode: "system", label: "System theme", icon: "system" },
 ];
 
 export function SiteThemeControls() {

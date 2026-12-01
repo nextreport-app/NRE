@@ -1,3 +1,6 @@
+import AdminTemplates from "@/app/(dashboard)/admin/templates/page";
+import AdminLogin from "@/app/admin/login/page";
+import LightPreview from "@/app/light-preview/page";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
@@ -289,6 +292,9 @@ it("renders workspace and public routes with safe fixtures for palette review", 
   const dir = process.env.NRE_VISUAL_AUDIT_DIR;
   if (dir) mkdirSync(dir, { recursive: true });
   const pages = [
+    { name: "admin-templates", path: "/admin/templates", page: AdminTemplates },
+    { name: "admin-login", path: "/admin/login", page: AdminLogin },
+    { name: "public-light-preview", path: "/light-preview", page: LightPreview },
     { name: "client-edit", path: "/clients/client/edit", page: EditClientPage },
     {
       name: "dashboard-redirect",
@@ -412,7 +418,7 @@ it("renders workspace and public routes with safe fixtures for palette review", 
       if (dir)
         writeFileSync(
           `${dir}/${item.name}.html`,
-          `<!doctype html><html data-site-theme="${item.name.startsWith("public-") ? "dark" : "light"}" data-site-area="${item.name.startsWith("public-") ? "site" : "workspace"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:Arial,sans-serif">` +
+          `<!doctype html><html data-site-theme="light" data-site-area="${item.name.startsWith("public-") ? "site" : "workspace"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:Arial,sans-serif">` +
             html +
             "</body></html>",
         );
@@ -433,6 +439,8 @@ it("renders workspace and public routes with safe fixtures for palette review", 
     );
   expect(errors).toEqual([]);
   expect(redirects).toEqual([
+    ["admin-login", "Error: redirect:/admin"],
+    ["public-light-preview", "Error: redirect:/"],
     ["client-edit", "Error: redirect:/clients/client#client-settings"],
     ["dashboard-redirect", "Error: redirect:/clients"],
     ["public-download", "Error: redirect:/help/download"],

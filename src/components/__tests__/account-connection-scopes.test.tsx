@@ -1,3 +1,4 @@
+vi.mock("@/components/account-appearance", () => ({ AccountAppearance: () => null }));
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 vi.mock("@/lib/auth", () => ({ auth: async () => ({ user: { id: "owner" } }) }));

@@ -1,3 +1,4 @@
+import { AccountAppearance } from "@/components/account-appearance";
 import { AccountReportTemplate } from "@/components/account-report-template";
 import { TemplateConversionWorkspace } from "@/components/template-conversion-workspace";
 import { getVisitorCountryCode, isIndiaCountryCode } from "@/lib/visitor-geo";
@@ -135,6 +136,8 @@ export default async function AccountSettingsPage({
       >
         {[
           ["account-access", "Your account"],
+          ["appearance", "Appearance"],
+          ["appearance", "Appearance"],
           ["client-connections", "Client connections"],
           ["meta-ads", "Facebook profiles"],
           ["google-drive", "Shared Drive"],
@@ -189,6 +192,7 @@ export default async function AccountSettingsPage({
           </Link>
         </p>
       )}
+      <section id="appearance" className="scroll-mt-6"><SectionHeading>Appearance</SectionHeading><AccountAppearance/></section>
       <section id="client-connections" className="mb-10 scroll-mt-6">
         <SectionHeading>Connections for individual clients</SectionHeading>
         <p className="text-sm text-dash-ink-secondary">
