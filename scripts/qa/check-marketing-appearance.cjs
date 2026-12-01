@@ -26,7 +26,7 @@ fs.mkdirSync(outputDir, { recursive: true });
     const hero = page.locator(".nre-hero-section");
     assert.equal((await hero.locator("h1").innerText()).replace(/\s+/g, " ").trim(), "Automate reporting for clients in minutes.");
     assert.equal(await hero.locator(".nre-studio-accent").innerText(), "Automate reporting");
-    assert.equal(await hero.locator(".nre-studio-accent").evaluate(element => getComputedStyle(element).color), "rgb(23, 105, 210)");
+    assert.equal(await hero.locator(".nre-studio-accent").evaluate(element => getComputedStyle(element).color), "rgb(11, 40, 90)");
     assert.equal(await hero.locator(".nre-hero-subtitle").innerText(), "Turn Meta Ads data into client-ready reports. Monitor performance, track budgets, explore GA4 traffic and automate report drafts for your review.");
     assert.deepEqual(await hero.locator(".nre-preview-metric-value").allTextContents(), [
       "$480", "40,000", "80,000", "120", "$4.00", "2.00%", "1,200", "$0.30",
@@ -36,6 +36,13 @@ fs.mkdirSync(outputDir, { recursive: true });
     assert.equal(await page.locator(".public-site-header a[href='/pricing']").count(), 1);
     assert.equal(await page.evaluate(() => localStorage.getItem("nre.theme.v3")), "light");
 
+    assert.equal(await hero.locator("h1").evaluate(element => getComputedStyle(element).color), "rgb(23, 105, 210)");
+    assert.equal(await page.locator(".nre-bottom-cta .nre-marketing-accent-phrase").evaluate(element => getComputedStyle(element).color), "rgb(11, 40, 90)");
+    assert.equal(await page.getByText("No signup required. Opens in PowerPoint or Google Slides.", { exact: true }).count(), 0);
+    const font = await hero.locator("h1").evaluate(element => getComputedStyle(element).fontFamily);
+    assert.equal(await page.locator(".nre-pilot-copy h2").evaluate(element => getComputedStyle(element).fontFamily), font);
+    assert.equal(await page.locator(".nre-pilot-copy h2").evaluate(element => getComputedStyle(element).fontWeight), "600");
+    assert.equal(await page.locator(".nre-time-savings-card").count(), 1);
     const heroBox = await hero.boundingBox();
     const headlineBox = await hero.locator("h1").boundingBox();
     assert(headlineBox.y - heroBox.y < 170, "hero copy should use the upper space");
