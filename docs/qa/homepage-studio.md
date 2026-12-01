@@ -8,8 +8,8 @@ The refinement checkpoint is `d2385b69902399e1098a8304c9a7144a5afa9964` (the mer
 
 ## Final direction
 
-- Exact headline: “Automate reporting for clients in minutes.” The headline uses the shared dark navy heading color in light appearance. Dark appearance uses the corresponding accessible light palette.
-- Existing hero subtext, eight sample values, report designs, pricing removal and video configuration are preserved. The hero eyebrow lists Meta Ads, GA4 and Search Console rather than restricting the audience to agencies. Google Ads reporting is not advertised as launched.
+- Exact headline: “Generate client reports in minutes. Automate the next one.” In light appearance, “client reports in minutes.” is dark navy; “Generate” and “Automate the next one.” use the existing brighter blue. Dark appearance uses the corresponding readable light palette.
+- Hero subtext: “Performance at a glance across Meta Ads, GA4 and Search Console. Create branded reports and schedule drafts for review before sending.” Eight sample values, report designs, pricing removal and video configuration are preserved. The hero eyebrow lists Meta Ads, GA4 and Search Console rather than restricting the audience to agencies. Google Ads reporting is not advertised as launched.
 - A subtle pale blue CSS glow sits behind the HTML product composition. Hero copy aligns near the top of the illustration, reducing unused space. The report figures remain selectable HTML; floating cards illustrate connected data and review-before-sending without displaying actual account state.
 - Six original decorative SVG panels illustrate reporting, performance, budgets, website traffic, scheduling and branding. Feature copy is unchanged. The agency pilot is a compact horizontal strip that stacks on small screens. Homepage CTAs use rounded pill shapes; Request a demo and Contact us share a visible 2px blue outline.
 - Typography, feature cards, video presentation, workflow steps, sample report and enquiry/CTA sections form a coherent homepage composition. Both site themes, small screens and existing navigation/carousel/form behavior remain supported.
@@ -43,3 +43,10 @@ Baseline `75f3337b`. Reduce the report-preview heading, stage margins, outer pad
 The sample download and time-saving message now share one section and one pale blue panel. The savings note sits within the sample content, and no standalone savings section or dividing rule remains. Mobile uses the full panel width for paragraphs rather than leaving an empty illustration column. Copy, download URL, brand theme, hero and other sections remain unchanged.
 
 Verification includes the production build with TypeScript, targeted ESLint and 79 passing tests. The browser appearance script checks the combined section structure, absent dividers, compact preview height, all four slides, preserved metrics/copy and both site appearances at 390/768/1024/1440px. A separate 320px overflow smoke check and desktop/mobile screenshot review cover the final layout.
+
+
+## Approved generate / automate hero copy
+
+Baseline `cb3a7912`. Apply the approved title and subheadline above, emphasize “client reports in minutes.” in navy, and use a slightly smaller desktop title size so the longer copy wraps cleanly. Preserve the connected-nodes icon, report-sheet branding, buttons and all sample figures.
+
+Hero copy verification: production build including TypeScript, targeted ESLint, 79 tests and 40 built-app URL/theme checks passed. Assertions cover the exact approved title/subheadline, navy target phrase, blue surrounding text and unchanged sample metrics. Desktop/mobile screenshots and both appearances at 390/768/1024/1440px were reviewed.

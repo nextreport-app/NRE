@@ -24,10 +24,10 @@ fs.mkdirSync(outputDir, { recursive: true });
     const decline = page.getByRole("button", { name: "Decline", exact: true });
     if (await decline.isVisible()) await decline.click();
     const hero = page.locator(".nre-hero-section");
-    assert.equal((await hero.locator("h1").innerText()).replace(/\s+/g, " ").trim(), "Automate reporting for clients in minutes.");
-    assert.equal(await hero.locator(".nre-studio-accent").innerText(), "Automate reporting");
+    assert.equal((await hero.locator("h1").innerText()).replace(/\s+/g, " ").trim(), "Generate client reports in minutes. Automate the next one.");
+    assert.equal(await hero.locator(".nre-studio-accent").innerText(), "client reports in minutes.");
     assert.equal(await hero.locator(".nre-studio-accent").evaluate(element => getComputedStyle(element).color), "rgb(11, 40, 90)");
-    assert.equal(await hero.locator(".nre-hero-subtitle").innerText(), "Turn Meta Ads data into client-ready reports. Monitor performance, track budgets, explore GA4 traffic and automate report drafts for your review.");
+    assert.equal(await hero.locator(".nre-hero-subtitle").innerText(), "Performance at a glance across Meta Ads, GA4 and Search Console. Create branded reports and schedule drafts for review before sending.");
     assert.deepEqual(await hero.locator(".nre-preview-metric-value").allTextContents(), [
       "$480", "40,000", "80,000", "120", "$4.00", "2.00%", "1,200", "$0.30",
     ]);
