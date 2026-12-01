@@ -1902,3 +1902,22 @@ html[data-site-theme="light"] .nre-homepage .nre-bottom-cta { background: radial
 
 /* The wordmark is a single outlined vector, with a blue x in either theme. */
 .nre-brand-wordmark { display: block; flex-shrink: 0; overflow: visible; }
+
+
+/* Shared footer: soft brand surface and a contrasting utility band. */
+html[data-site-theme] .site-footer.nre-colored-footer { background: #edf4fe; border-color: #c4d7ed; }
+html[data-site-theme="dark"] .site-footer.nre-colored-footer { background: #14253a; border-color: #344b67; }
+html[data-site-theme] .nre-colored-footer .nre-footer-main :is(.text-ink, h3) { color: #0b285a; }
+html[data-site-theme] .nre-colored-footer .nre-footer-main :is(a, .text-ink-muted) { color: #253e5e; }
+html[data-site-theme="dark"] .nre-colored-footer .nre-footer-main :is(.text-ink, h3) { color: #f1f6ff; }
+html[data-site-theme="dark"] .nre-colored-footer .nre-footer-main :is(a, .text-ink-muted) { color: #cfdef1; }
+html[data-site-theme] .nre-colored-footer .nre-footer-main a:hover { color: #1769d2; text-decoration: underline; text-underline-offset: 4px; }
+html[data-site-theme="dark"] .nre-colored-footer .nre-footer-main a:hover { color: #8cc2ff; }
+.nre-colored-footer .nre-footer-bottom { background: #0b285a; border-top: 1px solid #244574; }
+html[data-site-theme] .nre-colored-footer .nre-footer-bottom :is(p, label) { color: #e0eafd; }
+html[data-site-theme] .nre-colored-footer .nre-footer-bottom .rounded-full.border { background: #163969; border-color: #56729a; }
+html[data-site-theme] .nre-colored-footer .nre-footer-bottom button { color: #e0eafd; }
+html[data-site-theme] .nre-colored-footer .nre-footer-bottom button[aria-pressed="true"] { background: #1769d2; color: #fff; }
+html[data-site-theme] .nre-colored-footer .nre-footer-bottom select { background: #fff; border-color: #b4c8e4; color: #142d4e; }
+.nre-colored-footer :is(a, button, select):focus-visible { outline: 2px solid #1769d2; outline-offset: 4px; }
+.nre-colored-footer .nre-footer-bottom :is(button, select):focus-visible { outline-color: #a4d1ff; }
