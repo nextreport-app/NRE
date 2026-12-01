@@ -8,7 +8,7 @@ The refinement checkpoint is `d2385b69902399e1098a8304c9a7144a5afa9964` (the mer
 
 ## Final direction
 
-- Exact headline: “Automate reporting for clients in minutes.” “Automate reporting” is dark navy; the remaining headline is brand blue in light appearance. Dark appearance uses the corresponding accessible light palette.
+- Exact headline: “Automate reporting for clients in minutes.” The headline uses the shared dark navy heading color in light appearance. Dark appearance uses the corresponding accessible light palette.
 - Existing hero subtext, eight sample values, report designs, pricing removal and video configuration are preserved. The hero eyebrow lists Meta Ads, GA4 and Search Console rather than restricting the audience to agencies. Google Ads reporting is not advertised as launched.
 - A subtle pale blue CSS glow sits behind the HTML product composition. Hero copy aligns near the top of the illustration, reducing unused space. The report figures remain selectable HTML; floating cards illustrate connected data and review-before-sending without displaying actual account state.
 - Six original decorative SVG panels illustrate reporting, performance, budgets, website traffic, scheduling and branding. Feature copy is unchanged. The agency pilot is a compact horizontal strip that stacks on small screens. Homepage CTAs use rounded pill shapes; Request a demo and Contact us share a visible 2px blue outline.
@@ -24,6 +24,6 @@ The studio/refinement checks passed: production build, TypeScript, targeted ESLi
 
 ## Homepage color and callout polish
 
-Swap the hero title colors, use brand blue for “your first deck” (restored after the color polish), and remove the redundant note beneath the sample download button. Preserve the sample introduction and all other wording. The time-saving statement sits in a compact bordered gradient callout with a decorative clock, while the pilot heading inherits the shared font and uses the same semibold weight as other section headings. Refinement baseline: `95f42f89`.
+Swap the hero title colors, use the shared heading palette for “your first deck” (the later navy brand theme supersedes the earlier emphasis colors), and remove the redundant note beneath the sample download button. Preserve the sample introduction and all other wording. The time-saving statement sits in a compact bordered gradient callout with a decorative clock, while the pilot heading inherits the shared font and uses the same semibold weight as other section headings. Refinement baseline: `95f42f89`.
 
 Color/callout verification: production build (including TypeScript), targeted ESLint, 79 regression tests and 40 built-app URL/theme checks passed. Both appearances were checked at 390, 768, 1024 and 1440px, with an additional 320px overflow check. Browser assertions verify both hero colors, current bottom headline emphasis, removed note and matching pilot font/weight. Desktop and mobile screenshots were reviewed.

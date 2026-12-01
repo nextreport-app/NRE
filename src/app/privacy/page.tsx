@@ -20,7 +20,7 @@ export default async function PrivacyPage() {
     <>
       <BetaBanner />
       <PublicNav loggedIn={loggedIn} />
-      <main className="mx-auto w-full max-w-2xl flex-1 px-6 py-16">
+      <main className="nre-legal-page mx-auto w-full max-w-2xl flex-1 px-6 py-16">
       <Link href="/" className="text-sm text-accent hover:underline">
         ← Back to NextReport
       </Link>

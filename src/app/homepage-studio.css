@@ -1,5 +1,5 @@
 /* Isolated homepage design. Baseline: 5492ba4bc4eb5a235d4c6636bc2a0bf2dacf2ca2. */
-.nre-homepage-studio { --studio-ink: #0b285a; --studio-muted: #33435b; --studio-blue: #1769d2; }
+.nre-homepage-studio { --studio-ink: var(--nre-brand-navy); --studio-muted: #33435b; --studio-blue: #1769d2; }
 .nre-homepage-studio :is(section, figure) { min-width: 0; }
 .nre-homepage-studio .nre-hero-section { padding: 3.5rem 2rem 4rem; }
 .nre-homepage-studio .nre-studio-hero-layout { width: 100%; max-width: 1280px; margin: auto; display: grid; grid-template-columns: 1.06fr 1fr; align-items: start; gap: 4rem; }
@@ -180,3 +180,6 @@ html[data-site-theme="dark"] .nre-homepage-studio .nre-time-savings-icon { backg
   .nre-homepage-studio .nre-time-savings-card { align-items: flex-start; flex-direction: column; gap: 1rem; padding: 1.25rem; }
   .nre-homepage-studio .nre-time-savings-icon { width: 3.25rem; height: 3.25rem; border-radius: 1rem; }
 }
+
+html[data-site-theme="light"] .nre-homepage-studio .nre-studio-eyebrow { color: var(--nre-brand-navy); }
+html[data-site-theme="light"] .nre-homepage-studio .nre-hero-subtitle { color: var(--nre-brand-body); font-weight: 500; }

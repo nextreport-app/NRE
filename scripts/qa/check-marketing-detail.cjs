@@ -26,8 +26,11 @@ const routes = ['/how-it-works', '/help/download', '/book-demo', '/pricing', '/c
         await page.waitForTimeout(250);
         if (await decline.isVisible()) await decline.click();
         assert.equal(await page.locator('h1').count(), 1);
+        if (theme === 'light') {
+          assert.deepEqual(await main.locator('h1, h2, h3, h4, h5, h6, summary').evaluateAll(es => es.filter(e => !e.closest('.nre-keep-dark-surface, .nre-marketing-report, .nre-client-report') && getComputedStyle(e).color !== 'rgb(11, 40, 90)').map(e => e.textContent.trim())), [], route + ' heading palette');
+        }
         const color = await main.locator('.text-ink-secondary').first().evaluate(e => getComputedStyle(e).color);
-        assert.equal(color, theme === 'light' ? 'rgb(32, 46, 66)' : 'rgb(224, 232, 245)', route + ' body color');
+        assert.equal(color, theme === 'light' ? 'rgb(22, 25, 30)' : 'rgb(224, 232, 245)', route + ' body color');
         assert.equal(await main.evaluate(e => getComputedStyle(e).fontWeight), '500');
         assert(await main.locator('.nre-detail-icon').count() >= 1);
         if (route === '/how-it-works') {
