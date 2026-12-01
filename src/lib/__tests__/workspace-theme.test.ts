@@ -1,151 +1,39 @@
 import { expect, it, vi } from "vitest";
 import { runInNewContext } from "node:vm";
-import {
-  readThemePreferences,
-  themeAreaForPath,
-  WORKSPACE_THEME_STORAGE_KEY,
-  SITE_THEME_STORAGE_KEY,
-} from "../site-theme";
-import { SITE_THEME_BOOT_SCRIPT } from "@/components/site-theme-provider";
-const store = (values: Record<string, string> = {}) => ({
-  getItem: (key: string) => values[key] ?? null,
-  setItem: (key: string, value: string) => {
-    values[key] = value;
-  },
-});
+import { readdirSync } from "node:fs";
+import { join, relative } from "node:path";
+import { readSiteThemePreference, readThemePreferences, themeAreaForPath, SITE_THEME_STORAGE_KEY, LEGACY_SITE_THEME_STORAGE_KEY, WORKSPACE_THEME_STORAGE_KEY, SITE_THEME_BOOT_SCRIPT } from "../site-theme";
+const store = (values: Record<string,string> = {}) => ({ getItem: (key:string) => values[key] ?? null, setItem: (key:string,value:string) => { values[key]=value; } });
+function pages(dir:string):string[] { return readdirSync(dir,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?pages(join(dir,entry.name)):entry.name==='page.tsx'?[join(dir,entry.name)]:[]); }
+const routes=[...new Set(pages(join(process.cwd(),'src/app')).map(file=>'/'+relative(join(process.cwd(),'src/app'),file).replace(/\/page\.tsx$/,'').replace(/^page\.tsx$/,'').split('/').filter(part=>!/^\(.+\)$/.test(part)).map(part=>part.replace(/\[(.+?)\]/g,'example')).join('/')))];
+const boot=(path:string,storage:ReturnType<typeof store>,systemLight=false)=>{
+ const element={dataset:{} as Record<string,string>,style:{} as Record<string,string>, themeColor: ""};
+ runInNewContext(SITE_THEME_BOOT_SCRIPT,{localStorage:storage,document:{documentElement:element,querySelector:()=>({setAttribute:(_key:string,value:string)=>{element.themeColor=value;}})},window:{location:{pathname:path},matchMedia:()=>({matches:systemLight})}});
+ return element;
+};
+it("uses light everywhere for a fresh browser",()=>{expect(readThemePreferences(store())).toEqual({site:'light',workspace:'light'});});
 it.each([
-  "/clients",
-  "/clients/id/reports/new",
-  "/performance/meta-ads",
-  "/performance/google-analytics",
-  "/performance/search-console",
-  "/reports",
-  "/account",
-  "/billing",
-  "/support",
-  "/admin/support",
-])("classifies %s as a workspace", (p) =>
-  expect(themeAreaForPath(p)).toBe("workspace"),
-);
-it.each([
-  "/",
-  "/pricing",
-  "/login",
-  "/help/metrics",
-  "/r/share",
-  "/clients-example",
-])("keeps %s in the public theme", (p) =>
-  expect(themeAreaForPath(p)).toBe("site"),
-);
-it("starts dark outside and light inside without turning defaults into a shared preference", () => {
-  const storage = store();
-  expect(readThemePreferences(storage)).toEqual({
-    site: "dark",
-    workspace: "light",
-  });
-  storage.setItem(SITE_THEME_STORAGE_KEY, "dark");
-  expect(readThemePreferences(storage).workspace).toBe("light");
+ [{[WORKSPACE_THEME_STORAGE_KEY]:'light',[LEGACY_SITE_THEME_STORAGE_KEY]:'dark'},'light'],
+ [{[WORKSPACE_THEME_STORAGE_KEY]:'dark',[LEGACY_SITE_THEME_STORAGE_KEY]:'light'},'dark'],
+ [{[LEGACY_SITE_THEME_STORAGE_KEY]:'system'},'system'],
+ [{[SITE_THEME_STORAGE_KEY]:'dark',[WORKSPACE_THEME_STORAGE_KEY]:'light'},'dark'],
+ [{[SITE_THEME_STORAGE_KEY]:'invalid'},'light'],
+] as const)("migrates one shared preference without route-dependent color switches",(values,expected)=>{
+ const storage=store({...values});expect(readSiteThemePreference(storage)).toBe(expected);expect(readThemePreferences(storage)).toEqual({site:expected,workspace:expected});expect(storage.getItem(SITE_THEME_STORAGE_KEY)).toBe(expected);
 });
-it.each(["light", "dark", "system"])(
-  "does not inherit the old %s site/workspace preference",
-  (mode) => {
-    const storage = store({
-      [SITE_THEME_STORAGE_KEY]: mode,
-      "nre.workspace-theme": mode,
-    });
-    expect(readThemePreferences(storage)).toEqual({
-      site: mode,
-      workspace: "light",
-    });
-    storage.setItem(SITE_THEME_STORAGE_KEY, "light");
-    expect(readThemePreferences(storage).workspace).toBe("light");
-  },
-);
-it("keeps readable preferences when storage writes are blocked", () => {
-  expect(
-    readThemePreferences({
-      getItem: () => "dark",
-      setItem: () => {
-        throw Error("blocked");
-      },
-    }).workspace,
-  ).toBe("dark");
-  expect(
-    readThemePreferences({
-      getItem: () => {
-        throw Error("blocked");
-      },
-      setItem: vi.fn(),
-    }),
-  ).toEqual({ site: "dark", workspace: "light" });
+it("handles blocked storage and does not discard a readable choice on write failure",()=>{
+ expect(readSiteThemePreference({getItem(){throw Error('blocked');},setItem:vi.fn()})).toBe('light');
+ expect(readSiteThemePreference({getItem:key=>key===WORKSPACE_THEME_STORAGE_KEY?'dark':null,setItem(){throw Error('blocked');}})).toBe('dark');
 });
-it.each(["/clients", "/", "/account"])(
-  "boot script agrees before paint on %s",
-  (path) => {
-    const element = {
-      dataset: {} as Record<string, string>,
-      style: {} as Record<string, string>,
-    };
-    const storage = store();
-    runInNewContext(SITE_THEME_BOOT_SCRIPT, {
-      localStorage: storage,
-      document: { documentElement: element },
-      window: {
-        location: { pathname: path },
-        matchMedia: () => ({ matches: false }),
-      },
-      location: { pathname: path },
-    });
-    expect(element.dataset.siteTheme).toBe(
-      themeAreaForPath(path) === "workspace" ? "light" : "dark",
-    );
-    expect(element.dataset.siteArea).toBe(themeAreaForPath(path));
-    expect(storage.getItem(WORKSPACE_THEME_STORAGE_KEY)).toBe("light");
-  },
-);
-
-it.each(["light", "dark", "system"])(
-  "persists a new explicit workspace %s choice",
-  (mode) => {
-    const storage = store({
-      [SITE_THEME_STORAGE_KEY]: "dark",
-      [WORKSPACE_THEME_STORAGE_KEY]: mode,
-    });
-    expect(readThemePreferences(storage).workspace).toBe(mode);
-    storage.setItem(SITE_THEME_STORAGE_KEY, "light");
-    expect(readThemePreferences(storage).workspace).toBe(mode);
-  },
-);
-it.each([
-  { path: "/clients", saved: null, expected: "light" },
-  { path: "/performance/meta-ads", saved: null, expected: "light" },
-  { path: "/clients", saved: "dark", expected: "dark" },
-  { path: "/clients", saved: "system", expected: "dark" },
-  { path: "/", saved: null, expected: "dark" },
-])(
-  "boot and hydrated preferences agree with old dark storage on $path ($saved)",
-  ({ path, saved, expected }) => {
-    const storage = store({
-      [SITE_THEME_STORAGE_KEY]: "dark",
-      "nre.workspace-theme": "dark",
-      ...(saved ? { [WORKSPACE_THEME_STORAGE_KEY]: saved } : {}),
-    });
-    const element = {
-      dataset: {} as Record<string, string>,
-      style: {} as Record<string, string>,
-    };
-    runInNewContext(SITE_THEME_BOOT_SCRIPT, {
-      localStorage: storage,
-      document: { documentElement: element },
-      window: {
-        location: { pathname: path },
-        matchMedia: () => ({ matches: false }),
-      },
-      location: { pathname: path },
-    });
-    expect(element.dataset.siteTheme).toBe(expected);
-    const preferences = readThemePreferences(storage);
-    const mode = preferences[themeAreaForPath(path)];
-    expect(mode === "system" ? "dark" : mode).toBe(expected);
-  },
-);
+it.each(routes)("boot uses one preference before paint on %s",path=>{
+ for(const [mode,systemLight,expected] of [['light',false,'light'],['dark',true,'dark'],['system',true,'light'],['system',false,'dark']] as const){
+  const storage=store({[SITE_THEME_STORAGE_KEY]:mode});const element=boot(path,storage,systemLight);
+  expect(element.dataset.siteTheme).toBe(expected);expect(element.style.colorScheme).toBe(expected);expect(element.themeColor).toBe(expected === "light" ? "#f8fbff" : "#101217");expect(element.dataset.siteArea).toBe(themeAreaForPath(path));expect(readSiteThemePreference(storage)).toBe(mode);
+ }
+ expect(boot(path,store()).dataset.siteTheme).toBe('light');
+});
+it("keeps the boot fallback light when storage or system APIs are blocked",()=>{
+ const root={dataset:{} as Record<string,string>,style:{} as Record<string,string>};
+ runInNewContext(SITE_THEME_BOOT_SCRIPT,{localStorage:{getItem(){throw Error('blocked');}},document:{documentElement:root},window:{location:{pathname:'/pricing'}}});
+ expect(root.dataset.siteTheme).toBe('light');expect(root.style.colorScheme).toBe('light');
+});

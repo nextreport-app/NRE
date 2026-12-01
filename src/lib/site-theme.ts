@@ -1,11 +1,10 @@
-/** Separate public-site and workspace preferences; the workspace starts light. */
-
+/** One appearance preference across public pages, auth and the workspace. */
 export type SiteThemeMode = "system" | "light" | "dark";
-
-export const SITE_THEME_STORAGE_KEY = "nre.site-theme";
-// Versioned to discard the dark preference automatically inherited in #905.
-// Explicit choices made after this rollout remain persistent.
+export const SITE_THEME_STORAGE_KEY = "nre.theme.v3";
+export const LEGACY_SITE_THEME_STORAGE_KEY = "nre.site-theme";
 export const WORKSPACE_THEME_STORAGE_KEY = "nre.workspace-theme.v2";
+export const DEFAULT_SITE_THEME: SiteThemeMode = "light";
+export const DEFAULT_WORKSPACE_THEME = DEFAULT_SITE_THEME;
 export const WORKSPACE_PATHS = [
   "/clients",
   "/performance",
@@ -24,42 +23,27 @@ export function themeAreaForPath(path: string): ThemeArea {
     ? "workspace"
     : "site";
 }
-export const DEFAULT_WORKSPACE_THEME: SiteThemeMode = "light";
 export function isThemeMode(value: unknown): value is SiteThemeMode {
   return value === "light" || value === "dark" || value === "system";
 }
-export function readThemePreferences(
-  storage?: Pick<Storage, "getItem" | "setItem">,
-): Record<ThemeArea, SiteThemeMode> {
-  const defaults: Record<ThemeArea, SiteThemeMode> = {
-    site: "dark",
-    workspace: "light",
-  };
-  if (!storage) return defaults;
+export function readSiteThemePreference(storage?: Pick<Storage, "getItem" | "setItem">): SiteThemeMode {
+  if (!storage) return DEFAULT_SITE_THEME;
   try {
-    const site = storage.getItem(SITE_THEME_STORAGE_KEY);
+    const saved = storage.getItem(SITE_THEME_STORAGE_KEY);
+    if (isThemeMode(saved)) return saved;
     const workspace = storage.getItem(WORKSPACE_THEME_STORAGE_KEY);
-    const preferences = {
-      site: isThemeMode(site) ? site : defaults.site,
-      workspace: isThemeMode(workspace) ? workspace : defaults.workspace,
-    };
-    // Public preferences and the old auto-inherited workspace setting must not
-    // override the light-first rollout. Future workspace choices stay independent.
-    if (!isThemeMode(workspace)) {
-      try {
-        storage.setItem(WORKSPACE_THEME_STORAGE_KEY, preferences.workspace);
-      } catch {
-        /* readable but write-protected storage */
-      }
-    }
-    return preferences;
-  } catch {
-    return defaults;
-  }
+    const site = storage.getItem(LEGACY_SITE_THEME_STORAGE_KEY);
+    const mode = isThemeMode(workspace) ? workspace : isThemeMode(site) ? site : DEFAULT_SITE_THEME;
+    try { storage.setItem(SITE_THEME_STORAGE_KEY, mode); } catch { /* readable but write-protected storage */ }
+    return mode;
+  } catch { return DEFAULT_SITE_THEME; }
+}
+/** Compatibility helper: route areas describe layout, never separate themes. */
+export function readThemePreferences(storage?: Pick<Storage, "getItem" | "setItem">): Record<ThemeArea, SiteThemeMode> {
+  const mode = readSiteThemePreference(storage);
+  return { site: mode, workspace: mode };
 }
 export const SITE_LOCALE_STORAGE_KEY = "nre.locale";
-
-export const DEFAULT_SITE_THEME: SiteThemeMode = "dark";
 
 export const SITE_LOCALES = [
   { id: "en", label: "English" },
@@ -87,13 +71,11 @@ export function isSiteLocaleId(value: string): value is SiteLocaleId {
 export function resolveSiteTheme(mode: SiteThemeMode): "light" | "dark" {
   if (mode === "light") return "light";
   if (mode === "dark") return "dark";
-  if (
-    typeof window !== "undefined" &&
-    window.matchMedia("(prefers-color-scheme: light)").matches
-  ) {
-    return "light";
-  }
-  return "dark";
+  try {
+    if (typeof window !== "undefined" && typeof window.matchMedia === "function")
+      return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  } catch { /* unavailable system preference */ }
+  return "light";
 }
 
 /** Wrapper class on logged-in dashboard + wizard — dash tokens swap under html[data-site-theme="light"]. */
@@ -101,3 +83,31 @@ export const APP_SHELL_CLASS = "nre-app-shell";
 
 /** @deprecated Use {@link APP_SHELL_CLASS} */
 export const DASHBOARD_THEME_LOCK_CLASS = APP_SHELL_CLASS;
+
+/** Inline boot script — runs before paint to avoid theme flash. */
+export const SITE_THEME_BOOT_SCRIPT = `(function(){
+var root=document.documentElement;
+var path=window.location.pathname;
+var workspace=${JSON.stringify(WORKSPACE_PATHS)}.some(function(p){return path===p||path.indexOf(p+"/")===0;});
+root.dataset.siteArea=workspace?"workspace":"site";
+var mode="light";
+try{
+var valid=function(v){return v==="light"||v==="dark"||v==="system";};
+var saved=localStorage.getItem("${SITE_THEME_STORAGE_KEY}");
+if(valid(saved)){mode=saved;}else{
+var oldWorkspace=localStorage.getItem("${WORKSPACE_THEME_STORAGE_KEY}");
+var oldSite=localStorage.getItem("${LEGACY_SITE_THEME_STORAGE_KEY}");
+mode=valid(oldWorkspace)?oldWorkspace:valid(oldSite)?oldSite:"light";
+try{localStorage.setItem("${SITE_THEME_STORAGE_KEY}",mode);}catch(e){}
+}
+var locale=localStorage.getItem("${SITE_LOCALE_STORAGE_KEY}");
+var locales=${JSON.stringify(["en", "es", "fr", "pt", "de", "ru", "it", "zh", "bn", "mr", "te", "ta"])};
+if(locales.indexOf(locale)!==-1)root.lang=locale==="zh"?"zh-Hans":locale;
+}catch(e){}
+var light=mode!=="dark";
+if(mode==="system"){try{light=window.matchMedia("(prefers-color-scheme: light)").matches;}catch(e){light=true;}}
+root.dataset.siteTheme=light?"light":"dark";
+root.style.colorScheme=light?"light":"dark";
+var themeMeta=document.querySelector&&document.querySelector('meta[name="theme-color"]');
+if(themeMeta)themeMeta.setAttribute("content",light?"#f8fbff":"#101217");
+})();`;

@@ -172,9 +172,6 @@ export const ROOT_METADATA: Metadata = {
     shortcut: "/favicon-32.png",
     apple: "/favicon-large.png",
   },
-  other: {
-    "theme-color": "#101217",
-  },
 };
 
 export function rootMetadataWithVerification(): Metadata {

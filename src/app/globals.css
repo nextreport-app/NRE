@@ -1,10 +1,12 @@
 @import "tailwindcss";
 
-/* Marketing site palette — graphite by default; light via html[data-site-theme="light"].
-   Logged-in wizard/dashboard uses .nre-app-shell dash tokens (also swap on light). */
+/* Dark palette fallback; the shared boot preference selects light by default.
+   Website and workspace utilities resolve through the same theme tokens. */
 :root {
   --background: #101217;
   --foreground: #eff0f5;
+  --nre-site-accent: #f5b45a;
+  --nre-site-accent-hover: #ed8936;
   --nre-site-canvas: #101217;
   --nre-site-panel: #1d2028;
   --nre-site-border: #383e4c;
@@ -171,19 +173,11 @@ html:not([data-site-theme="light"]) .nre-app-shell .nre-wizard-client-bar {
   --color-ink: var(--nre-site-ink);
   --color-ink-secondary: var(--nre-site-secondary);
   --color-ink-muted: var(--nre-site-muted);
-  /* Brand lock — one accent color, amber only (#f5b45a). Both the public
-     site's own "accent" token (formerly blue, #4a90d9) and the
-     "accent-orange" token (already amber, a slightly different shade)
-     now resolve to the exact same value, so every component already
-     using either token — primary buttons, links, focus rings, pricing
-     toggles — repaints amber automatically with no per-component edits.
-     Blue is deliberately NOT removed from chart colors, the Meta/Google
-     platform badges, or the Google Ads icon — those use their own
-     hardcoded hex values, never this token, and are untouched. */
-  --color-accent: #f5b45a;
-  --color-accent-hover: #ed8936;
-  --color-accent-orange: #f5b45a;
-  --color-accent-orange-hover: #ed8936;
+  /* Resolve at runtime so every accent utility follows the selected theme. */
+  --color-accent: var(--nre-site-accent);
+  --color-accent-hover: var(--nre-site-accent-hover);
+  --color-accent-orange: var(--nre-site-accent);
+  --color-accent-orange-hover: var(--nre-site-accent-hover);
 
   /* Logged-in surfaces share the graphite/amber identity with the public
      website, using independent tokens for workspace and control states. */
@@ -253,7 +247,7 @@ html[data-site-theme="light"] .bg-navy-panel\/70 {
   color: #0b1728;
 }
 
-/* Hero CTAs — dark: amber on graphite; light retains black/white on cream. */
+/* Hero CTA base; the shared light-brand layer below applies blue/white. */
 .nre-hero-cta-primary {
   background-color: var(--color-accent);
   color: #0b1728;
@@ -1315,8 +1309,8 @@ html[data-site-theme="light"] .nre-reminder-preview .nre-reminder-eyebrow { colo
 .nre-wizard-generate-success button[aria-busy="true"],
 .nre-wizard-sticky-footer button[aria-busy="true"] { opacity: 1; }
 
-/* Light-first workspace: public pages keep their independently chosen palette. */
-html[data-site-area="workspace"][data-site-theme="light"] {
+/* Shared light palette for marketing, authentication and workspace routes. */
+html[data-site-theme="light"] {
   --background: #f8fbff;
   --foreground: #142d4e;
   --nre-site-canvas: #f8fbff;
@@ -1350,8 +1344,8 @@ html[data-site-area="workspace"][data-site-theme="light"] {
   --nre-wizard-current-border: #9ac0e8;
   --nre-wizard-section-border: 1px solid var(--nre-dash-border);
 }
-html[data-site-area="workspace"][data-site-theme="light"] body,
-html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell {
+html[data-site-theme="light"] body,
+html[data-site-theme="light"] .nre-app-shell {
   background-color: #f8fbff;
   background-image:
     radial-gradient(ellipse 100% 650px at 100% 0%, #e6f2ff 0%, transparent 75%),
@@ -1720,3 +1714,42 @@ html[data-site-theme="light"] .nre-app-shell .nre-meta-profile-action--load:hove
 html[data-site-area="workspace"][data-site-theme="light"] .nre-account-page .nre-account-primary { font-size: .875rem; line-height: 1.25rem; }
 .nre-account-page > nav[aria-label="Account sections"] a { display: inline-flex; min-height: 2.5rem; align-items: center; }
 .nre-account-page .nre-template-upload textarea { min-height: 4.5rem; }
+
+/* One light brand across public and authenticated routes; fixed report previews
+   keep their own presentation palette. */
+html[data-site-theme="light"] {
+  --nre-site-accent: #1769d2;
+  --nre-site-accent-hover: #1255af;
+  --color-accent: #1769d2;
+  --color-accent-hover: #1255af;
+  --color-accent-orange: #1769d2;
+  --color-accent-orange-hover: #1255af;
+}
+html[data-site-theme="light"] body :is(.nre-hero-cta-primary, .nre-public-primary, [class~="bg-accent"], [class~="bg-accent-orange"]):not(:where(.nre-keep-dark-surface *, .nre-client-report *)) {
+  background-color: #1769d2;
+  border-color: #1769d2;
+  color: #ffffff;
+}
+html[data-site-theme="light"] body :is(.nre-hero-cta-primary, .nre-public-primary, [class~="bg-accent"], [class~="bg-accent-orange"]):hover:not(:disabled):not(:where(.nre-keep-dark-surface *, .nre-client-report *)) {
+  background-color: #1255af;
+  border-color: #1255af;
+  color: #ffffff;
+}
+html[data-site-theme="light"] .nre-hero-cta-secondary { background: #ffffff; color: #142d4e; border-color: #c4d7eb; }
+html[data-site-theme="light"] .nre-hero-cta-secondary:hover { background: #edf5fe; }
+html[data-site-theme="light"] body :is(.text-accent, .text-accent-orange, .nre-marketing-accent-phrase):not(:where(.nre-keep-dark-surface *, .nre-client-report *)) { color: #1769d2; }
+html[data-site-theme="light"] :is(.site-footer, .public-site-header) a:not(:where([class~="bg-accent"], [class~="bg-accent-orange"], .nre-public-primary)) { color: #142d4e; }
+html[data-site-theme="light"] :is(.site-footer, .public-site-header) a:hover:not(:where([class~="bg-accent"], [class~="bg-accent-orange"], .nre-public-primary)) { color: #1769d2; }
+html[data-site-theme="light"] .public-site-header { background: #ffffff; border-color: #c4d7eb; }
+html[data-site-theme="light"] .site-footer { background: #ffffff; border-color: #c4d7eb; }
+html[data-site-theme="light"] .nre-bottom-cta .nre-hero-cta-primary { background: #1769d2; color: #ffffff; }
+html[data-site-theme="light"] .nre-hero-cta-primary:focus-visible, html[data-site-theme="light"] .nre-hero-cta-secondary:focus-visible { outline: 2px solid #1769d2; outline-offset: 3px; }
+
+html[data-site-theme="light"] body .public-site-header a:not([class*="bg-ink"]),
+html[data-site-theme="light"] body .public-site-header button { color: var(--color-ink); }
+html[data-site-theme="light"] body .public-site-header a:not([class*="bg-ink"]):hover { color: var(--color-accent); }
+
+html[data-site-theme="light"] .nre-announcement { background: #edf5fe; color: #142d4e; border-color: #c4d7eb; }
+html[data-site-theme="light"] .nre-announcement :is(a, button):focus-visible { outline-color: #1769d2; }
+.nre-pricing-highlight { box-shadow: 0 0 0 1px color-mix(in srgb, var(--nre-site-accent) 25%, transparent); }
+.nre-keep-dark-surface { --nre-site-accent: #f5b45a; --nre-site-accent-hover: #ed8936; }

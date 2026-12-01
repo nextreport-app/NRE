@@ -16,7 +16,7 @@ export default function RootError({
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-16 text-center">
-      <h1 className="text-xl font-semibold text-white">Something went wrong</h1>
+      <h1 className="text-xl font-semibold text-ink">Something went wrong</h1>
       <p className="max-w-md text-sm text-ink-muted">
         NextReport hit an unexpected server error on this page. Try again, or head back home.
       </p>
@@ -34,7 +34,7 @@ export default function RootError({
         </button>
         <Link
           href="/"
-          className="rounded-md border border-navy-border px-4 py-2 text-sm font-medium text-white hover:bg-navy-panel"
+          className="rounded-md border border-navy-border px-4 py-2 text-sm font-medium text-ink hover:bg-navy-panel"
         >
           Back to home
         </Link>

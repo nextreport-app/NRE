@@ -66,7 +66,7 @@ function PlanCard({
     <div
       className={`relative flex flex-col rounded-xl border p-6 ${
         highlighted
-          ? "border-accent bg-navy-panel shadow-[0_0_0_1px_rgba(249,177,77,0.25)]"
+          ? "border-accent bg-navy-panel nre-pricing-highlight"
           : "border-navy-border bg-navy-panel"
       }`}
     >
