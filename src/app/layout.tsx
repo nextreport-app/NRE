@@ -36,7 +36,7 @@ export default async function RootLayout({
         <script id="nre-gtm-consent" dangerouslySetInnerHTML={{ __html: GTM_CONSENT_BOOT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: SITE_THEME_BOOT_SCRIPT }} />
       </head>
-      <body className="min-h-full flex flex-col bg-navy text-ink-secondary">
+      <body className="nre-brand-theme min-h-full flex flex-col bg-navy text-ink-secondary">
         <GoogleAnalytics />
         <Providers initialVisitorCountryCode={initialVisitorCountryCode}>
           {children}

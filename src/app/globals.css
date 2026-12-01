@@ -1921,3 +1921,23 @@ html[data-site-theme] .nre-colored-footer .nre-footer-bottom button[aria-pressed
 html[data-site-theme] .nre-colored-footer .nre-footer-bottom select { background: #fff; border-color: #b4c8e4; color: #142d4e; }
 .nre-colored-footer :is(a, button, select):focus-visible { outline: 2px solid #1769d2; outline-offset: 4px; }
 .nre-colored-footer .nre-footer-bottom :is(button, select):focus-visible { outline-color: #a4d1ff; }
+
+
+/* NextReport brand hierarchy: navy headings/navigation, strong neutral copy. */
+:root { --nre-brand-navy: #0b285a; --nre-brand-body: #16191e; }
+html[data-site-theme] .nre-announcement { background: var(--nre-brand-navy); color: #fff; border-color: #244574; }
+html[data-site-theme] .nre-announcement :is(p, a, button) { color: #fff; }
+html[data-site-theme] .nre-announcement :is(a, button):focus-visible { outline-color: #b9dcff; }
+html[data-site-theme="light"] .nre-brand-theme { color: var(--nre-brand-body); }
+html[data-site-theme="light"] .nre-brand-theme :is(main, .nre-app-shell) :is(h1, h2, h3, h4, h5, h6):not(:where(.nre-keep-dark-surface *, .nre-marketing-report *, .nre-client-report *)) { color: var(--nre-brand-navy); }
+html[data-site-theme="light"] .nre-brand-theme :is(main, .nre-app-shell) :is(h1, h2, h3, h4, h5, h6) :is(.text-accent, .text-accent-orange, .nre-studio-accent, .nre-marketing-accent-phrase):not(:where(.nre-keep-dark-surface *, .nre-marketing-report *, .nre-client-report *)) { color: var(--nre-brand-navy); }
+html[data-site-theme="light"] .nre-brand-theme :is(main, .nre-app-shell) :is(.text-ink-secondary, .text-ink-muted, .text-ink-muted\/80, .text-ink-muted\/90, .text-dash-ink-secondary, .text-dash-ink-muted):not(:where(.nre-keep-dark-surface *, .nre-marketing-report *, .nre-client-report *)) { color: var(--nre-brand-body); }
+html[data-site-theme="light"] body .public-site-header :is(a:not(.nre-public-primary), button),
+html[data-site-theme="light"] body .nre-dash-nav :is(a, button):not(:where(.bg-accent, .bg-dash-accent)) { color: var(--nre-brand-navy); }
+html[data-site-theme="light"] body .nre-brand-wordmark:not(:where(.nre-keep-dark-surface *, .nre-client-report *)) { color: var(--nre-brand-navy); }
+html[data-site-theme="light"] .nre-brand-theme .nre-cta-trust { color: var(--nre-brand-body); font-weight: 600; }
+
+html[data-site-area="workspace"][data-site-theme="light"] .nre-brand-theme .nre-app-shell .nre-dash-nav :is(a, button):not(:where(.bg-accent, .bg-dash-accent)) { color: var(--nre-brand-navy); }
+.nre-legal-page { overflow-wrap: anywhere; }
+
+html[data-site-theme="light"] .nre-brand-theme :is(main, .nre-app-shell) :is(summary, p.uppercase, .nre-pilot-eyebrow):not(:where(.nre-keep-dark-surface *, .nre-marketing-report *, .nre-client-report *)) { color: var(--nre-brand-navy); }

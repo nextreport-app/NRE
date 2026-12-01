@@ -1,5 +1,5 @@
 /* Shared treatment for the five public product, help and enquiry pages. */
-.nre-marketing-detail { --detail-ink: #0b285a; --detail-body: #202e42; --detail-muted: #36465c; --detail-line: #c8d8eb; --detail-blue: #1769d2; font-weight: 500; }
+.nre-marketing-detail { --detail-ink: var(--nre-brand-navy); --detail-body: var(--nre-brand-body); --detail-muted: #36465c; --detail-line: #c8d8eb; --detail-blue: #1769d2; font-weight: 500; }
 html[data-site-theme="dark"] .nre-marketing-detail { --detail-ink: #f1f6ff; --detail-body: #e0e8f5; --detail-muted: #c2cee0; --detail-line: #3d506b; --detail-blue: #8cc2ff; }
 html[data-site-theme] .nre-marketing-detail :is(.text-ink-secondary, .text-ink-muted, .text-ink-muted\/80):not(:where(.nre-keep-dark-surface *)) { color: var(--detail-body); }
 html[data-site-theme] .nre-marketing-detail :is(h1, h2, h3):not(:where(.nre-keep-dark-surface *)) { color: var(--detail-ink); font-family: inherit; font-weight: 650; letter-spacing: -.025em; }

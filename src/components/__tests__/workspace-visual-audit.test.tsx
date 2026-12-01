@@ -418,7 +418,7 @@ it("renders workspace and public routes with safe fixtures for palette review", 
       if (dir)
         writeFileSync(
           `${dir}/${item.name}.html`,
-          `<!doctype html><html data-site-theme="light" data-site-area="${item.name.startsWith("public-") ? "site" : "workspace"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:Arial,sans-serif">` +
+          `<!doctype html><html data-site-theme="light" data-site-area="${item.name.startsWith("public-") ? "site" : "workspace"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body class="nre-brand-theme" style="font-family:Arial,sans-serif">` +
             html +
             "</body></html>",
         );
