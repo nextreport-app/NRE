@@ -51,7 +51,12 @@ export function HeroSection({ loggedIn }: { loggedIn: boolean }) {
         <div className="nre-hero-copy">
           <div className="nre-studio-eyebrow">
             <span className="nre-studio-eyebrow-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 15v2m4-6v6m4-10v10" strokeLinecap="round"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path d="M9 6h6M7.5 8.6l3 6.8m6-6.8-3 6.8" strokeLinecap="round" />
+                <circle cx="6" cy="6" r="3" />
+                <circle cx="18" cy="6" r="3" />
+                <circle cx="12" cy="18" r="3" />
+              </svg>
             </span>
             <span>{marketing.heroBadge}</span>
           </div>
