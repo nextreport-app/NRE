@@ -1,3 +1,5 @@
+import "@/app/marketing-detail.css";
+import { MarketingPageIcon } from "@/components/marketing/page-icon";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import type { Metadata } from "next";
 import { auth } from "@/lib/auth";
@@ -37,9 +39,10 @@ export default async function PricingPage() {
       />
       <BetaBanner />
       <PublicNav loggedIn={loggedIn} />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-16">
+      <main className="nre-marketing-detail nre-detail-pricing mx-auto w-full max-w-6xl flex-1 px-6 py-16">
         <Breadcrumbs current="Pricing" />
-        <div className="text-center">
+        <div className="nre-detail-intro text-center">
+          <MarketingPageIcon name="pricing" />
           <h1 className="text-3xl font-semibold text-white sm:text-4xl">A plan for every client roster</h1>
         </div>
 

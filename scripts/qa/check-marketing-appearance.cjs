@@ -37,7 +37,7 @@ fs.mkdirSync(outputDir, { recursive: true });
     assert.equal(await page.evaluate(() => localStorage.getItem("nre.theme.v3")), "light");
 
     assert.equal(await hero.locator("h1").evaluate(element => getComputedStyle(element).color), "rgb(23, 105, 210)");
-    assert.equal(await page.locator(".nre-bottom-cta .nre-marketing-accent-phrase").evaluate(element => getComputedStyle(element).color), "rgb(11, 40, 90)");
+    assert.equal(await page.locator(".nre-bottom-cta .nre-marketing-accent-phrase").evaluate(element => getComputedStyle(element).color), "rgb(23, 105, 210)");
     assert.equal(await page.getByText("No signup required. Opens in PowerPoint or Google Slides.", { exact: true }).count(), 0);
     const font = await hero.locator("h1").evaluate(element => getComputedStyle(element).fontFamily);
     assert.equal(await page.locator(".nre-pilot-copy h2").evaluate(element => getComputedStyle(element).fontFamily), font);

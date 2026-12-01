@@ -167,7 +167,7 @@ html[data-site-theme="dark"] .nre-homepage-studio .nre-feature-visual { backgrou
 }
 
 /* Shared headline palette and a compact time-saving callout. */
-html[data-site-theme] .nre-homepage-studio .nre-bottom-cta .nre-marketing-accent-phrase { color: var(--studio-ink); }
+html[data-site-theme] .nre-homepage-studio .nre-bottom-cta .nre-marketing-accent-phrase { color: var(--studio-blue); }
 .nre-homepage-studio .nre-studio-pilot-section { font-family: inherit; }
 .nre-homepage-studio .nre-pilot-copy h2 { font-family: inherit; font-weight: 600; }
 .nre-homepage-studio .nre-time-savings-card { display: flex; align-items: center; gap: 1.5rem; max-width: 1180px; margin: 0 auto; padding: 1.5rem 2rem; border: 1px solid var(--nre-site-border); border-left: 4px solid var(--studio-blue); border-radius: 1.25rem; background: var(--nre-site-panel); box-shadow: 0 8px 24px #123d7908; }

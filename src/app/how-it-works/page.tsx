@@ -1,3 +1,5 @@
+import "@/app/marketing-detail.css";
+import { MarketingPageIcon } from "@/components/marketing/page-icon";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -81,22 +83,22 @@ const WIZARD_STEPS: Step[] = [
 
 const OUTPUTS = [
   {
-    icon: "📥",
+    icon: "download",
     title: "Download as PowerPoint (.pptx)",
     description: "Editable slides with your branding, objective-based metrics and report summaries.",
   },
   {
-    icon: "🔗",
+    icon: "link",
     title: "Share a live browser link",
     description: "Clients open the report on any device. No PowerPoint install required.",
   },
   {
-    icon: "☁️",
+    icon: "cloud",
     title: "Save to Google Drive",
     description: "Upload the deck to your folder and share from Drive.",
   },
   {
-    icon: "💬",
+    icon: "contact",
     title: "Share via WhatsApp or Email",
     description: "One click from the generate screen after the deck is ready.",
   },
@@ -153,10 +155,11 @@ export default async function HowItWorksPage() {
       />
       <BetaBanner />
       <PublicNav loggedIn={loggedIn} />
-      <main className="flex-1">
-        <section className="border-b border-navy-border bg-navy px-6 py-14 sm:py-16">
+      <main className="nre-marketing-detail nre-detail-workflow flex-1">
+        <section className="nre-detail-hero border-b border-navy-border bg-navy px-6 py-14 sm:py-16">
           <div className="mx-auto max-w-3xl text-center">
             <Breadcrumbs current="How It Works" />
+            <MarketingPageIcon name="workflow" />
             <p className="inline-block rounded-full border border-navy-border bg-navy-panel px-3 py-1 text-xs font-semibold uppercase tracking-wide text-accent-orange">
               {META_LAUNCH_HERO_BADGE}
             </p>
@@ -318,9 +321,7 @@ export default async function HowItWorksPage() {
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               {OUTPUTS.map((output) => (
                 <div key={output.title} className="flex gap-4 rounded-lg border border-navy-border bg-navy-panel p-5">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-navy text-xl" aria-hidden="true">
-                    {output.icon}
-                  </span>
+                  <MarketingPageIcon name={output.icon} />
                   <div>
                     <h3 className="text-sm font-semibold text-white">{output.title}</h3>
                     <p className="mt-1 text-sm leading-relaxed text-ink-muted">{output.description}</p>

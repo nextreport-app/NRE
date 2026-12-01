@@ -1,3 +1,5 @@
+import "@/app/marketing-detail.css";
+import { MarketingPageIcon } from "@/components/marketing/page-icon";
 import Link from "next/link";
 import type { Metadata } from "next";
 import dynamic from "next/dynamic";
@@ -41,9 +43,10 @@ export default async function BookDemoPage() {
     <>
       <BetaBanner />
       <PublicNav loggedIn={loggedIn} />
-      <main className="flex-1">
+      <main className="nre-marketing-detail nre-detail-demo flex-1">
         <div className="mx-auto w-full max-w-[640px] px-6 py-16">
-          <div className="text-center">
+          <div className="nre-detail-intro text-center">
+          <MarketingPageIcon name="demo" />
             <p className="text-xs font-semibold uppercase tracking-wide text-accent-orange">Book a Demo</p>
             <h1 className="mt-2 text-3xl font-semibold text-white">See NextReport in action</h1>
             <p className="mt-4 text-sm leading-relaxed text-ink-secondary">

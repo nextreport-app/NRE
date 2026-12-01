@@ -1,0 +1,42 @@
+/* Shared treatment for the five public product, help and enquiry pages. */
+.nre-marketing-detail { --detail-ink: #0b285a; --detail-body: #202e42; --detail-muted: #36465c; --detail-line: #c8d8eb; --detail-blue: #1769d2; font-weight: 500; }
+html[data-site-theme="dark"] .nre-marketing-detail { --detail-ink: #f1f6ff; --detail-body: #e0e8f5; --detail-muted: #c2cee0; --detail-line: #3d506b; --detail-blue: #8cc2ff; }
+html[data-site-theme] .nre-marketing-detail :is(.text-ink-secondary, .text-ink-muted, .text-ink-muted\/80):not(:where(.nre-keep-dark-surface *)) { color: var(--detail-body); }
+html[data-site-theme] .nre-marketing-detail :is(h1, h2, h3):not(:where(.nre-keep-dark-surface *)) { color: var(--detail-ink); font-family: inherit; font-weight: 650; letter-spacing: -.025em; }
+.nre-marketing-detail h1 { font-size: clamp(2rem, 3.5vw, 3rem); line-height: 1.16; font-weight: 700; }
+.nre-marketing-detail :is(p, li) { line-height: 1.75; }
+.nre-marketing-detail p.text-sm, .nre-marketing-detail li.text-sm { font-size: .9375rem; }
+.nre-marketing-detail .text-xs:not(:where(.nre-keep-dark-surface *)) { font-size: .8125rem; }
+.nre-marketing-detail label:not(:where(.nre-keep-dark-surface *)) { font-size: .9375rem; font-weight: 600; }
+html[data-site-theme] .nre-marketing-detail .border-navy-border { border-color: var(--detail-line); }
+.nre-marketing-detail :is(.rounded-lg, .rounded-xl).border { border-radius: 1.1rem; }
+.nre-marketing-detail .nre-detail-hero { padding-block: 3.5rem; border-bottom: 1px solid var(--detail-line); background: radial-gradient(ellipse at 80% 0%, #e7f2ff, transparent 65%), #f8fbff; }
+html[data-site-theme="dark"] .nre-marketing-detail .nre-detail-hero { background: radial-gradient(ellipse at 80% 0%, #14365b, transparent 65%), #101822; }
+.nre-detail-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 3rem; height: 3rem; margin-bottom: 1rem; border-radius: 1rem; color: var(--detail-blue); border: 1px solid var(--detail-line); background: var(--nre-site-panel); box-shadow: 0 4px 12px #123d7908; vertical-align: middle; }
+.nre-detail-icon svg { width: 1.5rem; height: 1.5rem; }
+.nre-detail-workflow .nre-detail-hero .nre-detail-icon { display: flex; margin: 1rem auto; }
+.nre-marketing-detail .flex.gap-4 > .nre-detail-icon { margin-bottom: 0; }
+.nre-marketing-detail .nre-detail-intro > p { max-width: 680px; margin-inline: auto; }
+.nre-marketing-detail :is(form, .nre-contact-feedback-callout) { border: 1px solid var(--detail-line); border-radius: 1.25rem; background: var(--nre-site-panel); padding: 1.75rem; box-shadow: 0 8px 28px #123d7908; }
+.nre-marketing-detail :is(input:not([type="checkbox"]), select, textarea) { border: 1px solid var(--detail-line); border-radius: .65rem; min-height: 2.9rem; font-family: inherit; font-size: .9375rem; }
+.nre-marketing-detail :is(input, textarea)::placeholder { color: var(--detail-muted); opacity: 1; }
+.nre-marketing-detail :is(input, select, textarea):focus-visible { outline: 2px solid var(--detail-blue); outline-offset: 2px; }
+.nre-marketing-detail :is(a, button):focus-visible { outline: 3px solid var(--detail-blue); outline-offset: 4px; }
+.nre-marketing-detail :is(a.bg-accent-orange, a.bg-accent, button[type="submit"], a.inline-flex.border, a.inline-block.border) { border-radius: 999px; min-height: 3rem; padding: .75rem 1.35rem; font-weight: 650; }
+html[data-site-theme] .nre-marketing-detail :is(a.inline-flex.border, a.inline-block.border):not(.bg-accent-orange):not(.bg-accent) { border: 2px solid var(--detail-blue); color: var(--detail-blue); }
+.nre-detail-pricing .relative.flex.flex-col.rounded-xl { border-radius: 1.25rem; box-shadow: 0 12px 32px #123d790a; }
+.nre-detail-pricing details { background: var(--nre-site-panel); padding: 1.25rem; }
+.nre-detail-pricing summary { font-size: .9375rem; font-weight: 600; line-height: 1.6; gap: 1rem; }
+.nre-detail-pricing details[open] { border-color: var(--detail-blue); }
+.nre-detail-download #meta-ads { box-shadow: 0 10px 30px #123d7908; }
+.nre-detail-download #meta-ads > h2 { border-bottom: 1px solid var(--detail-line); padding-bottom: 1rem; }
+.nre-detail-download .nre-help-amber-callout { border-left-width: 4px; }
+.nre-detail-workflow > .space-y-14 > section { scroll-margin-top: 6rem; }
+@media (max-width: 639px) {
+  .nre-marketing-detail :is(form, .nre-contact-feedback-callout) { padding: 1.25rem; }
+  .nre-marketing-detail .nre-detail-hero { padding-block: 2.5rem; }
+}
+
+html[data-site-theme] .nre-marketing-detail .nre-plan-cta { border-radius: 999px; min-height: 3rem; font-weight: 650; border: 2px solid var(--detail-blue); }
+html[data-site-theme] .nre-marketing-detail .nre-plan-cta:not(.bg-accent) { color: var(--detail-blue); }
+html[data-site-theme="light"] .nre-detail-workflow > section:nth-of-type(2) { background: #f5f9ff; }
