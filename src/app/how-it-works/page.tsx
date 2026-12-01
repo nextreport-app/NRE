@@ -7,7 +7,6 @@ import { auth } from "@/lib/auth";
 import { PublicNav } from "@/components/public-nav";
 import { BetaBanner } from "@/components/beta-banner";
 import { JsonLd } from "@/components/json-ld";
-import { ProductExplainerAnimation } from "@/components/home/product-explainer-animation";
 import { MetaWalkthroughVideo } from "@/components/meta-walkthrough-video";
 import {
   breadcrumbJsonLd,
@@ -217,15 +216,6 @@ export default async function HowItWorksPage() {
             </div>
             <div className="mx-auto mt-10 max-w-3xl lg:max-w-5xl">
               <MetaWalkthroughVideo showChapters />
-            </div>
-            <div className="mx-auto mt-14 max-w-2xl text-center">
-              <h3 className="text-lg font-semibold text-white">Wizard flow preview</h3>
-              <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
-                Quick animated mock — auto-advances; use the dots to jump between steps.
-              </p>
-            </div>
-            <div className="mt-8 rounded-xl border border-navy-border bg-navy-panel p-4 sm:p-6">
-              <ProductExplainerAnimation />
             </div>
             <p className="mx-auto mt-6 max-w-xl text-center text-xs text-ink-muted">
               Want a live walkthrough with your accounts?{" "}

@@ -36,52 +36,42 @@ export function PricingComparisonTable() {
     ],
   ];
   return (
-    <div
-      className="mt-16 overflow-x-auto rounded-xl border border-navy-border"
-      role="region"
-      aria-label="Plan comparison"
-      tabIndex={0}
-    >
-      <table className="w-full min-w-[640px] border-collapse text-left">
-        <thead className="bg-navy-panel">
-          <tr>
-            {[
-              copy.featureColumn,
-              getPlanDisplayName("starter"),
-              getPlanDisplayName("professional"),
-              getPlanDisplayName("agency_plus"),
-            ].map((label) => (
-              <th
-                key={label}
-                scope="col"
-                className="px-4 py-3 text-sm font-semibold text-white"
-              >
-                {label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="bg-navy">
-          {rows.map(([label, ...values]) => (
-            <tr key={label}>
-              <th
-                scope="row"
-                className="border-t border-navy-border px-4 py-3 text-sm font-medium text-white"
-              >
-                {label}
-              </th>
-              {values.map((value, index) => (
-                <td
-                  key={index}
-                  className="border-t border-navy-border px-4 py-3 text-sm text-ink-secondary"
-                >
-                  {value}
-                </td>
-              ))}
+    <div className="nre-plan-comparison mt-16">
+      <p className="nre-comparison-hint">Scroll to compare all plans <span aria-hidden="true">→</span></p>
+      <div className="nre-comparison-scroll" role="region" aria-label="Plan comparison" tabIndex={0}>
+        <table className="nre-comparison-table">
+          <colgroup><col className="nre-comparison-feature-col" /><col /><col /><col /></colgroup>
+          <thead>
+            <tr>
+              {[
+                copy.featureColumn,
+                getPlanDisplayName("starter"),
+                getPlanDisplayName("professional"),
+                getPlanDisplayName("agency_plus"),
+              ].map((label) => <th key={label} scope="col">{label}</th>)}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map(([label, ...values]) => (
+              <tr key={label}>
+                <th scope="row">{label}</th>
+                {values.map((value, index) => (
+                  <td key={index}>
+                    {value === copy.included ? (
+                      <span className="nre-comparison-included">
+                        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="10" fill="currentColor" opacity=".1" /><path d="m6 10 2.5 2.5L14 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                        <span>{value}</span>
+                      </span>
+                    ) : value === "Beta" ? (
+                      <span className="nre-comparison-beta">{value}</span>
+                    ) : <span>{value}</span>}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
