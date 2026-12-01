@@ -1656,3 +1656,66 @@ html[data-site-area="workspace"][data-site-theme="light"] .nre-account-page .nre
 .nre-app-shell .nre-meta-profile-action--load:hover:not(:disabled) { background: #194e40; border-color: #6bc59c; }
 html[data-site-theme="light"] .nre-app-shell .nre-meta-profile-action--load { background: #e4f5eb; border-color: #7dbb95; color: #065f36; }
 html[data-site-theme="light"] .nre-app-shell .nre-meta-profile-action--load:hover:not(:disabled) { background: #d5eddf; border-color: #16804a; }
+
+/* Account settings share one hierarchy across both themes and connection states. */
+.nre-account-page > section[id] {
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--nre-dash-border);
+  border-left: 3px solid var(--nre-dash-accent);
+  border-radius: 1rem;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  background: var(--nre-dash-card);
+}
+.nre-account-page > section[id] > h2 { font-size: 1.125rem; line-height: 1.5; }
+.nre-account-page :is(h3, legend.text-base) { font-size: 1rem; line-height: 1.5; }
+.nre-account-page p { line-height: 1.5; }
+.nre-account-page p:not(.text-xs):not(.text-\[12px\]) { font-size: .875rem; }
+.nre-account-page .text-\[12px\] { font-size: .8125rem; }
+.nre-account-page .nre-account-primary {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  padding: .625rem 1rem;
+  border-radius: .625rem;
+  font-size: .875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  text-align: center;
+}
+.nre-account-page :is(input:not([type="radio"]):not([type="checkbox"]):not([type="file"]), select, textarea) {
+  min-height: 2.75rem;
+  min-width: 0;
+  border-radius: .625rem;
+  font-size: .875rem;
+  line-height: 1.5;
+}
+.nre-account-page textarea { min-height: 6rem; }
+.nre-account-page :is(input[type="radio"], input[type="checkbox"]) { flex-shrink: 0; }
+.nre-account-page .nre-integration-settings { border: 0; padding: 0; background: transparent; }
+.nre-account-page .nre-account-actions > .nre-account-primary { align-self: flex-start; }
+.nre-account-page :is(button, a):focus-visible { outline: 2px solid var(--nre-dash-accent); outline-offset: 3px; }
+.nre-account-page input[type="file"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 3rem;
+  padding: .375rem;
+  border: 1px solid var(--nre-dash-border);
+  border-radius: .625rem;
+  background: var(--nre-dash-card);
+  color: var(--nre-dash-ink-secondary);
+  font-size: .875rem;
+}
+.nre-account-page input[type="file"]::file-selector-button {
+  margin-right: .75rem;
+  padding: .5rem .75rem;
+  border: 0;
+  border-radius: .375rem;
+  background: var(--nre-dash-accent);
+  color: #0d1b2e;
+  font-weight: 600;
+}
+html[data-site-area="workspace"][data-site-theme="light"] .nre-account-page .nre-account-primary { font-size: .875rem; line-height: 1.25rem; }
+.nre-account-page > nav[aria-label="Account sections"] a { display: inline-flex; min-height: 2.5rem; align-items: center; }

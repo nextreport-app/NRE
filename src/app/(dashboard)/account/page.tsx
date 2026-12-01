@@ -18,12 +18,28 @@ import { MetaAdsSettings } from "@/components/meta-ads-settings";
 import { GoogleAdsSettings } from "@/components/google-ads-settings";
 import { IntegrationSettings } from "@/components/integration-settings";
 import { getSubscriptionStatus, isAdminEmail } from "@/lib/subscription";
-import { isGoogleAdsApiConfigured, isMetaApiConfigured, isTikTokApiConfigured } from "@/lib/integrations-config";
+import {
+  isGoogleAdsApiConfigured,
+  isMetaApiConfigured,
+  isTikTokApiConfigured,
+} from "@/lib/integrations-config";
 import { TikTokAdsSettings } from "@/components/tiktok-ads-settings";
 
-function SectionHeading({ children }: { children: React.ReactNode }) {
+function SectionHeading({
+  children,
+  nested = false,
+}: {
+  children: React.ReactNode;
+  nested?: boolean;
+}) {
+  if (nested)
+    return (
+      <h3 className="mb-3 text-base font-semibold text-dash-ink">{children}</h3>
+    );
   return (
-    <h2 className="mb-4 border-b border-dash-border pb-3 text-[16px] font-semibold text-dash-ink">{children}</h2>
+    <h2 className="mb-4 border-b border-dash-border pb-3 text-[16px] font-semibold text-dash-ink">
+      {children}
+    </h2>
   );
 }
 
@@ -70,7 +86,9 @@ export default async function AccountSettingsPage({
         slackWebhookUrl: true,
         automationWebhookUrl: true,
         planId: true,
-        trialEndsAt: true, paidThrough: true, emailVerified: true,
+        trialEndsAt: true,
+        paidThrough: true,
+        emailVerified: true,
         reportRetentionDays: true,
       },
     }),
@@ -78,28 +96,111 @@ export default async function AccountSettingsPage({
   ]);
   if (!user) notFound();
 
-  const { google_drive_connected, google_drive_error, meta_ads_connected, meta_ads_error, google_ads_connected, google_ads_error, tiktok_ads_connected, tiktok_ads_error } = params;
+  const {
+    google_drive_connected,
+    google_drive_error,
+    meta_ads_connected,
+    meta_ads_error,
+    google_ads_connected,
+    google_ads_error,
+    tiktok_ads_connected,
+    tiktok_ads_error,
+  } = params;
   const metaConfigured = isMetaApiConfigured();
   const googleAdsConfigured = isGoogleAdsApiConfigured();
-  const tiktokRegionRestricted = isIndiaCountryCode(await getVisitorCountryCode());
+  const tiktokRegionRestricted = isIndiaCountryCode(
+    await getVisitorCountryCode(),
+  );
   const tiktokConfigured = isTikTokApiConfigured();
 
   const status = getSubscriptionStatus(user);
   const retentionOptions = allowedReportRetentionOptions(status.planId);
-  const retentionDays = normalizeReportRetentionDays(user.reportRetentionDays, status.planId);
+  const retentionDays = normalizeReportRetentionDays(
+    user.reportRetentionDays,
+    status.planId,
+  );
 
   return (
     <div className="nre-account-page mx-auto max-w-3xl">
-      <h1 className="mb-8 text-[24px] font-bold text-dash-ink">Account settings</h1>
-
-      <p className="-mt-5 mb-5 text-[14px] leading-relaxed text-dash-ink-secondary">Manage your login and shared connections here. Choose each client’s data sources and report destinations in Client settings.</p>
-      <nav aria-label="Account sections" className="mb-6 flex flex-wrap gap-2 text-[12px] text-dash-ink-secondary">{[["client-connections","Client connections"],["meta-ads","Facebook profiles"],["google-drive","Shared Drive"],["branding","Branding"],["report-designs","Report templates"],["retention","Storage"],["automations","Automations"]].map(([id,label]) => <a key={id} href={`#${id}`} className="rounded-full border border-dash-border px-3 py-1.5 hover:text-dash-ink">{label}</a>)}</nav>
-      <section className="mb-7 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-dash-border bg-dash-card p-5"><div><h2 className="text-[14px] font-semibold text-dash-ink">Your account</h2><p className="mt-1 break-all text-[13px] text-dash-ink-secondary">{user.email}</p><p className={`mt-1 text-xs ${user.emailVerified ? "text-emerald-400" : "text-dash-accent"}`}>{user.emailVerified ? "✓ Email verified" : "Email verification needed"}</p></div><Link href={`/forgot-password?email=${encodeURIComponent(user.email)}`} className="text-[13px] font-medium text-dash-accent hover:underline">Password &amp; account access →</Link></section>
-      {(params.ga4_connected || params.ga4_error || params.gsc_connected || params.gsc_error) && <p role="status" className="mb-4 text-sm text-dash-ink-secondary">Manage analytics and Search Console connections in the relevant client’s settings. <Link href="/clients" className="text-dash-accent underline">Open My Clients</Link></p>}
+      <header className="mb-6 space-y-2">
+        <h1 className="text-2xl font-bold text-dash-ink">Account settings</h1>
+        <p className="text-sm leading-relaxed text-dash-ink-secondary">
+          Manage your login, shared connections and report defaults. Set each
+          client’s data sources and destinations in Client settings.
+        </p>
+      </header>
+      <nav
+        aria-label="Account sections"
+        className="mb-6 flex flex-wrap gap-2 text-[12px] text-dash-ink-secondary"
+      >
+        {[
+          ["account-access", "Your account"],
+          ["client-connections", "Client connections"],
+          ["meta-ads", "Facebook profiles"],
+          ["google-drive", "Shared Drive"],
+          ["branding", "Branding"],
+          ["report-designs", "Report templates"],
+          ["retention", "Storage"],
+          ["other-platform-connections", "Other platforms"],
+          ["automations", "Automations"],
+        ].map(([id, label]) => (
+          <a
+            key={id}
+            href={`#${id}`}
+            className="rounded-full border border-dash-border px-3 py-1.5 hover:text-dash-ink"
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
+      <section
+        id="account-access"
+        className="mb-7 flex flex-wrap items-center justify-between gap-4"
+      >
+        <div>
+          <h2 className="text-lg font-semibold text-dash-ink">Your account</h2>
+          <p className="mt-1 break-all text-[13px] text-dash-ink-secondary">
+            {user.email}
+          </p>
+          <p
+            className={`mt-1 text-xs ${user.emailVerified ? "text-dash-success" : "text-dash-accent"}`}
+          >
+            {user.emailVerified
+              ? "✓ Email verified"
+              : "Email verification needed"}
+          </p>
+        </div>
+        <Link
+          href={`/forgot-password?email=${encodeURIComponent(user.email)}`}
+          className="inline-flex min-h-11 items-center rounded-lg border border-dash-border px-3 py-2 text-sm font-medium text-dash-ink hover:border-dash-accent"
+        >
+          Password &amp; account access →
+        </Link>
+      </section>
+      {(params.ga4_connected ||
+        params.ga4_error ||
+        params.gsc_connected ||
+        params.gsc_error) && (
+        <p role="status" className="mb-4 text-sm text-dash-ink-secondary">
+          Manage analytics and Search Console connections in the relevant
+          client’s settings.{" "}
+          <Link href="/clients" className="text-dash-accent underline">
+            Open My Clients
+          </Link>
+        </p>
+      )}
       <section id="client-connections" className="mb-10 scroll-mt-6">
         <SectionHeading>Connections for individual clients</SectionHeading>
-        <p className="text-sm text-dash-ink-secondary">Manage Meta accounts, GA4 properties, Search Console sites and Drive folders in each client’s settings.</p>
-        <Link href="/clients" className="nre-account-primary mt-4 inline-flex min-h-11 items-center rounded-lg bg-dash-accent px-4 py-2 text-sm font-semibold text-white">Open My Clients →</Link>
+        <p className="text-sm text-dash-ink-secondary">
+          Manage Meta accounts, GA4 properties, Search Console sites and Drive
+          folders in each client’s settings.
+        </p>
+        <Link
+          href="/clients"
+          className="nre-account-primary mt-4 inline-flex min-h-11 items-center rounded-lg bg-dash-accent px-4 py-2 text-sm font-semibold text-white"
+        >
+          Open My Clients →
+        </Link>
       </section>
       <section id="meta-ads" className="mb-10 scroll-mt-6">
         <SectionHeading>Facebook profiles</SectionHeading>
@@ -114,7 +215,11 @@ export default async function AccountSettingsPage({
       </section>
 
       <section id="google-drive" className="mb-10 scroll-mt-6">
-        <SectionHeading>Shared Google Drive</SectionHeading><p className="mb-4 text-sm text-dash-ink-secondary">Use this Drive across clients, or connect a different Drive in Client settings.</p>
+        <SectionHeading>Shared Google Drive</SectionHeading>
+        <p className="mb-4 text-sm text-dash-ink-secondary">
+          Use this Drive across clients, or connect a different Drive in Client
+          settings.
+        </p>
         <GoogleDriveSettings
           initialConnectedEmail={user.googleConnectedEmail}
           justConnected={google_drive_connected === "1"}
@@ -122,18 +227,38 @@ export default async function AccountSettingsPage({
         />
       </section>
 
-
-
       <section id="branding" className="mb-10 scroll-mt-6">
         <SectionHeading>Agency &amp; white-label branding</SectionHeading>
         <AccountSettingsForm
           initialAgencyName={user.agencyName}
-          initialReportBrandingMode={normalizeReportBrandingMode(user.reportBrandingMode)}
+          initialReportBrandingMode={normalizeReportBrandingMode(
+            user.reportBrandingMode,
+          )}
           hasAgencyLogo={!!user.agencyLogoUrl}
         />
       </section>
 
-      <section id="report-designs" className="mb-10 scroll-mt-6"><SectionHeading>Report templates</SectionHeading><AccountReportTemplate initialTemplate={user.defaultReportTemplate}/>{user.emailVerified && isAdminEmail(user.email) && <Link href="/admin/templates" className="mb-4 inline-flex text-sm font-semibold text-dash-accent">Staff template review queue →</Link>}<TemplateConversionWorkspace key={params.templateRequest??"all"} focusRequestId={typeof params.templateRequest==="string" && params.templateRequest.length<=120 ? params.templateRequest : undefined}/></section>
+      <section id="report-designs" className="mb-10 scroll-mt-6">
+        <SectionHeading>Report templates</SectionHeading>
+        <AccountReportTemplate initialTemplate={user.defaultReportTemplate} />
+        {user.emailVerified && isAdminEmail(user.email) && (
+          <Link
+            href="/admin/templates"
+            className="mb-4 inline-flex text-sm font-semibold text-dash-accent"
+          >
+            Staff template review queue →
+          </Link>
+        )}
+        <TemplateConversionWorkspace
+          key={params.templateRequest ?? "all"}
+          focusRequestId={
+            typeof params.templateRequest === "string" &&
+            params.templateRequest.length <= 120
+              ? params.templateRequest
+              : undefined
+          }
+        />
+      </section>
 
       <section id="retention" className="mb-10 scroll-mt-6">
         <SectionHeading>Report retention</SectionHeading>
@@ -144,14 +269,15 @@ export default async function AccountSettingsPage({
         />
       </section>
 
-
-
-      <section id="other-platform-connections" className="mb-10 scroll-mt-6 rounded-lg border border-dash-border bg-dash-card/30 p-4">
+      <section id="other-platform-connections" className="mb-10 scroll-mt-6">
         <SectionHeading>Other platform connections</SectionHeading>
-        <p className="mt-2 text-[13px] text-dash-ink-secondary">For testing only. These platforms are not included in the current Meta Ads reporting launch.</p>
-        <div className="mt-6">
-          <section className="mb-10 scroll-mt-6">
-            <SectionHeading>Google Ads API Sync</SectionHeading>
+        <p className="mt-2 text-[13px] text-dash-ink-secondary">
+          For testing only. These platforms are not included in the current Meta
+          Ads reporting launch.
+        </p>
+        <div className="mt-6 space-y-6">
+          <section className="space-y-3">
+            <SectionHeading nested>Google Ads</SectionHeading>
             <GoogleAdsSettings
               initialConnectedEmail={user.googleAdsConnectedEmail}
               initialConnected={user.googleAdsEnabled}
@@ -161,8 +287,8 @@ export default async function AccountSettingsPage({
             />
           </section>
 
-          <section className="mb-10 scroll-mt-6">
-            <SectionHeading>TikTok Ads</SectionHeading>
+          <section className="space-y-3 border-t border-dash-border pt-6">
+            <SectionHeading nested>TikTok Ads</SectionHeading>
             <TikTokAdsSettings
               initialConnectedName={user.tiktokConnectedName}
               initialConnected={user.tiktokAdsEnabled}
@@ -172,17 +298,16 @@ export default async function AccountSettingsPage({
               tiktokConfigured={tiktokConfigured}
             />
           </section>
-
         </div>
       </section>
 
-      <section id="automations" className="mb-10 scroll-mt-6 rounded-xl border border-dash-border bg-dash-card p-5">
+      <section id="automations" className="mb-10 scroll-mt-6">
         <SectionHeading>Report notifications &amp; automations</SectionHeading>
         <div className="mt-4">
-        <IntegrationSettings
-          initialSlackWebhookUrl={user.slackWebhookUrl}
-          initialAutomationWebhookUrl={user.automationWebhookUrl}
-        />
+          <IntegrationSettings
+            initialSlackWebhookUrl={user.slackWebhookUrl}
+            initialAutomationWebhookUrl={user.automationWebhookUrl}
+          />
         </div>
       </section>
     </div>

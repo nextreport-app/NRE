@@ -16,7 +16,9 @@ export function ReportRetentionSettings({
 }) {
   const router = useRouter();
   const { showToast } = useToast();
-  const [retentionDays, setRetentionDays] = useState(String(initialRetentionDays));
+  const [retentionDays, setRetentionDays] = useState(
+    String(initialRetentionDays),
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,36 +27,43 @@ export function ReportRetentionSettings({
     setError(null);
     setLoading(true);
 
-    const res = await fetch("/api/account", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reportRetentionDays: Number(retentionDays) }),
-    });
-    const data = await res.json().catch(() => ({}));
-    setLoading(false);
-
-    if (!res.ok) {
-      const message = data.error || "Something went wrong.";
+    try {
+      const res = await fetch("/api/account", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reportRetentionDays: Number(retentionDays) }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok)
+        throw Error(data.error || "Could not save report retention.");
+      showToast("Report retention updated.");
+      router.refresh();
+    } catch (e) {
+      const message =
+        e instanceof Error
+          ? e.message
+          : "Could not save report retention. Please try again.";
       setError(message);
       showToast(message, "error");
-      return;
+    } finally {
+      setLoading(false);
     }
-
-    showToast("Report retention updated.");
-    router.refresh();
   }
 
   const maxDays = options[options.length - 1] ?? 30;
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 rounded-lg border border-dash-border bg-dash-card p-5">
+    <form onSubmit={handleSubmit} className="space-y-4">
       <p className="text-[13px] text-dash-ink-secondary">
-        Generated PPTX files are removed automatically after this period. Share links stop working once a
-        report is purged — save important decks to Google Drive or download them before they expire.
+        Reports and share links expire after this period. Download important
+        reports or save them to Drive.
       </p>
 
       <div>
-        <label htmlFor="report-retention-days" className="mb-1 block text-sm text-dash-ink-secondary">
+        <label
+          htmlFor="report-retention-days"
+          className="mb-1 block text-sm text-dash-ink-secondary"
+        >
           Keep reports for
         </label>
         <select
@@ -70,19 +79,23 @@ export function ReportRetentionSettings({
           ))}
         </select>
         <p className="mt-1 text-[12px] text-dash-ink-secondary">
-          Your {planLabel} plan allows up to {maxDays} days. Purge runs daily — reports older than this window are
-          deleted overnight.
+          Your {planLabel} plan allows up to {maxDays} days. Expired reports are
+          deleted daily.
         </p>
       </div>
 
-      {error && <p className="text-sm text-dash-error">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-dash-error">
+          {error}
+        </p>
+      )}
 
       <button
         type="submit"
         disabled={loading}
         className="rounded-md nre-account-primary bg-dash-accent px-4 py-2 text-sm font-medium hover:bg-dash-accent-hover disabled:opacity-60"
       >
-        {loading ? "Saving…" : "Save retention preference"}
+        {loading ? "Saving…" : "Save retention"}
       </button>
     </form>
   );
