@@ -62,6 +62,7 @@ fs.mkdirSync(outputDir, { recursive: true });
     assert.equal(await page.locator('.nre-studio-sample-section').evaluate(e => getComputedStyle(e).borderTopWidth), '0px');
     assert.equal(await page.locator('.nre-studio-sample-section + .nre-workflow-section').evaluate(e => getComputedStyle(e).borderTopWidth), '0px');
     assert((await page.locator('.nre-preview-section').boundingBox()).height < 700, 'report preview should be compact on desktop');
+    assert.equal(await hero.locator('.nre-studio-title-lead').evaluate(e => getComputedStyle(e).color), 'rgb(11, 40, 90)');
     const heroBox = await hero.boundingBox();
     const headlineBox = await hero.locator("h1").boundingBox();
     assert(headlineBox.y - heroBox.y < 170, "hero copy should use the upper space");

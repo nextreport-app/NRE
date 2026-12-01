@@ -263,4 +263,4 @@ html[data-site-theme] .nre-homepage-studio .nre-studio-sample-section + .nre-wor
   .nre-homepage-studio .nre-sample-savings { grid-column: 1 / -1; margin: 0; }
 }
 
-.nre-homepage-studio .nre-studio-title-lead { color: var(--studio-blue); }
+.nre-homepage-studio .nre-studio-title-lead { color: var(--studio-ink); }
