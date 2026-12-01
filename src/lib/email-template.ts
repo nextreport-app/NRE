@@ -1,3 +1,4 @@
+import { emailBrandWordmark } from "@/lib/brand-email";
 import {
   buildReportBrandingSettings,
   emailBrandingHeader,
@@ -10,9 +11,8 @@ import {
 /**
  * Report email HTML/subject builder — read by lib/email.ts's sendReportEmail.
  * Inline CSS only (external stylesheets are unreliable across email
- * clients), and a plain-text logo (image logos are unreliable in email —
- * see api/reports/[id]/send-email/route.ts's own header for the same
- * reasoning applied to the rest of this feature).
+ * clients). A PNG wordmark preserves the approved artwork, with alt text
+ * when a recipient blocks remote images. White-label rules still apply.
  */
 
 export interface ReportEmailProps {
@@ -71,7 +71,6 @@ export function buildReportEmailHtml(props: ReportEmailProps): string {
   const clientName = escapeHtml(props.clientName);
   const reportType = escapeHtml(props.reportType);
   const dateRange = escapeHtml(props.dateRange);
-  const senderName = escapeHtml(props.senderName);
   const generatedBy = escapeHtml(emailGeneratedByLine(branding, props.senderName));
   const footerPrimary = emailFooterPrimary(branding, props.senderName, props.agencyName);
   const footerSite = emailFooterSiteLine(branding);
@@ -101,7 +100,7 @@ export function buildReportEmailHtml(props: ReportEmailProps): string {
               <td style="padding-bottom:28px;text-align:center;">
                 ${
                   header.showNextReportWordmark
-                    ? `<span style="font-size:20px;font-weight:700;color:${TEXT};letter-spacing:-0.02em;">Next<span style="color:${ACCENT};">Report</span></span>`
+                    ? emailBrandWordmark(undefined, true)
                     : `<span style="font-size:20px;font-weight:700;color:${TEXT};letter-spacing:-0.02em;">${escapeHtml(header.subtitle)}</span>`
                 }
                 <p style="margin:6px 0 0;font-size:13px;color:${TEXT_MUTED};">${header.showNextReportWordmark ? "Performance Report" : "Client performance report"}</p>

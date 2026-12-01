@@ -1,3 +1,4 @@
+import { BrandWordmark } from "@/components/brand-wordmark";
 import type { ReportBrandingSettings, ShareBrandingDisplay } from "@/lib/report-branding";
 
 export function ShareReportBrandingHeader({
@@ -22,16 +23,7 @@ export function ShareReportBrandingHeader({
       <div className="mx-auto flex max-w-[960px] items-center justify-between gap-2 sm:min-h-[56px] sm:gap-3">
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
           {brandingDisplay.showNextReportLogo ? (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/logo.png" alt="NextReport logo" className="h-7 w-7 shrink-0 sm:h-9 sm:w-9" />
-              <span
-                className="truncate text-[17px] font-bold text-ink sm:text-[22px]"
-                style={{ fontFamily: "var(--font-inter), sans-serif" }}
-              >
-                NextReport
-              </span>
-            </>
+            <BrandWordmark inverse className="h-6 w-auto shrink-0 sm:h-7" />
           ) : agencyLogoSrc ? (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandWordmark } from "@/components/brand-wordmark";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { WhatsAppButton } from "@/components/whatsapp-button";
@@ -43,7 +44,7 @@ export function SiteChromeFooter() {
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-5 lg:gap-6">
             <div className="col-span-2 sm:col-span-3 lg:col-span-1">
               <Link href="/" className="inline-block">
-                <span className="text-2xl font-semibold tracking-tight text-ink sm:text-[1.75rem]">NextReport</span>
+                <BrandWordmark className="h-7 w-auto text-ink" />
               </Link>
               <p className="mt-3 text-sm leading-relaxed text-ink-muted">{marketing.brandTagline}</p>
             </div>

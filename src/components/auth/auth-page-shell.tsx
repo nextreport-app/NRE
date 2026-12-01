@@ -1,3 +1,4 @@
+import { BrandWordmark } from "@/components/brand-wordmark";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -16,10 +17,7 @@ export function AuthPageShell({
     <div className="mx-auto flex min-h-screen w-full max-w-[420px] flex-col justify-center px-4 py-10">
       <div className="mb-6 text-center">
         <Link href="/" className="inline-flex items-center justify-center gap-2">
-          <img src="/logo.png" alt="NextReport logo" className="block h-9 w-9" />
-          <span className="text-[22px] font-bold tracking-[-0.3px] text-ink" style={{ fontFamily: "var(--font-inter), sans-serif" }}>
-            NextReport
-          </span>
+          <BrandWordmark className="h-8 w-auto text-ink" />
         </Link>
         <h1 className="mt-5 text-xl font-semibold text-ink">{title}</h1>
         <p className="mt-1.5 text-sm text-ink-muted">{subtitle}</p>

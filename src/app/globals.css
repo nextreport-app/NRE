@@ -1899,3 +1899,6 @@ html[data-site-theme="light"] .nre-homepage .nre-bottom-cta { background: radial
 }
 .nre-carousel-slide .nre-preview-metric-value { font-size: 1rem; }
 @media (max-width: 639px) { .nre-carousel-slide .nre-preview-metric-value { font-size: .875rem; } }
+
+/* The wordmark is a single outlined vector, with a blue x in either theme. */
+.nre-brand-wordmark { display: block; flex-shrink: 0; overflow: visible; }

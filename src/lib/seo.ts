@@ -165,12 +165,12 @@ export const ROOT_METADATA: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/favicon.svg", type: "image/svg+xml" },
-      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/brand/nextreport-icon.svg", type: "image/svg+xml" },
+      { url: "/brand/nextreport-icon-32.png", sizes: "32x32", type: "image/png" },
       { url: "/favicon.ico", sizes: "any" },
     ],
-    shortcut: "/favicon-32.png",
-    apple: "/favicon-large.png",
+    shortcut: "/brand/nextreport-icon-32.png",
+    apple: "/brand/nextreport-icon-180.png",
   },
 };
 
