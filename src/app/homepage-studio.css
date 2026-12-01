@@ -1,0 +1,141 @@
+/* Isolated homepage design. Baseline: 5492ba4bc4eb5a235d4c6636bc2a0bf2dacf2ca2. */
+.nre-homepage-studio { --studio-ink: #0b285a; --studio-muted: #33435b; --studio-blue: #1769d2; }
+.nre-homepage-studio :is(section, figure) { min-width: 0; }
+.nre-homepage-studio .nre-hero-section { padding: 5.75rem 2rem 6.5rem; }
+.nre-homepage-studio .nre-studio-hero-layout { width: 100%; max-width: 1280px; margin: auto; display: grid; grid-template-columns: 1.06fr 1fr; align-items: center; gap: 4rem; }
+.nre-homepage-studio .nre-hero-copy { text-align: left; max-width: 660px; min-width: 0; }
+.nre-homepage-studio .nre-studio-eyebrow { display: flex; align-items: center; gap: .75rem; font-size: .8125rem; font-weight: 650; color: var(--nre-site-ink); }
+.nre-homepage-studio .nre-studio-eyebrow-icon { display: inline-flex; width: 2.75rem; height: 2.75rem; align-items: center; justify-content: center; border-radius: .875rem; color: #1465c8; background: #e4efff; border: 1px solid #c7def8; box-shadow: inset 0 1px 0 #ffffffa8; }
+.nre-studio-eyebrow-icon svg { width: 1.5rem; height: 1.5rem; }
+.nre-homepage-studio .nre-studio-headline { margin: 1.5rem 0 0; font-size: clamp(3.1rem, 4.3vw, 4.1rem); line-height: 1.07; font-weight: 700; letter-spacing: -.045em; color: var(--studio-ink); text-wrap: balance; }
+.nre-homepage-studio .nre-studio-accent { display: block; color: var(--studio-blue); }
+.nre-homepage-studio .nre-hero-subtitle { margin: 1.7rem 0 0; max-width: 560px; font-size: 1.125rem; line-height: 1.65; color: var(--nre-site-ink); font-weight: 400; }
+.nre-homepage-studio .nre-studio-hero-actions { display: flex; flex-wrap: wrap; gap: .875rem; margin-top: 2rem; }
+.nre-homepage-studio .nre-studio-hero-actions a { min-height: 3.25rem; padding: .85rem 1.4rem; border-radius: .75rem; font-size: .9375rem; font-weight: 650; width: auto; box-shadow: 0 3px 8px #123e7b08; }
+.nre-homepage-studio .nre-studio-hero-trust { display: flex; justify-content: flex-start; margin-top: 1.25rem; font-size: .75rem; }
+.nre-homepage-studio .nre-hero-visual { width: 100%; margin: 0; display: block; }
+.nre-homepage-studio .nre-hero-visual::before { display: none; }
+.nre-homepage-studio .nre-studio-product-stage { position: relative; padding: 3.75rem .75rem 4rem 1rem; max-width: 550px; margin: 0 auto; }
+.nre-studio-product-backplate { position: absolute; inset: 1rem -.5rem 1.25rem .5rem; border-radius: 1.75rem; background: linear-gradient(135deg, #e2f3ff, #bccfff); border: 1px solid #b9d8f2; box-shadow: 0 18px 60px #2565af20; transform: rotate(-7deg); }
+.nre-homepage-studio .nre-hero-visual .nre-report-example { position: relative; border-radius: 1.1rem; box-shadow: 0 20px 50px #072c6126, 0 3px 10px #072c6114; }
+.nre-homepage-studio .nre-hero-visual .nre-marketing-report { padding: 1.3rem; }
+.nre-homepage-studio .nre-hero-visual .nre-preview-metric { padding: .7rem .8rem; border-radius: .65rem; }
+.nre-homepage-studio .nre-hero-visual .nre-preview-metrics { margin-top: 1.1rem; gap: .625rem; }
+.nre-homepage-studio .nre-hero-visual .nre-preview-footer { margin-top: .9rem; padding-top: .85rem; }
+.nre-homepage-studio .nre-studio-data-card, .nre-homepage-studio .nre-studio-review-card { position: absolute; z-index: 2; display: flex; align-items: center; gap: .75rem; background: #fff; color: #0b285a; border: 1px solid #d5e2f1; border-radius: .9rem; box-shadow: 0 10px 30px #103d7520; padding: .85rem 1rem; }
+.nre-homepage-studio .nre-studio-data-card { top: .1rem; left: -.7rem; }
+.nre-homepage-studio .nre-studio-review-card { bottom: .2rem; right: -.5rem; }
+.nre-studio-data-card p, .nre-studio-review-card p { font-size: .8125rem; font-weight: 700; margin: 0; }
+.nre-studio-data-icon, .nre-studio-review-card > span { display: inline-flex; align-items: center; justify-content: center; width: 2.3rem; height: 2.3rem; border-radius: .65rem; color: #1769d2; background: #e9f2ff; flex-shrink: 0; }
+.nre-studio-data-icon svg, .nre-studio-review-card svg { width: 1.35rem; height: 1.35rem; }
+.nre-studio-review-card > span { color: #05745b; background: #e6f6f0; }
+.nre-studio-review-card small { display: block; margin-top: .2rem; font-size: .6875rem; color: #35455e; }
+.nre-studio-sources { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .35rem; font-size: .625rem; font-weight: 600; color: #43516a; }
+.nre-studio-sources span { display: inline-flex; align-items: center; gap: .25rem; }
+.nre-studio-sources span::before { content: ""; width: .3rem; height: .3rem; border-radius: 50%; background: #1769d2; }
+.nre-studio-sources span:nth-child(2)::before { background: #c97908; }
+.nre-studio-sources span:nth-child(3)::before { background: #07846b; }
+.nre-homepage-studio .nre-studio-visual figcaption { font-size: .6875rem; line-height: 1.5; color: var(--nre-site-muted); text-align: center; margin-top: .65rem; }
+.nre-homepage-studio > section :is(h2:not(.nre-preview-heading h2), h3) { letter-spacing: -.025em; }
+.nre-homepage-studio > section > div > h2 { font-size: clamp(1.9rem, 2.6vw, 2.6rem); line-height: 1.2; }
+.nre-homepage-studio .nre-studio-sample-section { padding: 0 2rem 1.75rem; position: relative; margin-top: -1rem; z-index: 2; }
+.nre-homepage-studio .nre-studio-sample-section > div { max-width: 1180px; padding: 1.75rem 2rem; border: 1px solid #d5e1f1; border-radius: 1.25rem; box-shadow: 0 10px 28px #13376308; background: var(--nre-site-panel); }
+.nre-homepage-studio .nre-studio-sample-section h2 { font-size: 1.25rem; }
+.nre-homepage-studio .nre-studio-sample-section p { font-size: .875rem; }
+.nre-homepage-studio .nre-studio-time-section { padding: 1rem 2rem 2.75rem; border: 0; }
+.nre-homepage-studio .nre-studio-time-section p { max-width: 850px; font-size: 1rem; line-height: 1.7; }
+.nre-homepage-studio .nre-workflow-section { padding: 5rem 2rem; border-radius: 0; }
+.nre-homepage-studio .nre-studio-workflow-layout { display: grid; grid-template-columns: .8fr 1.2fr; align-items: center; gap: 2rem 3.5rem; max-width: 1180px; }
+.nre-homepage-studio .nre-studio-workflow-intro :is(h2, p) { text-align: left; margin-left: 0; }
+.nre-homepage-studio .nre-studio-workflow-intro h2 { font-size: clamp(2rem, 2.5vw, 2.7rem); line-height: 1.15; margin-top: 1rem; }
+.nre-homepage-studio .nre-studio-workflow-player { margin: 0; min-width: 0; padding: .75rem; border: 1px solid #d2e1f1; border-radius: 1.5rem; background: #fff; box-shadow: 0 18px 45px #1a478f12; }
+.nre-homepage-studio .nre-studio-workflow-layout > p:last-child { margin-top: 0; grid-column: 2; text-align: left; font-size: .8125rem; }
+.nre-homepage-studio .nre-steps-section { padding: 5rem 2rem; }
+.nre-homepage-studio .nre-steps-section > div { max-width: 1180px; }
+.nre-homepage-studio .nre-step-card { border: 0; box-shadow: none; background: transparent; text-align: left; padding: .75rem 1.25rem .75rem 0; border-radius: 0; }
+.nre-homepage-studio .nre-step-card + .nre-step-card { border-left: 1px solid var(--nre-site-border); padding-left: 2rem; }
+.nre-homepage-studio .nre-step-card > div:first-child { margin-left: 0; border-radius: 1rem; width: 3.25rem; height: 3.25rem; }
+.nre-homepage-studio .nre-step-card h3 { font-size: 1.2rem; font-weight: 650; }
+.nre-homepage-studio .nre-step-card p { line-height: 1.7; }
+.nre-homepage-studio .nre-features-section { border-radius: 0; padding: 5.5rem 2rem; }
+.nre-homepage-studio .nre-features-section > div { max-width: 1180px; }
+.nre-homepage-studio .nre-feature-card { padding: 1.7rem; border-radius: 1.3rem; position: relative; overflow: hidden; }
+.nre-homepage-studio .nre-feature-card::after { content: ""; position: absolute; width: 9rem; height: 9rem; border-radius: 50%; right: -5.5rem; top: -5.5rem; background: #e8f2ff; pointer-events: none; }
+.nre-homepage-studio .nre-feature-card:nth-child(3n + 2)::after { background: #e5f7f0; }
+.nre-homepage-studio .nre-feature-card:nth-child(3n)::after { background: #f0eaff; }
+.nre-homepage-studio .nre-feature-icon { width: 3.25rem; height: 3.25rem; border-radius: 1.05rem; box-shadow: 0 4px 10px #1769d208; }
+.nre-homepage-studio .nre-feature-card h3 { font-size: 1.125rem; }
+.nre-homepage-studio .nre-feature-card p { font-size: .9375rem; line-height: 1.7; }
+.nre-homepage-studio .nre-trust-section { border: 0; padding-block: 1.7rem; }
+.nre-homepage-studio .nre-preview-section { padding: 5.5rem 2rem; }
+.nre-homepage-studio .nre-preview-section::before { display: none; }
+.nre-homepage-studio .nre-report-carousel { max-width: 900px; }
+.nre-homepage-studio .nre-report-carousel .nre-report-example { box-shadow: 0 24px 60px #123d7920; }
+.nre-homepage-studio .nre-studio-pilot-section { margin: 0 auto; padding: 4rem 2rem; }
+.nre-homepage-studio .nre-studio-pilot-section > div { border: 1px solid var(--nre-site-border); border-radius: 1.5rem; padding: 3rem 2rem; background: var(--nre-site-panel); }
+.nre-homepage-studio .nre-enquiry-section { padding: 4rem 2rem; }
+.nre-homepage-studio .nre-enquiry-section > div > div { border-radius: 1.5rem; }
+.nre-homepage-studio .nre-bottom-cta { padding: 5rem 2rem; }
+.nre-homepage-studio .nre-bottom-cta h2 { font-size: clamp(2rem, 3vw, 3rem); }
+html[data-site-theme="light"] .nre-homepage-studio .nre-hero-section { background: #fff url('/marketing/reporting-ribbon.webp') right center / cover no-repeat; padding-bottom: 6.5rem; }
+html[data-site-theme="light"] .nre-homepage-studio .nre-hero-section::before { display: none; }
+html[data-site-theme="light"] .nre-homepage-studio .nre-hero-section::after { background: #fff; height: 5rem; bottom: -3rem; border-radius: 50% 50% 0 0; }
+html[data-site-theme="light"] .nre-homepage-studio .nre-workflow-section { background: radial-gradient(ellipse at 0% 50%, #e8f4ff, transparent 70%), #f4f8ff; border-block: 1px solid #e1eaf7; }
+html[data-site-theme="light"] .nre-homepage-studio .nre-steps-section { background: #fff; }
+html[data-site-theme="light"] .nre-homepage-studio .nre-step-card { background: transparent; box-shadow: none; }
+html[data-site-theme="light"] .nre-homepage-studio .nre-features-section { background: linear-gradient(180deg, #fff, #f1f7ff); }
+html[data-site-theme="light"] .nre-homepage-studio .nre-feature-card { border-color: #dce5f1; box-shadow: 0 10px 30px #1d457d07; }
+html[data-site-theme="light"] .nre-homepage-studio .nre-trust-section { background: #eaf4ff; }
+html[data-site-theme="light"] .nre-homepage-studio .nre-preview-section { background: #eef4ff; }
+html[data-site-theme="light"] .nre-homepage-studio .nre-studio-pilot-section { background: #fff; }
+html[data-site-theme="light"] .nre-homepage-studio .nre-enquiry-section { background: linear-gradient(135deg, #f3f9ff, #f0faf7); }
+html[data-site-theme="light"] .nre-homepage-studio .nre-bottom-cta { background: radial-gradient(ellipse at 80% 20%, #d3eaff, transparent 70%), #eef5ff; }
+html[data-site-theme="dark"] .nre-homepage-studio { --studio-ink: #f4f7ff; --studio-blue: #78b5ff; }
+html[data-site-theme="dark"] .nre-homepage-studio .nre-hero-section { background: radial-gradient(ellipse at 90% 30%, #163e6b, transparent 65%), #101217; }
+html[data-site-theme="dark"] .nre-homepage-studio .nre-hero-section::before { display: none; }
+html[data-site-theme="dark"] .nre-homepage-studio .nre-studio-workflow-player { background: #1d283a; border-color: #324862; }
+html[data-site-theme="dark"] .nre-homepage-studio .nre-feature-card::after { opacity: .08; }
+@media (max-width: 1100px) {
+  .nre-homepage-studio .nre-studio-hero-layout { gap: 2.5rem; }
+  .nre-homepage-studio .nre-studio-headline { font-size: 3.1rem; }
+  .nre-homepage-studio .nre-hero-subtitle { font-size: 1rem; }
+  .nre-homepage-studio .nre-studio-data-card { left: 0; }
+  .nre-homepage-studio .nre-studio-review-card { right: 0; }
+}
+@media (max-width: 900px) {
+  .nre-homepage-studio .nre-hero-section { padding: 3.5rem 1.5rem 4.5rem; }
+  html[data-site-theme="light"] .nre-homepage-studio .nre-hero-section { padding-bottom: 4.5rem; background-image: linear-gradient(180deg, #fff 0%, #fff 35%, #ffffffeb 44%, #ffffff00 65%), url('/marketing/reporting-ribbon.webp'); background-size: 100% 100%, auto 80%; background-position: center, right bottom; }
+  .nre-homepage-studio .nre-studio-hero-layout { grid-template-columns: 1fr; gap: 3rem; max-width: 650px; }
+  .nre-homepage-studio .nre-hero-copy { max-width: 630px; }
+  .nre-homepage-studio .nre-studio-headline { font-size: clamp(2.7rem, 6.7vw, 3.7rem); }
+  .nre-homepage-studio .nre-hero-subtitle { max-width: 600px; font-size: 1.0625rem; }
+  .nre-homepage-studio .nre-studio-visual { max-width: 550px; margin: auto; }
+  .nre-homepage-studio .nre-studio-workflow-layout { grid-template-columns: 1fr; gap: 1.5rem; }
+  .nre-homepage-studio .nre-studio-workflow-layout > p:last-child { grid-column: auto; }
+  .nre-homepage-studio .nre-studio-workflow-intro { max-width: 550px; }
+}
+@media (max-width: 639px) {
+  .nre-homepage-studio .nre-studio-headline { font-size: clamp(2.2rem, 9.2vw, 3rem); line-height: 1.1; }
+  .nre-homepage-studio .nre-studio-eyebrow { font-size: .6875rem; gap: .6rem; }
+  .nre-homepage-studio .nre-studio-eyebrow-icon { width: 2.3rem; height: 2.3rem; border-radius: .7rem; }
+  .nre-homepage-studio .nre-hero-subtitle { font-size: 1rem; line-height: 1.65; margin-top: 1.25rem; }
+  .nre-homepage-studio .nre-studio-hero-actions { flex-direction: column; gap: .65rem; margin-top: 1.5rem; }
+  .nre-homepage-studio .nre-studio-hero-actions a { width: 100%; }
+  .nre-homepage-studio .nre-studio-product-stage { padding: 3.6rem .4rem 3.8rem; }
+  .nre-homepage-studio .nre-studio-product-backplate { inset: 1.5rem .25rem 1rem; transform: rotate(-3deg); }
+  .nre-homepage-studio .nre-studio-data-card { padding: .65rem .75rem; gap: .5rem; }
+  .nre-homepage-studio .nre-studio-data-card p, .nre-homepage-studio .nre-studio-review-card p { font-size: .6875rem; }
+  .nre-homepage-studio .nre-studio-sources { gap: .4rem; font-size: .5625rem; }
+  .nre-homepage-studio .nre-studio-review-card { padding: .65rem .75rem; }
+  .nre-homepage-studio .nre-studio-review-card small { font-size: .625rem; }
+  .nre-homepage-studio .nre-studio-data-icon, .nre-homepage-studio .nre-studio-review-card > span { width: 1.8rem; height: 1.8rem; }
+  .nre-homepage-studio .nre-hero-visual .nre-marketing-report { padding: 1rem; }
+  .nre-homepage-studio .nre-hero-visual .nre-preview-metric { padding: .7rem; }
+  .nre-homepage-studio .nre-studio-hero-trust { font-size: .6875rem; flex-wrap: wrap; }
+  .nre-homepage-studio .nre-studio-sample-section { padding-inline: 1.5rem; }
+  .nre-homepage-studio .nre-studio-sample-section > div { padding: 1.4rem; }
+  .nre-homepage-studio .nre-step-card + .nre-step-card { border-left: 0; border-top: 1px solid var(--nre-site-border); padding: 2rem 0 0; }
+  .nre-homepage-studio :is(.nre-workflow-section, .nre-steps-section, .nre-features-section, .nre-preview-section, .nre-enquiry-section) { padding: 3.5rem 1.5rem; }
+  .nre-homepage-studio .nre-studio-workflow-player { padding: .5rem; border-radius: 1rem; }
+  .nre-homepage-studio .nre-feature-card { padding: 1.5rem; }
+}

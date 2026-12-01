@@ -47,17 +47,20 @@ export function HeroSection({ loggedIn }: { loggedIn: boolean }) {
 
   return (
     <section className="nre-hero-section bg-navy px-6 py-16 sm:py-24">
-      <div className="mx-auto flex max-w-6xl flex-col items-center gap-12 lg:flex-row lg:items-center lg:justify-between lg:gap-16">
-        <div className="nre-hero-copy max-w-xl text-center lg:text-left">
-          <span className="inline-block rounded-full border border-navy-border bg-navy-panel px-3 py-1 text-xs font-medium tracking-wide text-ink-secondary">
-            {marketing.heroBadge}
-          </span>
+      <div className="nre-studio-hero-layout">
+        <div className="nre-hero-copy">
+          <div className="nre-studio-eyebrow">
+            <span className="nre-studio-eyebrow-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 15v2m4-6v6m4-10v10" strokeLinecap="round"/></svg>
+            </span>
+            <span>{marketing.heroBadge}</span>
+          </div>
 
-          <h1 className="mt-5 text-[2.4rem] font-bold leading-[1.1] tracking-tight text-ink sm:text-[3.35rem]">
+          <h1 className="nre-studio-headline">
             {marketing.heroHeadlineAccent && marketing.heroHeadlineBefore !== undefined ? (
               <>
                 {marketing.heroHeadlineBefore}
-                <span className="text-accent-orange">{marketing.heroHeadlineAccent}</span>
+                <span className="nre-studio-accent">{marketing.heroHeadlineAccent}</span>
                 {marketing.heroHeadlineAfter}
               </>
             ) : (
@@ -65,11 +68,11 @@ export function HeroSection({ loggedIn }: { loggedIn: boolean }) {
             )}
           </h1>
 
-          <p className="nre-hero-subtitle mt-6 max-w-lg text-base leading-relaxed text-ink-secondary sm:text-lg">
+          <p className="nre-hero-subtitle">
             {marketing.heroSubtext}
           </p>
 
-          <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:flex-wrap lg:justify-start">
+          <div className="nre-studio-hero-actions">
             {loggedIn ? (
               <Link
                 href="/clients"
@@ -93,18 +96,28 @@ export function HeroSection({ loggedIn }: { loggedIn: boolean }) {
             </Link>
           </div>
 
-          <CtaTrustBadges className="mt-4 lg:justify-start" />
+          <CtaTrustBadges className="nre-studio-hero-trust" />
         </div>
 
-        <div className="nre-hero-visual flex w-full min-w-0 flex-col items-center justify-center lg:w-[46%]">
-          <SlideMockup
-            campaign={home.heroMockCampaign}
-            weekly={home.heroMockWeekly}
-            metrics={home.heroMetrics
-              .map((metric, index) => ({ ...metric, value: HERO_SAMPLE_VALUES[index] ?? metric.value }))}
-          />
-          <p className="mt-3 text-xs text-ink-muted">Illustrative data · rates calculated from the figures shown</p>
-        </div>
+        <figure className="nre-hero-visual nre-studio-visual" aria-label="Illustrative reporting workspace">
+          <div className="nre-studio-product-stage">
+            <div className="nre-studio-product-backplate" aria-hidden="true" />
+            <div className="nre-studio-data-card">
+              <span className="nre-studio-data-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m8 12 3 3 5-6" strokeLinecap="round" strokeLinejoin="round"/><circle cx="12" cy="12" r="9"/></svg></span>
+              <div><p>One connected view</p><div className="nre-studio-sources"><span>Meta Ads</span><span>GA4</span><span>Search Console</span></div></div>
+            </div>
+            <SlideMockup
+              campaign={home.heroMockCampaign}
+              weekly={home.heroMockWeekly}
+              metrics={home.heroMetrics.map((metric, index) => ({ ...metric, value: HERO_SAMPLE_VALUES[index] ?? metric.value }))}
+            />
+            <div className="nre-studio-review-card">
+              <span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m8 12 3 3 5-6" strokeLinecap="round" strokeLinejoin="round"/><rect x="3" y="3" width="18" height="18" rx="5"/></svg></span>
+              <div><p>Ready for your review</p><small>Approve every draft before sending.</small></div>
+            </div>
+          </div>
+          <figcaption>Illustrative data · rates calculated from the figures shown</figcaption>
+        </figure>
       </div>
     </section>
   );

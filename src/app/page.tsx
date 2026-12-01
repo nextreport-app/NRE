@@ -1,3 +1,4 @@
+import "./homepage-studio.css";
 import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { PublicNav } from "@/components/public-nav";
@@ -51,7 +52,7 @@ export default async function Home() {
       <JsonLd data={HOME_JSON_LD} />
       <BetaBanner />
       <PublicNav loggedIn={loggedIn} />
-      <main className="nre-homepage flex-1">
+      <main className="nre-homepage nre-homepage-studio flex-1">
         <HeroSection loggedIn={loggedIn} />
         <SampleReportSection />
         <SpecialistTimeSavingsSection />

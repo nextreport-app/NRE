@@ -4,7 +4,7 @@ import Link from "next/link";
 
 export function TestimonialsSection() {
   return (
-    <section className="border-t border-navy-border bg-navy px-6 py-20">
+    <section className="nre-studio-pilot-section border-t border-navy-border bg-navy px-6 py-20">
       <div className="mx-auto max-w-5xl">
         <p className="text-center text-sm font-medium uppercase tracking-widest text-accent">Agency pilot</p>
         <h2 className="mt-3 text-center text-3xl font-semibold text-white">Try it with a report you already know</h2>
