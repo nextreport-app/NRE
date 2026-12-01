@@ -71,9 +71,8 @@ describe("performance alert email", () => {
     const { html, text } = render();
     expect(html).not.toContain("<pre");
     expect(html).toContain("CRITICAL ALERT");
-    expect(html).toContain('src="https://nextreport.in/logo.png"');
-    expect(html).toContain('width="48" height="48" alt="N"');
-    expect(html).toContain('color:#ffffff">NextReport</td>');
+    expect(html).toContain('src="https://nextreport.in/brand/nextreport-wordmark-inverse.png"');
+    expect(html).toContain('alt="NextReport" width="180" height="33"');
     expect(html).toContain('role="presentation"');
     expect(html).toContain("max-width:600px");
     expect(html).toContain("Review performance &rarr;");

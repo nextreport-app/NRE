@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandWordmark } from "@/components/brand-wordmark";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
@@ -45,17 +46,7 @@ export function Nav({ admin = false }: { admin?: boolean }) {
           href="/"
           className="flex shrink-0 items-center gap-2 no-underline"
         >
-          <img
-            src="/logo.png"
-            alt="NextReport logo"
-            className="block h-10 w-10"
-          />
-          <span
-            className="text-[20px] font-bold tracking-[-0.3px] text-dash-ink"
-            style={{ fontFamily: "var(--font-inter), sans-serif" }}
-          >
-            NextReport
-          </span>
+          <BrandWordmark className="h-7 w-auto text-dash-ink" />
         </Link>
         <div className="flex flex-wrap min-w-0 basis-full flex-1 items-center justify-start md:basis-auto md:justify-end gap-x-3 gap-y-2 text-[14px] sm:gap-x-4">
           {LINK_HREFS.map((link) => {

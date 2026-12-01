@@ -1,3 +1,4 @@
+import { BrandWordmark } from "@/components/brand-wordmark";
 import Link from "next/link";
 
 /**
@@ -10,9 +11,7 @@ export default function ReportNotFound() {
   return (
     <div id="share-report-page" className="flex min-h-screen flex-col items-center justify-center bg-navy px-4 text-center">
       <div className="flex items-center gap-2">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.png" alt="NextReport logo" width={32} height={32} className="block" />
-        <span className="text-[18px] font-bold text-ink">NextReport</span>
+        <BrandWordmark className="h-7 w-auto text-ink" />
       </div>
       <h1 className="mt-8 text-[22px] font-bold text-ink">This report is no longer available</h1>
       <p className="mt-2 max-w-md text-[14px] text-ink-muted">
