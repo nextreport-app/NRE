@@ -64,7 +64,7 @@ export function HeroSection({ loggedIn }: { loggedIn: boolean }) {
           <h1 className="nre-studio-headline">
             {marketing.heroHeadlineAccent && marketing.heroHeadlineBefore !== undefined ? (
               <>
-                {marketing.heroHeadlineBefore}
+                <span className="nre-studio-title-lead">{marketing.heroHeadlineBefore}</span>
                 <span className="nre-studio-accent">{marketing.heroHeadlineAccent}</span>
                 <span className="nre-studio-title-tail">{marketing.heroHeadlineAfter}</span>
               </>
