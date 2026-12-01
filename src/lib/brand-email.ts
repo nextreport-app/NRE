@@ -2,5 +2,5 @@
 export function emailBrandWordmark(base = "https://nextreport.in", inverse = false): string {
   const source = new URL(`/brand/nextreport-wordmark${inverse ? "-inverse" : ""}.png`, base)
     .toString().replace(/&/g, "&amp;").replace(/"/g, "&quot;");
-  return `<img src="${source}" alt="NextReport" width="180" height="33" style="display:inline-block;vertical-align:middle;border:0;outline:none;width:180px;max-width:100%;height:auto" />`;
+  return `<img src="${source}" alt="NextReport" width="180" height="28" style="display:inline-block;vertical-align:middle;border:0;outline:none;width:180px;max-width:100%;height:auto" />`;
 }
