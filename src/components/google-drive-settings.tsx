@@ -6,11 +6,14 @@ import { useRouter } from "next/navigation";
 
 const CONNECT_ERROR_MESSAGES: Record<string, string> = {
   access_denied:
-    "Google blocked Drive connect (access_denied). If Google showed «has not completed the verification process», add this Google account as a Test user in Google Cloud → OAuth consent screen (see docs/google-oauth-test-users.md). Otherwise you may have cancelled the prompt.",
-  invalid_state: "That connection attempt expired or was invalid. Please try again.",
+    "Google Drive access wasn’t approved. Try again, or contact support if Google blocks the connection.",
+  invalid_state:
+    "That connection attempt expired or was invalid. Please try again.",
   missing_code: "Google didn't return an authorization code. Please try again.",
-  no_refresh_token: "Google didn't grant long-lived access. Please try connecting again.",
-  connection_failed: "Something went wrong connecting to Google Drive. Please try again.",
+  no_refresh_token:
+    "Google didn't grant long-lived access. Please try connecting again.",
+  connection_failed:
+    "Something went wrong connecting to Google Drive. Please try again.",
 };
 
 /**
@@ -33,6 +36,7 @@ export function GoogleDriveSettings({
   const router = useRouter();
   const [connectedEmail, setConnectedEmail] = useState(initialConnectedEmail);
   const [disconnecting, setDisconnecting] = useState(false);
+  const [error, setError] = useState("");
 
   // Drop ?google_drive_connected=1 / ?google_drive_error=... from the URL
   // once shown, so a later manual refresh of this page doesn't re-show a
@@ -47,13 +51,27 @@ export function GoogleDriveSettings({
 
   async function handleDisconnect() {
     setDisconnecting(true);
-    await fetch("/api/google-drive/disconnect", { method: "POST" }).catch(() => {});
-    setDisconnecting(false);
-    setConnectedEmail(null);
+    setError("");
+    try {
+      const response = await fetch("/api/google-drive/disconnect", {
+        method: "POST",
+      });
+      if (!response.ok)
+        throw Error("Could not disconnect Google Drive. Please try again.");
+      setConnectedEmail(null);
+    } catch (e) {
+      setError(
+        e instanceof Error
+          ? e.message
+          : "Could not disconnect Google Drive. Please try again.",
+      );
+    } finally {
+      setDisconnecting(false);
+    }
   }
 
   return (
-    <div className="space-y-4 rounded-lg border border-dash-border bg-dash-card p-5">
+    <div className="space-y-4">
       {connectedEmail ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-800 bg-emerald-950/30 p-3">
           <p className="min-w-0 flex-1 break-words text-sm font-semibold text-emerald-300">
@@ -63,7 +81,7 @@ export function GoogleDriveSettings({
             type="button"
             onClick={handleDisconnect}
             disabled={disconnecting}
-            className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-dash-border px-3 py-2 text-sm font-semibold text-dash-ink-secondary hover:bg-dash-border disabled:opacity-50"
+            className="nre-meta-profile-action shrink-0 disabled:opacity-50"
           >
             {disconnecting ? "Disconnecting…" : "Disconnect"}
           </button>
@@ -71,8 +89,8 @@ export function GoogleDriveSettings({
       ) : (
         <div className="space-y-2 rounded-md border border-dash-border bg-dash-bg p-3">
           <p className="text-[13px] text-dash-ink-secondary">
-            You can connect any Google account — it does not have to be the same account you use to log into
-            NextReport.
+            You can connect any Google account — it does not have to be the same
+            account you use to log into NextReport.
           </p>
           <a
             href="/api/google-drive/connect"
@@ -83,12 +101,34 @@ export function GoogleDriveSettings({
         </div>
       )}
 
-      {connectedEmail && <div className="border-t border-dash-border pt-4"><Link href="/clients" className="nre-account-primary inline-flex min-h-11 items-center justify-center rounded-lg bg-dash-accent px-3 py-2 text-sm font-semibold text-white hover:bg-dash-accent-hover">Use another Drive for a client →</Link><p className="mt-2 text-xs text-dash-ink-secondary">Choose a client, then connect its Drive in Client settings.</p></div>}
+      {connectedEmail && (
+        <div className="border-t border-dash-border pt-4">
+          <Link
+            href="/clients"
+            className="nre-account-primary inline-flex min-h-11 items-center justify-center rounded-lg bg-dash-accent px-3 py-2 text-sm font-semibold text-white hover:bg-dash-accent-hover"
+          >
+            Use another Drive for a client →
+          </Link>
+          <p className="mt-2 text-xs text-dash-ink-secondary">
+            Choose a client, then connect its Drive in Client settings.
+          </p>
+        </div>
+      )}
 
-      {justConnected && !connectError && <p className="text-sm text-green-400">Google Drive connected.</p>}
+      {error && (
+        <p role="alert" className="text-sm text-dash-error">
+          {error}
+        </p>
+      )}
+      {justConnected && connectedEmail && !connectError && (
+        <p role="status" className="text-sm text-dash-success">
+          Google Drive connected.
+        </p>
+      )}
       {connectError && (
-        <p className="text-sm text-red-400">
-          {CONNECT_ERROR_MESSAGES[connectError] ?? "Something went wrong connecting Google Drive. Please try again."}
+        <p role="alert" className="text-sm text-dash-error">
+          {CONNECT_ERROR_MESSAGES[connectError] ??
+            "Something went wrong connecting Google Drive. Please try again."}
         </p>
       )}
     </div>

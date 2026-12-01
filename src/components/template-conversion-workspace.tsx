@@ -116,10 +116,14 @@ export function TemplateConversionWorkspace({
     <div className="space-y-5">
       {!admin && (
         <>
-          <h3 className="text-lg font-semibold">Upload your own template</h3>
-          <p className="text-sm text-dash-ink-secondary">
-            Upload your PowerPoint for our team to prepare and review.
-          </p>
+          <div className="space-y-1">
+            <h3 className="text-base font-semibold">
+              Upload your own template
+            </h3>
+            <p className="text-sm text-dash-ink-secondary">
+              We’ll prepare your PowerPoint for use in NextReport.
+            </p>
+          </div>
           <p className="rounded-lg border border-dash-border bg-dash-bg p-3 text-sm font-medium">
             {CONVERSION_ESTIMATE}
           </p>

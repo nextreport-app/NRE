@@ -169,7 +169,7 @@ export function MetaAdsSettings({
                     </button>
                   </>
                 ) : (
-                  <a className={primary} href="/api/meta/connect">
+                  <a className={profileAction} href="/api/meta/connect">
                     Reconnect profile
                   </a>
                 )}
@@ -191,19 +191,19 @@ export function MetaAdsSettings({
           </p>
         )}
       </div>
-      <div className="flex flex-col gap-3 border-t border-dash-border pt-4 sm:flex-row sm:items-center sm:justify-between">
-        {metaConfigured && (
-          <p className="max-w-sm text-xs leading-relaxed text-dash-ink-secondary">
-            To connect another login, switch accounts on Facebook first.
-          </p>
-        )}
+      <div className="nre-account-actions space-y-2 border-t border-dash-border pt-4">
         {metaConfigured ? (
-          <a href="/api/meta/connect" className={`${primary} shrink-0`}>
-            <span aria-hidden="true" className="mr-1.5">
-              ＋
-            </span>
-            Add Facebook profile
-          </a>
+          <>
+            <a href="/api/meta/connect" className={primary}>
+              <span aria-hidden="true" className="mr-1.5">
+                ＋
+              </span>
+              Add Facebook profile
+            </a>
+            <p className="text-xs leading-relaxed text-dash-ink-secondary">
+              To connect another login, switch accounts on Facebook first.
+            </p>
+          </>
         ) : (
           <p className="text-sm text-dash-ink-secondary">
             Meta connections are unavailable. Use CSV reporting.

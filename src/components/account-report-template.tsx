@@ -41,10 +41,10 @@ export function AccountReportTemplate({
   return (
     <div className="mb-6 space-y-4 border-b border-dash-border pb-6">
       <fieldset disabled={busy} className="min-w-0">
-        <legend className="text-lg font-semibold">Built-in templates</legend>
+        <legend className="text-base font-semibold">Built-in designs</legend>
         <p className="mt-1 text-sm text-dash-ink-secondary">
-          Choose a default for new clients. Each client can use a different
-          design.
+          Choose a default for new clients. Change individual designs in Client
+          settings.
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {(["DARK", "LIGHT"] as const).map((template) => (
@@ -54,7 +54,7 @@ export function AccountReportTemplate({
             >
               <div
                 aria-hidden="true"
-                className="mb-3 rounded-lg border border-dash-border p-4"
+                className="mb-3 rounded-lg border border-dash-border p-3"
                 style={{
                   background: template === "DARK" ? "#0d1b2e" : "#f7f2e8",
                   color: template === "DARK" ? "#ffffff" : "#172b46",
@@ -63,7 +63,7 @@ export function AccountReportTemplate({
                 <span className="block text-xs uppercase tracking-wide opacity-70">
                   NextReport
                 </span>
-                <span className="mt-2 block text-lg font-semibold">
+                <span className="mt-2 block text-base font-semibold">
                   Performance report
                 </span>
                 <span

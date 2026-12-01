@@ -14,7 +14,7 @@ import {
 const ACCEPTED_LOGO_TYPES = "image/png,image/jpeg,image/webp,image/svg+xml";
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 
-const sectionDividerClass = "border-t border-dash-border pt-6";
+const sectionDividerClass = "mt-5 border-t border-dash-border pt-5";
 
 export function AccountSettingsForm({
   initialAgencyName,
@@ -215,10 +215,14 @@ export function AccountSettingsForm({
 
         {selected ? (
           <div className="mt-3 border-t border-dash-border/80 pt-3 pl-7">
-            <label className="mb-1 block text-sm font-medium text-dash-ink">
+            <label
+              htmlFor="account-agency-name"
+              className="mb-1 block text-sm font-medium text-dash-ink"
+            >
               Agency or your name
             </label>
             <input
+              id="account-agency-name"
               value={agencyName}
               onChange={(e) => setAgencyName(e.target.value)}
               placeholder="e.g. Bright Path Marketing"
@@ -232,7 +236,7 @@ export function AccountSettingsForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-0">
+    <form onSubmit={handleSubmit} className="space-y-5">
       <fieldset disabled={loading}>
         <legend className="mb-1 block text-sm font-medium text-dash-ink">
           Report branding
@@ -248,15 +252,19 @@ export function AccountSettingsForm({
 
         {reportBrandingMode === "agency" ? (
           <div className={`${sectionDividerClass}`}>
-            <label className="mb-1 block text-sm font-medium text-dash-ink">
+            <label
+              htmlFor="account-agency-logo"
+              className="mb-1 block text-sm font-medium text-dash-ink"
+            >
               Agency logo — optional
             </label>
             <p className="mb-3 text-[13px] leading-snug text-dash-ink-secondary">
-              Only for the live share link header when white-label is on. Not
-              required for the PowerPoint cover.
+              Shown in the live share-link header when white-label branding is
+              on.
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <input
+                id="account-agency-logo"
                 ref={fileInput}
                 type="file"
                 accept={ACCEPTED_LOGO_TYPES}
@@ -286,10 +294,6 @@ export function AccountSettingsForm({
             )}
             <p className="mt-1.5 text-[13px] leading-snug text-dash-ink-secondary">
               {agencyLogoUploadGuidance()}
-            </p>
-            <p className="mt-1.5 text-xs text-dash-ink-secondary">
-              Logo changes apply to future reports. Saved reports keep their
-              original logo.
             </p>
           </div>
         ) : null}

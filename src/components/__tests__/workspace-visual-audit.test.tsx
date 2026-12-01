@@ -53,10 +53,15 @@ vi.mock("@/lib/prisma", () => ({
     user: {
       findUnique: async () => state.user,
       findMany: async () => [
-        { ...state.user, clients: [{ reports: [state.report] }] },
+        {
+          ...state.user,
+          clients: [{ _count: { reports: 1 }, reports: [state.report] }],
+        },
       ],
       count: async () => 2,
+      aggregate: async () => ({ _sum: { totalCompletedReports: 1 } }),
     },
+    billingPayment: { groupBy: async () => [] },
     client: {
       findUnique: async () => state.client,
       findFirst: async () => state.client,
@@ -80,10 +85,12 @@ vi.mock("@/lib/prisma", () => ({
     },
     clientProviderConnection: { findMany: async () => [] },
     supportTicket: {
+      count: async () => 1,
       findMany: async () => [
         {
           id: "ticket",
           subject: "Help reviewing a report",
+          updatedAt: new Date("2026-11-29"),
           status: "OPEN",
           createdAt: new Date("2026-11-29"),
           name: "Example",
@@ -190,6 +197,12 @@ it("renders workspace and public routes with safe fixtures for palette review", 
     agencyName: "Example Studio",
     reportBrandingMode: "hidden",
     reportRetentionDays: 30,
+    defaultReportTemplate: "DARK",
+    totalCompletedReports: 1,
+    firstCompletedReportAt: new Date("2026-11-20"),
+    firstReportDateEstimated: false,
+    reportHistoryIncomplete: false,
+    lastLoginAt: null,
     metaAdsEnabled: true,
     metaAccessToken: "fixture",
     metaConnectedName: "Selected profile",
@@ -393,7 +406,9 @@ it("renders workspace and public routes with safe fixtures for palette review", 
           </PricingCurrencyProvider>
         </SiteThemeProvider>,
       );
-      expect(html.includes("whatsapp-float")).toBe(item.name.startsWith("public-"));
+      expect(html.includes("whatsapp-float")).toBe(
+        item.name.startsWith("public-"),
+      );
       if (dir)
         writeFileSync(
           `${dir}/${item.name}.html`,

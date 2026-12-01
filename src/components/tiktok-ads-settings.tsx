@@ -4,10 +4,14 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 const CONNECT_ERROR_MESSAGES: Record<string, string> = {
-  access_denied: "TikTok authorisation was cancelled — your ad account was not connected.",
-  invalid_state: "That connection attempt expired or was invalid. Please try again.",
-  missing_code: "TikTok did not return an authorisation code. Please try again.",
-  connection_failed: "Something went wrong connecting to TikTok Ads. Please try again.",
+  access_denied:
+    "TikTok authorisation was cancelled — your ad account was not connected.",
+  invalid_state:
+    "That connection attempt expired or was invalid. Please try again.",
+  missing_code:
+    "TikTok did not return an authorisation code. Please try again.",
+  connection_failed:
+    "Something went wrong connecting to TikTok Ads. Please try again.",
   region_unavailable: "TikTok Ads connections are unavailable in India.",
   not_configured: "TikTok Ads connections are not available yet.",
 };
@@ -37,7 +41,9 @@ export function TikTokAdsSettings({
   regionRestricted?: boolean;
 }) {
   const router = useRouter();
-  const [connected, setConnected] = useState(initialConnected);
+  const [connected, setConnected] = useState(
+    initialConnected || (justConnected && !connectError),
+  );
   const [connectedName, setConnectedName] = useState(initialConnectedName);
   const [disconnecting, setDisconnecting] = useState(false);
   const [loadingAdvertisers, setLoadingAdvertisers] = useState(false);
@@ -48,7 +54,6 @@ export function TikTokAdsSettings({
     if (justConnected || connectError) {
       router.replace("/account#tiktok-ads", { scroll: false });
       if (justConnected && !connectError) {
-        setConnected(true);
         router.refresh();
       }
     }
@@ -57,12 +62,25 @@ export function TikTokAdsSettings({
 
   async function handleDisconnect() {
     setDisconnecting(true);
-    await fetch("/api/tiktok/disconnect", { method: "POST" }).catch(() => {});
-    setDisconnecting(false);
-    setConnected(false);
-    setConnectedName(null);
-    setAdvertisers(null);
     setAdvertisersError(null);
+    try {
+      const response = await fetch("/api/tiktok/disconnect", {
+        method: "POST",
+      });
+      if (!response.ok)
+        throw Error("Could not disconnect TikTok Ads. Please try again.");
+      setConnected(false);
+      setConnectedName(null);
+      setAdvertisers(null);
+    } catch (e) {
+      setAdvertisersError(
+        e instanceof Error
+          ? e.message
+          : "Could not disconnect TikTok Ads. Please try again.",
+      );
+    } finally {
+      setDisconnecting(false);
+    }
   }
 
   async function handleVerifyAccess() {
@@ -70,7 +88,10 @@ export function TikTokAdsSettings({
     setAdvertisersError(null);
     try {
       const res = await fetch("/api/tiktok/advertisers");
-      const data = (await res.json()) as { advertisers?: AdvertiserRow[]; error?: string };
+      const data = (await res.json()) as {
+        advertisers?: AdvertiserRow[];
+        error?: string;
+      };
       if (!res.ok) {
         setAdvertisersError(data.error ?? "Could not load advertisers");
         setAdvertisers(null);
@@ -85,12 +106,16 @@ export function TikTokAdsSettings({
     }
   }
 
-  const errorMessage = connectError ? CONNECT_ERROR_MESSAGES[connectError] ?? connectError : null;
+  const errorMessage = connectError
+    ? (CONNECT_ERROR_MESSAGES[connectError] ?? connectError)
+    : null;
 
   return (
     <div id="tiktok-ads" className="scroll-mt-24">
       <p className="mb-4 mt-4 text-[14px] leading-relaxed text-dash-ink-secondary">
-        {regionRestricted ? "TikTok Ads connections are unavailable in India. Other platforms are unaffected by this regional restriction." : "Connect TikTok Ads Manager for read-only access. TikTok reporting is still in testing."}
+        {regionRestricted
+          ? "TikTok Ads connections are unavailable in India. Other platforms are unaffected by this regional restriction."
+          : "Connect TikTok Ads Manager for read-only access. TikTok reporting is still in testing."}
       </p>
 
       {justConnected && !errorMessage && (
@@ -100,7 +125,9 @@ export function TikTokAdsSettings({
       )}
 
       {errorMessage && (
-        <p className="mb-4 rounded-md border border-red-900 bg-red-950/40 px-3 py-2 text-sm text-red-300">{errorMessage}</p>
+        <p role="alert" className="mb-4 text-sm text-dash-error">
+          {errorMessage}
+        </p>
       )}
 
       {!tiktokConfigured && !regionRestricted && (
@@ -112,10 +139,12 @@ export function TikTokAdsSettings({
       {connected ? (
         <div className="rounded-md border border-emerald-800 bg-emerald-950/30 p-3">
           <p className="text-sm text-emerald-300">
-            Connected{connectedName ? `: ${connectedName}` : ""} <span aria-hidden="true">✓</span>
+            Connected{connectedName ? `: ${connectedName}` : ""}{" "}
+            <span aria-hidden="true">✓</span>
           </p>
           <p className="mt-1 text-[12px] text-emerald-200/80">
-            Read-only access — NextReport can pull campaign performance data. It cannot change your TikTok campaigns.
+            Read-only access — NextReport can pull campaign performance data. It
+            cannot change your TikTok campaigns.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
@@ -130,14 +159,20 @@ export function TikTokAdsSettings({
               type="button"
               onClick={handleDisconnect}
               disabled={disconnecting}
-              className="rounded-md border border-dash-border px-3 py-1.5 text-[13px] text-dash-ink-secondary hover:bg-dash-border disabled:opacity-50"
+              className="nre-meta-profile-action disabled:opacity-50"
             >
               {disconnecting ? "Disconnecting…" : "Disconnect"}
             </button>
           </div>
-          {advertisersError && <p className="mt-2 text-[13px] text-red-300">{advertisersError}</p>}
+          {advertisersError && (
+            <p role="alert" className="mt-2 text-[13px] text-dash-error">
+              {advertisersError}
+            </p>
+          )}
           {advertisers && advertisers.length === 0 && (
-            <p className="mt-2 text-[13px] text-emerald-200/80">No advertisers found for this connection.</p>
+            <p className="mt-2 text-[13px] text-emerald-200/80">
+              No advertisers found for this connection.
+            </p>
           )}
           {advertisers && advertisers.length > 0 && (
             <ul className="mt-2 max-h-48 space-y-1 overflow-y-auto rounded-md border border-emerald-900/50 bg-emerald-950/20 p-3 text-[13px]">
@@ -153,7 +188,7 @@ export function TikTokAdsSettings({
       ) : !regionRestricted ? (
         <a
           href={tiktokConfigured ? "/api/tiktok/connect" : "#"}
-          className={`inline-block rounded-md px-4 py-2 text-[14px] font-medium ${
+          className={`inline-flex min-h-11 items-center justify-center rounded-md px-4 py-2 text-sm font-medium ${
             tiktokConfigured
               ? "nre-account-primary bg-dash-accent hover:bg-dash-accent-hover"
               : "cursor-not-allowed bg-dash-border text-dash-ink-muted"

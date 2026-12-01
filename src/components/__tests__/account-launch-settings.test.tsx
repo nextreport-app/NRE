@@ -26,7 +26,7 @@ describe("Meta launch settings",()=>{
   const deferred=html.slice(html.indexOf("Other platform connections"));
   expect(html).not.toMatch(/<summary[^>]*>Other platform connections/);
     expect(html).not.toMatch(/<summary[^>]*>Report notifications/);
-  for(const text of ["Google Ads API Sync","TikTok Ads"])expect(deferred).toContain(text);
+  for(const text of ["Google Ads","TikTok Ads"])expect(deferred).toContain(text);
   expect(html).toContain("Report notifications &amp; automations");
   for(const text of ["How to get a Slack webhook","Catch Hook","Run once","Save integrations"])expect(html).toContain(text);
   if(connected && process.env.NRE_ACCOUNT_REVIEW_HTML)writeFileSync(process.env.NRE_ACCOUNT_REVIEW_HTML,html);
