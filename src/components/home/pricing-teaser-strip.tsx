@@ -18,36 +18,26 @@ export function PricingTeaserStrip() {
   ] as const;
 
   return (
-    <section
-      className="border-y border-navy-border bg-navy-panel px-4 py-8 sm:px-6 sm:py-10"
-      aria-labelledby="pricing-teaser-heading"
-    >
-      <div className="mx-auto flex max-w-5xl flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="text-center lg:text-left">
-          <h2 id="pricing-teaser-heading" className="text-xl font-semibold text-white sm:text-2xl">
-            {marketing.pricingTitle}
-          </h2>
-          <p className="mt-1.5 text-sm text-ink-secondary">{marketing.pricingSubtitle}</p>
-        </div>
-
-        <div className="flex flex-col items-center gap-5 lg:items-end">
-          <div className="space-y-2 text-center text-sm text-ink-secondary lg:text-right">
-            {plans.map(plan => (
-              <p key={plan.id}>
-                <span className="font-medium text-white">{getPlanDisplayName(plan.id)}</span>{" · "}
-                <span className="font-semibold text-white">{formattedPlanPrice(plan.id, currency)}{perMonth}</span>{" · "}
-                {plan.clients} client workspaces
-              </p>
-            ))}
+    <section className="nre-pricing-teaser border-y border-navy-border bg-navy-panel px-6 py-14 sm:py-16" aria-labelledby="pricing-teaser-heading">
+      <div className="mx-auto max-w-6xl">
+        <div className="flex flex-wrap items-end justify-between gap-5">
+          <div>
+            <h2 id="pricing-teaser-heading" className="text-2xl font-semibold text-ink sm:text-3xl">{marketing.pricingTitle}</h2>
+            <p className="mt-3 text-base text-ink-secondary">{marketing.pricingSubtitle}</p>
           </div>
-
-          <Link
-            href="/pricing"
-            className="inline-flex items-center justify-center rounded-full border border-navy-border bg-navy/80 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:border-ink-muted hover:bg-navy"
-          >
-            View pricing
+          <Link href="/pricing" className="nre-hero-cta-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold">
+            View pricing <span aria-hidden="true">→</span>
           </Link>
         </div>
+        <dl className="mt-8 grid gap-4 sm:grid-cols-3">
+          {plans.map(plan => (
+            <div key={plan.id} className="nre-plan-summary rounded-xl border border-navy-border p-5">
+              <dt className="text-base font-semibold text-ink">{getPlanDisplayName(plan.id)}</dt>
+              <dd className="mt-3"><span className="text-3xl font-bold tracking-tight text-ink">{formattedPlanPrice(plan.id, currency)}</span><span className="text-sm text-ink-secondary">{perMonth}</span></dd>
+              <dd className="mt-2 text-sm text-ink-secondary">Up to {plan.clients} client workspaces</dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </section>
   );

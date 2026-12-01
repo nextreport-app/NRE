@@ -77,7 +77,7 @@ export function SocialProofCounter({
         <span className="text-ink-muted/60" aria-hidden="true">
           ·
         </span>
-        <span className="text-xs font-medium uppercase tracking-wide text-emerald-400/90">{home.socialProofLiveHint}</span>
+        <span className="nre-live-label text-xs font-bold uppercase tracking-wide">{home.socialProofLiveHint}</span>
       </div>
     );
   }
@@ -91,7 +91,7 @@ export function SocialProofCounter({
     <div className={boxClass} aria-live="polite">
       <p className="text-sm font-semibold text-white">{totalText}</p>
       {weekText ? <p className="mt-0.5 text-xs text-ink-secondary">{weekText}</p> : null}
-      <p className="mt-1 text-[10px] uppercase tracking-wide text-ink-muted">{home.socialProofLiveHint}</p>
+      <p className="nre-live-status mt-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide"><LivePulseDot /><span className="nre-live-label">{home.socialProofLiveHint}</span></p>
     </div>
   );
 }

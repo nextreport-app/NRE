@@ -6,8 +6,8 @@ import { MetaWalkthroughVideo } from "@/components/meta-walkthrough-video";
 /** Homepage + marketing — Loom walkthrough without the long chapter list. */
 export function MetaWalkthroughPromoSection({
   kicker = "Video walkthrough",
-  title = "Meta CSV export → branded report in one flow",
-  lead = "Watch the full path: Ads Reporting (day-wise CSV) through the NextReport wizard — generate, preview, and share.",
+  title = "From Meta data to a client-ready report",
+  lead = "See the CSV workflow: import, review, generate and share.",
   showFullGuideLink = true,
 }: {
   kicker?: string;
