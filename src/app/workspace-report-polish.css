@@ -1,0 +1,38 @@
+/* Focused client and report-wizard refinement; report output styling stays separate. */
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-clients-page .nre-client-card a.nre-client-quick-action { border: 2px solid #1769d2; color: #1255af; background: #fff; font-size: .8125rem; font-weight: 650; border-radius: .75rem; }
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-clients-page .nre-client-card a.nre-client-quick-action:hover { background: #edf5ff; border-color: #1255af; }
+html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-clients-page .nre-client-card a.nre-client-quick-action { background: #1d2c40; border-color: #8cc2ff; color: #b6d8ff; }
+.nre-report-wizard .nre-wizard-step-content { border-radius: 1rem; }
+html[data-site-theme="light"] .nre-report-wizard .nre-wizard-metrics { background: transparent; border: 0; box-shadow: none; padding-inline: 0; padding-top: 0; }
+.nre-report-wizard .nre-wizard-metric-panel { border-radius: 1rem; box-shadow: 0 4px 16px #123d7908; }
+.nre-report-wizard .nre-campaign-metric-header { background: linear-gradient(110deg, #eef5ff, #f8fbff); border-bottom: 1px solid #d0e0f3; }
+.nre-report-wizard .nre-metric-campaign-symbol { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; border-radius: .75rem; background: #e1eeff; color: #1769d2; }
+.nre-metric-campaign-symbol svg { width: 1.35rem; height: 1.35rem; }
+html[data-site-theme="light"] .nre-app-shell .nre-report-wizard .nre-metric-campaign-name { color: #0b285a; font-size: 1rem; font-weight: 650; line-height: 1.5; overflow-wrap: anywhere; }
+html[data-site-theme="light"] .nre-app-shell .nre-report-wizard .nre-metric-objective { background: #fff; border: 1px solid #b7cfea; color: #1255af; border-radius: 999px; font-size: .6875rem; font-weight: 600; }
+html[data-site-theme="light"] .nre-app-shell .nre-report-wizard .nre-wizard-metric-chip { background: #edf5ff; border-color: #9abfec; border-radius: 999px; min-height: 2.75rem; }
+.nre-report-wizard .nre-wizard-metric-chip > span:first-child { font-weight: 600; }
+.nre-report-wizard .nre-wizard-metric-chip button { min-width: 2.25rem; min-height: 2.25rem; border-radius: 999px; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard .nre-wizard-metrics .nre-available-metric { border-color: #9abfec; background: #fff; color: #1255af; border-radius: .75rem; }
+html[data-site-theme="light"] .nre-report-wizard .nre-wizard-review-stage { background: radial-gradient(ellipse at 95% 0%, #e5efff, transparent 55%), #f7faff; border: 1px solid #c8dcf4; border-radius: 1.25rem; padding-inline: 1.25rem; padding-top: 1.25rem; }
+html[data-site-theme="light"] .nre-report-wizard .nre-wizard-generate-success { border-color: #b9d1ed; box-shadow: 0 10px 30px #123d790d; }
+html[data-site-theme="light"] .nre-report-wizard .nre-wizard-generate-success__header { background: radial-gradient(ellipse at 100% 0%, #e4efff, transparent 65%), #eef8f5; }
+html[data-site-theme="light"] .nre-report-wizard .nre-wizard-success-body { background: linear-gradient(#fff 60%, #f6faff); }
+.nre-success-next .nre-next-action { --next-border: #1769d2; --next-ink: #1255af; --next-bg: #fff; }
+.nre-success-next .nre-next-action-generate { --next-bg: #1769d2; --next-ink: #fff; }
+.nre-success-next .nre-next-action-schedule-review { --next-border: #7654c6; --next-ink: #5436a3; --next-bg: #f3efff; }
+.nre-success-next .nre-next-action-performance { --next-border: #158d7c; --next-ink: #07695a; --next-bg: #ecfaf5; }
+.nre-success-next .nre-next-action-schedule { --next-border: #8a4dd0; --next-ink: #6b32b8; --next-bg: #f6f0ff; }
+.nre-success-next .nre-next-action-manage { --next-border: #6384ab; --next-ink: #214467; --next-bg: #f1f5fb; }
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wizard .nre-success-next :is(a, button).nre-next-action { border: 2px solid var(--next-border); color: var(--next-ink); background: var(--next-bg); font-weight: 650; border-radius: .875rem; min-height: 3.25rem; padding: .75rem 1rem; box-shadow: 0 2px 6px #123d7906; }
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wizard .nre-success-next :is(a, button).nre-next-action:hover { box-shadow: 0 4px 12px #123d791a; filter: brightness(.97); }
+html[data-site-theme="dark"] .nre-report-wizard .nre-campaign-metric-header { background: #1b304a; border-color: #3a516e; }
+html[data-site-theme="dark"] .nre-report-wizard .nre-metric-campaign-symbol { background: #234368; color: #b6d8ff; }
+html[data-site-theme="dark"] .nre-success-next .nre-next-action:not(.nre-next-action-generate) { --next-bg: #1d2c40; --next-ink: #dcecff; --next-border: #8cc2ff; }
+html[data-site-theme="dark"] .nre-success-next .nre-next-action:is(.nre-next-action-schedule, .nre-next-action-schedule-review) { --next-border: #bea2ff; --next-ink: #e4d6ff; }
+html[data-site-theme="dark"] .nre-success-next .nre-next-action.nre-next-action-performance { --next-border: #6fd5bf; --next-ink: #bcf5e9; }
+.nre-app-shell :is(.nre-client-quick-action, .nre-next-action):focus-visible { outline: 3px solid #1769d2; outline-offset: 3px; }
+@media (max-width: 639px) {
+  .nre-report-wizard .nre-metric-campaign-symbol { width: 2rem; height: 2rem; }
+  html[data-site-theme="light"] .nre-report-wizard .nre-wizard-review-stage { padding-inline: .875rem; padding-top: .875rem; }
+}

@@ -206,7 +206,7 @@ export function WizardGenerateSuccessPanel({
         </div>
       </div>
 
-      <div className="space-y-5 p-4 sm:p-5">
+      <div className="nre-wizard-success-body space-y-5 p-4 sm:p-5">
         {generatedWithCsvMismatch ? (
           <div className="nre-wizard-callout-warn rounded-lg px-4 py-3.5">
             <p className="nre-wizard-callout-warn__title text-[14px] font-semibold">
@@ -423,7 +423,7 @@ export function WizardGenerateSuccessPanel({
         {/* Section E — continue working */}
         <section
           aria-labelledby="success-continue-heading"
-          className="border-t border-dash-border pt-5"
+          className="nre-success-next border-t border-dash-border pt-5"
         >
           <h3 id="success-continue-heading" className="text-sm font-semibold text-dash-ink">
             What’s next?
@@ -435,12 +435,12 @@ export function WizardGenerateSuccessPanel({
             <button
               type="button"
               onClick={handleGenerateAnother}
-              className={`${chipClass} min-h-[48px] gap-2 rounded-xl`}
+              className={`${chipClass} nre-next-action nre-next-action-generate min-h-[48px] gap-2 rounded-xl`}
             >
               <svg aria-hidden="true" className="shrink-0" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
               Generate another report
             </button>
-            <Link href="/reports?tab=scheduled" target="_blank" rel="noopener noreferrer" onClick={persistSnapshotIfReady} className={`${chipClass} min-h-[48px] gap-2 rounded-xl`}>
+            <Link href="/reports?tab=scheduled" target="_blank" rel="noopener noreferrer" onClick={persistSnapshotIfReady} className={`${chipClass} nre-next-action nre-next-action-schedule-review min-h-[48px] gap-2 rounded-xl`}>
               <ClientTaskIcon type="schedule" />
               Review scheduled reports
             </Link>
@@ -449,7 +449,7 @@ export function WizardGenerateSuccessPanel({
               target="_blank"
               rel="noopener noreferrer"
               onClick={persistSnapshotIfReady}
-              className={`${chipClass} min-h-[48px] gap-2 rounded-xl`}
+              className={`${chipClass} nre-next-action nre-next-action-reports min-h-[48px] gap-2 rounded-xl`}
             >
               <ClientTaskIcon type="report" />
               View all reports
@@ -461,7 +461,7 @@ export function WizardGenerateSuccessPanel({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={persistSnapshotIfReady}
-                className={`${chipClass} min-h-[48px] gap-2 rounded-xl`}
+                className={`${chipClass} nre-next-action nre-next-action-${action.icon} min-h-[48px] gap-2 rounded-xl`}
               >
                 <ClientTaskIcon type={action.icon} />
                 {action.label}

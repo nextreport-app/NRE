@@ -194,7 +194,7 @@ export function ReportReminderSettings({
           ) : (
             <div className="min-w-0 [&_[role=dialog]]:max-w-full">
               <WizardDatePicker
-                label="First reminder on"
+                label={initial ? "Next reminder on" : "First reminder on"}
                 value={date}
                 onChange={setDate}
                 showYear
@@ -253,7 +253,7 @@ export function ReportReminderSettings({
         >
           <div>
             <p className="nre-reminder-eyebrow mb-1 text-xs font-medium">
-              {monthly ? "Next reminder" : "Reminder starts"}
+              {initial || monthly ? "Next reminder" : "Reminder starts"}
             </p>
             <strong className="text-base font-semibold text-dash-ink">
               {clientActivityDate(firstDate + "T12:00:00Z", "UTC", false)}

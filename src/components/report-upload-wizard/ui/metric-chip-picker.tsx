@@ -42,7 +42,7 @@ export function MetricChipPicker({ selected, available, lockedKeys = [], onAdd, 
         {selected.length >= limit && <p className="mt-2 text-xs text-dash-ink-secondary">{limit}-metric limit reached. Remove a metric to add another.</p>}
         <div className="mt-3 flex flex-wrap gap-2">
           {(showAll ? candidates : candidates.slice(0, 8)).map(metric => (
-            <button key={metric.key} type="button" aria-label={`Add ${metric.label}`} disabled={selected.length >= limit} onClick={() => onAdd(metric)} className="inline-flex min-h-10 max-w-full items-center gap-2 rounded-lg border border-dash-border px-3 py-2 text-xs text-dash-ink-secondary hover:bg-dash-card hover:text-dash-ink focus-visible:outline-2 focus-visible:outline-dash-accent disabled:opacity-50">
+            <button key={metric.key} type="button" aria-label={`Add ${metric.label}`} disabled={selected.length >= limit} onClick={() => onAdd(metric)} className="nre-available-metric inline-flex min-h-10 max-w-full items-center gap-2 rounded-lg border border-dash-border px-3 py-2 text-xs text-dash-ink-secondary hover:bg-dash-card hover:text-dash-ink focus-visible:outline-2 focus-visible:outline-dash-accent disabled:opacity-50">
               <span aria-hidden className="text-dash-success">+</span><span className="min-w-0 break-words text-left">{metric.label}</span>
             </button>
           ))}
