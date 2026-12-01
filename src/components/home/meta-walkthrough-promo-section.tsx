@@ -16,7 +16,7 @@ export function MetaWalkthroughPromoSection({
   showFullGuideLink?: boolean;
 }) {
   return (
-    <section className="border-y border-navy-border bg-navy-panel/40 px-6 py-16 sm:py-20">
+    <section className="nre-workflow-section border-y border-navy-border bg-navy-panel/40 px-6 py-16 sm:py-20">
       <div className="mx-auto max-w-3xl">
         <p className="text-center text-xs font-semibold uppercase tracking-widest text-accent-orange">{kicker}</p>
         <h2 className="mt-2 text-center text-2xl font-bold text-white sm:text-3xl">{title}</h2>

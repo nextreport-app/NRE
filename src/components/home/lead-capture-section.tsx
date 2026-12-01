@@ -9,7 +9,7 @@ export function LeadCaptureSection() {
   const { home } = useSiteCopy();
 
   return (
-    <section className="border-t border-navy-border bg-navy-panel px-6 py-12 sm:py-14">
+    <section className="nre-enquiry-section border-t border-navy-border bg-navy-panel px-6 py-12 sm:py-14">
       <div className="mx-auto max-w-6xl">
         <div className="rounded-xl border border-navy-border bg-navy p-6 sm:flex sm:items-start sm:gap-10 sm:p-8">
           <div className="sm:max-w-sm sm:shrink-0">

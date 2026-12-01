@@ -7,14 +7,14 @@ export function HowItWorksSection() {
   const { home } = useSiteCopy();
 
   return (
-    <section className="bg-navy px-6 py-20">
+    <section className="nre-steps-section bg-navy px-6 py-20">
       <div className="mx-auto max-w-5xl">
         <h2 className="text-center text-2xl font-semibold text-white sm:text-3xl">{home.howItWorksTitle}</h2>
         <p className="mx-auto mt-3 max-w-2xl text-center text-sm text-ink-muted">{home.howItWorksSubtitle}</p>
 
         <div className="mt-12 grid gap-10 sm:grid-cols-3 sm:gap-8">
           {home.howItWorksSteps.map((step, index) => (
-            <div key={step.title} className="text-center">
+            <div key={step.title} className="nre-step-card text-center">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent-orange text-lg font-bold text-navy">
                 {index + 1}
               </div>
