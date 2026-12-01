@@ -1,5 +1,6 @@
 "use client";
 
+import { SpecialistTimeSavingsSection } from "@/components/home/specialist-time-savings-section";
 import { useSiteCopy } from "@/hooks/use-site-copy";
 
 export function SampleReportSection() {
@@ -21,6 +22,7 @@ export function SampleReportSection() {
         <div className="min-w-0 flex-1">
           <h2 className="text-xl font-semibold text-white sm:text-2xl">{home.sampleTitle}</h2>
           <p className="mt-2 text-sm leading-relaxed text-ink-muted">{home.sampleBody}</p>
+          <SpecialistTimeSavingsSection />
         </div>
         <div className="flex flex-col gap-2 md:w-64 md:shrink-0">
           <a

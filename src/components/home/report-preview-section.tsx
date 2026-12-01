@@ -257,22 +257,24 @@ function SlideCarousel({
         </button>
       </div>
 
-      <div className="mt-4 flex items-center justify-center gap-2">
-        {slides.map((slide, i) => (
-          <button
-            key={slide.name}
-            type="button"
-            onClick={() => goTo(i)}
-            aria-label={`Show slide ${i + 1}: ${slide.name}`}
-            aria-current={i === index}
-            className="flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-accent"
-          ><span aria-hidden="true" className="h-2 w-2 rounded-full transition-colors" style={{ background: i === index ? "var(--nre-site-accent)" : "var(--color-navy-border)" }} /></button>
-        ))}
-      </div>
+      <div className="nre-carousel-controls">
+        <div className="flex items-center justify-center gap-1">
+          {slides.map((slide, i) => (
+            <button
+              key={slide.name}
+              type="button"
+              onClick={() => goTo(i)}
+              aria-label={`Show slide ${i + 1}: ${slide.name}`}
+              aria-current={i === index}
+              className="flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-accent"
+            ><span aria-hidden="true" className="h-2 w-2 rounded-full transition-colors" style={{ background: i === index ? "var(--nre-site-accent)" : "var(--color-navy-border)" }} /></button>
+          ))}
+        </div>
 
-      <p className="mt-2 text-center text-[11px] text-ink-muted sm:text-xs">
-        {index + 1} / {slides.length} — {slides[index].name}
-      </p>
+        <p className="mt-2 text-center text-[11px] text-ink-muted sm:text-xs">
+          {index + 1} / {slides.length} — {slides[index].name}
+        </p>
+      </div>
     </div>
   );
 }
@@ -286,13 +288,13 @@ export function ReportPreviewSection() {
         <h2 className="text-2xl font-semibold text-white sm:text-3xl">{home.reportPreviewTitle}</h2>
         <p className="mx-auto mt-3 max-w-2xl text-base text-ink-muted">{home.reportPreviewSubtitle}</p>
 
-        <div className="mt-12">
+        <div className="nre-preview-stage">
           <SlideCarousel
             slideNames={home.reportSlideNames}
             prevLabel={home.reportPrevSlide}
             nextLabel={home.reportNextSlide}
           />
-          <p className="mt-6 text-sm text-ink-muted">{home.reportPreviewFootnote}</p>
+          <p className="nre-preview-footnote text-sm text-ink-muted">{home.reportPreviewFootnote}</p>
         </div>
       </div>
     </section>
