@@ -39,8 +39,8 @@ export function SiteChromeFooter() {
 
   return (
     <>
-      <footer className="site-footer border-t border-navy-border bg-navy px-4 py-10 sm:px-6 sm:py-12">
-        <div className="mx-auto max-w-6xl">
+      <footer className="site-footer nre-colored-footer border-t border-navy-border bg-navy">
+        <div className="nre-footer-main mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-5 lg:gap-6">
             <div className="col-span-2 sm:col-span-3 lg:col-span-1">
               <Link href="/" className="inline-block">
@@ -64,16 +64,19 @@ export function SiteChromeFooter() {
               <SocialLinksFooter />
             </div>
           </div>
+        </div>
+        <div className="nre-footer-bottom">
+          <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-center text-xs text-ink-muted sm:text-left">{footer.copyright}</p>
+              <SiteThemeControls />
+            </div>
 
-          <div className="mt-8 flex flex-col gap-4 border-t border-navy-border pt-6 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-center text-xs text-ink-muted sm:text-left">{footer.copyright}</p>
-            <SiteThemeControls />
+            <p className="mt-4 text-center text-[11px] leading-relaxed text-ink-muted/90 sm:text-left">
+              Meta and Google are trademarks of their respective owners. NextReport is not
+              affiliated with Meta Platforms, Inc. or Google LLC.
+            </p>
           </div>
-
-          <p className="mt-4 text-center text-[11px] leading-relaxed text-ink-muted/90 sm:text-left">
-            Meta and Google are trademarks of their respective owners. NextReport is not
-            affiliated with Meta Platforms, Inc. or Google LLC.
-          </p>
         </div>
       </footer>
       {themeAreaForPath(pathname ?? "/") === "site" && <WhatsAppButton />}

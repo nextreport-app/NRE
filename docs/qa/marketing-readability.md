@@ -13,3 +13,9 @@ Build with `npx next build --webpack`, which avoids the migration command in `np
 The broader `scripts/qa/check-marketing-appearance.cjs` covers homepage invariants and public route/theme consistency. Forms are reviewed with local dummy values; production user data and account actions are not required.
 
 Verified: production build including TypeScript, targeted ESLint, 109 tests, 50 detail-page route/theme/width checks and 40 broader public URL/theme checks passed. No overflow or client exceptions were found. Computed text-contrast review of the five pages in both appearances found no remaining failures; the embedded dark wizard explicitly retains light text. Desktop/mobile screenshots were inspected, with cookie overlays dismissed and scrolling reset before capture. External video posters remain dependent on YouTube CDN availability; video IDs and playback behavior were not changed.
+
+## Shared footer color
+
+Baseline `9cc55d1a`. The shared footer now uses a pale blue link area (`#edf4fe`) and navy utility band (`#0b285a`), with a darker blue link area in dark appearance. Copyright and controls sit in a full-width band while retaining the same aligned content width. Links, labels, logo and theme/language controls use contrasting colors and visible focus. The change covers public and authenticated layouts; shared browser reports continue to omit the footer. Links, copy and control behavior are preserved.
+
+Footer verification: production build including TypeScript, targeted ESLint and 59 regression tests passed. Forty fixture checks cover public, client, account and billing footers in both appearances at 320/390/768/1440px. Desktop/mobile screenshots reviewed; public-page contrast and theme/language controls also checked without any account mutations.
