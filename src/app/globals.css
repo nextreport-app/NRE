@@ -1941,3 +1941,8 @@ html[data-site-area="workspace"][data-site-theme="light"] .nre-brand-theme .nre-
 .nre-legal-page { overflow-wrap: anywhere; }
 
 html[data-site-theme="light"] .nre-brand-theme :is(main, .nre-app-shell) :is(summary, p.uppercase, .nre-pilot-eyebrow):not(:where(.nre-keep-dark-surface *, .nre-marketing-report *, .nre-client-report *)) { color: var(--nre-brand-navy); }
+
+
+/* Approved blue emphasis within otherwise navy headings. */
+html[data-site-theme="light"] .nre-brand-theme main h1 .nre-studio-title-tail,
+html[data-site-theme="light"] .nre-brand-theme main .nre-bottom-cta h2 .nre-marketing-accent-phrase { color: #1769d2; }

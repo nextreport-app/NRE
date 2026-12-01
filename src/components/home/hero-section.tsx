@@ -61,7 +61,7 @@ export function HeroSection({ loggedIn }: { loggedIn: boolean }) {
               <>
                 {marketing.heroHeadlineBefore}
                 <span className="nre-studio-accent">{marketing.heroHeadlineAccent}</span>
-                {marketing.heroHeadlineAfter}
+                <span className="nre-studio-title-tail">{marketing.heroHeadlineAfter}</span>
               </>
             ) : (
               marketing.heroHeadline
