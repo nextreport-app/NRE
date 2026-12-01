@@ -183,3 +183,5 @@ html[data-site-theme="dark"] .nre-homepage-studio .nre-time-savings-icon { backg
 
 html[data-site-theme="light"] .nre-homepage-studio .nre-studio-eyebrow { color: var(--nre-brand-navy); }
 html[data-site-theme="light"] .nre-homepage-studio .nre-hero-subtitle { color: var(--nre-brand-body); font-weight: 500; }
+
+.nre-homepage-studio .nre-studio-title-tail { color: var(--studio-blue); }

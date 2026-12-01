@@ -37,7 +37,7 @@ fs.mkdirSync(outputDir, { recursive: true });
     assert.equal(await page.evaluate(() => localStorage.getItem("nre.theme.v3")), "light");
 
     assert.equal(await hero.locator("h1").evaluate(element => getComputedStyle(element).color), "rgb(11, 40, 90)");
-    assert.equal(await page.locator(".nre-bottom-cta .nre-marketing-accent-phrase").evaluate(element => getComputedStyle(element).color), "rgb(11, 40, 90)");
+    assert.equal(await page.locator(".nre-bottom-cta .nre-marketing-accent-phrase").evaluate(element => getComputedStyle(element).color), "rgb(23, 105, 210)");
     assert.equal(await page.getByText("No signup required. Opens in PowerPoint or Google Slides.", { exact: true }).count(), 0);
     const font = await hero.locator("h1").evaluate(element => getComputedStyle(element).fontFamily);
     assert.equal(await page.locator(".nre-pilot-copy h2").evaluate(element => getComputedStyle(element).fontFamily), font);
@@ -51,6 +51,7 @@ fs.mkdirSync(outputDir, { recursive: true });
     assert.equal(await hero.locator('.nre-cta-trust').evaluate(e => getComputedStyle(e).fontWeight), '600');
     assert.equal(await page.locator('.public-site-header .nre-brand-wordmark').evaluate(e => getComputedStyle(e).color), 'rgb(11, 40, 90)');
     assert.equal(await page.locator('.public-site-header nav[aria-label="Main"] a').first().evaluate(e => getComputedStyle(e).color), 'rgb(11, 40, 90)');
+    assert.equal(await hero.locator('.nre-studio-title-tail').evaluate(e => getComputedStyle(e).color), 'rgb(23, 105, 210)');
     const heroBox = await hero.boundingBox();
     const headlineBox = await hero.locator("h1").boundingBox();
     assert(headlineBox.y - heroBox.y < 170, "hero copy should use the upper space");
