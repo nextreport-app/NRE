@@ -2,12 +2,12 @@
 
 import { useSiteCopy } from "@/hooks/use-site-copy";
 
-/** ROI strip — placed above “Client reports in three moves”. */
+/** Time-saving note inside the sample-download panel. */
 export function SpecialistTimeSavingsSection() {
   const { home } = useSiteCopy();
 
   return (
-    <section className="nre-studio-time-section border-b border-navy-border bg-navy-panel px-6 pt-5 pb-8 sm:pt-6 sm:pb-10">
+    <div className="nre-sample-savings">
       <div className="nre-time-savings-card">
         <span className="nre-time-savings-icon" aria-hidden="true">
           <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -19,6 +19,6 @@ export function SpecialistTimeSavingsSection() {
           {home.specialistTimeSavings}
         </p>
       </div>
-    </section>
+    </div>
   );
 }

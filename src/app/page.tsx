@@ -25,7 +25,6 @@ import { SampleReportSection } from "@/components/home/sample-report-section";
 import { LeadCaptureSection } from "@/components/home/lead-capture-section";
 import { TestimonialsSection } from "@/components/home/testimonials-section";
 import { TryNextReportCtaSection } from "@/components/home/try-next-report-cta-section";
-import { SpecialistTimeSavingsSection } from "@/components/home/specialist-time-savings-section";
 
 export const metadata = pageMetadata({
   title: "Meta Ads Reporting, Budget Alerts & GA4 Overview",
@@ -52,7 +51,6 @@ export default async function Home() {
       <main className="nre-homepage nre-homepage-studio flex-1">
         <HeroSection loggedIn={loggedIn} />
         <SampleReportSection />
-        <SpecialistTimeSavingsSection />
         <MetaWalkthroughPromoSection />
         <HowItWorksSection />
         <section aria-label="Platform connections" className="border-y border-navy-border bg-navy-panel/30 px-6 py-6">

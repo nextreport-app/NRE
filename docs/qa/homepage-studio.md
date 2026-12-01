@@ -35,3 +35,11 @@ Baseline `5175032c`. The three-move overview uses a compact header/link and a se
 The entire live activity strip is omitted from the homepage, including its initial social-proof stats fetch. Its reusable component and backend stats remain available for future use; report generation and telemetry are unchanged.
 
 Verified: production build including TypeScript, targeted ESLint, 79 regression tests and 40 built-app URL/theme checks passed. Browser checks assert three steps, compact desktop/mobile geometry, the preserved download link, a borderless time-saving note and the absent live strip. Both appearances were checked at 390/768/1024/1440px, plus a 320px overflow smoke check. Full-page and section screenshots were reviewed on desktop and mobile.
+
+## Compact preview and combined sample section
+
+Baseline `75f3337b`. Reduce the report-preview heading, stage margins, outer padding, frame width/padding and reserved slide height while preserving all four dark report examples and their data. Slide dots and the current-slide label now share a compact row; navigation targets remain 44px. The initial desktop preview section measures about 627px.
+
+The sample download and time-saving message now share one section and one pale blue panel. The savings note sits within the sample content, and no standalone savings section or dividing rule remains. Mobile uses the full panel width for paragraphs rather than leaving an empty illustration column. Copy, download URL, brand theme, hero and other sections remain unchanged.
+
+Verification includes the production build with TypeScript, targeted ESLint and 79 passing tests. The browser appearance script checks the combined section structure, absent dividers, compact preview height, all four slides, preserved metrics/copy and both site appearances at 390/768/1024/1440px. A separate 320px overflow smoke check and desktop/mobile screenshot review cover the final layout.
