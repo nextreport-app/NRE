@@ -12,19 +12,18 @@ it('repeats the actual snapshot date windows in both main comparison sections',(
  expect(html.match(/Nov 17 – Nov 23, 2026/g)?.length).toBeGreaterThanOrEqual(3);
  expect(html).toContain('America/Chicago');
 });
-it('groups qualified gains with green change badges and previous/current values',()=>{
+it('starts with open account totals and shows each active campaign only once',()=>{
  const html=renderToStaticMarkup(<MetaPerformanceDashboard client={client}/>);
- const gains=html.slice(html.indexOf('aria-label="Recent performance gains"'), html.indexOf('aria-label="Account metrics"'));
- expect(gains).not.toContain('What improved');
- expect(gains).toContain('[Campaign]');
- expect(gains).toContain('nre-meta-gain-change');
- expect(gains).toContain('+300%');expect(gains).toContain('−87.5%');
- expect(gains.match(/<article/g)).toHaveLength(1);
- expect(gains).not.toContain('<summary');
+ expect(html).not.toContain('Performance summary');expect(html).not.toContain('Comparison summary');expect(html).not.toContain('Recent performance gains');
+ expect(html.indexOf('aria-label="Account metrics"')).toBeLessThan(html.indexOf('aria-label="Campaign results"'));
+ expect(html).toMatch(/<details[^>]*open=""[^>]*aria-label="Account metrics"/);
+ expect(html.match(/Lead generation/g)).toHaveLength(1);
+ expect(html).toContain('+300%');expect(html).toContain('−87.5%');
 });
 it('does not celebrate saved stale performance as fresh gains',()=>{
  const html=renderToStaticMarkup(<MetaPerformanceDashboard client={{...client,performanceFresh:false}}/>);
  expect(html).not.toContain('Recent performance gains');
+ expect(html).toContain('These are saved figures. Refresh before making decisions.');
 });
 it('replaces first-load instructions once performance facts exist',()=>{
  const html=renderToStaticMarkup(<MetaMonitoringSetup client={client} busy={false} onEnable={()=>{}} onLinked={async()=>{}} onActivity={()=>{}}/>);
@@ -49,14 +48,21 @@ it('hides zero selected-spend campaigns while retaining previous account activit
 it('colors decreased spend red without reversing the meaning of lower acquisition costs',()=>{
  const html=renderToStaticMarkup(<MetaPerformanceDashboard client={client}/>);
  expect(html).toMatch(/title="Spend change, not a performance rating"[^>]*class="[^"]*text-red-400/);
- expect(html).toContain('nre-meta-gain-change');
+ expect(html).toContain('−87.5%');
 });
-it('uses three large section headings and removes redundant summary labels',()=>{
+it('uses two large section headings and removes redundant summary labels',()=>{
  const html=renderToStaticMarkup(<MetaPerformanceDashboard client={client}/>);
- expect(html.match(/nre-meta-section-icon/g)).toHaveLength(3);
+ expect(html.match(/nre-meta-section-icon/g)).toHaveLength(2);
  expect(html).toContain('nre-meta-section-heading');
  expect(html).not.toContain('What improved');
  expect(html).not.toContain('Highlighted figures show the selected period.');
  expect(html).toContain('Selected period');expect(html).toContain('Previous period');
  expect(html).toContain('aria-label="Metric comparisons"');
+});
+it('retains every spending campaign without a selected highlights subset',()=>{
+ const campaigns=Array.from({length:8},(_,index)=>({...client.performance!.facts!.campaigns[0],id:`campaign-${index}`,name:`Distinct campaign ${index}`}));
+ const html=renderToStaticMarkup(<MetaPerformanceDashboard client={{...client,performance:{...client.performance!,facts:{...client.performance!.facts!,campaigns}}}}/>);
+ expect(html.match(/<article/g)).toHaveLength(8);
+ for(const campaign of campaigns) expect(html.split(campaign.name)).toHaveLength(2);
+ expect(html).not.toContain('Recent performance gains');
 });
