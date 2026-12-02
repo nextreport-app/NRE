@@ -408,6 +408,7 @@ model Client {
   // lib/nre/campaigns.ts's resolveCampaignSelection, which drives the
   // report upload wizard's Campaigns step.
   lastDeselectedCampaigns String? @db.Text
+  metaDashboardViews String? @db.Text
   // Versioned JSON opt-in memory for optional ad-set slides: knownKeys +
   // selectedKeys. The legacy column name is retained; old exclusion arrays
   // are ignored because they cannot establish an explicit slide inclusion.

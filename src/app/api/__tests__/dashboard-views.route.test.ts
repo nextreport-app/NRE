@@ -1,0 +1,13 @@
+import {beforeEach,expect,it,vi} from 'vitest';
+const m=vi.hoisted(()=>({user:'owner',find:vi.fn(),update:vi.fn()}));
+vi.mock('@/lib/auth',()=>({auth:async()=>m.user?{user:{id:m.user}}:null}));
+vi.mock('@/lib/prisma',()=>({prisma:{client:{findUnique:m.find,updateMany:m.update}}}));
+import {GET,POST,DELETE} from '../clients/[id]/dashboard-views/route';
+const ctx={params:Promise.resolve({id:'c'})},client={id:'c',userId:'owner',metaAdAccountId:'123',metaDashboardViews:null};
+const request=(body:object)=>new Request('https://test/api',{method:'POST',body:JSON.stringify(body)});
+const body={name:'Purchase review',filters:{campaignIds:['1'],metricKeys:['results','cpr']}};
+beforeEach(()=>{vi.clearAllMocks();m.user='owner';m.find.mockResolvedValue(client);m.update.mockResolvedValue({count:1});});
+it('requires ownership for reads and writes',async()=>{m.user='';expect((await GET(request({}),ctx)).status).toBe(401);m.user='other';expect((await POST(request(body),ctx)).status).toBe(404);expect(m.update).not.toHaveBeenCalled();});
+it('saves bounded filters only to this client/account with optimistic locking',async()=>{const r=await POST(request(body),ctx);expect(r.status).toBe(200);const data=await r.json();expect(data.views[0].name).toBe(body.name);expect(m.update).toHaveBeenCalledWith(expect.objectContaining({where:{id:'c',userId:'owner',metaAdAccountId:'123',metaDashboardViews:null}}));const raw=m.update.mock.calls[0][0].data.metaDashboardViews;m.find.mockResolvedValue({...client,metaDashboardViews:raw});expect((await GET(request({}),ctx)).status).toBe(200);expect((await POST(request(body),ctx)).status).toBe(409);expect((await DELETE(request({id:data.views[0].id}),ctx)).status).toBe(200);});
+it('rejects empty selections, unknown deletion and conflicting writes',async()=>{expect((await POST(request({...body,filters:{campaignIds:[],metricKeys:null}}),ctx)).status).toBe(400);expect((await DELETE(request({id:'abc'}),ctx)).status).toBe(400);m.update.mockResolvedValue({count:0});expect((await POST(request(body),ctx)).status).toBe(409);});
+it('does not reuse views after linking a different Meta account',async()=>{m.find.mockResolvedValue({...client,metaDashboardViews:JSON.stringify({accountId:'old',views:[{id:crypto.randomUUID(),...body}]})});expect(await(await GET(request({}),ctx)).json()).toEqual({views:[]});});

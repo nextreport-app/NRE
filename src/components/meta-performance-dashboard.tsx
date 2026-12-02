@@ -19,6 +19,9 @@ import {
   type DashboardMetric,
 } from "@/lib/performance-monitor/dashboard-metrics";
 import { PortfolioBadge } from "./portfolio-board";
+import {MetaDashboardExplorer} from "./meta-dashboard-explorer";
+import {includeMetric} from "@/lib/performance-monitor/explorer";
+import type {PerformanceFacts} from "@/lib/performance-monitor/facts";
 
 
 function SectionIcon({ kind }: {kind: "account" | "campaigns"}) {
@@ -80,6 +83,7 @@ function MetricsTable({
   currency: string;
   fresh: boolean;
 }) {
+  if(!metrics.length)return null;
   return (
     <>
     <div className="mt-3 space-y-3 sm:hidden" aria-label="Metric comparisons">
@@ -89,7 +93,7 @@ function MetricsTable({
         <div className="mt-2"><Change metric={metric} fresh={fresh}/></div>
       </div>)}
     </div>
-    <div className="mt-3 hidden max-w-full overflow-x-auto sm:block">
+    <div className="nre-meta-metrics-table mt-3 hidden max-w-full overflow-x-auto sm:block">
       <table className="w-full min-w-[560px] text-left text-[15px]">
         <thead>
           <tr className="text-sm text-dash-ink-secondary">
@@ -138,6 +142,7 @@ function MetricHighlights({
   currency: string;
   fresh: boolean;
 }) {
+  if(!metrics.length)return null;
   return (
     <dl
       className={`grid grid-cols-2 gap-3 ${metrics.length % 3 === 0 ? "lg:grid-cols-3" : "lg:grid-cols-4"}`}
@@ -163,20 +168,21 @@ function MetricHighlights({
   );
 }
 
-export function MetaPerformanceDashboard({
-  client: c,
-}: {
-  client: OverviewRow;
-}) {
-  const facts = c.performance?.facts
+export function MetaPerformanceDashboard({client}:{client:OverviewRow}) {
+  if(!client.performance?.facts)return null;
+  return <MetaDashboardExplorer key={client.id} client={client}>{(facts,metricKeys,scope)=><MetaPerformanceContent client={client} sourceFacts={facts} metricKeys={metricKeys} scope={scope}/>}</MetaDashboardExplorer>;
+}
+function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope}:{client:OverviewRow;sourceFacts:PerformanceFacts;metricKeys:string[]|null;scope:string}) {
+  const facts = sourceFacts
     ? evaluatePerformanceFacts({
-        ...c.performance.facts,
-        empty: !c.performance.facts.campaigns.some(hasComparisonActivity),
-        campaigns: c.performance.facts.campaigns.filter(hasComparisonActivity),
+        ...sourceFacts,
+        empty: !sourceFacts.campaigns.some(hasComparisonActivity),
+        campaigns: sourceFacts.campaigns.filter(hasComparisonActivity),
       })
     : undefined;
   if (!facts) return null;
-  const highlights = accountHighlightMetrics(facts);
+  const highlights = accountHighlightMetrics(facts).filter(m=>includeMetric(m,metricKeys));
+  const accountRows = remainingAccountMetrics(facts).filter(m=>includeMetric(m,metricKeys));
   const campaigns = facts.campaigns.filter(campaign => campaign.current.spend > 0).sort(
     (a, b) =>
       ({
@@ -216,14 +222,14 @@ export function MetaPerformanceDashboard({
         aria-label="Account metrics"
         className="nre-meta-section rounded-2xl border border-blue-400/25 bg-dash-bg p-4 sm:p-5"
       >
-        <summary className="nre-meta-section-heading cursor-pointer list-none [&::-webkit-details-marker]:hidden"><SectionIcon kind="account"/><h3>Account totals</h3><span aria-hidden="true" className="ml-auto text-base">⌄</span></summary>
+        <summary className="nre-meta-section-heading cursor-pointer list-none [&::-webkit-details-marker]:hidden"><SectionIcon kind="account"/><h3>{scope}</h3><span aria-hidden="true" className="ml-auto text-base">⌄</span></summary>
         <SectionComparisonDates current={facts.periodA} previous={facts.periodB} timezone={c.timezone} custom={!!c.performance?.config?.performanceCustomStart}/>
         {!c.performanceFresh && (
           <p className="mt-2 text-sm text-dash-ink-secondary">
             These are saved figures. Refresh before making decisions.
           </p>
         )}
-        {budgetAlert && budgetAlert.tone !== "neutral" && (
+        {scope === "Account totals" && budgetAlert && budgetAlert.tone !== "neutral" && (
           <a
             href={`/clients/${c.id}#budget-monitor`}
             role="alert"
@@ -250,6 +256,7 @@ export function MetaPerformanceDashboard({
             These totals match the single campaign below.
           </p>
         )}
+        {!highlights.length&&!accountRows.length&&<p className="mt-4 text-sm text-dash-ink-secondary">No selected metrics apply to these campaigns. Adjust the metric or campaign selection.</p>}
         <div className="mt-4">
           <MetricHighlights
             metrics={highlights}
@@ -258,7 +265,7 @@ export function MetaPerformanceDashboard({
           />
           <div className="mt-4">
             <MetricsTable
-              metrics={remainingAccountMetrics(facts)}
+              metrics={accountRows}
               currency={c.currency}
               fresh={c.performanceFresh}
             />
@@ -280,7 +287,7 @@ export function MetaPerformanceDashboard({
         {!campaigns.length && <p className="mt-4 text-sm text-dash-ink-secondary">No campaigns had spend in the selected period.</p>}
         {campaigns.map((campaign, index) => {
           const state = comparisonCampaignState(campaign);
-          const cards = campaignHighlightMetrics(campaign);
+          const cards = campaignHighlightMetrics(campaign).filter(m=>includeMetric(m,metricKeys));
           const cardKeys = new Set(cards.map((m) => m.key));
           return (
             <article
@@ -306,6 +313,7 @@ export function MetaPerformanceDashboard({
                   are shown without a favorable/unfavorable rating.
                 </p>
               )}
+              {metricKeys!==null&&!campaignComparisonMetrics(campaign).some(m=>includeMetric(m,metricKeys))&&<p className="mt-4 text-sm text-dash-ink-secondary">None of the selected metrics apply to this campaign’s objective.</p>}
               <div className="mt-4">
                 <MetricHighlights
                   metrics={cards}
@@ -315,7 +323,7 @@ export function MetaPerformanceDashboard({
               </div>
               <MetricsTable
                 metrics={campaignComparisonMetrics(campaign).filter(
-                  (m) => !cardKeys.has(m.key),
+                  (m) => !cardKeys.has(m.key) && includeMetric(m,metricKeys),
                 )}
                 currency={c.currency}
                 fresh={c.performanceFresh}

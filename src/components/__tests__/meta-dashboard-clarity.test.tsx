@@ -17,7 +17,7 @@ it('starts with open account totals and shows each active campaign only once',()
  expect(html).not.toContain('Performance summary');expect(html).not.toContain('Comparison summary');expect(html).not.toContain('Recent performance gains');
  expect(html.indexOf('aria-label="Account metrics"')).toBeLessThan(html.indexOf('aria-label="Campaign results"'));
  expect(html).toMatch(/<details[^>]*open=""[^>]*aria-label="Account metrics"/);
- expect(html.match(/Lead generation/g)).toHaveLength(1);
+ expect(html.slice(html.indexOf('aria-label="Campaign results"')).match(/Lead generation/g)).toHaveLength(1);
  expect(html).toContain('+300%');expect(html).toContain('−87.5%');
 });
 it('does not celebrate saved stale performance as fresh gains',()=>{
@@ -63,7 +63,7 @@ it('retains every spending campaign without a selected highlights subset',()=>{
  const campaigns=Array.from({length:8},(_,index)=>({...client.performance!.facts!.campaigns[0],id:`campaign-${index}`,name:`Distinct campaign ${index}`}));
  const html=renderToStaticMarkup(<MetaPerformanceDashboard client={{...client,performance:{...client.performance!,facts:{...client.performance!.facts!,campaigns}}}}/>);
  expect(html.match(/<article/g)).toHaveLength(8);
- for(const campaign of campaigns) expect(html.split(campaign.name)).toHaveLength(2);
+ for(const campaign of campaigns) expect(html.slice(html.indexOf('aria-label="Campaign results"')).split(campaign.name)).toHaveLength(2);
  expect(html).not.toContain('Recent performance gains');
 });
 it('explains an empty current-period campaign list without restoring the summary',()=>{

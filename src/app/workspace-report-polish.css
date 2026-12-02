@@ -115,3 +115,21 @@ html[data-site-area="workspace"][data-site-theme="dark"] .nre-clients-page .nre-
 html[data-site-theme="dark"] .nre-meta-performance .nre-meta-section-icon { background: #233d5b; color: #b4d5ff; }
 html[data-site-theme="dark"] .nre-meta-performance .nre-meta-dates { background: #182535; }
 html[data-site-theme="dark"] .nre-meta-performance .nre-meta-campaign-label { color: #b4d5ff; }
+
+.nre-meta-print-header { display:none; }
+@media print {
+  body:has(.nre-meta-printing) * { visibility:hidden; }
+  body .nre-meta-printing, body .nre-meta-printing * { visibility:visible; }
+  body .nre-meta-printing { position:absolute; inset:0 auto auto 0; width:100%; color:#111; background:#fff; }
+  body .nre-meta-printing .nre-no-print, body .nre-meta-printing .nre-no-print * { display:none!important; }
+  body .nre-meta-printing .nre-meta-print-header { display:block; margin-bottom:1.5rem; }
+  body .nre-meta-printing .nre-meta-print-header h1 { font-size:20pt; font-weight:700; }
+  body .nre-meta-printing .nre-meta-section { margin-top:1rem; background:#fff; color:#111; }
+  body .nre-meta-printing details > * { display:block; }
+  body .nre-meta-printing details > summary { display:flex; }
+  body .nre-meta-printing article { break-inside:avoid; }
+  body .nre-meta-printing [aria-label="Metric comparisons"] { display:none!important; }
+  body .nre-meta-printing .nre-meta-metrics-table { display:block!important; overflow:visible; }
+  body .nre-meta-printing table { min-width:0!important; width:100%; font-size:10pt; }
+  body .nre-meta-printing :is(a,button) { box-shadow:none; }
+}
