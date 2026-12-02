@@ -133,3 +133,13 @@ html[data-site-theme="dark"] .nre-meta-performance .nre-meta-campaign-label { co
   body .nre-meta-printing table { min-width:0!important; width:100%; font-size:10pt; }
   body .nre-meta-printing :is(a,button) { box-shadow:none; }
 }
+
+/* Nested comparisons keep money readable inside narrow drill-down panels. */
+.nre-meta-entity { container-type:inline-size; }
+.nre-meta-entity .nre-ga4-metric-card > dd:first-of-type { font-size:1.25rem; }
+@container (max-width:320px) {
+  .nre-meta-entity-header { flex-direction:column; }
+  .nre-meta-entity-heading { width:100%; }
+  .nre-meta-entity dl { grid-template-columns:minmax(0,1fr); }
+  .nre-meta-entity [aria-label="Metric comparisons"] .grid { grid-template-columns:minmax(0,1fr); }
+}

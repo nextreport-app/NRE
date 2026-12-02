@@ -348,3 +348,9 @@ it("scopes full-period account insights by campaign IDs for unique reach",async(
  const url=new URL(String(fetch.mock.calls[0][0]));expect(url.searchParams.get("level")).toBe("account");expect(JSON.parse(url.searchParams.get("filtering")!)).toEqual([{field:"campaign.id",operator:"IN",value:["1","2"]}]);expect(url.searchParams.get("time_increment")).toBe("all_days");
  await expect(fetchMetaPerformancePeriodInsights({accessToken:"test-token",adAccountId:"123",sinceIso:"2026-11-02",untilIso:"2026-12-01",level:"account",campaignIds:[]})).rejects.toThrow();
 });
+it('requests ad insights with verified campaign/ad-set filters and full-period fields',async()=>{
+ const fetch=vi.fn().mockResolvedValue(new Response(JSON.stringify({data:[]}),{status:200}));vi.stubGlobal('fetch',fetch);
+ await fetchMetaPerformancePeriodInsights({accessToken:'test',adAccountId:'123',sinceIso:'2026-11-02',untilIso:'2026-12-01',level:'ad',campaignIds:['1'],adsetId:'10'});
+ const url=new URL(String(fetch.mock.calls[0][0]));expect(url.searchParams.get('level')).toBe('ad');expect(JSON.parse(url.searchParams.get('filtering')!)).toEqual([{field:'campaign.id',operator:'IN',value:['1']},{field:'adset.id',operator:'IN',value:['10']}]);expect(url.searchParams.get('fields')).toContain('ad_id,ad_name');expect(url.searchParams.get('fields')).toContain('video_thruplay_watched_actions');expect(url.searchParams.get('fields')?.split(',')).not.toContain('results');expect(url.searchParams.get('time_increment')).toBe('all_days');
+ await expect(fetchMetaPerformancePeriodInsights({accessToken:'test',adAccountId:'123',sinceIso:'2026-11-02',untilIso:'2026-12-01',level:'ad',campaignIds:['1']})).rejects.toThrow();
+});

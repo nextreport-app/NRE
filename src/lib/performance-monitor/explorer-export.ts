@@ -10,12 +10,12 @@ export function safeSpreadsheetText(value:unknown):string|number|boolean|null{
  if(value==null)return null;if(typeof value==='number'||typeof value==='boolean')return value;
  const text=String(value);return /^[\s\u0000-\u001f]*[=+\-@]/.test(text)?`'${text}`:text;
 }
-export function dashboardCsv(rows:ReturnType<typeof dashboardExportRows>){
+export function dashboardCsv(rows:Record<string,unknown>[]){
  if(!rows.length)throw Error('Select at least one available metric to export.');
  const keys=Object.keys(rows[0]);const cell=(value:unknown)=>`"${String(safeSpreadsheetText(value)??'').replace(/"/g,'""')}"`;
  return '\uFEFF'+[keys.map(cell).join(','),...rows.map(row=>keys.map(k=>cell(row[k as keyof typeof row])).join(','))].join('\r\n');
 }
-export async function downloadDashboard(rows:ReturnType<typeof dashboardExportRows>,format:'csv'|'xlsx',filename:string){
+export async function downloadDashboard(rows:Record<string,unknown>[],format:'csv'|'xlsx',filename:string){
  if(!rows.length)throw Error('Select at least one available metric to export.');
  let blob:Blob;
  if(format==='csv')blob=new Blob([dashboardCsv(rows)],{type:'text/csv;charset=utf-8'});

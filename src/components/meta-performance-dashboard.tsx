@@ -8,7 +8,6 @@ import {
   budgetAlertPresentation,
   budgetWindow,
 } from "@/lib/budget-monitor-facts";
-import { metricChange } from "@/lib/performance-monitor/metric-change";
 import {
   remainingAccountMetrics,
   accountHighlightMetrics,
@@ -16,8 +15,9 @@ import {
   campaignHighlightMetrics,
   duplicateAccountTotals,
   comparisonCampaignState,
-  type DashboardMetric,
 } from "@/lib/performance-monitor/dashboard-metrics";
+import {MetricHighlights,MetricsTable} from "./meta-comparison-metrics";
+import {MetaCampaignDrilldown} from "./meta-campaign-drilldown";
 import { PortfolioBadge } from "./portfolio-board";
 import {MetaDashboardExplorer} from "./meta-dashboard-explorer";
 import {includeMetric} from "@/lib/performance-monitor/explorer";
@@ -28,151 +28,16 @@ function SectionIcon({ kind }: {kind: "account" | "campaigns"}) {
   return <span aria-hidden="true" className="nre-meta-section-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{kind === "account" ? <><path d="M3 21h18M5 21V8h14v13M3 8l9-5 9 5M9 12v5m6-5v5"/></> : <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><path d="M6 14v6h12v-6M12 10v10"/></>}</svg></span>;
 }
 
-function formatted(
-  n: DashboardMetric["current"],
-  unit: DashboardMetric["unit"],
-  currency: string,
-) {
-  if (n == null) return "—";
-  return (
-    new Intl.NumberFormat(
-      "en-US",
-      unit === "money"
-        ? {
-            style: "currency",
-            currency,
-            maximumFractionDigits: n > 0 && n < 0.1 ? 4 : 2,
-          }
-        : {
-            maximumFractionDigits:
-              unit === "percent" || unit === "multiple" ? 2 : 1,
-          },
-    ).format(n) + (unit === "percent" ? "%" : unit === "multiple" ? "×" : "")
-  );
-}
-function Change({
-  metric,
-  fresh,
-}: {
-  metric: DashboardMetric;
-  fresh: boolean;
-}) {
-  const delta = metricChange(
-    metric.current,
-    metric.previous,
-    metric.key.split(":")[0],
-    metric.label,
-    fresh && metric.comparable !== false,
-  );
-  const tone = metric.key === "spend" && fresh && metric.current != null && metric.previous != null && metric.previous > 0 ? metric.current > metric.previous ? "positive" : metric.current < metric.previous ? "negative" : "neutral" : delta.tone;
-  return (
-    <span
-      title={metric.key === "spend" ? "Spend change, not a performance rating" : undefined}
-      className={`inline-flex whitespace-nowrap rounded-full border px-2 py-1 text-sm font-semibold ${tone === "positive" ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-400" : tone === "negative" ? "border-red-400/30 bg-red-400/10 text-red-400" : "border-dash-border text-dash-ink-secondary"}`}
-    >
-      {delta.label}
-    </span>
-  );
-}
-function MetricsTable({
-  metrics,
-  currency,
-  fresh,
-}: {
-  metrics: DashboardMetric[];
-  currency: string;
-  fresh: boolean;
-}) {
-  if(!metrics.length)return null;
-  return (
-    <>
-    <div className="mt-3 space-y-3 sm:hidden" aria-label="Metric comparisons">
-      {metrics.map(metric => <div key={metric.key} className="rounded-lg border border-dash-border bg-dash-card p-3">
-        <p className="text-base font-semibold">{metric.label}</p>
-        <div className="mt-2 grid grid-cols-2 gap-3"><p><span className="block text-sm text-dash-ink-secondary">Selected period</span><strong className="mt-1 block text-base tabular-nums">{formatted(metric.current,metric.unit,currency)}</strong></p><p><span className="block text-sm text-dash-ink-secondary">Previous period</span><span className="mt-1 block text-base tabular-nums">{formatted(metric.previous,metric.unit,currency)}</span></p></div>
-        <div className="mt-2"><Change metric={metric} fresh={fresh}/></div>
-      </div>)}
-    </div>
-    <div className="nre-meta-metrics-table mt-3 hidden max-w-full overflow-x-auto sm:block">
-      <table className="w-full min-w-[560px] text-left text-[15px]">
-        <thead>
-          <tr className="text-sm text-dash-ink-secondary">
-            <th className="py-3 pr-3 font-medium">Metric</th>
-            <th className="px-3 font-medium">Selected period</th>
-            <th className="px-3 font-medium">Previous period</th>
-            <th className="pl-3 font-medium">Change</th>
-          </tr>
-        </thead>
-        <tbody>
-          {metrics.map((metric) => (
-            <tr key={metric.key} className="border-t border-dash-border">
-              <th
-                className={`py-3 pr-3 ${metric.key === "results" || metric.key === "cpr" ? "font-semibold" : "font-normal"}`}
-              >
-                {metric.label}
-              </th>
-              <td className="px-3 font-semibold tabular-nums">
-                {formatted(metric.current, metric.unit, currency)}
-              </td>
-              <td className="px-3 tabular-nums text-dash-ink-secondary">
-                {formatted(metric.previous, metric.unit, currency)}
-              </td>
-              <td className="pl-3">
-                <Change metric={metric} fresh={fresh} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-    </>
-  );
-}
 function SectionComparisonDates({ current, previous, timezone, custom = false }: { current: { startIso: string; endIso: string }; previous: { startIso: string; endIso: string }; timezone: string; custom?: boolean }) {
   const days = Math.round((Date.parse(current.endIso)-Date.parse(current.startIso))/86400000)+1;
   return <div className="nre-meta-dates my-4 rounded-xl border border-dash-border p-4"><p className="text-base font-bold sm:text-lg">{custom ? "Selected" : "Last"} {days} {days === 1 ? "day" : "days"} vs previous {days} {days === 1 ? "day" : "days"}</p><div className="mt-3 grid gap-3 sm:grid-cols-2"><p><span className="block text-sm font-medium text-dash-ink-secondary">Selected period</span><strong className="mt-1 block text-base">{searchDateRange(current)}</strong></p><p><span className="block text-sm font-medium text-dash-ink-secondary">Previous period</span><strong className="mt-1 block text-base">{searchDateRange(previous)}</strong></p></div><p className="mt-3 text-sm text-dash-ink-secondary">{timezone}</p></div>;
 }
 
-function MetricHighlights({
-  metrics,
-  currency,
-  fresh,
-}: {
-  metrics: DashboardMetric[];
-  currency: string;
-  fresh: boolean;
-}) {
-  if(!metrics.length)return null;
-  return (
-    <dl
-      className={`grid grid-cols-2 gap-3 ${metrics.length % 3 === 0 ? "lg:grid-cols-3" : "lg:grid-cols-4"}`}
-    >
-      {metrics.map((metric) => (
-        <div
-          key={metric.key}
-          className="nre-ga4-metric-card relative min-w-0 overflow-hidden rounded-xl border border-dash-border bg-dash-card p-4"
-        >
-          <dt className="text-sm text-dash-ink-secondary">{metric.label}</dt>
-          <dd className="mt-2 break-words text-2xl font-semibold tabular-nums">
-            {formatted(metric.current, metric.unit, currency)}
-          </dd>
-          <dd className="mt-2">
-            <Change metric={metric} fresh={fresh} />
-          </dd>
-          <dd className="mt-2 text-sm text-dash-ink-secondary">
-            Previous {formatted(metric.previous, metric.unit, currency)}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 export function MetaPerformanceDashboard({client}:{client:OverviewRow}) {
   if(!client.performance?.facts)return null;
-  return <MetaDashboardExplorer key={client.id} client={client}>{(facts,metricKeys,scope)=><MetaPerformanceContent client={client} sourceFacts={facts} metricKeys={metricKeys} scope={scope}/>}</MetaDashboardExplorer>;
+  return <MetaDashboardExplorer key={client.id} client={client}>{(facts,metricKeys,scope,sourceCheckedAt)=><MetaPerformanceContent client={client} sourceFacts={facts} metricKeys={metricKeys} scope={scope} sourceCheckedAt={sourceCheckedAt}/>}</MetaDashboardExplorer>;
 }
-function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope}:{client:OverviewRow;sourceFacts:PerformanceFacts;metricKeys:string[]|null;scope:string}) {
+function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,sourceCheckedAt}:{client:OverviewRow;sourceFacts:PerformanceFacts;metricKeys:string[]|null;scope:string;sourceCheckedAt?:string}) {
   const facts = sourceFacts
     ? evaluatePerformanceFacts({
         ...sourceFacts,
@@ -181,6 +46,7 @@ function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope}:{client:
       })
     : undefined;
   if (!facts) return null;
+  const fresh = c.performanceFresh && sourceCheckedAt===c.performance?.checkedAt;
   const highlights = accountHighlightMetrics(facts).filter(m=>includeMetric(m,metricKeys));
   const accountRows = remainingAccountMetrics(facts).filter(m=>includeMetric(m,metricKeys));
   const campaigns = facts.campaigns.filter(campaign => campaign.current.spend > 0).sort(
@@ -224,7 +90,7 @@ function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope}:{client:
       >
         <summary className="nre-meta-section-heading cursor-pointer list-none [&::-webkit-details-marker]:hidden"><SectionIcon kind="account"/><h3>{scope}</h3><span aria-hidden="true" className="ml-auto text-base">⌄</span></summary>
         <SectionComparisonDates current={facts.periodA} previous={facts.periodB} timezone={c.timezone} custom={!!c.performance?.config?.performanceCustomStart}/>
-        {!c.performanceFresh && (
+        {!fresh && (
           <p className="mt-2 text-sm text-dash-ink-secondary">
             These are saved figures. Refresh before making decisions.
           </p>
@@ -261,13 +127,13 @@ function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope}:{client:
           <MetricHighlights
             metrics={highlights}
             currency={c.currency}
-            fresh={c.performanceFresh}
+            fresh={fresh}
           />
           <div className="mt-4">
             <MetricsTable
               metrics={accountRows}
               currency={c.currency}
-              fresh={c.performanceFresh}
+              fresh={fresh}
             />
           </div>
         </div>
@@ -304,7 +170,7 @@ function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope}:{client:
                     Goal: {campaign.objective.toLowerCase()}
                   </p>
                 </div>
-                <PortfolioBadge state={c.performanceFresh ? state : "check"} />
+                <PortfolioBadge state={fresh ? state : "check"} />
               </div>
               <SectionComparisonDates current={facts.periodA} previous={facts.periodB} timezone={c.timezone} custom={!!c.performance?.config?.performanceCustomStart}/>
               {!campaign.comparableResults && (
@@ -318,7 +184,7 @@ function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope}:{client:
                 <MetricHighlights
                   metrics={cards}
                   currency={c.currency}
-                  fresh={c.performanceFresh}
+                  fresh={fresh}
                 />
               </div>
               <MetricsTable
@@ -326,9 +192,10 @@ function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope}:{client:
                   (m) => !cardKeys.has(m.key) && includeMetric(m,metricKeys),
                 )}
                 currency={c.currency}
-                fresh={c.performanceFresh}
+                fresh={fresh}
               />
 
+              <MetaCampaignDrilldown key={`${c.id}:${campaign.id}:${sourceCheckedAt}:${facts.periodA.startIso}:${facts.periodA.endIso}`} clientId={c.id} campaign={campaign} checkedAt={sourceCheckedAt} currency={c.currency} timezone={c.timezone} metricKeys={metricKeys} clientName={c.name}/>
             </article>
           );
         })}
