@@ -363,7 +363,6 @@ export function AgencyOverview({
               </div>
             )}
             <MetaPerformanceDashboard client={c} />
-            <Link className="mt-4 mr-3 inline-block text-sm font-semibold text-dash-accent hover:underline" href={`/clients/${c.id}#budget-monitor`}>Budget &amp; alert settings →</Link>
             {c.adsManagerUrl && <ExternalDashboardLink href={c.adsManagerUrl}>Open this account in Ads Manager</ExternalDashboardLink>}
           </section>
         ))}

@@ -1,8 +1,9 @@
 import { expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { OverviewRow } from "@/lib/agency-overview";
-import { MetaPerformanceDashboard } from "../meta-performance-dashboard";
+import { MetaPerformanceContent } from "../meta-performance-dashboard";
 import { MetaMonitoringSetup } from "../meta-monitoring-setup";
+const MetaPerformanceDashboard=({client}:{client:OverviewRow})=><MetaPerformanceContent client={client} sourceFacts={client.performance!.facts!} metricKeys={null} scope="Account totals" sourceCheckedAt={client.performance!.checkedAt}/>;
 const current = {spend:100,impressions:10000,clicks:300,results:40,cpr:2.5,cpc:0.33,ctr:3};
 const previous = {spend:200,impressions:10000,clicks:200,results:10,cpr:20,cpc:1,ctr:2};
 const client = {id:'test',name:'Test account',linked:true,currency:'USD',timezone:'America/Chicago',performanceEnabled:true,performanceFresh:true,budgetFresh:false,emailEnabled:false,performance:{config:{performanceCustomStart:null},facts:{periodA:{startIso:'2026-11-24',endIso:'2026-11-30'},periodB:{startIso:'2026-11-17',endIso:'2026-11-23'},current,previous,empty:false,campaigns:[{id:'campaign',name:'Lead generation',objective:'WEBSITE LEADS',costLabel:'Cost per website lead',current,previous,comparableResults:true,signals:[]}]}}} as unknown as OverviewRow;

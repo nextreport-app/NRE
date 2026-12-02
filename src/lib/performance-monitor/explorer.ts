@@ -24,11 +24,12 @@ export function validateSelection(facts:PerformanceFacts,filters:DashboardFilter
 /** Add only additive counts. Unique reach is supplied by Meta, never summed. */
 export function selectedCampaignFacts(facts:PerformanceFacts,ids:string[]):PerformanceFacts {
  const chosen=new Set(ids),campaigns=facts.campaigns.filter(c=>chosen.has(campaignKey(c)));
- if(campaigns.length!==chosen.size||!campaigns.length)throw Error("Choose campaigns from the current comparison.");
+ if(campaigns.length!==chosen.size||new Set(campaigns.map(campaignKey)).size!==chosen.size||!campaigns.length)throw Error("Choose campaigns from the current comparison.");
  const period=(key:'current'|'previous'):PeriodMetrics=>{
   const sum=(field:keyof PeriodMetrics)=>campaigns.every(c=>c[key][field]!=null||(c[key].spend===0&&c[key].impressions===0))?campaigns.reduce((n,c)=>n+(c[key][field]??0),0):null;
   const spend=campaigns.reduce((n,c)=>n+c[key].spend,0),impressions=campaigns.reduce((n,c)=>n+c[key].impressions,0),clicks=sum('clicks'),linkClicks=sum('linkClicks');
-  return {spend,impressions,clicks,ctr:clicks!=null&&impressions>0?clicks/impressions*100:null,cpc:clicks!=null&&clicks>0?spend/clicks:null,linkClicks,linkCpc:linkClicks!=null&&linkClicks>0?spend/linkClicks:null,results:null,cpr:null,reach:null};
+  const landingPageViews=sum('landingPageViews');
+  return {spend,impressions,clicks,ctr:clicks!=null&&impressions>0?clicks/impressions*100:null,cpc:clicks!=null&&clicks>0?spend/clicks:null,linkClicks,linkCpc:linkClicks!=null&&linkClicks>0?spend/linkClicks:null,results:null,cpr:null,reach:campaigns.length===1?campaigns[0][key].reach??null:null,landingPageViews,landingPageCost:landingPageViews!=null&&landingPageViews>0?spend/landingPageViews:null,addToCart:sum('addToCart'),initiateCheckout:sum('initiateCheckout'),purchaseValue:sum('purchaseValue')};
  };
  return {...facts,campaigns,current:period('current'),previous:period('previous'),empty:!campaigns.some(c=>c.current.spend>0)};
 }
