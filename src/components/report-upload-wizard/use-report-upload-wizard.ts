@@ -170,7 +170,6 @@ export function useReportUploadWizard({
   // clickable/completed in the step indicator even though they were never
   // shown. Only grows (a step, once visited, stays "completed" even after
   // navigating back to it and forward again).
-  const [progressNavigating, setProgressNavigating] = useState(false);
   const [visitedSteps, setVisitedSteps] = useState<Set<Step>>(() => new Set([1]));
   const stepRef = useRef<Step>(1);
   /** User confirmed objectives (metrics continue or happy-path restore) — preview/generate use full objective map. */
@@ -1771,7 +1770,8 @@ export function useReportUploadWizard({
   }
 
   function canNavigateProgress(target: Step): boolean {
-    if (progressNavigating || analyzeStatus === "loading" || apiSyncStatus === "loading" || generateStatus === "loading") return false;
+    if (analyzeStatus === "loading" || apiSyncStatus === "loading" || generateStatus === "loading") return false;
+    if (target !== step && !visitedSteps.has(target)) return false;
     if (target <= step) return true;
     if (!uploadSessionId || campaigns.length === 0) return false;
     if (target === 2) return true;
@@ -1785,18 +1785,10 @@ export function useReportUploadWizard({
     });
   }
 
-  /** Progress links use the same persistence/confirmation handlers as Continue. */
-  async function navigateProgress(target: Step) {
+  /** Labels only review reached screens. Continue CTAs unlock new destinations. */
+  function navigateProgress(target: Step) {
     if (target === step || !canNavigateProgress(target)) return;
-    if (visitedSteps.has(target)) { showStep(target); return; }
-    if (target < step) { setStep(target); return; }
-    if (target === 2) { handleImportContinue(); return; }
-    setProgressNavigating(true);
-    try {
-      if (step < 3) await handleCampaignsContinue();
-      if (target === 4) handleMetricsContinue();
-      else if (step >= 3) setStep(target);
-    } finally { setProgressNavigating(false); }
+    showStep(target);
   }
 
   // ── Improvement 2: ad-set selection (nested under each campaign row) ────
