@@ -31,7 +31,7 @@ export function ClientsPageHeader({ isEmpty, clientCount, scheduling = false }: 
 export function ClientsPageSupportLine() {
   const { dashboard: d } = useSiteCopy();
   return (
-    <aside aria-label="Client help" className="mt-8 rounded-lg border border-dash-border bg-dash-bg/30 p-4">
+    <aside aria-label="Client help" className="nre-client-help mt-8 rounded-lg border border-dash-border bg-dash-bg/30 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-dash-ink">{d.clientsSupportPrefix}</h2>
         <div className="flex flex-wrap gap-2">

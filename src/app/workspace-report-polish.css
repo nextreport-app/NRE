@@ -102,3 +102,7 @@ html[data-site-theme="dark"] .nre-client-settings :is(#client-settings, #provide
 html[data-site-theme="dark"] .nre-clients-page .nre-client-due-soon { background: #493a20; color: #ffda91; }
 html[data-site-theme="dark"] .nre-clients-page .nre-client-due-overdue { background: #502b32; color: #ffb7bf; }
 .nre-clients-page .nre-client-filter[aria-pressed="true"] { background: #1769d2; border-color: #1769d2; color: #fff; }
+
+/* Match the final report wizard's lavender help panel. */
+html[data-site-area="workspace"][data-site-theme="light"] .nre-clients-page .nre-client-help { background: #f1f0fb; border-color: #c9c5e7; border-left: 3px solid #8275bd; }
+html[data-site-area="workspace"][data-site-theme="dark"] .nre-clients-page .nre-client-help { background: #29263d; border-color: #5b527a; border-left: 3px solid #a99bd9; }
