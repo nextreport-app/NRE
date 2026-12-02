@@ -25,7 +25,9 @@ export function MetaBudgetPanel({
   onActivity,
   disabled,
   onUpdated,
+  campaignAlerts,
 }: {
+  campaignAlerts?: React.ReactNode;
   clientId: string;
   revision?: string;
   onActivity?: (busy: boolean) => void;
@@ -153,7 +155,7 @@ export function MetaBudgetPanel({
       className="mt-6 scroll-mt-6 rounded-2xl border border-dash-border bg-dash-bg p-4 sm:p-5"
     >
       <h3 className="flex items-center gap-3 text-lg font-semibold text-dash-ink">
-        <SettingsSectionIcon kind="budget"/>Monthly budget &amp; alerts
+        <SettingsSectionIcon kind="budget"/>Meta Ads budget &amp; alerts
       </h3>
       <p className="mt-1 text-sm text-dash-ink-secondary">
         Set this client’s monthly limit, excluding tax and agency fees.
@@ -192,7 +194,7 @@ export function MetaBudgetPanel({
                   (view.budget == null ? "" : String(view.budget))
                 }
                 onChange={(e) => setBudgetDraft(e.target.value)}
-                className="mt-2 block w-full rounded-xl border border-dash-border bg-dash-bg px-3 py-2 sm:w-56"
+                className="nre-budget-amount mt-2 block w-full rounded-xl border border-dash-border bg-dash-bg px-3 py-2 sm:w-56"
               />
             </label>
             <button
@@ -223,6 +225,11 @@ export function MetaBudgetPanel({
               />
               Budget tracking &amp; email alerts (warnings and overspend)
             </label>
+
+          </div>
+          {(!view.budget || !view.linked) && <p className="mt-2 text-xs text-dash-ink-secondary">{!view.budget ? "Save a budget to enable alerts." : "Connect Meta Ads to enable alerts."}</p>}
+          {campaignAlerts}
+          <div className="mt-3">
             {view.enabled && (
               <button
                 type="button"
@@ -234,7 +241,6 @@ export function MetaBudgetPanel({
               </button>
             )}
           </div>
-          {(!view.budget || !view.linked) && <p className="mt-2 text-xs text-dash-ink-secondary">{!view.budget ? "Save a budget to enable alerts." : "Connect Meta Ads to enable alerts."}</p>}
           {!!view.budget && (
             <details className="mt-4 border-t border-dash-border pt-3">
               <summary className="cursor-pointer text-sm">

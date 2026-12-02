@@ -7,6 +7,7 @@ export function ClientMonitoringSettings({ clientId, performanceEnabled, emailEn
   const router = useRouter();
   const [emails, setEmails] = useState(emailEnabled);
   const [busy, setBusy] = useState(false);
+  const [budgetBusy, setBudgetBusy] = useState(false);
   const [error, setError] = useState("");
   async function saveEmails(checked: boolean) {
     const previous = emails;
@@ -20,12 +21,11 @@ export function ClientMonitoringSettings({ clientId, performanceEnabled, emailEn
     finally { setBusy(false); }
   }
   return <section id="monthly-budget" aria-label="Budget and alert settings" className="scroll-mt-24 space-y-4">
-    <MetaBudgetPanel clientId={clientId} revision={revision} disabled={busy} onUpdated={async () => { router.refresh(); }}/>
-    <div className="rounded-xl border border-dash-border bg-dash-card p-5">
-      <h3 className="font-semibold">Performance email alerts</h3>
-      <p className="mt-2 text-sm text-dash-ink-secondary">Campaign performance alerts, separate from budget alerts.</p>
-      <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={emails} disabled={busy} onChange={e => void saveEmails(e.target.checked)}/>Email campaign review warnings</label>
-      {error && <p role="alert" className="mt-2 text-sm text-dash-error">{error}</p>}
-    </div>
+    <MetaBudgetPanel clientId={clientId} revision={revision} disabled={busy} onActivity={setBudgetBusy} onUpdated={async () => { router.refresh(); }} campaignAlerts={
+      <div className="mt-3">
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-dash-accent" checked={emails} disabled={busy || budgetBusy} onChange={e => void saveEmails(e.target.checked)}/>Email Meta campaign performance warnings</label>
+        {error && <p role="alert" className="mt-2 text-sm text-dash-error">{error}</p>}
+      </div>
+    }/>
   </section>;
 }
