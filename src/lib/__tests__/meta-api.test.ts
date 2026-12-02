@@ -6,6 +6,7 @@ import {
   exchangeForLongLivedToken,
   exchangeMetaAuthCode,
   fetchMetaAdAccountInsights,
+  fetchMetaPerformancePeriodInsights,
   fetchMetaAdAccounts,
   fetchMetaUserProfile,
   formatMetaInsightsErrorMessage,
@@ -339,4 +340,11 @@ it("fetches independent windows in two bounded waves and keeps chronological out
   await vi.advanceTimersByTimeAsync(200);
   expect((await pending).map(row=>row.date_start)).toEqual(["2026-09-01","2026-09-08","2026-09-15"]);
   expect(peak).toBe(2);vi.useRealTimers();
+});
+
+it("scopes full-period account insights by campaign IDs for unique reach",async()=>{
+ const fetch=vi.fn().mockResolvedValue(new Response(JSON.stringify({data:[{date_start:"2026-11-02",date_stop:"2026-12-01",spend:"100",reach:"70",impressions:"1000"}]}),{status:200}));vi.stubGlobal("fetch",fetch);
+ await fetchMetaPerformancePeriodInsights({accessToken:"test-token",adAccountId:"123",sinceIso:"2026-11-02",untilIso:"2026-12-01",level:"account",campaignIds:["1","2"]});
+ const url=new URL(String(fetch.mock.calls[0][0]));expect(url.searchParams.get("level")).toBe("account");expect(JSON.parse(url.searchParams.get("filtering")!)).toEqual([{field:"campaign.id",operator:"IN",value:["1","2"]}]);expect(url.searchParams.get("time_increment")).toBe("all_days");
+ await expect(fetchMetaPerformancePeriodInsights({accessToken:"test-token",adAccountId:"123",sinceIso:"2026-11-02",untilIso:"2026-12-01",level:"account",campaignIds:[]})).rejects.toThrow();
 });

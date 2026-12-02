@@ -713,11 +713,16 @@ export async function fetchMetaPerformancePeriodInsights(params: {
   sinceIso: string;
   untilIso: string;
   level: "account" | "campaign";
+  campaignIds?: string[];
 }): Promise<MetaInsightRow[]> {
   const url = new URL(
     `${metaGraphBase()}/${normalizeMetaAdAccountId(params.adAccountId)}/insights`,
   );
   url.searchParams.set("level", params.level);
+  if (params.campaignIds) {
+    if (!params.campaignIds.length || params.campaignIds.length > 100 || params.campaignIds.some(id => !/^\d+$/.test(id))) throw new ServiceError("Choose valid campaign IDs.");
+    url.searchParams.set("filtering", JSON.stringify([{field:"campaign.id",operator:"IN",value:params.campaignIds}]));
+  }
   url.searchParams.set(
     "fields",
     `${params.level === "campaign" ? "campaign_id," : ""}date_start,date_stop,spend,reach,impressions,clicks,inline_link_clicks,actions,action_values`,
