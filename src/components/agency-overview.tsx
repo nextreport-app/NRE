@@ -2,14 +2,12 @@
 
 import Link from "next/link";
 import { ExternalDashboardLink } from "./performance-presentation";
-import { MonitoringStatusGuide } from "./monitoring-status-guide";
 import {
   loadMetaOverview,
   openMetaDashboard,
 } from "@/lib/performance-monitor/dashboard-entry";
 import { useRouter } from "next/navigation";
 import { PerformanceBackLink } from "./performance-back-link";
-import { MetaBudgetPanel } from "./meta-budget-panel";
 import { MetaPerformanceDashboard } from "./meta-performance-dashboard";
 import { MetaMonitoringSetup } from "./meta-monitoring-setup";
 import { OverviewNavigation } from "./overview-navigation";
@@ -38,11 +36,10 @@ export function AgencyOverview({
     [filter, setFilter] = useState("all");
   const expanded = initialClientId;
   const router = useRouter();
-  const [budgetBusy, setBudgetBusy] = useState(false);
   const busy =
     activationBusy ??
     singleBusy ??
-    (bulkRunning ? "bulk" : budgetBusy ? "budget" : null);
+    (bulkRunning ? "bulk" : null);
   const loaded = clients !== null;
   useEffect(() => {
     const panel =
@@ -54,17 +51,9 @@ export function AgencyOverview({
       window.location.hash ===
         `#${encodeURIComponent(`meta-budget-${expanded}`)}`
     ) {
-      const budgetId = `meta-budget-${expanded}`;
-      const target = document.getElementById(budgetId) ?? panel;
-      target.scrollIntoView({
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "instant"
-          : "smooth",
-        block: "start",
-      });
-      target.focus({ preventScroll: true });
+      router.replace(`/clients/${encodeURIComponent(expanded)}#budget-monitor`);
     }
-  }, [expanded, loaded]);
+  }, [expanded, loaded, router]);
   function selectAccount(id: string) {
     router.push(`/performance/meta-ads?client=${encodeURIComponent(id)}`);
   }
@@ -273,7 +262,7 @@ export function AgencyOverview({
           <PortfolioRefresh
             clients={clients}
             scopeId={expanded}
-            disabled={!!singleBusy || !!activationBusy || budgetBusy}
+            disabled={!!singleBusy || !!activationBusy}
             onActivity={setBulkRunning}
             onComplete={load}
           />
@@ -314,8 +303,7 @@ export function AgencyOverview({
               </div>
               <AccountStatusBadges client={c} />
             </div>
-            {(!c.linked || !c.performanceEnabled) && (
-              <MetaMonitoringSetup
+            <MetaMonitoringSetup
                 key={c.id}
                 client={c}
                 busy={!!busy}
@@ -323,7 +311,6 @@ export function AgencyOverview({
                 onLinked={load}
                 onActivity={(value) => setActivationBusy(value ? c.id : null)}
               />
-            )}
             {c.performance?.checkedAt && (
               <p className="mt-3 text-xs text-dash-ink-secondary">
                 {c.performanceFresh ? "Last refreshed" : "Saved snapshot"}:{" "}
@@ -335,7 +322,7 @@ export function AgencyOverview({
                 {c.performance.error}
               </p>
             )}
-            {c.linked && <MonitoringStatusGuide />}
+
             {c.linked && (
               <div className="mt-4">
                 <DecisionSettingsPanel
@@ -346,7 +333,7 @@ export function AgencyOverview({
                         clients={clients ?? []}
                         scopeId={c.id}
                         disabled={
-                          !!singleBusy || !!activationBusy || budgetBusy
+                          !!singleBusy || !!activationBusy
                         }
                         onActivity={setBulkRunning}
                         onComplete={load}
@@ -376,55 +363,7 @@ export function AgencyOverview({
               </div>
             )}
             <MetaPerformanceDashboard client={c} />
-            <MetaBudgetPanel
-              onActivity={setBudgetBusy}
-              revision={`${c.budget?.checkedAt ?? ""}:${c.budget?.error ?? ""}`}
-              key={c.id}
-              clientId={c.id}
-              disabled={!!busy}
-              onUpdated={load}
-            />
-
-            {expanded === c.id && c.linked && (
-              <div className="mt-5 border-t border-dash-border pt-4">
-                {c.performanceEnabled && (
-                  <section
-                    aria-label="Performance alerts"
-                    className="mt-4 rounded-xl border border-dash-border p-4"
-                  >
-                    <h3 className="text-sm font-medium">Performance alerts</h3>
-                    <p className="mt-2 text-xs text-dash-ink-secondary">
-                      Critical alerts are emailed automatically while monitoring
-                      is enabled. Choose whether to also receive review
-                      warnings.
-                    </p>
-                    <div className="mt-4 text-sm">
-                      <label className="flex items-start gap-2">
-                        <input
-                          type="checkbox"
-                          className="mt-1 h-4 w-4 accent-dash-accent"
-                          checked={c.emailEnabled}
-                          disabled={!!busy}
-                          onChange={(e) =>
-                            void action(c.id, "performance-monitor", {
-                              action: "settings",
-                              enabled: c.performanceEnabled,
-                              emailEnabled: e.target.checked,
-                            })
-                          }
-                        />
-                        Also email me about review warnings
-                      </label>
-                    </div>
-                  </section>
-                )}
-                {c.performance?.emailError && (
-                  <p className="mt-3 text-xs text-amber-400">
-                    {c.performance.emailError}
-                  </p>
-                )}
-              </div>
-            )}
+            <Link className="mt-4 mr-3 inline-block text-sm font-semibold text-dash-accent hover:underline" href={`/clients/${c.id}#budget-monitor`}>Budget &amp; alert settings →</Link>
             {c.adsManagerUrl && <ExternalDashboardLink href={c.adsManagerUrl}>Open this account in Ads Manager</ExternalDashboardLink>}
           </section>
         ))}

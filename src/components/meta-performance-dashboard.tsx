@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { searchDateRange } from "@/lib/search-console/presentation";
 import { isMeaningfulImprovement } from "@/lib/performance-monitor/meaningful-improvement";
 import { hasComparisonActivity } from "@/lib/performance-monitor/campaign-activity";
 import type { OverviewRow } from "@/lib/agency-overview";
@@ -196,6 +197,30 @@ function Issue({
     </a>
   );
 }
+function RecentGains({ items, clientId, currency }: { items: { campaign: CampaignPerformance; signal: PerformanceSignal; index: number }[]; clientId: string; currency: string }) {
+  const groups = new Map<number, typeof items>();
+  for (const item of items) groups.set(item.index, [...(groups.get(item.index) ?? []), item]);
+  return <section aria-label="Recent performance gains" className="nre-meta-gains mt-5 border-t border-dash-border pt-4">
+    <h4 className="font-semibold">What improved <span className="text-sm font-normal">· {items.length} gains across {groups.size} {groups.size === 1 ? "campaign" : "campaigns"}</span></h4>
+    <p className="mt-1 text-xs text-dash-ink-secondary">Results or efficiency gains versus the previous period. Lower costs are positive too.</p>
+    <div className={`mt-3 grid gap-3 ${groups.size > 1 ? "lg:grid-cols-2" : ""}`}>
+      {[...groups].map(([index, entries]) => <article key={index} className="rounded-xl border border-dash-border bg-dash-card p-4">
+        <a href={`#meta-campaign-${clientId}-${index}`} className="block break-words text-sm font-semibold hover:underline">{entries[0].campaign.name} <span aria-hidden="true">↓</span></a>
+        <ul className={`mt-3 divide-y divide-dash-border ${groups.size === 1 ? "grid gap-x-5 sm:grid-cols-2" : ""}`}>{entries.map(({campaign, signal}) => {
+          const observation = signalObservation(campaign, signal);
+          return <li key={signal.key} className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <div><p className="text-sm font-medium">{signal.metric}</p>{observation && <p className="mt-1 text-xs text-dash-ink-secondary"><span className="sr-only">Previous: </span>{formatted(observation.previous, observation.unit === "number" ? undefined : observation.unit, currency)} <span aria-hidden="true">→</span><span className="sr-only"> Selected: </span> {formatted(observation.current, observation.unit === "number" ? undefined : observation.unit, currency)}</p>}</div>
+            <span className="nre-meta-gain-change inline-flex rounded-lg border px-2.5 py-1 text-sm font-bold tabular-nums">{signal.change! > 0 ? "+" : "−"}{Math.abs(signal.change!).toLocaleString("en-US", { maximumFractionDigits: 1 })}%</span>
+          </li>;
+        })}</ul>
+      </article>)}
+    </div>
+  </section>;
+}
+function SectionComparisonDates({ current, previous, timezone }: { current: { startIso: string; endIso: string }; previous: { startIso: string; endIso: string }; timezone: string }) {
+  return <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-dash-ink-secondary"><span><strong>Selected:</strong> {searchDateRange(current)}</span><span><strong>Previous:</strong> {searchDateRange(previous)}</span><span>{timezone}</span></p>;
+}
+
 function MetricHighlights({
   metrics,
   currency,
@@ -310,7 +335,7 @@ export function MetaPerformanceDashboard({
       <ComparisonPeriod
         current={facts.periodA}
         previous={facts.periodB}
-        custom={!!c.performance?.config.performanceCustomStart}
+        custom={!!c.performance?.config?.performanceCustomStart}
       />
       <section
         aria-label="Performance summary"
@@ -335,7 +360,7 @@ export function MetaPerformanceDashboard({
                     : unassessed
                       ? "Review the comparison below"
                       : improvements.length
-                        ? `${improvements.length} significant improvement${improvements.length === 1 ? "" : "s"}`
+                        ? `${improvements.length} performance gain${improvements.length === 1 ? "" : "s"}`
                         : "No material changes detected"}
         </h3>
         {!c.performanceFresh && (
@@ -345,7 +370,7 @@ export function MetaPerformanceDashboard({
         )}
         {budgetAlert && budgetAlert.tone !== "neutral" && (
           <a
-            href={`#meta-budget-${c.id}`}
+            href={`/clients/${c.id}#budget-monitor`}
             role="alert"
             className={`mt-4 block rounded-xl border p-4 ${budgetCritical ? "border-red-400/30 border-l-4 border-l-red-400 bg-dash-bg" : "border-amber-400/30 border-l-4 border-l-amber-400 bg-dash-bg"}`}
           >
@@ -361,7 +386,7 @@ export function MetaPerformanceDashboard({
             </p>
             <p className="mt-2 text-sm">{budgetAlert.description}</p>
             <span className="mt-2 block text-xs underline">
-              Review budget ↓
+              Manage budget settings →
             </span>
           </a>
         )}
@@ -385,16 +410,7 @@ export function MetaPerformanceDashboard({
           </p>
         )}
         {!!improvements.length && (
-          <details className="mt-4 border-t border-dash-border pt-4">
-            <summary className="cursor-pointer text-sm font-medium">
-              Improvements ({improvements.length})
-            </summary>
-            <p className="mt-2 text-xs text-dash-ink-secondary">
-              Substantial gains in campaign results or efficiency compared to
-              the previous period.
-            </p>
-            <div className="mt-3 space-y-3">{improvements.map(issueCard)}</div>
-          </details>
+          <RecentGains items={improvements} clientId={c.id} currency={c.currency}/>
         )}
       </section>
       <details
@@ -406,6 +422,7 @@ export function MetaPerformanceDashboard({
         <summary className="cursor-pointer text-lg font-semibold text-blue-400">
           Account totals
         </summary>
+        <SectionComparisonDates current={facts.periodA} previous={facts.periodB} timezone={c.timezone}/>
         {duplicateAccountTotals(facts) && (
           <p className="mt-2 text-xs text-dash-ink-secondary">
             These totals match the single campaign below.
@@ -433,6 +450,7 @@ export function MetaPerformanceDashboard({
         <h3 className="text-lg font-semibold text-blue-400">
           Campaign comparisons
         </h3>
+        <SectionComparisonDates current={facts.periodA} previous={facts.periodB} timezone={c.timezone}/>
         <BreakdownTotals
           items={[
             <>

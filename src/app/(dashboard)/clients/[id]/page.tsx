@@ -4,6 +4,7 @@ import { IntegrationSettings } from "@/components/integration-settings";
 import { ClientProviderSettings } from "@/components/client-provider-settings";
 import { clientProviderSummaries } from "@/lib/client-provider-connections";
 import { resolveClientUser } from "@/lib/client-provider-connections";
+import { ClientMonitoringSettings } from "@/components/client-monitoring-settings";
 import { ClientReportDesign } from "@/components/client-report-design";
 import { getVisitorCountryCode, isIndiaCountryCode } from "@/lib/visitor-geo";
 import { SettingsDisclosure } from "@/components/settings-disclosure";
@@ -215,7 +216,7 @@ export default async function ClientDetailPage({
 
         <ClientReportDesign clientId={client.id}/>
 
-        <Card id="budget-monitor"><CardHeading hint="Review spending, budget alerts and campaign changes together in Performance.">Budget &amp; alerts</CardHeading><Link className="text-sm font-medium text-dash-accent hover:underline" href={`/performance/meta-ads?client=${client.id}#meta-budget-${client.id}`}>Open budget &amp; alerts →</Link></Card>
+        <div id="budget-monitor" className="scroll-mt-6"><ClientMonitoringSettings key={`${client.monthlyBudget}:${client.performanceMonitorEnabled}:${client.performanceMonitorEmailEnabled}`} clientId={client.id} performanceEnabled={client.performanceMonitorEnabled} emailEnabled={client.performanceMonitorEmailEnabled}/></div>
 
 
         <SettingsDisclosure id="previous-month-data" title="Previous month data" hint="Optional · add a month-over-month comparison when you need it.">

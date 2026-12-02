@@ -1,5 +1,4 @@
 "use client";
-import { useState } from "react";
 import { MetaClientAccountSelector } from "./meta-client-account-selector";
 import type { OverviewRow } from "@/lib/agency-overview";
 export function MetaMonitoringSetup({
@@ -15,7 +14,7 @@ export function MetaMonitoringSetup({
   onLinked: () => Promise<void>;
   onActivity: (busy: boolean) => void;
 }) {
-  const [emails, setEmails] = useState(client.emailEnabled);
+  const loaded = !!client.performance?.facts;
   if (!client.linked)
     return (
       <MetaClientAccountSelector
@@ -28,32 +27,20 @@ export function MetaMonitoringSetup({
     );
   return (
     <div className="mt-4 rounded-xl border border-dash-border bg-dash-bg p-5">
-      <h3 className="font-semibold">Load your first performance comparison</h3>
+      <h3 className="font-semibold">{loaded ? client.performanceFresh ? "Performance data updated" : "Saved performance comparison" : "Load your first performance comparison"}</h3>
       <p className="mt-2 max-w-2xl text-sm text-dash-ink-secondary">
-        Compare campaign results with the previous period. This only reads your
-        ad data; it does not change your campaigns. Critical alerts are emailed
-        automatically while monitoring is enabled.
+        {loaded ? "Review account totals and campaign comparisons below." : "Compare campaign results with the previous period. This only reads your ad data; it does not change your campaigns."}
       </p>
-      <>
-        <label className="mt-4 flex items-start gap-2 text-sm">
-          <input
-            type="checkbox"
-            className="mt-1 h-4 w-4 accent-dash-accent"
-            disabled={busy}
-            checked={emails}
-            onChange={(e) => setEmails(e.target.checked)}
-          />
-          Also email me about review warnings
-        </label>
+      {(!client.performanceEnabled || !loaded) && <>
         <button
           type="button"
           disabled={busy}
-          onClick={() => onEnable(emails)}
+          onClick={() => onEnable(client.emailEnabled)}
           className="mt-4 min-h-11 rounded-xl bg-dash-accent px-5 py-2.5 text-sm font-semibold text-[#102033] disabled:opacity-50"
         >
-          {busy ? "Loading performance…" : "Enable & load performance"}
+          {busy ? "Loading performance…" : loaded ? "Enable & refresh performance" : "Enable & load performance"}
         </button>
-      </>
+      </>}
     </div>
   );
 }

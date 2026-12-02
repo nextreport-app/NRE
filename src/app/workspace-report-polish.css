@@ -81,3 +81,5 @@ html[data-site-theme="dark"] .nre-report-wizard .nre-wizard-branding { backgroun
 
 /* Current progress destinations are buttons; keep their active state unmistakable. */
 html[data-site-area="workspace"][data-site-theme] .nre-report-wizard .nre-wizard-progress button.nre-wizard-step-current { background: #1769d2; border-color: #1769d2; color: #fff; }
+.nre-app-shell .nre-meta-gains .nre-meta-gain-change { color: #086846; border-color: #91cfb5; background: #e5f7ee; }
+html[data-site-theme="dark"] .nre-app-shell .nre-meta-gains .nre-meta-gain-change { color: #a5f0cb; border-color: #3a9373; background: #153e32; }
