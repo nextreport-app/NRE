@@ -190,7 +190,8 @@ export function WizardReportSetupPanel({
                   }}
                   className="peer sr-only"
                 />
-                <span className="nre-wizard-report-type flex min-h-14 items-center justify-center gap-2 rounded-lg border border-dash-border bg-dash-card px-2 py-3 text-sm font-medium text-dash-ink-secondary transition-colors hover:border-dash-accent/50 peer-checked:border-dash-accent peer-checked:bg-dash-accent/10 peer-checked:text-dash-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-dash-accent">
+                <span data-report-kind={type}
+                  className="nre-wizard-report-type flex min-h-14 items-center justify-center gap-2 rounded-lg border border-dash-border bg-dash-card px-2 py-3 text-sm font-medium text-dash-ink-secondary transition-colors hover:border-dash-accent/50 peer-checked:border-dash-accent peer-checked:bg-dash-accent/10 peer-checked:text-dash-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-dash-accent">
                   <span
                     className={`shrink-0 ${iconColors[type] ?? "text-sky-400"}`}
                   >

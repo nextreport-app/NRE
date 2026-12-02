@@ -67,3 +67,11 @@ describe("wizardExportGuidanceForReportType", () => {
     expect(g.context).toMatch(/Daily report/i);
   });
 });
+
+it('uses account midnight rather than the India or UTC calendar for first-day guidance', () => {
+ const tip = (iso: string, zone: string) => wizardExportGuidanceForReportType({reportType:'WEEKLY',platform:'META',clientTimezone:zone,now:new Date(iso)}).lines[0];
+ expect(tip('2026-12-02T05:59:00Z','America/Chicago')).toContain("It's the 1st");
+ expect(tip('2026-12-02T06:00:00Z','America/Chicago')).toContain('Last 30 Days');
+ expect(tip('2026-12-02T05:59:00Z','Asia/Kolkata')).toContain('Last 30 Days');
+ expect(tip('2026-12-02T06:00:00Z','America/Los_Angeles')).toContain("It's the 1st");
+});

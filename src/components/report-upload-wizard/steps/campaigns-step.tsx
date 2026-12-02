@@ -177,7 +177,7 @@ export function WizardCampaignsStep() {
       <section aria-labelledby="wizard-campaigns-section-heading" className="space-y-4 rounded-xl border border-dash-border bg-dash-card p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-dash-border pb-4">
           <div className="flex items-start gap-3">
-            <span className="nre-wizard-section-marker flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-sky-500/25 bg-sky-500/10 text-sm font-semibold text-sky-400" aria-hidden="true">1</span>
+            <span className="nre-wizard-section-marker flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-sky-500/25 bg-sky-500/10 text-sm font-semibold text-sky-400" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m4 6 2 2 4-4M13 6h7M4 13h16M4 19h16"/></svg></span>
             <div><h3 id="wizard-campaigns-section-heading" className="text-[16px] font-semibold text-dash-ink">Campaign selection</h3><p className="mt-1 text-[13px] text-dash-ink-secondary">Choose which campaigns to include in this report.</p></div>
           </div>
           <p className="rounded-full border border-dash-border bg-dash-bg px-2.5 py-1 text-xs text-dash-ink-secondary" role="status">{selectedCampaigns.size} of {campaigns.length} included{campaigns.length > selectedCampaigns.size ? ` · ${campaigns.length - selectedCampaigns.size} excluded` : ""}</p>
@@ -327,7 +327,7 @@ export function WizardCampaignsStep() {
             className="space-y-4 rounded-xl border border-dash-border bg-dash-card p-4 sm:p-5"
           >
           <div className="flex items-start gap-3 border-b border-dash-border pb-4">
-            <span className="nre-wizard-section-marker flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-sky-500/25 bg-sky-500/10 text-sm font-semibold text-sky-400" aria-hidden="true">2</span>
+            <span className="nre-wizard-section-marker flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-sky-500/25 bg-sky-500/10 text-sm font-semibold text-sky-400" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m7 7h4"/></svg></span>
             <div><h3 id="wizard-objectives-section-heading" className="text-[16px] font-semibold text-dash-ink">{copy.campaignObjectives}</h3><p className="mt-1 text-[13px] text-dash-ink-secondary">{w.dataSourceMode === "api" ? "Detected from Meta API. Change a dropdown only if something looks wrong." : copy.objectivesIntro}</p></div>
           </div>
 

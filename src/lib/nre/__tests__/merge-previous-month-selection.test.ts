@@ -85,3 +85,10 @@ describe("mergePreviousMonthSelectionWithLowSpend", () => {
 it("keeps an explicit cleared selection empty on refresh", () => {
   expect(resolvePreviousMonthUiSelection(["Forms"], {Forms:264.82}, []).selectedCampaigns).toEqual([]);
 });
+
+it('checks new campaigns at the threshold but preserves known exclusions and low spend', () => {
+ expect(resolvePreviousMonthUiSelection(['Old kept','Old excluded','New leads','New tiny'], {'Old kept':990,'Old excluded':600,'New leads':10,'New tiny':3.76}, ['Old kept'], ['Old kept','Old excluded']).selectedCampaigns).toEqual(['Old kept','New leads']);
+});
+it('preserves a cleared known universe while including new eligible campaigns', () => {
+ expect(resolvePreviousMonthUiSelection(['Old','New'], {Old:50,New:20}, [], ['Old']).selectedCampaigns).toEqual(['New']);
+});
