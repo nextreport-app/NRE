@@ -15,7 +15,8 @@ it('repeats the actual snapshot date windows in both main comparison sections',(
 it('groups qualified gains with green change badges and previous/current values',()=>{
  const html=renderToStaticMarkup(<MetaPerformanceDashboard client={client}/>);
  const gains=html.slice(html.indexOf('aria-label="Recent performance gains"'), html.indexOf('aria-label="Account metrics"'));
- expect(gains).toContain('What improved');
+ expect(gains).not.toContain('What improved');
+ expect(gains).toContain('[Campaign]');
  expect(gains).toContain('nre-meta-gain-change');
  expect(gains).toContain('+300%');expect(gains).toContain('−87.5%');
  expect(gains.match(/<article/g)).toHaveLength(1);
@@ -43,10 +44,19 @@ it('hides zero selected-spend campaigns while retaining previous account activit
  expect(html).not.toContain('Review results and costs below.');
  expect(html).not.toContain('Lower costs are positive too.');
  expect(html.replace(/<[^>]*>/g,'')).toContain('Last 7 days vs previous 7 days');
- expect(html).toContain('Highlighted figures show the selected period.');
+ expect(html).not.toContain('Highlighted figures show the selected period.');
 });
 it('colors decreased spend red without reversing the meaning of lower acquisition costs',()=>{
  const html=renderToStaticMarkup(<MetaPerformanceDashboard client={client}/>);
  expect(html).toMatch(/title="Spend change, not a performance rating"[^>]*class="[^"]*text-red-400/);
  expect(html).toContain('nre-meta-gain-change');
+});
+it('uses three large section headings and removes redundant summary labels',()=>{
+ const html=renderToStaticMarkup(<MetaPerformanceDashboard client={client}/>);
+ expect(html.match(/nre-meta-section-icon/g)).toHaveLength(3);
+ expect(html).toContain('nre-meta-section-heading');
+ expect(html).not.toContain('What improved');
+ expect(html).not.toContain('Highlighted figures show the selected period.');
+ expect(html).toContain('Selected period');expect(html).toContain('Previous period');
+ expect(html).toContain('aria-label="Metric comparisons"');
 });

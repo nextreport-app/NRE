@@ -31,6 +31,10 @@ import { PortfolioBadge } from "./portfolio-board";
 import { signalSummaryLine } from "@/lib/performance-monitor/summary-line";
 
 
+function SectionIcon({ kind }: {kind: "summary" | "account" | "campaigns"}) {
+  return <span aria-hidden="true" className="nre-meta-section-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{kind === "summary" ? <><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></> : kind === "account" ? <><path d="M3 21h18M5 21V8h14v13M3 8l9-5 9 5M9 12v5m6-5v5"/></> : <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><path d="M6 14v6h12v-6M12 10v10"/></>}</svg></span>;
+}
+
 function formatted(
   n: DashboardMetric["current"],
   unit: DashboardMetric["unit"],
@@ -71,7 +75,7 @@ function Change({
   return (
     <span
       title={metric.key === "spend" ? "Spend change, not a performance rating" : undefined}
-      className={`inline-flex whitespace-nowrap rounded-full border px-2 py-1 text-xs font-semibold ${tone === "positive" ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-400" : tone === "negative" ? "border-red-400/30 bg-red-400/10 text-red-400" : "border-dash-border text-dash-ink-secondary"}`}
+      className={`inline-flex whitespace-nowrap rounded-full border px-2 py-1 text-sm font-semibold ${tone === "positive" ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-400" : tone === "negative" ? "border-red-400/30 bg-red-400/10 text-red-400" : "border-dash-border text-dash-ink-secondary"}`}
     >
       {delta.label}
     </span>
@@ -87,10 +91,18 @@ function MetricsTable({
   fresh: boolean;
 }) {
   return (
-    <div className="mt-3 max-w-full overflow-x-auto">
-      <table className="w-full min-w-[560px] text-left text-sm">
+    <>
+    <div className="mt-3 space-y-3 sm:hidden" aria-label="Metric comparisons">
+      {metrics.map(metric => <div key={metric.key} className="rounded-lg border border-dash-border bg-dash-card p-3">
+        <p className="text-base font-semibold">{metric.label}</p>
+        <div className="mt-2 grid grid-cols-2 gap-3"><p><span className="block text-sm text-dash-ink-secondary">Selected period</span><strong className="mt-1 block text-base tabular-nums">{formatted(metric.current,metric.unit,currency)}</strong></p><p><span className="block text-sm text-dash-ink-secondary">Previous period</span><span className="mt-1 block text-base tabular-nums">{formatted(metric.previous,metric.unit,currency)}</span></p></div>
+        <div className="mt-2"><Change metric={metric} fresh={fresh}/></div>
+      </div>)}
+    </div>
+    <div className="mt-3 hidden max-w-full overflow-x-auto sm:block">
+      <table className="w-full min-w-[560px] text-left text-[15px]">
         <thead>
-          <tr className="text-xs text-dash-ink-secondary">
+          <tr className="text-sm text-dash-ink-secondary">
             <th className="py-3 pr-3 font-medium">Metric</th>
             <th className="px-3 font-medium">Selected period</th>
             <th className="px-3 font-medium">Previous period</th>
@@ -119,6 +131,7 @@ function MetricsTable({
         </tbody>
       </table>
     </div>
+    </>
   );
 }
 function Issue({
@@ -185,10 +198,7 @@ function Issue({
         </span>
       </div>
       <p className="mt-2 break-words text-sm font-semibold text-dash-ink">
-        {campaign.name}{" "}
-        <span className="text-xs font-normal text-dash-ink-secondary">
-          [Campaign]
-        </span>
+        <span className="nre-meta-campaign-label">[Campaign]</span> {campaign.name}
       </p>
       <p className="mt-1 text-sm text-dash-ink-secondary">
         {signalSummaryLine(campaign, signal)}
@@ -203,16 +213,16 @@ function RecentGains({ items, clientId, currency }: { items: { campaign: Campaig
   const groups = new Map<number, typeof items>();
   for (const item of items) groups.set(item.index, [...(groups.get(item.index) ?? []), item]);
   return <section aria-label="Recent performance gains" className="nre-meta-gains mt-5 border-t border-dash-border pt-4">
-    <h4 className="font-semibold">What improved <span className="text-sm font-normal">· {items.length} gains across {groups.size} {groups.size === 1 ? "campaign" : "campaigns"}</span></h4>
+
 
     <div className={`mt-3 grid gap-3 ${groups.size > 1 ? "lg:grid-cols-2" : ""}`}>
       {[...groups].map(([index, entries]) => <article key={index} className="rounded-xl border border-dash-border bg-dash-card p-4">
-        <a href={`#meta-campaign-${clientId}-${index}`} className="block break-words text-sm font-semibold hover:underline">{entries[0].campaign.name}</a>
+        <a href={`#meta-campaign-${clientId}-${index}`} className="block break-words text-base font-semibold hover:underline"><span className="nre-meta-campaign-label">[Campaign]</span> {entries[0].campaign.name}</a>
         <ul className={`mt-3 divide-y divide-dash-border ${groups.size === 1 ? "grid gap-x-5 sm:grid-cols-2" : ""}`}>{entries.map(({campaign, signal}) => {
           const observation = signalObservation(campaign, signal);
           return <li key={signal.key} className="flex flex-wrap items-center justify-between gap-2 py-2">
-            <div><p className="text-sm font-medium">{signal.metric}</p>{observation && <p className="mt-1 text-xs text-dash-ink-secondary"><span className="sr-only">Previous: </span>{formatted(observation.previous, observation.unit === "number" ? undefined : observation.unit, currency)} <span aria-hidden="true">→</span><span className="sr-only"> Selected: </span> {formatted(observation.current, observation.unit === "number" ? undefined : observation.unit, currency)}</p>}</div>
-            <span className="nre-meta-gain-change inline-flex rounded-lg border px-2.5 py-1 text-sm font-bold tabular-nums">{signal.change! > 0 ? "+" : "−"}{Math.abs(signal.change!).toLocaleString("en-US", { maximumFractionDigits: 1 })}%</span>
+            <div><p className="text-base font-medium">{signal.metric}</p>{observation && <p className="mt-1 text-sm text-dash-ink-secondary"><span className="sr-only">Previous: </span>{formatted(observation.previous, observation.unit === "number" ? undefined : observation.unit, currency)} <span aria-hidden="true">→</span><span className="sr-only"> Selected: </span> {formatted(observation.current, observation.unit === "number" ? undefined : observation.unit, currency)}</p>}</div>
+            <span className="nre-meta-gain-change inline-flex rounded-lg border px-2.5 py-1 text-base font-bold tabular-nums">{signal.change! > 0 ? "+" : "−"}{Math.abs(signal.change!).toLocaleString("en-US", { maximumFractionDigits: 1 })}%</span>
           </li>;
         })}</ul>
       </article>)}
@@ -221,7 +231,7 @@ function RecentGains({ items, clientId, currency }: { items: { campaign: Campaig
 }
 function SectionComparisonDates({ current, previous, timezone, custom = false }: { current: { startIso: string; endIso: string }; previous: { startIso: string; endIso: string }; timezone: string; custom?: boolean }) {
   const days = Math.round((Date.parse(current.endIso)-Date.parse(current.startIso))/86400000)+1;
-  return <div className="my-3 space-y-1"><p className="text-sm font-semibold">{custom ? "Selected" : "Last"} {days} {days === 1 ? "day" : "days"} vs previous {days} {days === 1 ? "day" : "days"}</p><p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-dash-ink-secondary"><span><strong>Selected:</strong> {searchDateRange(current)}</span><span><strong>Previous:</strong> {searchDateRange(previous)}</span><span>{timezone}</span></p><p className="text-xs font-medium text-dash-ink-secondary">Highlighted figures show the selected period.</p></div>;
+  return <div className="nre-meta-dates my-4 rounded-xl border border-dash-border p-4"><p className="text-base font-bold sm:text-lg">{custom ? "Selected" : "Last"} {days} {days === 1 ? "day" : "days"} vs previous {days} {days === 1 ? "day" : "days"}</p><div className="mt-3 grid gap-3 sm:grid-cols-2"><p><span className="block text-sm font-medium text-dash-ink-secondary">Selected period</span><strong className="mt-1 block text-base">{searchDateRange(current)}</strong></p><p><span className="block text-sm font-medium text-dash-ink-secondary">Previous period</span><strong className="mt-1 block text-base">{searchDateRange(previous)}</strong></p></div><p className="mt-3 text-sm text-dash-ink-secondary">{timezone}</p></div>;
 }
 
 function MetricHighlights({
@@ -242,14 +252,14 @@ function MetricHighlights({
           key={metric.key}
           className="nre-ga4-metric-card relative min-w-0 overflow-hidden rounded-xl border border-dash-border bg-dash-card p-4"
         >
-          <dt className="text-xs text-dash-ink-secondary">{metric.label}</dt>
+          <dt className="text-sm text-dash-ink-secondary">{metric.label}</dt>
           <dd className="mt-2 break-words text-2xl font-semibold tabular-nums">
             {formatted(metric.current, metric.unit, currency)}
           </dd>
           <dd className="mt-2">
             <Change metric={metric} fresh={fresh} />
           </dd>
-          <dd className="mt-2 text-xs text-dash-ink-secondary">
+          <dd className="mt-2 text-sm text-dash-ink-secondary">
             Previous {formatted(metric.previous, metric.unit, currency)}
           </dd>
         </div>
@@ -338,13 +348,11 @@ export function MetaPerformanceDashboard({
 
       <section
         aria-label="Performance summary"
-        className={`rounded-2xl border p-4 sm:p-5 ${budgetCritical || (urgent && c.performanceFresh) ? "border-dash-border border-l-4 border-l-red-400 bg-dash-bg" : (issues.length && c.performanceFresh) || budgetAlert?.tone === "warning" ? "border-dash-border border-l-4 border-l-amber-400 bg-dash-bg" : "border-dash-border bg-dash-bg"}`}
+        className={`nre-meta-section rounded-2xl border p-4 sm:p-5 ${budgetCritical || (urgent && c.performanceFresh) ? "border-dash-border border-l-4 border-l-red-400 bg-dash-bg" : (issues.length && c.performanceFresh) || budgetAlert?.tone === "warning" ? "border-dash-border border-l-4 border-l-amber-400 bg-dash-bg" : "border-dash-border bg-dash-bg"}`}
       >
-        <p className="text-xs font-semibold uppercase tracking-wider text-dash-ink-secondary">
-          Comparison summary
-        </p>
+        <h3 className="nre-meta-section-heading"><SectionIcon kind="summary"/>Comparison summary</h3>
         <SectionComparisonDates current={facts.periodA} previous={facts.periodB} timezone={c.timezone} custom={!!c.performance?.config?.performanceCustomStart}/>
-        <h3 className="mt-2 text-xl font-semibold">
+        <p className="mt-3 text-lg font-semibold">
           {budgetAlert &&
           budgetAlert.tone !== "neutral" &&
           (!c.performanceFresh || (budgetCritical ? !urgent : !issues.length))
@@ -358,11 +366,11 @@ export function MetaPerformanceDashboard({
                   : !campaigns.length
                     ? "No spend in the selected period"
                     : unassessed
-                      ? "Review the comparison below"
+                      ? "Results and efficiency overview"
                       : improvements.length
                         ? `${improvements.length} performance gain${improvements.length === 1 ? "" : "s"}`
                         : "No material changes detected"}
-        </h3>
+        </p>
         {!c.performanceFresh && (
           <p className="mt-2 text-sm text-dash-ink-secondary">
             These are saved figures. Refresh before making decisions.
@@ -412,11 +420,9 @@ export function MetaPerformanceDashboard({
         key={`${c.id}:${campaigns.length === 1}`}
         open={campaigns.length !== 1}
         aria-label="Account metrics"
-        className="rounded-2xl border border-blue-400/25 bg-dash-bg p-4 sm:p-5"
+        className="nre-meta-section rounded-2xl border border-blue-400/25 bg-dash-bg p-4 sm:p-5"
       >
-        <summary className="cursor-pointer text-lg font-semibold text-blue-400">
-          Account totals
-        </summary>
+        <summary className="nre-meta-section-heading cursor-pointer list-none [&::-webkit-details-marker]:hidden"><SectionIcon kind="account"/><h3>Account totals</h3><span aria-hidden="true" className="ml-auto text-base">⌄</span></summary>
         <SectionComparisonDates current={facts.periodA} previous={facts.periodB} timezone={c.timezone} custom={!!c.performance?.config?.performanceCustomStart}/>
         {duplicateAccountTotals(facts) && (
           <p className="mt-2 text-xs text-dash-ink-secondary">
@@ -440,11 +446,9 @@ export function MetaPerformanceDashboard({
       </details>
       <section
         aria-label="Campaign results"
-        className="rounded-2xl border border-dash-border bg-dash-bg p-4 sm:p-5"
+        className="nre-meta-section rounded-2xl border border-dash-border bg-dash-bg p-4 sm:p-5"
       >
-        <h3 className="text-lg font-semibold text-blue-400">
-          Campaign comparisons
-        </h3>
+        <h3 className="nre-meta-section-heading"><SectionIcon kind="campaigns"/>Campaign comparisons</h3>
         <SectionComparisonDates current={facts.periodA} previous={facts.periodB} timezone={c.timezone} custom={!!c.performance?.config?.performanceCustomStart}/>
         {(facts.valueWarning || facts.metricsWarning) && (
           <p className="mt-3 text-sm text-dash-ink-secondary">
@@ -464,11 +468,8 @@ export function MetaPerformanceDashboard({
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <h4 className="break-words text-base font-semibold text-blue-400">
-                    {campaign.name}{" "}
-                    <span className="text-xs font-normal text-dash-ink-secondary">
-                      [Campaign]
-                    </span>
+                  <h4 className="break-words text-lg font-semibold text-blue-400">
+                    <span className="nre-meta-campaign-label">[Campaign]</span> {campaign.name}
                   </h4>
                   <p className="mt-1 text-xs text-dash-ink-secondary">
                     Goal: {campaign.objective.toLowerCase()}
@@ -497,9 +498,7 @@ export function MetaPerformanceDashboard({
                 currency={c.currency}
                 fresh={c.performanceFresh}
               />
-              <p className="mt-2 text-xs text-dash-ink-secondary sm:hidden">
-                Swipe the comparison table to see all columns →
-              </p>
+
             </article>
           );
         })}

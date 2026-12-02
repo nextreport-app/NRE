@@ -199,17 +199,20 @@ export function campaignComparisonMetrics(
       return true;
     }),
   ];
+  // Common delivery metrics remain visible for every objective; conversions are goal-scoped.
+  const allowed = new Set(["spend", "results", "cpr", "reach", "impressions", "frequency", "link_clicks", "cpc_link", "cpm", "ctr"]);
   const pack = packForResultLabel(c.objective);
-  const aliasesToDashboard: Record<string, string> = {
-    cpc_link_click: "cpc_link", cost_per_lpv: "cost_per_landing_page_view",
-    results_roas: "roas", add_to_cart: "conversions_add_to_cart",
-    initiate_checkout: "conversions_checkout", cost_per_result: "cpr",
-  };
-  const allowed = new Set(["spend", "results", "cpr", "reach", "impressions", "ctr"]);
-  for (const key of pack?.keys.slice(6) ?? ["link_clicks", "cpc_link"]) allowed.add(aliasesToDashboard[key] ?? key);
-  if (c.objective === "REACH") { allowed.delete("reach"); allowed.add("frequency"); allowed.add("cpm"); }
-  // Primary result/cost already cover the objective-specific pack aliases.
+  if (pack?.id.startsWith("sales_")) {
+    for (const key of ["purchases", "cost_per_purchase", "roas", "purchase_value", "conversions_add_to_cart", "conversions_checkout", "landing_page_views", "cost_per_landing_page_view"]) allowed.add(key);
+  } else if (pack?.id.startsWith("traffic_") || ["leads_website", "leads_website_schedule", "leads_quote_requests"].includes(pack?.id ?? "")) {
+    allowed.add("landing_page_views"); allowed.add("cost_per_landing_page_view");
+  }
   return available.filter(metric => allowed.has(metric.key));
+}
+
+function outcomeComparable(c: CampaignPerformance) {
+  const noDelivery = (period: PeriodMetrics) => period.spend === 0 && period.impressions === 0;
+  return c.comparableResults || (c.objective !== "RESULTS" && (noDelivery(c.current) || noDelivery(c.previous)) && [c.current,c.previous].every(period => noDelivery(period) || period.results != null));
 }
 
 /** Goal-level counts stay separate, and costs use only that goal's campaign spend. */
@@ -273,7 +276,7 @@ export function accountHighlightMetrics(
           label: `Results · ${words(source.objective)}${suffix}`,
           current: result("current"),
           previous: result("previous"),
-          comparable: members.every((c) => c.comparableResults),
+          comparable: members.every(outcomeComparable),
         },
         {
           key: `cpr:${id}`,
@@ -281,12 +284,12 @@ export function accountHighlightMetrics(
           current: cost("current"),
           previous: cost("previous"),
           unit: "money",
-          comparable: members.every((c) => c.comparableResults),
+          comparable: members.every(outcomeComparable),
         },
       );
       if (/purchase/i.test(source.objective) && !facts.campaigns.every(c => /purchase/i.test(c.objective))) {
         const roas = (period: "current" | "previous") => { const value = sum(members, period, "purchaseValue"); const spend = members.reduce((n,c) => n+(c[period].roasSpend ?? c[period].spend),0); return value != null && spend > 0 ? value/spend : null; };
-        cards.push({key:`roas:${id}`,label:"Purchase ROAS",current:roas("current"),previous:roas("previous"),unit:"multiple",comparable:members.every(c=>c.comparableResults)});
+        cards.push({key:`roas:${id}`,label:"Purchase ROAS",current:roas("current"),previous:roas("previous"),unit:"multiple",comparable:members.every(outcomeComparable)});
       }
     }
   }
@@ -320,12 +323,20 @@ export function remainingAccountMetrics(facts: import("./facts").PerformanceFact
   const selected = new Set(facts.campaigns.flatMap(c => campaignComparisonMetrics(c).map(m => m.key)));
   if (facts.campaigns.some(c => c.objective === "REACH")) selected.add("reach");
   const delivery = deliveryMetrics(facts.current, facts.previous).filter(m => selected.has(m.key) && !highlighted.has(m.key));
-  const secondaryFields: [string, string, keyof PeriodMetrics][] = [
+  const secondaryFields: [string, string, keyof PeriodMetrics, DashboardMetric["unit"]?][] = [
     ["conversions_add_to_cart", "Add to cart", "addToCart"],
     ["conversions_checkout", "Initiate checkout", "initiateCheckout"],
     ["landing_page_views", "Landing page views", "landingPageViews"],
+    ["cost_per_landing_page_view", "Cost per landing page view", "landingPageCost", "money"],
+    ["purchase_value", "Purchases conversion value", "purchaseValue", "money"],
   ];
-  const extras = secondaryFields.filter(([key]) => selected.has(key) && !highlighted.has(key)).map(([key,label,field]) => ({key,label,current:facts.current[field],previous:facts.previous[field]}));
+  const value = (period: "current" | "previous", field: keyof PeriodMetrics): number | null | undefined => {
+    if (facts[period][field] != null) return facts[period][field];
+    if (field === "landingPageCost") { const views = value(period,"landingPageViews"); return views != null && views > 0 ? facts[period].spend/views : null; }
+    const members = field === "purchaseValue" ? facts.campaigns.filter(c=>/purchase/i.test(c.objective)) : facts.campaigns;
+    return members.length && members.every(c => c[period][field] != null || (c[period].spend === 0 && c[period].impressions === 0)) ? members.reduce((n,c)=>n+(c[period][field] ?? 0),0) : null;
+  };
+  const extras = secondaryFields.filter(([key]) => selected.has(key) && !highlighted.has(key)).map(([key,label,field,unit]) => ({key,label,current:value("current",field),previous:value("previous",field),unit}));
   return [...delivery, ...extras].filter(metric => {
     // Account-scope unique reach is never synthesized by summing campaigns.
     const prefix = metric.key === "link_clicks" && facts.campaigns.every(c => c.objective === "LINK CLICKS") ? "results:" : metric.key === "cpc_link" && facts.campaigns.every(c => c.objective === "LINK CLICKS") ? "cpr:" : metric.key === "reach" && facts.campaigns.length === 1 && facts.campaigns[0].objective === "REACH" ? "results:" : null;
