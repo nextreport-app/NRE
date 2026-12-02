@@ -1,5 +1,5 @@
 /* Focused client and report-wizard refinement; report output styling stays separate. */
-html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-clients-page .nre-client-card a.nre-client-quick-action { border: 2px solid #1769d2; color: #1255af; background: #fff; font-size: .8125rem; font-weight: 650; border-radius: .75rem; }
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-clients-page .nre-client-card a.nre-client-quick-action { border: 1px solid #1769d2; color: #1255af; background: #fff; font-size: .8125rem; font-weight: 650; border-radius: .75rem; }
 html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-clients-page .nre-client-card a.nre-client-quick-action:hover { background: #edf5ff; border-color: #1255af; }
 html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-clients-page .nre-client-card a.nre-client-quick-action { background: #1d2c40; border-color: #8cc2ff; color: #b6d8ff; }
 .nre-report-wizard .nre-wizard-step-content { border-radius: 1rem; }
@@ -93,3 +93,12 @@ html[data-site-theme="dark"] .nre-client-settings :is(#client-settings, #provide
 .nre-budget-amount { appearance: textfield; -moz-appearance: textfield; }
 .nre-budget-amount::-webkit-inner-spin-button,
 .nre-budget-amount::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+.nre-clients-page .nre-client-connection-link { display: inline-flex; cursor: pointer; }
+.nre-clients-page .nre-client-connection-link:hover { outline: 1px solid #1769d2; outline-offset: 2px; }
+.nre-clients-page .nre-client-due-soon { background: #fff0d2; color: #865000; }
+.nre-clients-page .nre-client-due-overdue { background: #ffe6e6; color: #9c2525; }
+.nre-clients-page :is(.nre-client-due-soon,.nre-client-due-overdue) span { color: inherit; }
+html[data-site-theme="dark"] .nre-clients-page .nre-client-due-soon { background: #493a20; color: #ffda91; }
+html[data-site-theme="dark"] .nre-clients-page .nre-client-due-overdue { background: #502b32; color: #ffb7bf; }
+.nre-clients-page .nre-client-filter[aria-pressed="true"] { background: #1769d2; border-color: #1769d2; color: #fff; }
