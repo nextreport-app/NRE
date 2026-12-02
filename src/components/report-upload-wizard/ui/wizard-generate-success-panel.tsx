@@ -163,8 +163,8 @@ export function WizardGenerateSuccessPanel({
       {/* Section A — success header */}
       <div className="nre-wizard-generate-success__header border-b border-dash-border px-4 py-5 sm:px-6" role="status">
         <div className="flex items-start gap-3 sm:gap-4">
-          <div className="nre-wizard-generate-success__icon flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" aria-hidden="true">
-            <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6M8 13h8m-8 4h5" /></svg>
+          <div className="nre-wizard-generate-success__icon flex h-10 w-10 shrink-0 items-center justify-center" aria-hidden="true">
+            <svg className="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="m8 12 2.5 2.5L16 9" /></svg>
           </div>
           <div className="min-w-0 flex-1 text-left">
             <h1 className="nre-wizard-generate-success__title text-[19px] font-semibold leading-tight sm:text-[22px]">
