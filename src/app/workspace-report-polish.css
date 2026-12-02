@@ -79,3 +79,6 @@ html[data-site-theme="light"] .nre-report-wizard .nre-wizard-branding { backgrou
 html[data-site-theme="light"] .nre-report-wizard :is(.nre-wizard-cover-budget, .nre-wizard-branding) > button { border-radius: .5rem .5rem 0 0; background: #ffffff40; }
 html[data-site-theme="dark"] .nre-report-wizard .nre-wizard-cover-budget { background: #163b36; border-color: #4b9e8c; }
 html[data-site-theme="dark"] .nre-report-wizard .nre-wizard-branding { background: #302447; border-color: #9874c4; }
+
+/* Current progress destinations are buttons; keep their active state unmistakable. */
+html[data-site-area="workspace"][data-site-theme] .nre-report-wizard .nre-wizard-progress button.nre-wizard-step-current { background: #1769d2; border-color: #1769d2; color: #fff; }
