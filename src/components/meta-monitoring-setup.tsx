@@ -26,11 +26,11 @@ export function MetaMonitoringSetup({
       />
     );
   return (
-    <div className="mt-4 rounded-xl border border-dash-border bg-dash-bg p-5">
+    <div className={loaded && client.performanceEnabled ? "mt-4 border-l-2 border-emerald-400 pl-3 py-1" : "mt-4 rounded-xl border border-dash-border bg-dash-bg p-5"}>
       <h3 className="font-semibold">{loaded ? client.performanceFresh ? "Performance data updated" : "Saved performance comparison" : "Load your first performance comparison"}</h3>
-      <p className="mt-2 max-w-2xl text-sm text-dash-ink-secondary">
+      {!loaded && <p className="mt-2 max-w-2xl text-sm text-dash-ink-secondary">
         {loaded ? "Review account totals and campaign comparisons below." : "Compare campaign results with the previous period. This only reads your ad data; it does not change your campaigns."}
-      </p>
+      </p>}
       {(!client.performanceEnabled || !loaded) && <>
         <button
           type="button"

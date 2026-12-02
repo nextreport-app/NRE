@@ -25,7 +25,7 @@ export interface Observation {
 export const PORTFOLIO_LABELS: Record<PortfolioState, string> = {
   critical: "Critical",
   review: "Review",
-  positive: "Improvement",
+  positive: "Strong performance",
   neutral: "Neutral",
   insufficient: "More data needed",
   "no-delivery": "No delivery",

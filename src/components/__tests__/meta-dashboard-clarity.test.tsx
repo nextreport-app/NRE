@@ -33,3 +33,20 @@ it('retains a first-load action without email preferences before facts exist',()
  const html=renderToStaticMarkup(<MetaMonitoringSetup client={{...client,performance:null,performanceEnabled:false}} busy={false} onEnable={()=>{}} onLinked={async()=>{}} onActivity={()=>{}}/>);
  expect(html).toContain('Load your first performance comparison');expect(html).toContain('Enable &amp; load performance');expect(html).not.toContain('checkbox');
 });
+it('hides zero selected-spend campaigns while retaining previous account activity',()=>{
+ const idle={...client.performance!.facts!.campaigns[0],id:'idle',name:'Paused purchase campaign',current:{...current,spend:0,impressions:0,results:null,cpr:null}};
+ const snapshot={...client.performance!,facts:{...client.performance!.facts!,campaigns:[...client.performance!.facts!.campaigns,idle]}};
+ const html=renderToStaticMarkup(<MetaPerformanceDashboard client={{...client,performance:snapshot}}/>);
+ expect(html).not.toContain('Paused purchase campaign');
+ expect(html).not.toContain('campaigns shown');
+ expect(html).not.toContain('account spend');
+ expect(html).not.toContain('Review results and costs below.');
+ expect(html).not.toContain('Lower costs are positive too.');
+ expect(html.replace(/<[^>]*>/g,'')).toContain('Last 7 days vs previous 7 days');
+ expect(html).toContain('Highlighted figures show the selected period.');
+});
+it('colors decreased spend red without reversing the meaning of lower acquisition costs',()=>{
+ const html=renderToStaticMarkup(<MetaPerformanceDashboard client={client}/>);
+ expect(html).toMatch(/title="Spend change, not a performance rating"[^>]*class="[^"]*text-red-400/);
+ expect(html).toContain('nre-meta-gain-change');
+});

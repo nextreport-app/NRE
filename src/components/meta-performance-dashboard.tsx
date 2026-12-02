@@ -29,7 +29,7 @@ import {
 } from "@/lib/performance-monitor/dashboard-metrics";
 import { PortfolioBadge } from "./portfolio-board";
 import { signalSummaryLine } from "@/lib/performance-monitor/summary-line";
-import { ComparisonPeriod, BreakdownTotals } from "./performance-presentation";
+
 
 function formatted(
   n: DashboardMetric["current"],
@@ -67,9 +67,11 @@ function Change({
     metric.label,
     fresh && metric.comparable !== false,
   );
+  const tone = metric.key === "spend" && fresh && metric.current != null && metric.previous != null && metric.previous > 0 ? metric.current > metric.previous ? "positive" : metric.current < metric.previous ? "negative" : "neutral" : delta.tone;
   return (
     <span
-      className={`inline-flex whitespace-nowrap rounded-full border px-2 py-1 text-xs font-semibold ${delta.tone === "positive" ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-400" : delta.tone === "negative" ? "border-red-400/30 bg-red-400/10 text-red-400" : "border-dash-border text-dash-ink-secondary"}`}
+      title={metric.key === "spend" ? "Spend change, not a performance rating" : undefined}
+      className={`inline-flex whitespace-nowrap rounded-full border px-2 py-1 text-xs font-semibold ${tone === "positive" ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-400" : tone === "negative" ? "border-red-400/30 bg-red-400/10 text-red-400" : "border-dash-border text-dash-ink-secondary"}`}
     >
       {delta.label}
     </span>
@@ -179,7 +181,7 @@ function Issue({
               ? "Critical"
               : signal.tone === "warning"
                 ? "Review"
-                : "Improvement"}
+                : "Strong performance"}
         </span>
       </div>
       <p className="mt-2 break-words text-sm font-semibold text-dash-ink">
@@ -202,10 +204,10 @@ function RecentGains({ items, clientId, currency }: { items: { campaign: Campaig
   for (const item of items) groups.set(item.index, [...(groups.get(item.index) ?? []), item]);
   return <section aria-label="Recent performance gains" className="nre-meta-gains mt-5 border-t border-dash-border pt-4">
     <h4 className="font-semibold">What improved <span className="text-sm font-normal">· {items.length} gains across {groups.size} {groups.size === 1 ? "campaign" : "campaigns"}</span></h4>
-    <p className="mt-1 text-xs text-dash-ink-secondary">Results or efficiency gains versus the previous period. Lower costs are positive too.</p>
+
     <div className={`mt-3 grid gap-3 ${groups.size > 1 ? "lg:grid-cols-2" : ""}`}>
       {[...groups].map(([index, entries]) => <article key={index} className="rounded-xl border border-dash-border bg-dash-card p-4">
-        <a href={`#meta-campaign-${clientId}-${index}`} className="block break-words text-sm font-semibold hover:underline">{entries[0].campaign.name} <span aria-hidden="true">↓</span></a>
+        <a href={`#meta-campaign-${clientId}-${index}`} className="block break-words text-sm font-semibold hover:underline">{entries[0].campaign.name}</a>
         <ul className={`mt-3 divide-y divide-dash-border ${groups.size === 1 ? "grid gap-x-5 sm:grid-cols-2" : ""}`}>{entries.map(({campaign, signal}) => {
           const observation = signalObservation(campaign, signal);
           return <li key={signal.key} className="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -217,8 +219,9 @@ function RecentGains({ items, clientId, currency }: { items: { campaign: Campaig
     </div>
   </section>;
 }
-function SectionComparisonDates({ current, previous, timezone }: { current: { startIso: string; endIso: string }; previous: { startIso: string; endIso: string }; timezone: string }) {
-  return <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-dash-ink-secondary"><span><strong>Selected:</strong> {searchDateRange(current)}</span><span><strong>Previous:</strong> {searchDateRange(previous)}</span><span>{timezone}</span></p>;
+function SectionComparisonDates({ current, previous, timezone, custom = false }: { current: { startIso: string; endIso: string }; previous: { startIso: string; endIso: string }; timezone: string; custom?: boolean }) {
+  const days = Math.round((Date.parse(current.endIso)-Date.parse(current.startIso))/86400000)+1;
+  return <div className="my-3 space-y-1"><p className="text-sm font-semibold">{custom ? "Selected" : "Last"} {days} {days === 1 ? "day" : "days"} vs previous {days} {days === 1 ? "day" : "days"}</p><p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-dash-ink-secondary"><span><strong>Selected:</strong> {searchDateRange(current)}</span><span><strong>Previous:</strong> {searchDateRange(previous)}</span><span>{timezone}</span></p><p className="text-xs font-medium text-dash-ink-secondary">Highlighted figures show the selected period.</p></div>;
 }
 
 function MetricHighlights({
@@ -270,7 +273,7 @@ export function MetaPerformanceDashboard({
     : undefined;
   if (!facts) return null;
   const highlights = accountHighlightMetrics(facts);
-  const campaigns = [...facts.campaigns].sort(
+  const campaigns = facts.campaigns.filter(campaign => campaign.current.spend > 0).sort(
     (a, b) =>
       ({
         critical: 0,
@@ -332,11 +335,7 @@ export function MetaPerformanceDashboard({
   );
   return (
     <div className="mt-5 space-y-6">
-      <ComparisonPeriod
-        current={facts.periodA}
-        previous={facts.periodB}
-        custom={!!c.performance?.config?.performanceCustomStart}
-      />
+
       <section
         aria-label="Performance summary"
         className={`rounded-2xl border p-4 sm:p-5 ${budgetCritical || (urgent && c.performanceFresh) ? "border-dash-border border-l-4 border-l-red-400 bg-dash-bg" : (issues.length && c.performanceFresh) || budgetAlert?.tone === "warning" ? "border-dash-border border-l-4 border-l-amber-400 bg-dash-bg" : "border-dash-border bg-dash-bg"}`}
@@ -344,6 +343,7 @@ export function MetaPerformanceDashboard({
         <p className="text-xs font-semibold uppercase tracking-wider text-dash-ink-secondary">
           Comparison summary
         </p>
+        <SectionComparisonDates current={facts.periodA} previous={facts.periodB} timezone={c.timezone} custom={!!c.performance?.config?.performanceCustomStart}/>
         <h3 className="mt-2 text-xl font-semibold">
           {budgetAlert &&
           budgetAlert.tone !== "neutral" &&
@@ -355,8 +355,8 @@ export function MetaPerformanceDashboard({
                 ? `${urgent} campaign${urgent === 1 ? " needs" : "s need"} urgent review${budgetCritical ? " · budget alert" : ""}`
                 : issues.length
                   ? `${issues.length} change${issues.length === 1 ? "" : "s"} need${issues.length === 1 ? "s" : ""} review`
-                  : facts.empty
-                    ? "No delivery in these periods"
+                  : !campaigns.length
+                    ? "No spend in the selected period"
                     : unassessed
                       ? "Review the comparison below"
                       : improvements.length
@@ -404,11 +404,6 @@ export function MetaPerformanceDashboard({
             {showAll ? "Show fewer issues" : `Show all ${issues.length} issues`}
           </button>
         )}
-        {!issues.length && !facts.empty && (
-          <p className="mt-2 text-sm text-dash-ink-secondary">
-            Review results and costs below.
-          </p>
-        )}
         {!!improvements.length && (
           <RecentGains items={improvements} clientId={c.id} currency={c.currency}/>
         )}
@@ -422,7 +417,7 @@ export function MetaPerformanceDashboard({
         <summary className="cursor-pointer text-lg font-semibold text-blue-400">
           Account totals
         </summary>
-        <SectionComparisonDates current={facts.periodA} previous={facts.periodB} timezone={c.timezone}/>
+        <SectionComparisonDates current={facts.periodA} previous={facts.periodB} timezone={c.timezone} custom={!!c.performance?.config?.performanceCustomStart}/>
         {duplicateAccountTotals(facts) && (
           <p className="mt-2 text-xs text-dash-ink-secondary">
             These totals match the single campaign below.
@@ -450,26 +445,7 @@ export function MetaPerformanceDashboard({
         <h3 className="text-lg font-semibold text-blue-400">
           Campaign comparisons
         </h3>
-        <SectionComparisonDates current={facts.periodA} previous={facts.periodB} timezone={c.timezone}/>
-        <BreakdownTotals
-          items={[
-            <>
-              <strong>{campaigns.length}</strong> campaigns shown
-            </>,
-            <>
-              <strong>
-                {formatted(facts.current.spend, "money", c.currency)}
-              </strong>{" "}
-              account spend
-            </>,
-            <>
-              <strong>
-                {formatted(facts.current.impressions, undefined, c.currency)}
-              </strong>{" "}
-              account impressions
-            </>,
-          ]}
-        />
+        <SectionComparisonDates current={facts.periodA} previous={facts.periodB} timezone={c.timezone} custom={!!c.performance?.config?.performanceCustomStart}/>
         {(facts.valueWarning || facts.metricsWarning) && (
           <p className="mt-3 text-sm text-dash-ink-secondary">
             Some metrics are unavailable. Refresh to retry; missing data is
@@ -500,6 +476,7 @@ export function MetaPerformanceDashboard({
                 </div>
                 <PortfolioBadge state={c.performanceFresh ? state : "check"} />
               </div>
+              <SectionComparisonDates current={facts.periodA} previous={facts.periodB} timezone={c.timezone} custom={!!c.performance?.config?.performanceCustomStart}/>
               {!campaign.comparableResults && (
                 <p className="mt-3 text-sm text-dash-ink-secondary">
                   The goal or result evidence differs across periods. Results
@@ -513,13 +490,6 @@ export function MetaPerformanceDashboard({
                   fresh={c.performanceFresh}
                 />
               </div>
-              {campaign.current.spend === 0 &&
-                campaign.current.impressions === 0 && (
-                  <p className="mt-3 text-xs text-dash-ink-secondary">
-                    No delivery in the selected period · shown for
-                    previous-period activity.
-                  </p>
-                )}
               <MetricsTable
                 metrics={campaignComparisonMetrics(campaign).filter(
                   (m) => !cardKeys.has(m.key),

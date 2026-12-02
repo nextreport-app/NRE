@@ -12,7 +12,7 @@ export const PORTFOLIO_FILTERS = [
   { key: "all", label: "All accounts" },
   { key: "critical", label: "Critical" },
   { key: "review", label: "Review" },
-  { key: "positive", label: "Improvement" },
+  { key: "positive", label: "Strong performance" },
   { key: "setup", label: "Needs setup" },
 ] as const;
 export function matchesPortfolio(row: OverviewRow, filter: string) {
