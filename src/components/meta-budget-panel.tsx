@@ -20,12 +20,14 @@ const button =
   "rounded-xl border border-dash-border px-4 py-2 text-sm font-medium disabled:opacity-50";
 export function MetaBudgetPanel({
   clientId,
+  editBudget = true,
   revision,
   onActivity,
   disabled,
   onUpdated,
 }: {
   clientId: string;
+  editBudget?: boolean;
   revision?: string;
   onActivity?: (busy: boolean) => void;
   disabled: boolean;
@@ -164,7 +166,7 @@ export function MetaBudgetPanel({
       )}
       {view && (
         <>
-          <form
+          {editBudget ? <form
             className="mt-4 flex flex-wrap items-end gap-3"
             onSubmit={(e) => {
               e.preventDefault();
@@ -199,7 +201,7 @@ export function MetaBudgetPanel({
             >
               Save budget
             </button>
-          </form>
+          </form> : <p className="mt-4 text-sm">Approved monthly budget: <strong>{view.budget ? money(view.budget) : "Not set"}</strong> · <a className="font-medium text-dash-accent underline" href="#monthly-budget">Edit in Client settings</a></p>}
           <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
             <label className="flex items-center gap-2">
               <input
