@@ -203,6 +203,22 @@ export default async function ClientDetailPage({
 
         <div id="budget-monitor" className="scroll-mt-6"><ClientMonitoringSettings key={client.id} clientId={client.id} revision={`${client.currency}:${client.timezone}:${client.monthlyBudget}`} performanceEnabled={client.performanceMonitorEnabled} emailEnabled={client.performanceMonitorEmailEnabled}/></div>
 
+        <SettingsDisclosure id="previous-month-data" title="Previous month data" icon={<SettingsSectionIcon kind="data"/>} hint="Optional · add a month-over-month comparison when you need it.">
+          <PreviousMonthDataUpload
+            clientCurrency={client.currency}
+            clientTimezone={client.timezone}
+            clientId={client.id}
+            initialFileName={client.previousMonthDataUrl ? previousMonthDataFileName(client.previousMonthDataUrl) : null}
+            initialUpdatedAt={client.previousMonthDataUpdatedAt?.toISOString() ?? null}
+            initialCampaigns={previousMonthCampaigns}
+            initialSelectedCampaigns={previousMonthSelectedCampaigns}
+            initialCampaignSpend={previousMonthCampaignSpend}
+            currencySymbol={CURRENCY_SYMBOLS[client.currency] ?? "$"}
+          />
+        </SettingsDisclosure>
+        <SettingsDisclosure id="notification-settings" title="Notifications & automations" icon={<SettingsSectionIcon kind="notifications"/>} hint="Slack, Zapier and Make destinations for this client.">
+          <IntegrationSettings clientId={client.id} initialUseCustom={client.reportNotificationsOverride} initialSlackWebhookUrl={client.slackWebhookUrl} initialAutomationWebhookUrl={client.automationWebhookUrl}/>
+        </SettingsDisclosure>
         {reportCount > 0 ? (
           <Card id="recent-reports">
             <CardHeading icon="history"
@@ -229,22 +245,6 @@ export default async function ClientDetailPage({
           </Card>
         ) : null}
 
-        <SettingsDisclosure id="previous-month-data" title="Previous month data" icon={<SettingsSectionIcon kind="data"/>} hint="Optional · add a month-over-month comparison when you need it.">
-          <PreviousMonthDataUpload
-            clientCurrency={client.currency}
-            clientTimezone={client.timezone}
-            clientId={client.id}
-            initialFileName={client.previousMonthDataUrl ? previousMonthDataFileName(client.previousMonthDataUrl) : null}
-            initialUpdatedAt={client.previousMonthDataUpdatedAt?.toISOString() ?? null}
-            initialCampaigns={previousMonthCampaigns}
-            initialSelectedCampaigns={previousMonthSelectedCampaigns}
-            initialCampaignSpend={previousMonthCampaignSpend}
-            currencySymbol={CURRENCY_SYMBOLS[client.currency] ?? "$"}
-          />
-        </SettingsDisclosure>
-        <SettingsDisclosure id="notification-settings" title="Notifications & automations" icon={<SettingsSectionIcon kind="notifications"/>} hint="Slack, Zapier and Make destinations for this client.">
-          <IntegrationSettings clientId={client.id} initialUseCustom={client.reportNotificationsOverride} initialSlackWebhookUrl={client.slackWebhookUrl} initialAutomationWebhookUrl={client.automationWebhookUrl}/>
-        </SettingsDisclosure>
         <Card id="client-actions">
           <CardHeading icon="actions">Client actions</CardHeading>
           <div className="flex flex-wrap items-center gap-3"><DuplicateClientButton clientId={client.id} clientName={client.accountName}/><DeleteClientButton clientId={client.id}/></div>
