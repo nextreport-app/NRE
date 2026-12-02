@@ -28,7 +28,7 @@ export function WizardReportBrandingPanel({
   const { line1 } = wizardUnifiedBrandingLines(reportBrandingMode, agencyName);
 
   return (
-    <section className="rounded-lg border border-dash-border bg-dash-card">
+    <section className="nre-wizard-branding rounded-lg border border-dash-border bg-dash-card">
       <button
         type="button"
         onClick={() => setExpanded((open) => !open)}

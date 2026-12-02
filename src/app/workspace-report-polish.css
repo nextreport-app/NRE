@@ -61,3 +61,21 @@ html[data-site-theme="dark"] .nre-report-wizard .nre-wizard-metric-chip { border
   html[data-site-theme="light"] .nre-report-wizard[data-wizard-step] .nre-wizard-progress { padding: .625rem .25rem; gap: .25rem; }
   .nre-report-wizard[data-wizard-step] .nre-wizard-progress > div > :is(button, span) { padding-inline: .25rem; font-size: .6875rem; }
 }
+/* Report format accents retain the existing icons. */
+.nre-report-wizard .nre-wizard-report-type { --format-color: #1769d2; --format-wash: #edf5ff; }
+.nre-report-wizard .nre-wizard-report-type[data-report-kind="MONTHLY"] { --format-color: #8246db; --format-wash: #f5efff; }
+.nre-report-wizard .nre-wizard-report-type[data-report-kind="COMPARISON"] { --format-color: #009b94; --format-wash: #e9fbf7; }
+.nre-report-wizard .nre-wizard-report-type:is([data-report-kind="DAILY"], [data-report-kind="DAY_BREAKDOWN"]) { --format-color: #d73546; --format-wash: #fff1f3; }
+.nre-report-wizard .nre-wizard-report-type[data-report-kind="BREAKDOWN"] { --format-color: #07865e; --format-wash: #edfaf3; }
+.nre-report-wizard .nre-wizard-report-type[data-report-kind="CREATIVE"] { --format-color: #ad650b; --format-wash: #fff8e9; }
+html[data-site-theme="light"] .nre-app-shell .nre-report-wizard .nre-wizard-report-type { border: 1.5px solid color-mix(in srgb, var(--format-color) 48%, white); background: var(--format-wash); }
+.nre-report-wizard .nre-wizard-report-type > span:first-child { color: var(--format-color); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--format-color) 40%, transparent)); }
+.nre-report-wizard .peer:checked + .nre-wizard-report-type > span:first-child { color: inherit; filter: drop-shadow(0 0 5px #ffffff80); }
+html[data-site-theme="dark"] .nre-report-wizard .nre-wizard-report-type { border-color: color-mix(in srgb, var(--format-color) 75%, white); }
+html[data-site-theme="dark"] .nre-report-wizard .nre-wizard-report-type > span:first-child { color: color-mix(in srgb, var(--format-color) 60%, white); }
+.nre-report-wizard .nre-wizard-stage-icon { box-shadow: 0 0 16px color-mix(in srgb, var(--stage-accent) 24%, transparent); }
+html[data-site-theme="light"] .nre-report-wizard .nre-wizard-cover-budget { background: #f0faf6; border-color: #92cdbc; }
+html[data-site-theme="light"] .nre-report-wizard .nre-wizard-branding { background: #f6f1ff; border-color: #c5a9e8; }
+html[data-site-theme="light"] .nre-report-wizard :is(.nre-wizard-cover-budget, .nre-wizard-branding) > button { border-radius: .5rem .5rem 0 0; background: #ffffff40; }
+html[data-site-theme="dark"] .nre-report-wizard .nre-wizard-cover-budget { background: #163b36; border-color: #4b9e8c; }
+html[data-site-theme="dark"] .nre-report-wizard .nre-wizard-branding { background: #302447; border-color: #9874c4; }

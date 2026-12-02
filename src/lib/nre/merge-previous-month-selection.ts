@@ -71,11 +71,12 @@ export function resolvePreviousMonthUiSelection(
   campaigns: string[],
   campaignSpend: Record<string, number>,
   savedSelected: string[] | null | undefined,
+  knownCampaigns: string[] = campaigns,
 ): { selectedCampaigns: string[]; lowSpendCampaigns: string[] } {
   // An explicit empty list means the user cleared every checkbox, not a missing preference.
   if (savedSelected?.length === 0) return {
-    selectedCampaigns: [],
+    selectedCampaigns: campaigns.filter(name => !knownCampaigns.some(known => normName(known) === normName(name)) && !isLowSpendCampaign(name, campaignSpend)),
     lowSpendCampaigns: campaigns.filter(name => isLowSpendCampaign(name, campaignSpend)),
   };
-  return mergePreviousMonthSelectionWithLowSpend(campaigns, campaignSpend, savedSelected, campaigns);
+  return mergePreviousMonthSelectionWithLowSpend(campaigns, campaignSpend, savedSelected, knownCampaigns);
 }

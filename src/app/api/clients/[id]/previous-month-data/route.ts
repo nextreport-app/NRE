@@ -16,6 +16,7 @@ import { mergePreviousMonthSelectionWithLowSpend } from "@/lib/nre/merge-previou
 import {
   loadPreviousMonthDataCampaigns,
   parsePreviousMonthSelectedCampaigns,
+  parsePreviousMonthKnownCampaigns,
 } from "@/lib/nre/previous-month-data";
 import {
   deletePreviousMonthDataFile,
@@ -49,7 +50,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       source = "stored";
     }
     const info = previousMonthSourceInfo(rows, source, client.timezone);
-    const { selectedCampaigns } = resolvePreviousMonthUiSelection(info.campaigns, info.campaignSpend, parsePreviousMonthSelectedCampaigns(client.previousMonthSelectedCampaigns));
+    let knownCampaigns = parsePreviousMonthKnownCampaigns(client.previousMonthSelectedCampaigns);
+    if (!knownCampaigns && info.ready && client.previousMonthSelectedCampaigns && source === "import" && client.previousMonthDataUrl) {
+      try { knownCampaigns = await loadPreviousMonthDataCampaigns(client.previousMonthDataUrl, client.timezone); }
+      catch { /* An unavailable older file must not block a valid active import. */ }
+    }
+    const { selectedCampaigns } = resolvePreviousMonthUiSelection(info.campaigns, info.campaignSpend, parsePreviousMonthSelectedCampaigns(client.previousMonthSelectedCampaigns), knownCampaigns ?? info.campaigns);
     return NextResponse.json({ ...info, selectedCampaigns, updatedAt: client.previousMonthDataUpdatedAt?.toISOString() ?? null }, { headers: { "Cache-Control": "no-store" } });
   } catch (err) { return apiErrorResponse(err, "clients:previous-month-data:read"); }
 }
@@ -175,9 +181,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   }
 
   try {
+    const knownCampaigns = upload && previousMonthRows(upload.rows, client.timezone)
+      ? extractSpendingCampaignNames(previousMonthRows(upload.rows, client.timezone)!)
+      : await loadPreviousMonthDataCampaigns(client.previousMonthDataUrl!, client.timezone);
     await prisma.client.update({
       where: { id: client.id },
-      data: { previousMonthSelectedCampaigns: JSON.stringify(selectedCampaigns) },
+      data: { previousMonthSelectedCampaigns: JSON.stringify({ selectedCampaigns, knownCampaigns }) },
     });
     return NextResponse.json({ ok: true });
   } catch (err) {

@@ -88,3 +88,12 @@ describe("loadPreviousMonthDataRows — previousMonthSelectedCampaigns bug fix",
     expect(rows?.map((r) => r.campaign_name)).toEqual(["Campaign A"]);
   });
 });
+
+it('reads saved checkbox snapshots while keeping the report selection unchanged', async () => {
+ const {parsePreviousMonthSelectedCampaigns,parsePreviousMonthKnownCampaigns}=await import('../previous-month-data');
+ const raw=JSON.stringify({selectedCampaigns:['Kept'],knownCampaigns:['Kept','Excluded']});
+ expect(parsePreviousMonthSelectedCampaigns(raw)).toEqual(['Kept']);
+ expect(parsePreviousMonthKnownCampaigns(raw)).toEqual(['Kept','Excluded']);
+ expect(parsePreviousMonthSelectedCampaigns('["Legacy"]')).toEqual(['Legacy']);
+ expect(parsePreviousMonthKnownCampaigns('["Legacy"]')).toBeNull();
+});

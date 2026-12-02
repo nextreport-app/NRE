@@ -42,7 +42,8 @@ export async function loadPreviousMonthDataRows(client: {
 export function parsePreviousMonthSelectedCampaigns(raw: string | null | undefined): string[] | null {
   if (!raw) return null;
   try {
-    const parsed = JSON.parse(raw);
+    const value = JSON.parse(raw);
+    const parsed = Array.isArray(value) ? value : value?.selectedCampaigns;
     return Array.isArray(parsed) ? parsed.filter((c): c is string => typeof c === "string") : null;
   } catch {
     return null;
@@ -102,4 +103,12 @@ export async function resolveWeeklyPreviousMonthRows(
   }
   if (!rows) return undefined;
   return filterRowsByCampaigns(rows, selected ?? parsePreviousMonthSelectedCampaigns(client.previousMonthSelectedCampaigns));
+}
+
+/** Campaign universe at the last explicit checkbox edit; legacy arrays have no snapshot. */
+export function parsePreviousMonthKnownCampaigns(raw: string | null | undefined): string[] | null {
+  try {
+    const value = JSON.parse(raw ?? "null");
+    return Array.isArray(value?.knownCampaigns) ? value.knownCampaigns.filter((name: unknown): name is string => typeof name === "string") : null;
+  } catch { return null; }
 }

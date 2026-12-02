@@ -45,7 +45,7 @@ export function WizardCoverBudgetSection({
     : "No monthly budget set for this client";
 
   return (
-    <section className="rounded-lg border border-dash-border bg-dash-card">
+    <section className="nre-wizard-cover-budget rounded-lg border border-dash-border bg-dash-card">
       <button
         type="button"
         onClick={() => setExpanded((open) => !open)}

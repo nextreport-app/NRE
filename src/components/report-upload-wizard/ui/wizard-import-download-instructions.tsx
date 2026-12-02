@@ -44,6 +44,13 @@ export function WizardImportDownloadInstructions({
   clientTimezone: string;
 }) {
   const panelId = useId();
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const refresh = () => setNow(new Date());
+    const timer = window.setInterval(refresh, 60_000);
+    window.addEventListener("focus", refresh);
+    return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); };
+  }, []);
   const locallyCollapsed = importDownloadInstructionsCollapsedLocally(clientId);
   const [open, setOpen] = useState(false);
   const [resolved, setResolved] = useState(locallyCollapsed);
@@ -52,6 +59,7 @@ export function WizardImportDownloadInstructions({
     reportType,
     platform,
     clientTimezone,
+    now,
   });
   const platformLabel = getPlatformLabel(platform);
 
@@ -148,8 +156,9 @@ export function WizardImportDownloadInstructions({
                 <MetaAdsReportingLink variant="button">Meta Ads Reporting Section →</MetaAdsReportingLink>
               </p>
             ) : null}
+            <p className="text-xs font-medium">Account calendar: {new Intl.DateTimeFormat("en-US", { timeZone: clientTimezone, month: "short", day: "numeric", year: "numeric" }).format(now)} · {clientTimezone}</p>
             <dl className="space-y-3">
-              <div><dt className="font-semibold text-dash-ink">What is needed</dt><dd className="mt-1">{reportSelection ? metaReportRequirement(reportSelection) : reportType === "WEEKLY" && platform === "META" ? guidance.lines[0] : wizardCsvRequirementForReportType({ reportType, clientTimezone }).shortNote}</dd></div>
+              <div><dt className="font-semibold text-dash-ink">What is needed</dt><dd className="mt-1">{reportSelection ? metaReportRequirement(reportSelection) : reportType === "WEEKLY" && platform === "META" ? guidance.lines[0] : wizardCsvRequirementForReportType({ reportType, clientTimezone, now }).shortNote}</dd></div>
               <div><dt className="font-semibold text-dash-ink">What it produces</dt><dd className="mt-1">{reportSelection ? reportSelection.kind==="CREATIVE"?"Ad performance, rankings and available previews.":`Performance by ${reportSelection.dimension}.` : reportType === "WEEKLY" && platform === "META" ? guidance.lines[1] : WIZARD_REPORT_TYPE_COPY[reportType].cardOneLiner}</dd></div>
             </dl>
             {reportSelection&&<p className="text-xs">Include Amount spent, Impressions, Results, Result type and Clicks (all). Use the selected dates and breakdown; keep the same account, currency and timezone.</p>}
