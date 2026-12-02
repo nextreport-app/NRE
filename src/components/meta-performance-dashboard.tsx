@@ -17,7 +17,6 @@ import {
   comparisonCampaignState,
 } from "@/lib/performance-monitor/dashboard-metrics";
 import {MetricHighlights,MetricsTable} from "./meta-comparison-metrics";
-import {MetaCampaignDrilldown} from "./meta-campaign-drilldown";
 import { PortfolioBadge } from "./portfolio-board";
 import {MetaDashboardExplorer} from "./meta-dashboard-explorer";
 import {includeMetric} from "@/lib/performance-monitor/explorer";
@@ -35,9 +34,9 @@ function SectionComparisonDates({ current, previous, timezone, custom = false }:
 
 export function MetaPerformanceDashboard({client}:{client:OverviewRow}) {
   if(!client.performance?.facts)return null;
-  return <MetaDashboardExplorer key={client.id} client={client}>{(facts,metricKeys,scope,sourceCheckedAt)=><MetaPerformanceContent client={client} sourceFacts={facts} metricKeys={metricKeys} scope={scope} sourceCheckedAt={sourceCheckedAt}/>}</MetaDashboardExplorer>;
+  return <MetaDashboardExplorer key={`${client.id}:${client.adsManagerUrl??""}`} client={client}>{(facts,metricKeys,scope,sourceCheckedAt)=><MetaPerformanceContent client={client} sourceFacts={facts} metricKeys={metricKeys} scope={scope} sourceCheckedAt={sourceCheckedAt}/>}</MetaDashboardExplorer>;
 }
-function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,sourceCheckedAt}:{client:OverviewRow;sourceFacts:PerformanceFacts;metricKeys:string[]|null;scope:string;sourceCheckedAt?:string}) {
+export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,sourceCheckedAt}:{client:OverviewRow;sourceFacts:PerformanceFacts;metricKeys:string[]|null;scope:string;sourceCheckedAt?:string}) {
   const facts = sourceFacts
     ? evaluatePerformanceFacts({
         ...sourceFacts,
@@ -195,7 +194,6 @@ function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,sourceChe
                 fresh={fresh}
               />
 
-              <MetaCampaignDrilldown key={`${c.id}:${campaign.id}:${sourceCheckedAt}:${facts.periodA.startIso}:${facts.periodA.endIso}`} clientId={c.id} campaign={campaign} checkedAt={sourceCheckedAt} currency={c.currency} timezone={c.timezone} metricKeys={metricKeys} clientName={c.name}/>
             </article>
           );
         })}

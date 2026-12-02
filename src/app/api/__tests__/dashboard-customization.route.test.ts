@@ -1,0 +1,18 @@
+import {beforeEach,expect,it,vi} from 'vitest';
+const m=vi.hoisted(()=>({user:'owner',find:vi.fn(),update:vi.fn(),snapshot:vi.fn()}));
+vi.mock('@/lib/auth',()=>({auth:async()=>m.user?{user:{id:m.user}}:null}));
+vi.mock('@/lib/prisma',()=>({prisma:{client:{findUnique:m.find,updateMany:m.update}}}));
+vi.mock('@/lib/performance-monitor/facts',()=>({readPerformanceSnapshot:m.snapshot}));
+import {GET,PUT} from '../clients/[id]/dashboard-customization/route';
+const checkedAt='2026-12-02T00:00:00.000Z';
+const client={id:'c',userId:'owner',metaAdAccountId:'123',metaDashboardViews:null,performanceMonitorSnapshot:'snapshot'};
+const metrics={spend:100,impressions:100,clicks:10,ctr:10,cpc:10,results:2,cpr:50};
+const facts={current:metrics,previous:metrics,campaigns:[{id:'1',name:'A',objective:'PURCHASES',current:metrics,previous:metrics,costLabel:'Cost per purchase',comparableResults:true}]};
+const value={filters:{campaignIds:['1'],metricKeys:['results','cpr']},adsets:[{id:'10',campaignId:'1',name:'Set A'}],ads:[{id:'100',adsetId:'10',adsetName:'Set A',campaignId:'1',name:'Ad A'}]};
+const ctx={params:Promise.resolve({id:'c'})};
+const request=(customization:unknown=value)=>new Request('https://test/api',{method:'PUT',body:JSON.stringify({customization,checkedAt})});
+beforeEach(()=>{vi.clearAllMocks();m.user='owner';m.find.mockResolvedValue(client);m.update.mockResolvedValue({count:1});m.snapshot.mockReturnValue({checkedAt,facts});});
+it('requires ownership for reading and saving the single customization',async()=>{m.user='';expect((await GET(request(),ctx)).status).toBe(401);m.user='other';expect((await PUT(request(),ctx)).status).toBe(404);expect(m.update).not.toHaveBeenCalled();});
+it('saves one account-bound customization and restores it without managing named views',async()=>{expect(await(await GET(request(),ctx)).json()).toEqual({customization:null});expect((await PUT(request(),ctx)).status).toBe(200);const call=m.update.mock.calls[0][0];expect(call.where).toMatchObject({id:'c',userId:'owner',metaAdAccountId:'123',performanceMonitorSnapshot:'snapshot',metaDashboardViews:null});const saved=JSON.parse(call.data.metaDashboardViews);expect(saved.customization).toEqual(value);m.find.mockResolvedValue({...client,metaDashboardViews:call.data.metaDashboardViews});expect(await(await GET(request(),ctx)).json()).toEqual({customization:value});m.find.mockResolvedValue({...client,metaAdAccountId:'456',metaDashboardViews:call.data.metaDashboardViews});expect(await(await GET(request(),ctx)).json()).toEqual({customization:null});});
+it('rejects empty choices, foreign parent selections, duplicates and source races',async()=>{expect((await PUT(request({...value,filters:{campaignIds:[],metricKeys:null}}),ctx)).status).toBe(400);expect((await PUT(request({...value,adsets:[{id:'10',campaignId:'2',name:'Foreign'}]}),ctx)).status).toBe(400);expect((await PUT(request({...value,adsets:[...value.adsets,...value.adsets]}),ctx)).status).toBe(400);expect((await PUT(request({...value,filters:{campaignIds:['9'],metricKeys:null}}),ctx)).status).toBe(400);m.snapshot.mockReturnValue({checkedAt:'changed',facts});expect((await PUT(request(),ctx)).status).toBe(409);expect(m.update).not.toHaveBeenCalled();});
+it('uses optimistic writes and keeps unrelated legacy views without displaying them',async()=>{const old={accountId:'act_123',views:[{name:'Legacy'}]};m.find.mockResolvedValue({...client,metaDashboardViews:JSON.stringify(old)});expect((await PUT(request(),ctx)).status).toBe(200);expect(JSON.parse(m.update.mock.calls[0][0].data.metaDashboardViews).views).toEqual(old.views);m.update.mockResolvedValue({count:0});expect((await PUT(request(),ctx)).status).toBe(409);});
