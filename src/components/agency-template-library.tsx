@@ -90,7 +90,7 @@ export function AgencyTemplateLibrary() {
       if (!response.ok) throw Error(data.error ?? "Design update failed.");
       setNotice(
         method === "PATCH"
-          ? "Approved. Choose this design on a client's Manage page → Report design."
+          ? "Approved. Choose this design in Review & generate when creating a report."
           : data.archived
             ? "Archived for new reports. Existing reports keep their saved design."
             : "Unused design removed.",

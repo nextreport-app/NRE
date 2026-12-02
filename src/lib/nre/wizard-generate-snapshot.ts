@@ -10,6 +10,7 @@ const SNAPSHOT_VERSION = 1 as const;
 export interface WizardGenerateSnapshot {
   version: typeof SNAPSHOT_VERSION;
   reportId: string;
+  reportDesign?: import("./report-design-selection").ReportDesignSelection;
   uploadSessionId?: string | null;
   dataSourceMode?: "csv" | "api";
   downloadUrl: string;

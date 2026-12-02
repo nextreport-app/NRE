@@ -1,3 +1,4 @@
+import { reportDesignSelectionSchema } from "../nre/report-design-selection";
 import { previousCompleteMonth } from "../nre/report-period-selection";
 import type { DateSelection } from "../validators/report-wizard";
 import { normalizeCampaignName } from "../nre/objective";
@@ -16,6 +17,7 @@ export const scheduledWizardOptionsSchema = z
     campaignObjectives: campaignObjectivesSchema.optional(),
     campaignMetricOverrides: campaignMetricOverridesSchema.optional(),
     csvAlignResults: z.boolean().default(false),
+    reportDesign: reportDesignSelectionSchema.optional(),
   })
   .strict();
 export type ScheduledWizardOptions = z.infer<
@@ -40,6 +42,7 @@ export function applyScheduledWizardOptions(
     "campaignObjectives",
     "campaignMetricOverrides",
     "csvAlignResults",
+    "reportDesign",
   ] as const) {
     if (options[key] !== undefined) form.set(key, JSON.stringify(options[key]));
   }

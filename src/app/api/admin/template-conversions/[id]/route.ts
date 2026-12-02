@@ -91,7 +91,7 @@ export async function PATCH(
             from: FROM_ADDRESS,
             to: user.email,
             subject: "Your NextReport template is ready",
-            text: `Your converted report template has passed our review and is ready. Open Account settings → Custom report templates to preview it, then select it in each client’s Report design settings. ${process.env.NEXTAUTH_URL ?? "https://nextreport.in"}/account#report-designs`,
+            text: `Your converted report template has passed our review and is ready. Open Account settings → Custom report templates to preview it, then select it in Review & generate when creating a report. ${process.env.NEXTAUTH_URL ?? "https://nextreport.in"}/account#report-designs`,
           });
           emailSent = !result.error;
         }

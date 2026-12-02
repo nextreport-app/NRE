@@ -500,6 +500,7 @@ export async function processScheduledRun(runId: string) {
     let report = await prisma.report.findUnique({ where: { id: reportId } });
     if (!report)
       report = await createReportWithinCapacity(user.id, {
+        ...(settings.wizardOptions?.reportDesign ? { design: settings.wizardOptions.reportDesign } : {}),
         data: {
           id: reportId,
           clientId: client.id,

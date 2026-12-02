@@ -1,0 +1,27 @@
+"use client";
+import { useId } from "react";
+import { useWizardContext } from "../wizard-context";
+export function WizardReportTemplatePicker() {
+  const w = useWizardContext();
+  const id = useId();
+  if (w.platform !== "META") return null;
+  const design = w.reportDesign;
+  const value = design?.kind === "agency" ? design.id : design?.kind === "builtin" ? `builtin:${design.variant}` : "";
+  return <section aria-labelledby={`${id}-title`} className="rounded-xl border border-dash-border bg-dash-card p-4">
+    <h3 id={`${id}-title`} className="font-semibold">Report template</h3>
+    <p className="mt-1 text-sm text-dash-ink-secondary">{w.automationCadence ? "Choose the PowerPoint and Google Slides design for this automation’s reports." : "Choose the PowerPoint and Google Slides design for this report."}</p>
+    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+      {(["DARK", "LIGHT"] as const).map(variant => <label key={variant} className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 ${value === `builtin:${variant}` ? "border-dash-accent bg-dash-accent/10" : "border-dash-border"}`}>
+        <span aria-hidden="true" className={`h-9 w-10 shrink-0 rounded-md border border-dash-border ${variant === "DARK" ? "bg-[#0d1b2b]" : "bg-[#f7f3eb]"}`}/>
+        <input type="radio" name={`${id}-template`} value={`builtin:${variant}`} checked={value === `builtin:${variant}`} disabled={w.generateStatus === "loading" || !w.reportTemplatesLoaded} onChange={() => w.chooseReportDesign({kind:"builtin",variant})}/>
+        <span className="text-sm font-semibold">{variant === "DARK" ? "Dark" : "Light"}</span>
+      </label>)}
+    </div>
+    {w.reportTemplates.length > 0 && <label className="mt-3 block text-sm font-medium">Approved custom template<select aria-label="Approved custom template" value={design?.kind === "agency" ? design.id : ""} disabled={w.generateStatus === "loading"} onChange={e => { if(e.target.value) w.chooseReportDesign({kind:"agency",id:e.target.value}); }} className="mt-2 block w-full rounded-lg border border-dash-border bg-dash-bg p-3"><option value="" disabled>Choose an approved custom template</option>{w.reportTemplates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>}
+    {design?.kind === "agency" && !w.reportDesignReady && w.reportTemplatesLoaded && <p role="alert" className="mt-2 text-sm text-dash-error">The previously selected template is unavailable. Choose Dark, Light, or another approved template.</p>}
+    {w.reportTemplatesLoading && <p role="status" className="mt-2 text-xs text-dash-ink-secondary">Refreshing report templates…</p>}
+    {w.reportTemplatesError && <p role="alert" className="mt-2 text-sm text-dash-error">{w.reportTemplatesError} <button type="button" className="font-semibold underline" onClick={() => void w.refreshReportTemplates()}>Retry</button></p>}
+    <a href="/account#report-designs" target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-10 items-center text-sm font-semibold text-dash-accent hover:underline">Manage or upload templates <svg aria-hidden="true" className="ml-1.5" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M14 3h7v7m0-7L10 14M10 3H4v17h17v-6"/></svg></a>
+    <p className="text-xs text-dash-ink-secondary">Opens in a new tab; your report stays here. Custom uploads need conversion and approval before use.</p>
+  </section>;
+}

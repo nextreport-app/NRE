@@ -108,4 +108,9 @@ describe("wizard-generate-snapshot", () => {
     expect(loadWizardGenerateSnapshot(clientId,source.reportId)).toEqual(source);
   });
 
+  it("restores the exact per-report template with a completed report", () => {
+    saveWizardGenerateSnapshot(clientId, {...snapshot,reportDesign:{kind:"agency",id:"approved-design"}});
+    expect(loadWizardGenerateSnapshot(clientId,"report-1")?.reportDesign).toEqual({kind:"agency",id:"approved-design"});
+  });
+
 });

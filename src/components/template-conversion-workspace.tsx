@@ -476,11 +476,11 @@ function ConversionCard({
             className={`${button} nre-account-primary bg-dash-accent text-white hover:bg-dash-accent-hover`}
             href={
               item.client
-                ? `/clients/${item.client.id}#report-design`
+                ? `/clients/${item.client.id}/reports/new`
                 : "/clients"
             }
           >
-            Choose for a client →
+            Start a report →
           </Link>
         )}
       </div>

@@ -67,3 +67,9 @@ it("requires objectives and metrics for every selected campaign, not a generic s
   expect(form.get("csvAlignResults")).toBe("false");
   expect(form.get("selectedAdSets")).toBe("[]");
 });
+
+it('preserves the explicitly chosen template in an automation',()=>{
+ const options=scheduledWizardOptionsSchema.parse({reportDesign:{kind:'agency',id:'approved'}});
+ const form=new FormData();applyScheduledWizardOptions(form,options);
+ expect(JSON.parse(String(form.get('reportDesign')))).toEqual({kind:'agency',id:'approved'});
+});

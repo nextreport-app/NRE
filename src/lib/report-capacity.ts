@@ -1,3 +1,4 @@
+import type { ReportDesignSelection } from "./nre/report-design-selection";
 import { recordGenerationOutcome } from "./report-generation-events";
 import { assertReportComplexity } from "./report-complexity";
 import type { Prisma } from "@/generated/prisma/client";
@@ -7,7 +8,7 @@ import { ServiceError } from "./service-error";
 import { GENERATION_LEASE_MS, GLOBAL_GENERATION_CONCURRENCY, TRIAL_REPORT_LIMIT, USER_GENERATION_CONCURRENCY } from "./launch-limits";
 
 /** One short DB transaction reserves both a trial credit and shared execution capacity. */
-export async function createReportWithinCapacity(userId: string, args: { data: Prisma.ReportUncheckedCreateInput }) {
+export async function createReportWithinCapacity(userId: string, args: { data: Prisma.ReportUncheckedCreateInput; design?: ReportDesignSelection }) {
   if (process.env.REPORT_GENERATION_PAUSED === "true") throw new ServiceError("Report generation is temporarily paused. Please try again later.", 503);
   if (typeof args.data.jobPayload === "string") {
     if (Buffer.byteLength(args.data.jobPayload) > 8 * 1024 * 1024) throw new ServiceError("Report payload exceeds 8 MB. Select fewer detail slides or a smaller date range.", 413);
@@ -34,10 +35,13 @@ export async function createReportWithinCapacity(userId: string, args: { data: P
     if (reserveTrial && user.trialReportsUsed >= TRIAL_REPORT_LIMIT) throw new ServiceError("You have used your 10 trial reports. Subscribe to generate more.", 403);
     if (reserveTrial) await tx.user.update({ where: { id: userId }, data: { trialReportsUsed: { increment: 1 } } });
     let templateSnapshot: {agencyTemplateId?:string|null;renderTemplateVariant?:"DARK"|"LIGHT"}={};
+    if (args.design && (args.data.platform ?? "META") !== "META") throw new ServiceError("Report template selection is available for Meta reports only.", 400);
     if((args.data.platform??"META")==="META"&&client.template){
-      templateSnapshot={agencyTemplateId:null,renderTemplateVariant:client.template};
-      if(client.agencyTemplateId){const asset=await tx.agencyTemplate.findFirst({where:{id:client.agencyTemplateId,userId,status:"READY",archivedAt:null,approvedAt:{not:null}}});
-        if(!asset)throw new ServiceError("The selected agency design is unavailable. Choose another report design on the client page.",409);
+      const variant = args.design?.kind === "builtin" ? args.design.variant : client.template;
+      const agencyId = args.design ? args.design.kind === "agency" ? args.design.id : null : client.agencyTemplateId;
+      templateSnapshot={agencyTemplateId:null,renderTemplateVariant:variant};
+      if(agencyId){const asset=await tx.agencyTemplate.findFirst({where:{id:agencyId,userId,status:"READY",archivedAt:null,approvedAt:{not:null}}});
+        if(!asset)throw new ServiceError("The selected agency design is unavailable. Choose another report template in Review & generate.",409);
         templateSnapshot={agencyTemplateId:asset.id,renderTemplateVariant:asset.baseVariant};
       }
     }
