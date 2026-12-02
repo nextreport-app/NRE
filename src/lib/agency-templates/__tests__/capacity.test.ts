@@ -88,3 +88,24 @@ it("does not apply a Meta custom design to GA4 reporting", async () => {
     db.report.create.mock.calls[0][0].data.agencyTemplateId,
   ).toBeUndefined();
 });
+
+it('uses an explicit built-in per-report choice without consulting the saved custom assignment', async () => {
+ const report = await createReportWithinCapacity('owner', { data:{clientId:'client',platform:'META'}, design:{kind:'builtin',variant:'DARK'} });
+ expect(report).toMatchObject({agencyTemplateId:null,renderTemplateVariant:'DARK'});
+ expect(db.agencyTemplate.findFirst).not.toHaveBeenCalled();
+});
+it('freezes an explicitly selected approved owned custom template', async () => {
+ db.agencyTemplate.findFirst.mockResolvedValue({id:'another-design',baseVariant:'LIGHT'});
+ const report = await createReportWithinCapacity('owner', {data:{clientId:'client',platform:'META'},design:{kind:'agency',id:'another-design'}});
+ expect(report).toMatchObject({agencyTemplateId:'another-design',renderTemplateVariant:'LIGHT'});
+ expect(db.agencyTemplate.findFirst).toHaveBeenCalledWith({where:{id:'another-design',userId:'owner',status:'READY',archivedAt:null,approvedAt:{not:null}}});
+});
+it('rejects unavailable or foreign per-report designs instead of using a fallback', async () => {
+ db.agencyTemplate.findFirst.mockResolvedValue(null);
+ await expect(createReportWithinCapacity('owner',{data:{clientId:'client',platform:'META'},design:{kind:'agency',id:'foreign'}})).rejects.toMatchObject({status:409});
+ expect(db.report.create).not.toHaveBeenCalled();
+});
+it('does not accept a Meta template override for a website report', async () => {
+ await expect(createReportWithinCapacity('owner',{data:{clientId:'client',platform:'GA4',reportType:'WEBSITE'},design:{kind:'builtin',variant:'LIGHT'}})).rejects.toMatchObject({status:400});
+ expect(db.report.create).not.toHaveBeenCalled();
+});

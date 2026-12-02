@@ -85,3 +85,13 @@ it.each([false, true])(
     );
   },
 );
+it.each([{kind:'builtin',variant:'LIGHT'},{kind:'agency',id:'approved-design'}])('passes a per-report template to guarded admission without updating the client: %j', async design => {
+ const form=new FormData();form.set('reportType',JSON.stringify('WEEKLY'));form.set('reportDesign',JSON.stringify(design));
+ const response=await POST(new Request('http://localhost/api/clients/client/reports',{method:'POST',body:form}),{params:Promise.resolve({id:'client'})});
+ expect(response.status).toBe(200);expect(m.create.mock.calls[0][1].design).toEqual(design);
+});
+it('rejects an invalid report template before reserving capacity',async()=>{
+ const form=new FormData();form.set('reportDesign','{"kind":"builtin","variant":"CUSTOM"}');
+ const response=await POST(new Request('http://localhost/api/clients/client/reports',{method:'POST',body:form}),{params:Promise.resolve({id:'client'})});
+ expect(response.status).toBe(400);expect(m.create).not.toHaveBeenCalled();expect(m.dispatch).not.toHaveBeenCalled();
+});

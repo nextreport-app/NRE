@@ -1,4 +1,5 @@
 "use client";
+import { WizardReportTemplatePicker } from "../ui/wizard-report-template-picker";
 import { ReportDownloadLink } from "@/components/report-download-link";
 import {metaReportTitle} from "@/lib/nre/meta-report-content/selection";
 import {MetaReportContentPanel} from "../ui/meta-report-content-panel";
@@ -124,6 +125,7 @@ export function WizardGenerateStep() {
     generateStatus === "idle" &&
     csvVerification?.status === "mismatch";
   const generateCtaDisabled =
+    (platform === "META" && !w.reportDesignReady) ||
     csvVerification?.status === "mismatch" ||
     previewStatus === "invalid" ||
     (previewStatus !== "error" && !generateStepPreviewReady) ||
@@ -489,6 +491,7 @@ export function WizardGenerateStep() {
             </>
           ) : null}
 
+          {showGenerateFooter && <WizardReportTemplatePicker/>}
           {showGenerateFooter && (
             <div className="space-y-3">
               {(generateStatus === "idle" || generateStatus === "loading") && (

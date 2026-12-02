@@ -566,7 +566,8 @@ it("keeps weekly and monthly automation independent and rejects incomplete setup
   ).rejects.toThrow("Complete the campaigns");
 });
 it("passes frozen campaign objectives, metrics and ad sets to both report generation and source verification", async () => {
-  const config = { ...settings, campaignNames: ["Campaign"], wizardOptions };
+  const design = {kind:"agency" as const,id:"approved-design"};
+  const config = { ...settings, campaignNames: ["Campaign"], wizardOptions: {...wizardOptions, reportDesign:design} };
   const current = {
     ...run,
     settingsJson: JSON.stringify({
@@ -581,6 +582,7 @@ it("passes frozen campaign objectives, metrics and ad sets to both report genera
   mocks.db.reportSchedule.findUnique.mockResolvedValue(current.schedule);
   await processScheduledRun("run");
   expect(mocks.build).toHaveBeenCalled();
+  expect(mocks.capacity.mock.calls[0][1].design).toEqual(design);
   const form = mocks.build.mock.calls[0][0].formData as FormData;
   expect(JSON.parse(form.get("campaignObjectives") as string)).toEqual(
     wizardOptions.campaignObjectives,

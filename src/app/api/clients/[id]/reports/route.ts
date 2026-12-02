@@ -1,3 +1,4 @@
+import { readReportDesignSelection } from "@/lib/nre/report-design-selection";
 import {buildMetaContentPresentation} from "@/lib/nre/meta-report-content/data";
 import { metaApiSelectionCoverageError } from "@/lib/nre/meta-api-selection-coverage";
 import { detectCsvCurrency, resolveReportCurrencySymbol, sourceHeaders } from "@/lib/nre/csv-currency";
@@ -113,6 +114,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (throttle) return throttle;
 
   const formData = await req.formData().catch(() => null);
+  let reportDesign;
+  try { reportDesign = readReportDesignSelection(formData); }
+  catch (error) { return apiErrorResponse(error, "reports:template-selection"); }
   const reportTitle = formData ? parseJsonFormField(formData, "reportTitle", reportTitleSchema) : undefined;
   const reportType = formData ? parseJsonFormField(formData, "reportType", reportTypeSchema) : undefined;
   const platformOverride = formData ? parseJsonFormField(formData, "platform", platformSchema) : undefined;
@@ -173,6 +177,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       };
 
       summaryReport = await createReportWithinCapacity(session.user.id, {
+        ...(reportDesign ? { design: reportDesign } : {}),
         data: {
           clientId: client.id,
           status: "GENERATING",
@@ -273,6 +278,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       };
 
       comparisonReport = await createReportWithinCapacity(session.user.id, {
+        ...(reportDesign ? { design: reportDesign } : {}),
         data: {
           clientId: client.id,
           status: "GENERATING",
@@ -360,6 +366,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       };
 
       historicalReport = await createReportWithinCapacity(session.user.id, {
+        ...(reportDesign ? { design: reportDesign } : {}),
         data: {
           clientId: client.id,
           status: "GENERATING",
@@ -438,6 +445,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       };
 
       dayBreakdownReport = await createReportWithinCapacity(session.user.id, {
+        ...(reportDesign ? { design: reportDesign } : {}),
         data: {
           clientId: client.id,
           status: "GENERATING",
@@ -514,6 +522,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     };
 
     report = await createReportWithinCapacity(session.user.id, {
+      ...(reportDesign ? { design: reportDesign } : {}),
       data: {
         clientId: client.id,
         ...(automationSample ? {requiresApproval:true} : {}),

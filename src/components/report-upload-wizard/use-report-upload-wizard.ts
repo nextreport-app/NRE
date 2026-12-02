@@ -105,6 +105,8 @@ import {
   saveWizardPlatformChoice,
 } from "./platform-storage";
 import { readRecentImportMethod, rememberCompletedImportMethod, readClientWizardPreferences, saveClientWizardPreferences } from "./client-wizard-preferences";
+import { useWizardReportDesign } from "./use-wizard-report-design";
+import type { ReportDesignSelection } from "@/lib/nre/report-design-selection";
 import { clearWizardDraft } from "@/lib/nre/wizard-draft";
 import { sharePlatformBadge } from "@/lib/nre/platform-reporting";
 import { normalizeReportBrandingMode, type ReportBrandingMode } from "@/lib/report-branding";
@@ -163,6 +165,15 @@ export function useReportUploadWizard({
   const formatSummaryRange = (range: { startIso: string; endIso: string }) => clientCurrency ? formatClientCalendarRange(range.startIso, range.endIso, clientCurrency) : formatSummaryRangeDefault(range);
   const [clientMonthlyBudget, setClientMonthlyBudget] = useState<number | null>(initialClientMonthlyBudget);
   const [wizardKind, setWizardKind] = useState<"ads" | "website">("ads");
+  const reportTemplate = useWizardReportDesign(clientId, automationCadence ? automationSettings?.wizardOptions?.reportDesign : undefined);
+  function chooseReportDesign(selection: ReportDesignSelection) {
+    if (generateStatusRef.current === "loading" || pendingGenerationRef.current) {
+      setGenerateMessage("This report is still finishing with its selected template. Retry to check its status before changing the design.");
+      return;
+    }
+    acknowledgePostGenerateEdit();
+    reportTemplate.choose(selection);
+  }
   const [step, setStepState] = useState<Step>(1);
   // Which steps this session has actually passed through — the Google Ads
   // flow jumps straight from step 1 to step 6 (see dispatchAfterAnalyze),
@@ -445,7 +456,7 @@ export function useReportUploadWizard({
   const [reportType, setReportType] = useState<ReportTypeValue>(automationCadence ?? "WEEKLY");
   const [reportSelection,setReportSelection]=useState<MetaReportSelection|null>(null);
   const [reportContentPrepared,setReportContentPrepared]=useState(false);
-  function buildUploadFormData(file:File|null,extra:Record<string,unknown>={},id?:string|null){return baseBuildUploadFormData(file,{...extra,reportSelection:reportSelection??undefined},id);}
+  function buildUploadFormData(file:File|null,extra:Record<string,unknown>={},id?:string|null){return baseBuildUploadFormData(file,{...extra,reportDesign:platform === "META" ? reportTemplate.selection ?? undefined : undefined,reportSelection:reportSelection??undefined},id);}
   function handleReportSelectionChange(next:MetaReportSelection){
     acknowledgePostGenerateEdit();
     if(!reportSelection){const end=csvReportingCalendar(dataSourceMode==="api"?null:dateBounds,new Date(),clientTimezone).endIso;const start=new Date(end+"T12:00:00Z");start.setUTCDate(start.getUTCDate()-29);setCustomStart(start.toISOString().slice(0,10));setCustomEnd(end);}
@@ -805,6 +816,7 @@ export function useReportUploadWizard({
       platform,
       reportType,
       reportSelection,
+      reportDesign: reportTemplate.selection ?? undefined,
       historicalMonthCount,
       dateMode,
       customStart,
@@ -831,6 +843,7 @@ export function useReportUploadWizard({
   }
 
   function applyGenerateSnapshot(snapshot: WizardGenerateSnapshot) {
+    if (snapshot.reportDesign) reportTemplate.choose(snapshot.reportDesign);
     setReportId(snapshot.reportId);
     if (snapshot.uploadSessionId) setUploadSessionId(snapshot.uploadSessionId);
     if (snapshot.dataSourceMode) setDataSourceMode(snapshot.dataSourceMode);
@@ -2326,6 +2339,7 @@ export function useReportUploadWizard({
 
   // ── Step 6: Preview + Generate (one screen) ─────────────────────────────
   async function handleGenerate() {
+    if (platform === "META" && !reportTemplate.ready && !pendingGenerationRef.current) { setGenerateMessage("Choose an available report template before generating."); return; }
     if (automationCadence && (platform !== "META" || dataSourceMode !== "api" || reportType !== automationCadence || reportSelection)) {
       setGenerateMessage("Automation needs a Meta Ads API report with the chosen report type.");
       setGenerateStatus("error"); return;
@@ -2334,6 +2348,7 @@ export function useReportUploadWizard({
     const automationConfigAtGenerate: AutomationReportConfiguration | null = pending ? pending.config : automationCadence ? {
       campaignNames: Array.from(selectedCampaigns), showBudget: showBudgetOnCover,
       wizardOptions: {
+        ...(reportTemplate.selection ? { reportDesign: reportTemplate.selection } : {}),
         selectedAdSets: supportsAdSetSlides(reportType) ? activeAdSetKeys(adSetGroups,selectedAdSets,selectedCampaigns) : [],
         selectedMetrics: currentSelectedMetricsPayload(),
         campaignObjectives: currentCampaignObjectivesPayload(),
@@ -2468,6 +2483,7 @@ export function useReportUploadWizard({
 
   /** PreviousMonthSummaryOption's "Generate Previous Month Summary Report" button — see report-data.ts's buildPreviousMonthSummaryReportData and the generate route's own PREVIOUS_MONTH_SUMMARY branch. Sends the same (data-less) mtdFile the wizard already has in state purely because the route still expects an mtdDailyCsv field; none of its rows are actually used for this report. */
   async function handleGeneratePreviousMonthSummary() {
+    if (platform === "META" && !reportTemplate.ready) { setPmsError("Choose an available report template before generating."); return; }
     if (!mtdFile && !uploadSessionId) return;
     setPmsStatus("loading");
     setPmsError(null);
@@ -3025,6 +3041,14 @@ export function useReportUploadWizard({
     currencySymbol,
     hasGoogleDriveConnected,
     clientTemplate,
+    reportDesign: reportTemplate.selection,
+    reportDesignReady: reportTemplate.ready,
+    reportTemplates: reportTemplate.templates,
+    reportTemplatesLoaded: reportTemplate.loaded,
+    reportTemplatesLoading: reportTemplate.loading,
+    reportTemplatesError: reportTemplate.error,
+    refreshReportTemplates: reportTemplate.refresh,
+    chooseReportDesign,
     metaConnected: providerStatus.metaConnected,
     metaConnectedName: providerStatus.metaConnectedName,
     metaConfigured,

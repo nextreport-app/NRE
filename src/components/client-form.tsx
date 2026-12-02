@@ -326,7 +326,7 @@ export function ClientForm({
         </select>
       </div>
 
-      ) : clientId ? <p className="text-sm text-dash-ink-secondary">Change report design in <a href={`/clients/${clientId}#report-design`} className="text-dash-accent hover:underline">Report design</a>.</p> : null}
+      ) : clientId ? <p className="text-sm text-dash-ink-secondary">Choose the report template in Review &amp; generate.</p> : null}
 
       <div>
         <label htmlFor="client-logo-upload" className="mb-1 block text-sm text-dash-ink-secondary">Client logo — optional</label>

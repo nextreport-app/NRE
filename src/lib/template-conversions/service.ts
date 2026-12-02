@@ -267,7 +267,7 @@ export async function publishConvertedTemplate(
           checks: input.checks,
         }),
         customerMessage:
-          "Your converted template is ready. Preview it, then select it in each client’s Report design settings.",
+          "Your converted template is ready. Preview it, then select it in Review & generate when creating a report.",
       },
     });
     if (!saved.count)
