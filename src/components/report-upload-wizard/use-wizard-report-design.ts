@@ -26,7 +26,7 @@ export function useWizardReportDesign(clientId: string, initial?: ReportDesignSe
       setView(data); setError("");
       if (!initialized.current) {
         initialized.current = true;
-        setSelection(data.client.agencyTemplateId ? { kind: "agency", id: data.client.agencyTemplateId } : { kind: "builtin", variant: data.client.template });
+        setSelection({ kind: "builtin", variant: "DARK" });
       }
     } catch (e) { if (alive.current && token === request.current) setError(e instanceof Error ? e.message : "Report templates could not load."); }
     finally { if (alive.current && token === request.current) setLoading(false); }
