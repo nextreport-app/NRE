@@ -199,7 +199,7 @@ function ReportUploadWizardBody() {
         ) : null}
       </div>
       {!generateSuccessScreen ? (
-        <StepIndicator step={w.step} visitedSteps={w.visitedSteps} onNavigate={w.setStep} flow={wizardFlow} contentReport={!!w.reportSelection} />
+        <StepIndicator step={w.step} visitedSteps={w.visitedSteps} onNavigate={target => void w.navigateProgress(target)} canNavigate={w.canNavigateProgress} flow={wizardFlow} contentReport={!!w.reportSelection} />
       ) : null}
 
       <WizardAutomationSetup />

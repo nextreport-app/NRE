@@ -170,6 +170,7 @@ export function useReportUploadWizard({
   // clickable/completed in the step indicator even though they were never
   // shown. Only grows (a step, once visited, stays "completed" even after
   // navigating back to it and forward again).
+  const [progressNavigating, setProgressNavigating] = useState(false);
   const [visitedSteps, setVisitedSteps] = useState<Set<Step>>(() => new Set([1]));
   const stepRef = useRef<Step>(1);
   /** User confirmed objectives (metrics continue or happy-path restore) — preview/generate use full objective map. */
@@ -1763,6 +1764,34 @@ export function useReportUploadWizard({
     setStep(4);
   }
 
+  function canNavigateProgress(target: Step): boolean {
+    if (progressNavigating || analyzeStatus === "loading" || apiSyncStatus === "loading" || generateStatus === "loading") return false;
+    if (target <= step) return true;
+    if (!uploadSessionId || campaigns.length === 0) return false;
+    if (target === 2) return true;
+    if (!selectedCampaigns.size || campaignSpendLoading || metricsStatus === "loading" || hasBlockingObjectives()) return false;
+    if (reportSelection) return true;
+    if (metricsFetchedForSelection !== selectedCampaignsKey()) return false;
+    if (target === 3 || reportSelection || reportType === "COMPARISON" || reportType === "DAY_BREAKDOWN") return true;
+    return campaigns.filter(name => selectedCampaigns.has(name)).every(name => {
+      const count = perCampaignMetrics.get(normalizeCampaignName(name))?.length ?? 0;
+      return count >= MIN_SELECTED_METRICS && count <= MAX_TOTAL_METRICS;
+    });
+  }
+
+  /** Progress links use the same persistence/confirmation handlers as Continue. */
+  async function navigateProgress(target: Step) {
+    if (target === step || !canNavigateProgress(target)) return;
+    if (target < step) { setStep(target); return; }
+    if (target === 2) { handleImportContinue(); return; }
+    setProgressNavigating(true);
+    try {
+      if (step < 3) await handleCampaignsContinue();
+      if (target === 4) handleMetricsContinue();
+      else if (step >= 3) setStep(target);
+    } finally { setProgressNavigating(false); }
+  }
+
   // ── Improvement 2: ad-set selection (nested under each campaign row) ────
   function toggleCampaignExpanded(campaignName: string) {
     setExpandedCampaigns((prev) => {
@@ -3015,6 +3044,8 @@ export function useReportUploadWizard({
     step,
     setStep,
     visitedSteps,
+    canNavigateProgress,
+    navigateProgress,
     platformPickerExpanded,
     setPlatformPickerExpanded,
     hasSavedPlatformPreference,
