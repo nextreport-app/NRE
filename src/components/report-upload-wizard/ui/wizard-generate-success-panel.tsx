@@ -433,7 +433,7 @@ export function WizardGenerateSuccessPanel({
               className={`${chipClass} nre-next-action nre-next-action-generate min-h-[48px] gap-2 rounded-xl`}
             >
               <svg aria-hidden="true" className="shrink-0" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
-              Generate another report
+              New report for this client
             </button>
             {clientCardActions(clientId).filter(action => action.icon === "performance" || action.icon === "schedule").map(action => (
               <Link
