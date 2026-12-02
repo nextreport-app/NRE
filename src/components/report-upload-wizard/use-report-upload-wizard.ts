@@ -201,6 +201,12 @@ export function useReportUploadWizard({
     if(reportSelection&&s===3)s=4;
     const current = stepRef.current;
     if (s < current) invalidateDownstreamFromStep(s);
+    showStep(s);
+  }
+
+  /** Revisiting a screen alone does not invalidate the report being reviewed. */
+  function showStep(s: Step) {
+    if (reportSelection && s === 3) s = 4;
     stepRef.current = s;
     setStepState(s);
     setVisitedSteps((prev) => (prev.has(s) ? prev : new Set(prev).add(s)));
@@ -1782,6 +1788,7 @@ export function useReportUploadWizard({
   /** Progress links use the same persistence/confirmation handlers as Continue. */
   async function navigateProgress(target: Step) {
     if (target === step || !canNavigateProgress(target)) return;
+    if (visitedSteps.has(target)) { showStep(target); return; }
     if (target < step) { setStep(target); return; }
     if (target === 2) { handleImportContinue(); return; }
     setProgressNavigating(true);
