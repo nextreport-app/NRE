@@ -169,7 +169,7 @@ export default async function ClientDetailPage({
       <WizardReturnBanner clientId={client.id} returnTo={returnTo} />
 
       <div className="space-y-4">
-        <ClientProviderSettings clientId={client.id} connections={connectionSummaries}
+        <ClientProviderSettings clientId={client.id} connections={connectionSummaries} tiktokRegionRestricted={tiktokRegionRestricted}
           gscSite={<div id="search-console" className="mt-4 scroll-mt-6 border-t border-dash-border pt-4"><h4 className="mb-2 text-sm font-semibold">Search Console site</h4><GscSitePicker configured={isGscConfigured()} clientId={client.id} initialSiteUrl={client.gscSiteUrl} connected={!!owner?.gscEnabled && !!owner?.gscRefreshToken}/>{client.gscSiteUrl && owner?.gscEnabled && owner?.gscRefreshToken ? <Link href={`/performance/search-console?client=${client.id}`} className="mt-3 inline-flex min-h-11 items-center text-xs font-semibold text-dash-accent hover:underline">View SEO performance →</Link> : null}</div>}
           ga4Property={isClientPlatformConnectionVisible("ga4") ? (
             <div id="website-analytics" className="mt-4 scroll-mt-6 border-t border-dash-border pt-4">
