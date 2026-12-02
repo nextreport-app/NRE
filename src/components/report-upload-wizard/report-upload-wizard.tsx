@@ -175,11 +175,17 @@ function ReportUploadWizardBody() {
   const generateSuccessScreen = w.step === 4 && w.generateStatus === "done";
 
   return (
-    <div className="nre-report-wizard space-y-6">
+    <div className="nre-report-wizard space-y-6" data-wizard-step={w.step}>
       <div ref={wizardTopRef}>
         {clientLine}
         {!generateSuccessScreen ? (
-          <>
+          <header className="nre-wizard-stage-heading">
+            <span className="nre-wizard-stage-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                {w.step === 1 ? <><path d="M12 16V3m-4 4 4-4 4 4M4 15v5h16v-5" /></> : w.step === 2 ? <><rect x="3" y="4" width="7" height="7" rx="2"/><rect x="14" y="4" width="7" height="7" rx="2"/><path d="M6 16h12M6 20h8"/></> : w.step === 3 ? <><path d="M4 20h16M7 15V9m5 6V4m5 11v-4"/></> : <><rect x="5" y="3" width="14" height="18" rx="2"/><path d="m8 12 3 3 5-6"/></>}
+              </svg>
+            </span>
+            <div className="min-w-0">
             <h1 className="mb-1 text-[20px] font-bold text-dash-ink">
               {w.automationCadence ? (w.step===1 ? "Connect Meta Ads" : w.step===2 ? "Campaigns & objectives" : w.step===3 ? "Choose metrics" : "Review & generate sample") : w.reportSelection && w.step===2 ? "Select campaigns" : w.step === 4
                 ? `${copy.generateHeadingPrefix} ${w.reportTypeLabel()}`
@@ -188,7 +194,8 @@ function ReportUploadWizardBody() {
             {wizardStepSubtitle(w.step, w.platform, locale) ? (
               <p className="text-[14px] text-dash-ink-secondary">{w.reportSelection && w.step===2 ? "Choose which campaigns to include." : w.step === 3 && w.reportType === "DAY_BREAKDOWN" ? "Review the metrics included in your daily tables." : w.step === 3 && w.reportType === "COMPARISON" ? "Review the metrics included in your comparison report." : wizardStepSubtitle(w.step, w.platform, locale)}</p>
             ) : null}
-          </>
+            </div>
+          </header>
         ) : null}
       </div>
       {!generateSuccessScreen ? (
