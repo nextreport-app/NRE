@@ -66,3 +66,10 @@ it('retains every spending campaign without a selected highlights subset',()=>{
  for(const campaign of campaigns) expect(html.split(campaign.name)).toHaveLength(2);
  expect(html).not.toContain('Recent performance gains');
 });
+it('explains an empty current-period campaign list without restoring the summary',()=>{
+ const campaigns=[{...client.performance!.facts!.campaigns[0],current:{...current,spend:0,impressions:0,results:null,cpr:null}}];
+ const html=renderToStaticMarkup(<MetaPerformanceDashboard client={{...client,performance:{...client.performance!,facts:{...client.performance!.facts!,campaigns}}}}/>);
+ expect(html).toContain('No campaigns had spend in the selected period.');
+ expect(html).toContain('Account totals');expect(html).not.toContain('Comparison summary');
+ expect(html).not.toContain('<article');
+});

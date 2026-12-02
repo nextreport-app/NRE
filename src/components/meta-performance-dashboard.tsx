@@ -277,6 +277,7 @@ export function MetaPerformanceDashboard({
             shown as —.
           </p>
         )}
+        {!campaigns.length && <p className="mt-4 text-sm text-dash-ink-secondary">No campaigns had spend in the selected period.</p>}
         {campaigns.map((campaign, index) => {
           const state = comparisonCampaignState(campaign);
           const cards = campaignHighlightMetrics(campaign);
