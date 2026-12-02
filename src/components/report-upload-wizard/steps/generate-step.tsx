@@ -319,7 +319,7 @@ export function WizardGenerateStep() {
   }
 
   return (
-        <div className={`space-y-6 ${showGenerateFooter ? "pb-28 md:pb-6" : ""}`}>
+        <div className={`nre-wizard-review-stage space-y-6 ${showGenerateFooter ? "pb-28 md:pb-6" : ""}`}>
           {usesFullAdWizard(platform) && (
             <div className="space-y-5">
             {!w.automationCadence && reportType !== "WEEKLY" && <ReportPeriodControls stage="generate" />}

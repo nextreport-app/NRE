@@ -205,7 +205,7 @@ function ClientCard({ client, scheduling = false }: { client: ClientListItem; sc
           {[
             {href: `/performance/meta-ads?client=${encodeURIComponent(client.id)}`, label: "Performance"},
             {href: `/clients/${client.id}/${scheduling ? "reports/new" : "schedules"}`, label: scheduling ? "Generate report" : "Automate Report"},
-          ].map(action => <Link key={action.label} href={action.href} className="inline-flex min-h-11 min-w-0 items-center justify-center rounded-lg border border-dash-border bg-dash-card px-3 py-2 text-center text-xs font-semibold text-dash-accent hover:bg-dash-accent/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent">{action.label}</Link>)}
+          ].map(action => <Link key={action.label} href={action.href} className="nre-client-quick-action inline-flex min-h-11 min-w-0 items-center justify-center rounded-lg border border-dash-border bg-dash-card px-3 py-2 text-center text-xs font-semibold text-dash-accent hover:bg-dash-accent/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent">{action.label}</Link>)}
         </nav>
       </div>
     </article>

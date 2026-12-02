@@ -72,19 +72,8 @@ export function ReportReminderDashboard({
       setBusy(null);
     }
   }
-  if (!enabled.length)
-    return (
-      <section
-        aria-label="Report reminders"
-        className="mb-5 rounded-xl border border-dash-border bg-dash-card p-4"
-      >
-        <h2 className="font-semibold">Report reminders</h2>
-        <p className="mt-1 text-sm text-dash-ink-secondary">
-          Choose <strong>Set report reminder</strong> on a client’s card to
-          keep track of when to send their next report.
-        </p>
-      </section>
-    );
+  // Keep the dashboard focused on actionable reminders, including after a sent cycle clears.
+  if (!due.length) return null;
   return (
     <section
       aria-label="Report reminders"
@@ -96,61 +85,50 @@ export function ReportReminderDashboard({
           {due.length > 0 ? `${due.length} need attention · ` : ""}{enabled.length} active reminder{enabled.length === 1 ? "" : "s"}
         </span>
       </div>
-      {!due.length ? (
-        <p className="mt-3 text-sm text-dash-ink-secondary">
-          You’re up to date. Next report due{" "}
-          {clientActivityDate(
-            enabled[0].reminder!.nextDueAt,
-            enabled[0].reminder!.timezone,
-          )}{" "}
-          for {enabled[0].accountName}.
-        </p>
-      ) : (
-        <ul className="mt-3 max-h-96 divide-y divide-dash-border overflow-y-auto">
-          {due.map((item) => (
-            <li
-              key={item.id}
-              className="flex flex-wrap items-center justify-between gap-3 py-3"
-            >
-              <div className="min-w-0">
-                <Link
-                  className="break-words font-semibold hover:underline"
-                  href={`/clients/${item.id}/reminders`}
-                >
-                  {item.accountName}
-                </Link>
-                <p className="mt-1 text-sm">
-                  <ReminderLabel reminder={item.reminder!} now={now} />
-                  <span className="ml-2 text-xs text-dash-ink-secondary">
-                    {clientActivityDate(
-                      item.reminder!.nextDueAt,
-                      item.reminder!.timezone,
-                      true,
-                    )}{" "}
-                    · {item.reminder!.timezone}
-                  </span>
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2 text-sm">
-                <Link
-                  className="inline-flex min-h-11 items-center rounded-lg bg-dash-accent px-3 font-semibold text-[#102033]"
-                  href={`/clients/${item.id}/reports/new`}
-                >
-                  Generate report
-                </Link>
-                <button
-                  type="button"
-                  disabled={!!busy}
-                  onClick={() => void sent(item)}
-                  className="min-h-11 rounded-lg border border-dash-border px-3 disabled:opacity-50"
-                >
-                  {busy === item.id ? "Updating…" : "Mark as sent"}
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className="mt-3 max-h-96 divide-y divide-dash-border overflow-y-auto">
+        {due.map((item) => (
+          <li
+            key={item.id}
+            className="flex flex-wrap items-center justify-between gap-3 py-3"
+          >
+            <div className="min-w-0">
+              <Link
+                className="break-words font-semibold hover:underline"
+                href={`/clients/${item.id}/reminders`}
+              >
+                {item.accountName}
+              </Link>
+              <p className="mt-1 text-sm">
+                <ReminderLabel reminder={item.reminder!} now={now} />
+                <span className="ml-2 text-xs text-dash-ink-secondary">
+                  {clientActivityDate(
+                    item.reminder!.nextDueAt,
+                    item.reminder!.timezone,
+                    true,
+                  )}{" "}
+                  · {item.reminder!.timezone}
+                </span>
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2 text-sm">
+              <Link
+                className="inline-flex min-h-11 items-center rounded-lg bg-dash-accent px-3 font-semibold text-[#102033]"
+                href={`/clients/${item.id}/reports/new`}
+              >
+                Generate report
+              </Link>
+              <button
+                type="button"
+                disabled={!!busy}
+                onClick={() => void sent(item)}
+                className="min-h-11 rounded-lg border border-dash-border px-3 disabled:opacity-50"
+              >
+                {busy === item.id ? "Updating…" : "Mark as sent"}
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
       {error && (
         <p role="alert" className="mt-3 text-sm text-red-400">
           {error}
