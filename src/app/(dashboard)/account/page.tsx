@@ -291,7 +291,7 @@ export default async function AccountSettingsPage({
             />
           </section>
 
-          <section className="space-y-3 border-t border-dash-border pt-6">
+          {!tiktokRegionRestricted && <section className="space-y-3 border-t border-dash-border pt-6">
             <SectionHeading nested>TikTok Ads</SectionHeading>
             <TikTokAdsSettings
               initialConnectedName={user.tiktokConnectedName}
@@ -301,7 +301,7 @@ export default async function AccountSettingsPage({
               regionRestricted={tiktokRegionRestricted}
               tiktokConfigured={tiktokConfigured}
             />
-          </section>
+          </section>}
         </div>
       </section>
 

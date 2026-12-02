@@ -16,11 +16,13 @@ const names: Record<ClientProvider, string> = {
 export function ClientProviderSettings({
   clientId,
   connections,
+  tiktokRegionRestricted = false,
   ga4Property,
   gscSite,
   automations,
 }: {
   clientId: string;
+  tiktokRegionRestricted?: boolean;
   ga4Property?: ReactNode;
   gscSite?: ReactNode;
   automations?: ReactNode;
@@ -62,11 +64,13 @@ export function ClientProviderSettings({
         Connect each source for this client, then choose the property or site that belongs to them.
       </p>
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
-        {connections.map((c) => {
+        {connections.filter(c => c.provider !== "tiktok" || !tiktokRegionRestricted).sort((a, b) =>
+          ["ga4", "gsc", "google-drive", "meta", "google-ads", "tiktok"].indexOf(a.provider) - ["ga4", "gsc", "google-drive", "meta", "google-ads", "tiktok"].indexOf(b.provider)
+        ).map((c) => {
           const Icon = c.provider === "google-drive" ? null : icons[c.provider];
           const clientGoogleProvider = c.provider === "ga4" || c.provider === "gsc";
           const identityLabel = clientGoogleProvider ? "Google login" : c.scoped ? "Client profile" : "Profile";
-          return <article key={c.provider} className={`nre-client-connection-card min-w-0 rounded-xl border border-dash-border bg-dash-bg p-4 ${c.provider === "ga4" || c.provider === "gsc" ? "sm:col-span-2" : ""}`}>
+          return <article key={c.provider} className={`nre-client-connection-card min-w-0 rounded-xl border border-dash-border bg-dash-bg p-4 ${c.provider === "ga4" || c.provider === "gsc" || c.provider === "google-drive" ? "sm:col-span-2" : ""}`}>
             <div className="flex items-start gap-3">
               <span className="shrink-0" aria-hidden="true">{Icon ? <Icon /> : <svg width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="white"/><path d="M17 8h7l10 18h-8z" fill="#FFC107"/><path d="M17 8 6 27l4 6 11-19z" fill="#34A853"/><path d="M10 33h20l4-7H14z" fill="#4285F4"/></svg>}</span>
               <div className="min-w-0 flex-1">

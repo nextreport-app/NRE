@@ -41,3 +41,13 @@ it("starts an unconfigured analytics client without a shared email or property l
   expect(html).not.toContain("Choose different login");
   expect(html).not.toContain("Use agency login");
 });
+
+it.each([true, false])("places Drive above ad accounts and hides TikTok only for India (%s)", restricted => {
+  const providers = ["meta", "google-ads", "tiktok", "google-drive", "gsc", "ga4"] as const;
+  const html = renderToStaticMarkup(<ClientProviderSettings clientId="example" tiktokRegionRestricted={restricted} connections={providers.map(provider => ({provider,scoped:false,connected:false,label:null,configured:false}))}/>);
+  const titles = [...html.matchAll(/<h3[^>]*>([^<]+)<\/h3>/g)].map(match => match[1]);
+  expect(titles).toEqual(["Google Analytics (GA4)", "Google Search Console", "Google Drive", "Meta Ads", "Google Ads", ...(restricted ? [] : ["TikTok Ads"])]);
+  const drive = html.split("<article").find(article => article.includes(">Google Drive</h3>"))!;
+  expect(drive.slice(0,drive.indexOf(">"))).toContain("sm:col-span-2");
+  if (restricted) expect(html).not.toContain("TikTok");
+});
