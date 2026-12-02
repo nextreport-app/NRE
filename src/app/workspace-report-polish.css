@@ -85,20 +85,9 @@ html[data-site-area="workspace"][data-site-theme] .nre-report-wizard .nre-wizard
 html[data-site-theme="dark"] .nre-app-shell .nre-meta-gains .nre-meta-gain-change { color: #a5f0cb; border-color: #3a9373; background: #153e32; }
 /* Flat section icons and quiet accents for the client settings hierarchy. */
 .nre-settings-section-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 2.5rem; height: 2.5rem; border-radius: .75rem; color: #1769d2; background: #e3efff; }
-.nre-settings-section-icon-budget { color: #087764; background: #dcf4ec; }
-.nre-settings-section-icon-connections, .nre-settings-section-icon-data { color: #7045ad; background: #eee5fb; }
-.nre-settings-section-icon-notifications { color: #995e0b; background: #fff0d5; }
-.nre-settings-section-icon-actions { color: #3e5878; background: #e8eef5; }
-html[data-site-theme="light"] .nre-client-settings :is(#client-settings, #recent-reports) { background: linear-gradient(120deg, #deecff, #f7faff 75%); }
-html[data-site-theme="light"] .nre-client-settings #provider-connections { background: linear-gradient(120deg, #e9dfff, #faf8ff 75%); }
-html[data-site-theme="light"] .nre-client-settings [aria-label="Budget alerts"] { background: linear-gradient(120deg, #d3f2e8, #f4fcf9 80%); }
-html[data-site-theme="light"] .nre-client-settings #previous-month-data { background: linear-gradient(120deg, #e9def8, #faf7fd 80%); }
-html[data-site-theme="light"] .nre-client-settings #notification-settings { background: linear-gradient(120deg, #ffe9bf, #fffbf3 80%); }
+html[data-site-theme="light"] .nre-client-settings :is(#client-settings, #provider-connections, #recent-reports, #previous-month-data, #notification-settings, #client-actions, [aria-label="Budget alerts"]) { background: linear-gradient(120deg, #deecff, #f7faff 75%); }
 html[data-site-theme="dark"] .nre-settings-section-icon { color: #b4d5ff; background: #233d5b; }
-html[data-site-theme="dark"] .nre-settings-section-icon-budget { color: #a5e8d4; background: #1b423a; }
-html[data-site-theme="dark"] .nre-settings-section-icon-connections, html[data-site-theme="dark"] .nre-settings-section-icon-data { color: #d9c2ff; background: #382b50; }
-html[data-site-theme="dark"] .nre-settings-section-icon-notifications { color: #f6d494; background: #493c27; }
-html[data-site-theme="dark"] .nre-client-settings :is(#client-settings, #provider-connections, #recent-reports, #previous-month-data, #notification-settings, [aria-label="Budget alerts"]) { background: linear-gradient(120deg, #2b4462, #182535 85%); }
+html[data-site-theme="dark"] .nre-client-settings :is(#client-settings, #provider-connections, #recent-reports, #previous-month-data, #notification-settings, #client-actions, [aria-label="Budget alerts"]) { background: linear-gradient(120deg, #2b4462, #182535 85%); }
 
 /* Keep numeric budget validation without browser spinner controls. */
 .nre-budget-amount { appearance: textfield; -moz-appearance: textfield; }
