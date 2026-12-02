@@ -1,4 +1,5 @@
 "use client";
+import { SettingsSectionIcon } from "./settings-section-icon";
 import { useCallback, useEffect, useState } from "react";
 import {
   budgetAlertPresentation,
@@ -151,8 +152,8 @@ export function MetaBudgetPanel({
       aria-label="Budget alerts"
       className="mt-6 scroll-mt-6 rounded-2xl border border-dash-border bg-dash-bg p-4 sm:p-5"
     >
-      <h3 className="text-lg font-semibold text-dash-ink">
-        Monthly budget &amp; alerts
+      <h3 className="flex items-center gap-3 text-lg font-semibold text-dash-ink">
+        <SettingsSectionIcon kind="budget"/>Monthly budget &amp; alerts
       </h3>
       <p className="mt-1 text-sm text-dash-ink-secondary">
         Set this client’s monthly limit, excluding tax and agency fees.
@@ -209,16 +210,18 @@ export function MetaBudgetPanel({
                 disabled={
                   blocked || (!view.enabled && (!view.linked || !view.budget))
                 }
-                checked={view.enabled}
+                ref={node => { if(node) node.indeterminate = view.enabled && !view.emailEnabled; }}
+                title={view.enabled && !view.emailEnabled ? "Tracking is active; warning emails are off. Click to enable all budget alerts." : undefined}
+                checked={view.enabled && view.emailEnabled}
                 onChange={(e) =>
                   void save({
                     action: "settings",
                     enabled: e.target.checked,
-                    emailEnabled: view.emailEnabled,
+                    emailEnabled: e.target.checked,
                   })
                 }
               />
-              Budget tracking &amp; critical email alerts
+              Budget tracking &amp; email alerts (warnings and overspend)
             </label>
             {view.enabled && (
               <button
@@ -231,10 +234,6 @@ export function MetaBudgetPanel({
               </button>
             )}
           </div>
-          <label className="mt-3 flex items-center gap-2 text-sm">
-            <input type="checkbox" className="h-4 w-4 accent-dash-accent" checked={view.enabled && view.emailEnabled} disabled={blocked || !view.enabled} onChange={e => void save({action:"settings",enabled:view.enabled,emailEnabled:e.target.checked})}/>
-            Also email budget warnings
-          </label>
           {(!view.budget || !view.linked) && <p className="mt-2 text-xs text-dash-ink-secondary">{!view.budget ? "Save a budget to enable alerts." : "Connect Meta Ads to enable alerts."}</p>}
           {!!view.budget && (
             <details className="mt-4 border-t border-dash-border pt-3">

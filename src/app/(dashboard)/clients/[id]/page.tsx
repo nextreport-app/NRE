@@ -38,14 +38,15 @@ import {
   isTikTokApiConfigured,
 } from "@/lib/integrations-config";
 import { isClientPlatformConnectionVisible } from "@/lib/meta-launch-scope";
+import { SettingsSectionIcon, type SettingsIconKind } from "@/components/settings-section-icon";
 import { WizardReturnBanner } from "@/components/wizard-return-banner";
 
 const RECENT_REPORTS_LIMIT = 5;
 
-function CardHeading({ children, hint }: { children: React.ReactNode; hint?: string }) {
+function CardHeading({ children, hint, icon }: { children: React.ReactNode; hint?: string; icon?: SettingsIconKind }) {
   return (
     <div className="mb-4 border-b border-dash-border pb-3">
-      <h2 className="text-[17px] font-semibold text-dash-ink">{children}</h2>
+      <h2 className="flex items-center gap-3 text-[17px] font-semibold text-dash-ink">{icon && <SettingsSectionIcon kind={icon}/>} {children}</h2>
       {hint ? <p className="mt-1 text-[14px] text-dash-ink-secondary">{hint}</p> : null}
     </div>
   );
@@ -168,25 +169,7 @@ export default async function ClientDetailPage({
       <WizardReturnBanner clientId={client.id} returnTo={returnTo} />
 
       <div className="space-y-4">
-        <ClientProviderSettings clientId={client.id} connections={connectionSummaries} tiktokRegionRestricted={tiktokRegionRestricted}
-          gscSite={<div id="search-console" className="mt-4 scroll-mt-6 border-t border-dash-border pt-4"><h4 className="mb-2 text-sm font-semibold">Search Console site</h4><GscSitePicker configured={isGscConfigured()} clientId={client.id} initialSiteUrl={client.gscSiteUrl} connected={!!owner?.gscEnabled && !!owner?.gscRefreshToken}/>{client.gscSiteUrl && owner?.gscEnabled && owner?.gscRefreshToken ? <Link href={`/performance/search-console?client=${client.id}`} className="mt-3 inline-flex min-h-11 items-center text-xs font-semibold text-dash-accent hover:underline">View SEO performance →</Link> : null}</div>}
-          ga4Property={isClientPlatformConnectionVisible("ga4") ? (
-            <div id="website-analytics" className="mt-4 scroll-mt-6 border-t border-dash-border pt-4">
-              <h4 className="mb-2 text-sm font-semibold">Website property</h4>
-              <Ga4PropertyPicker clientId={client.id} initialPropertyId={client.ga4PropertyId} initialPropertyName={client.ga4PropertyName} ga4Connected={ga4Connected} connectedEmail={owner?.ga4ConnectedEmail} embedded />
-              {client.ga4PropertyId && ga4Connected ? <Link href={`/performance/google-analytics?client=${client.id}`} className="mt-3 inline-block text-xs font-medium text-dash-accent hover:underline">View website performance →</Link> : null}
-            </div>
-          ) : null}
-          automations={
-            <details className="mt-4 rounded-xl border border-dash-border bg-dash-bg p-4">
-              <summary className="flex cursor-pointer flex-wrap items-center gap-2 text-sm font-semibold"><svg aria-hidden="true" className="shrink-0 text-dash-accent" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="2" y="8" width="6" height="6" rx="1.5"/><rect x="16" y="2" width="6" height="6" rx="1.5"/><rect x="16" y="16" width="6" height="6" rx="1.5"/><path d="M8 11h4V5h4M12 11v8h4"/></svg> Slack, Zapier &amp; Make <span className="rounded-full border border-dash-border px-2 py-1 text-[11px] font-normal text-dash-ink-secondary">This client</span></summary>
-              <p className="my-3 text-xs text-dash-ink-secondary">Use Account defaults or choose separate destinations for this client.</p>
-              <IntegrationSettings clientId={client.id} initialUseCustom={client.reportNotificationsOverride} initialSlackWebhookUrl={client.slackWebhookUrl} initialAutomationWebhookUrl={client.automationWebhookUrl} />
-            </details>
-          }
-        />
-
-        <SettingsDisclosure id="client-settings" title="Client settings" hint="Name, currency, timezone, logo and notes.">
+        <SettingsDisclosure id="client-settings" title="Client settings" defaultOpen icon={<SettingsSectionIcon kind="details"/>} hint="Name, currency, timezone, logo and notes.">
           <ClientForm
             showTemplatePicker={false}
             showBudgetField={false}
@@ -205,36 +188,24 @@ export default async function ClientDetailPage({
             submitFullWidth
             inline
           />
-          <div className="mt-4 flex flex-wrap items-center gap-x-2 border-t border-dash-border pt-4">
-            <DuplicateClientButton clientId={client.id} clientName={client.accountName} />
-            <span className="text-dash-ink-secondary" aria-hidden="true">
-              ·
-            </span>
-            <DeleteClientButton clientId={client.id} />
-          </div>
         </SettingsDisclosure>
+        <ClientProviderSettings clientId={client.id} connections={connectionSummaries} tiktokRegionRestricted={tiktokRegionRestricted}
+          gscSite={<div id="search-console" className="mt-4 scroll-mt-6 border-t border-dash-border pt-4"><h4 className="mb-2 text-sm font-semibold">Search Console site</h4><GscSitePicker configured={isGscConfigured()} clientId={client.id} initialSiteUrl={client.gscSiteUrl} connected={!!owner?.gscEnabled && !!owner?.gscRefreshToken}/>{client.gscSiteUrl && owner?.gscEnabled && owner?.gscRefreshToken ? <Link href={`/performance/search-console?client=${client.id}`} className="mt-3 inline-flex min-h-11 items-center text-xs font-semibold text-dash-accent hover:underline">View SEO performance →</Link> : null}</div>}
+          ga4Property={isClientPlatformConnectionVisible("ga4") ? (
+            <div id="website-analytics" className="mt-4 scroll-mt-6 border-t border-dash-border pt-4">
+              <h4 className="mb-2 text-sm font-semibold">Website property</h4>
+              <Ga4PropertyPicker clientId={client.id} initialPropertyId={client.ga4PropertyId} initialPropertyName={client.ga4PropertyName} ga4Connected={ga4Connected} connectedEmail={owner?.ga4ConnectedEmail} embedded />
+              {client.ga4PropertyId && ga4Connected ? <Link href={`/performance/google-analytics?client=${client.id}`} className="mt-3 inline-block text-xs font-medium text-dash-accent hover:underline">View website performance →</Link> : null}
+            </div>
+          ) : null}
 
+        />
 
         <div id="budget-monitor" className="scroll-mt-6"><ClientMonitoringSettings key={client.id} clientId={client.id} revision={`${client.currency}:${client.timezone}:${client.monthlyBudget}`} performanceEnabled={client.performanceMonitorEnabled} emailEnabled={client.performanceMonitorEmailEnabled}/></div>
 
-
-        <SettingsDisclosure id="previous-month-data" title="Previous month data" hint="Optional · add a month-over-month comparison when you need it.">
-          <PreviousMonthDataUpload
-            clientCurrency={client.currency}
-            clientTimezone={client.timezone}
-            clientId={client.id}
-            initialFileName={client.previousMonthDataUrl ? previousMonthDataFileName(client.previousMonthDataUrl) : null}
-            initialUpdatedAt={client.previousMonthDataUpdatedAt?.toISOString() ?? null}
-            initialCampaigns={previousMonthCampaigns}
-            initialSelectedCampaigns={previousMonthSelectedCampaigns}
-            initialCampaignSpend={previousMonthCampaignSpend}
-            currencySymbol={CURRENCY_SYMBOLS[client.currency] ?? "$"}
-          />
-        </SettingsDisclosure>
-
         {reportCount > 0 ? (
-          <Card>
-            <CardHeading
+          <Card id="recent-reports">
+            <CardHeading icon="history"
               hint="Your latest reports for this client."
             >
               Recent reports
@@ -257,6 +228,27 @@ export default async function ClientDetailPage({
             ) : null}
           </Card>
         ) : null}
+
+        <SettingsDisclosure id="previous-month-data" title="Previous month data" icon={<SettingsSectionIcon kind="data"/>} hint="Optional · add a month-over-month comparison when you need it.">
+          <PreviousMonthDataUpload
+            clientCurrency={client.currency}
+            clientTimezone={client.timezone}
+            clientId={client.id}
+            initialFileName={client.previousMonthDataUrl ? previousMonthDataFileName(client.previousMonthDataUrl) : null}
+            initialUpdatedAt={client.previousMonthDataUpdatedAt?.toISOString() ?? null}
+            initialCampaigns={previousMonthCampaigns}
+            initialSelectedCampaigns={previousMonthSelectedCampaigns}
+            initialCampaignSpend={previousMonthCampaignSpend}
+            currencySymbol={CURRENCY_SYMBOLS[client.currency] ?? "$"}
+          />
+        </SettingsDisclosure>
+        <SettingsDisclosure id="notification-settings" title="Notifications & automations" icon={<SettingsSectionIcon kind="notifications"/>} hint="Slack, Zapier and Make destinations for this client.">
+          <IntegrationSettings clientId={client.id} initialUseCustom={client.reportNotificationsOverride} initialSlackWebhookUrl={client.slackWebhookUrl} initialAutomationWebhookUrl={client.automationWebhookUrl}/>
+        </SettingsDisclosure>
+        <Card id="client-actions">
+          <CardHeading icon="actions">Client actions</CardHeading>
+          <div className="flex flex-wrap items-center gap-3"><DuplicateClientButton clientId={client.id} clientName={client.accountName}/><DeleteClientButton clientId={client.id}/></div>
+        </Card>
 
       </div>
     </div>

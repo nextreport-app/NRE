@@ -358,7 +358,7 @@ export function ClientForm({
         )}
         {logoError && <p className="mt-1 text-sm text-dash-error">{logoError}</p>}
         <p className="mt-1 text-[13px] text-dash-ink-secondary">
-          Recommended: 720 × 360 px (2:1). PNG or SVG with a transparent background, up to 2MB. Other shapes fit without cropping.
+          Recommended: 720 × 360 px (2:1). PNG or SVG with a transparent background, up to 2MB.
         </p>
       </div>
 
