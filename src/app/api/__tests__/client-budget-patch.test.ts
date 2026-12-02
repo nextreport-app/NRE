@@ -49,3 +49,7 @@ it("rejects non-positive amounts without changing the saved budget", async () =>
   expect((await PATCH(request(-1), ctx)).status).toBe(400);
   expect(m.update).not.toHaveBeenCalled();
 });
+it('does not alter the budget when only general client details are saved',async()=>{
+ const response=await PATCH(new Request('https://nextreport.in/api/clients/c',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({accountName:'Renamed client'})}),ctx);
+ expect(response.status).toBe(200);expect(m.update).toHaveBeenCalledWith({where:{id:'c'},data:{accountName:'Renamed client'}});
+});

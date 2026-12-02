@@ -61,11 +61,13 @@ export function ClientForm({
   submitFullWidth = false,
   inline = false,
   showTemplatePicker=true,
+  showBudgetField=true,
   createTask = "report",
 }: {
   clientId?: string;
   createTask?: "report" | "search-console";
   showTemplatePicker?:boolean;
+  showBudgetField?:boolean;
   initial?: Partial<ClientFormValues>;
   /** Whether this client already has a logo uploaded — drives the initial preview/remove-button state on edit. Irrelevant on create (no clientId yet). */
   hasLogo?: boolean;
@@ -175,7 +177,7 @@ export function ClientForm({
       timezone: values.timezone,
       ...(showTemplatePicker || !effectiveClientId ? {template:values.template} : {}),
       notes: values.notes,
-      monthlyBudget: budgetNum != null && !Number.isNaN(budgetNum) && budgetNum > 0 ? budgetNum : null,
+      ...(showBudgetField ? { monthlyBudget: budgetNum != null && !Number.isNaN(budgetNum) && budgetNum > 0 ? budgetNum : null } : {}),
     };
 
     const res = await fetch(url, {
@@ -286,9 +288,9 @@ export function ClientForm({
       <p className="text-[12px] leading-relaxed text-dash-ink-secondary">{createTask === "search-console" ? "Currency and timezone are workspace defaults. Search Console reporting uses Pacific dates." : "Match the currency and timezone used in the ad account. These control report formatting and date windows."}</p>
       </div>
       <details open={!!clientId} className="group/client-options rounded-lg border border-dash-border">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-dash-ink [&::-webkit-details-marker]:hidden">Branding, budget &amp; notes <span className="text-xs text-dash-ink-secondary">Optional ▾</span></summary>
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-dash-ink [&::-webkit-details-marker]:hidden">{showBudgetField ? "Branding, budget & notes" : "Branding & notes"} <span className="text-xs text-dash-ink-secondary">Optional ▾</span></summary>
         <div className="space-y-5 border-t border-dash-border p-4">
-      <div id={CLIENT_MONTHLY_BUDGET_HASH} className="scroll-mt-24">
+      {showBudgetField && <div id={CLIENT_MONTHLY_BUDGET_HASH} className="scroll-mt-24">
         <label htmlFor="client-monthly-budget-input" className="mb-1 block text-sm text-dash-ink-secondary">Approved monthly ad spend — excluding tax</label>
         <div className="relative">
           <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-dash-ink-secondary">
@@ -308,7 +310,7 @@ export function ClientForm({
           This is the approved monthly Meta ad-spend limit, excluding tax and agency fees. You can also show it on the report cover. Update it when
           budgets change mid-month.
         </p>
-      </div>
+      </div>}
 
       {showTemplatePicker ? (
       <div>
@@ -326,7 +328,7 @@ export function ClientForm({
         </select>
       </div>
 
-      ) : clientId ? <p className="text-sm text-dash-ink-secondary">Choose the report template in Review &amp; generate.</p> : null}
+      ) : null}
 
       <div>
         <label htmlFor="client-logo-upload" className="mb-1 block text-sm text-dash-ink-secondary">Client logo — optional</label>
