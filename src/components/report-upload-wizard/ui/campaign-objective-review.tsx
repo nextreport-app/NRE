@@ -15,7 +15,7 @@ export function CampaignObjectiveReview({ name, objective, matched, needsConfirm
     <details open={needsReview} className={`group/objective ${needsReview ? 'bg-amber-500/5' : ''}`}>
       <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-4 py-3 text-sm focus-visible:outline-2 focus-visible:outline-dash-accent [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
-          <span className="block break-words font-medium text-dash-ink">{name}</span>
+          <span className="flex items-start gap-2 font-medium text-dash-ink"><span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-dash-accent" /><span className="min-w-0 break-words">{name}</span></span>
           <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
             <span className="text-dash-ink-secondary">{objective || "Choose an objective"}</span>
             <span aria-hidden className="text-dash-ink-secondary">·</span>
