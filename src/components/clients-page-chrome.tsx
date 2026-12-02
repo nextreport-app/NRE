@@ -13,7 +13,7 @@ export function ClientsPageHeader({ isEmpty, clientCount, scheduling = false }: 
       <div>
         <h1 className="text-[26px] font-bold tracking-tight text-dash-ink">{scheduling ? "Automate reporting" : d.clientsTitle}</h1>
         <p className="mt-1 text-[15px] text-dash-ink-secondary">
-          {scheduling ? "Choose a client to automate weekly or monthly Meta Ads reports." : isEmpty ? d.clientsEmptySubtitle : d.clientsCountSubtitle(clientCount)}
+          {scheduling ? "Choose a client to automate weekly or monthly Meta Ads reports." : isEmpty ? d.clientsEmptySubtitle : `${clientCount} clients · Manage clients, generate reports, and track performance.`}
         </p>
       </div>
       {!isEmpty ? (
