@@ -24,6 +24,8 @@ describe("concise generated-report panel",()=>{
     expect(html).toContain("WhatsApp chat");
     expect(html).toContain("clientId=client&amp;reportId=report");
     expect(html).toContain('Continue working with Example account.');
+    expect(html).toContain('Generate another report');expect(html).toContain('View performance');expect(html).toContain('Automate reporting');
+    expect(html).not.toContain('Review scheduled reports');expect(html).not.toContain('View all reports');expect(html).not.toContain('Client settings');
     expect(html).not.toContain("All clients");
     expect(html.indexOf("Report help")).toBeGreaterThan(html.indexOf("What’s next?"));
   });

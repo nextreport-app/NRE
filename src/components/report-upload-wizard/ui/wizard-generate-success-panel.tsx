@@ -148,11 +148,6 @@ export function WizardGenerateSuccessPanel({
       ? `/clients/${clientId}/reports/${reportId}/copy?from=generate`
       : null;
 
-  const allReportsHref =
-    reportId != null
-      ? `/clients/${clientId}/reports?return=generate&resumeReport=${encodeURIComponent(reportId)}`
-      : `/clients/${clientId}/reports`;
-
   function persistSnapshotIfReady() {
     if (reportId && shareToken) {
       persistGenerateSnapshot({ reportId, downloadUrl, shareToken });
@@ -423,7 +418,7 @@ export function WizardGenerateSuccessPanel({
         {/* Section E — continue working */}
         <section
           aria-labelledby="success-continue-heading"
-          className="nre-success-next border-t border-dash-border pt-5"
+          className="nre-success-next rounded-xl border border-dash-border p-4 sm:p-5"
         >
           <h3 id="success-continue-heading" className="text-sm font-semibold text-dash-ink">
             What’s next?
@@ -431,7 +426,7 @@ export function WizardGenerateSuccessPanel({
           <p className="mt-1 break-words text-sm text-dash-ink-secondary">
             Continue working with {clientName}.
           </p>
-          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-3">
             <button
               type="button"
               onClick={handleGenerateAnother}
@@ -440,21 +435,7 @@ export function WizardGenerateSuccessPanel({
               <svg aria-hidden="true" className="shrink-0" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
               Generate another report
             </button>
-            <Link href="/reports?tab=scheduled" target="_blank" rel="noopener noreferrer" onClick={persistSnapshotIfReady} className={`${chipClass} nre-next-action nre-next-action-schedule-review min-h-[48px] gap-2 rounded-xl`}>
-              <ClientTaskIcon type="schedule" />
-              Review scheduled reports
-            </Link>
-            <Link
-              href={allReportsHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={persistSnapshotIfReady}
-              className={`${chipClass} nre-next-action nre-next-action-reports min-h-[48px] gap-2 rounded-xl`}
-            >
-              <ClientTaskIcon type="report" />
-              View all reports
-            </Link>
-            {clientCardActions(clientId).map(action => (
+            {clientCardActions(clientId).filter(action => action.icon === "performance" || action.icon === "schedule").map(action => (
               <Link
                 key={action.href}
                 href={action.href}
@@ -464,7 +445,7 @@ export function WizardGenerateSuccessPanel({
                 className={`${chipClass} nre-next-action nre-next-action-${action.icon} min-h-[48px] gap-2 rounded-xl`}
               >
                 <ClientTaskIcon type={action.icon} />
-                {action.label}
+                {action.icon === "performance" ? "View performance" : "Automate reporting"}
               </Link>
             ))}
           </div>
