@@ -167,6 +167,8 @@ export async function fetchMetaAdAccountMetadata(accessToken: string, accountId:
 
 export interface MetaAdSetReportingConfig {
   id: string;
+  campaign_id?: string;
+  account_id?: string;
   attribution_spec?: Array<{ event_type: string; window_days: number }>;
   optimization_goal?: string;
   promoted_object?: { pixel_id?: string; custom_conversion_id?: string; custom_event_type?: string; custom_event_str?: string };
@@ -183,9 +185,9 @@ function adSetSettingsError(error: MetaGraphErrorDetails | undefined, status: nu
   return new ServiceError(`Meta could not read an ad set's conversion settings (${suffix}). Retry sync. Your connection has not been changed.`, 502);
 }
 
-async function fetchMetaAdSetReportingConfig(accessToken: string, id: string, includeAttribution = false): Promise<MetaAdSetReportingConfig> {
+async function fetchMetaAdSetReportingConfig(accessToken: string, id: string, includeAttribution = false, includeScope = false): Promise<MetaAdSetReportingConfig> {
   const url = new URL(`${metaGraphBase()}/${id}`);
-  url.searchParams.set("fields", `id,optimization_goal,promoted_object${includeAttribution ? ",attribution_spec" : ""}`);
+  url.searchParams.set("fields", `id,optimization_goal,promoted_object${includeScope ? ",campaign_id,account_id" : ""}${includeAttribution ? ",attribution_spec" : ""}`);
   for (let attempt = 0; attempt < 3; attempt++) {
     let response: Response;
     try {
@@ -206,14 +208,14 @@ async function fetchMetaAdSetReportingConfig(accessToken: string, id: string, in
 }
 
 /** Read supported AdSet nodes directly; bound concurrency rather than relying on root multi-ID field expansion. */
-export async function fetchMetaAdSetReportingConfigs(accessToken: string, ids: string[], includeAttribution = false): Promise<MetaAdSetReportingConfig[]> {
+export async function fetchMetaAdSetReportingConfigs(accessToken: string, ids: string[], includeAttribution = false, includeScope = false): Promise<MetaAdSetReportingConfig[]> {
   const unique = [...new Set(ids)];
   if (unique.some(id => !/^\d+$/.test(id))) throw new ServiceError("Meta returned an invalid ad set ID.", 422);
   const configs: MetaAdSetReportingConfig[] = [];
   for (let offset = 0; offset < unique.length; offset += 4) {
     const group = unique.slice(offset, offset + 4);
     // Wait for every request in this group before retrying or starting another group.
-    const results = await Promise.allSettled(group.map(id => fetchMetaAdSetReportingConfig(accessToken, id, includeAttribution)));
+    const results = await Promise.allSettled(group.map(id => fetchMetaAdSetReportingConfig(accessToken, id, includeAttribution, includeScope)));
     for (const result of results) {
       if (result.status === "rejected") throw result.reason;
       configs.push(result.value);
@@ -237,6 +239,10 @@ export interface MetaInsightRow {
   action_values?: MetaInsightAction[];
   campaign_name?: string;
   adset_name?: string;
+  ad_name?: string;
+  ad_id?: string;
+  video_thruplay_watched_actions?: MetaInsightAction[];
+  video_continuous_2_sec_watched_actions?: MetaInsightAction[];
   spend?: string;
   reach?: string;
   impressions?: string;
@@ -712,7 +718,8 @@ export async function fetchMetaPerformancePeriodInsights(params: {
   adAccountId: string;
   sinceIso: string;
   untilIso: string;
-  level: "account" | "campaign";
+  level: "account" | "campaign" | "adset" | "ad";
+  adsetId?: string;
   campaignIds?: string[];
 }): Promise<MetaInsightRow[]> {
   const url = new URL(
@@ -721,11 +728,15 @@ export async function fetchMetaPerformancePeriodInsights(params: {
   url.searchParams.set("level", params.level);
   if (params.campaignIds) {
     if (!params.campaignIds.length || params.campaignIds.length > 100 || params.campaignIds.some(id => !/^\d+$/.test(id))) throw new ServiceError("Choose valid campaign IDs.");
-    url.searchParams.set("filtering", JSON.stringify([{field:"campaign.id",operator:"IN",value:params.campaignIds}]));
+    const filters=[{field:"campaign.id",operator:"IN",value:params.campaignIds}];
+    if(params.adsetId){if(params.level!=="ad"||!/^\d+$/.test(params.adsetId))throw new ServiceError("Choose a valid ad set.");filters.push({field:"adset.id",operator:"IN",value:[params.adsetId]});}
+    url.searchParams.set("filtering", JSON.stringify(filters));
   }
+  if((params.level==="adset"||params.level==="ad")&&params.campaignIds?.length!==1)throw new ServiceError("Choose one campaign for drill-down.");
+  if(params.level==="ad"&&!params.adsetId)throw new ServiceError("Choose an ad set for ads.");
   url.searchParams.set(
     "fields",
-    `${params.level === "campaign" ? "campaign_id," : ""}date_start,date_stop,spend,reach,impressions,clicks,inline_link_clicks,actions,action_values`,
+    `${params.level === "adset" || params.level === "ad" ? `campaign_id,campaign_name,adset_id,adset_name,optimization_goal,conversions,video_thruplay_watched_actions,video_continuous_2_sec_watched_actions,${params.level === "ad" ? "ad_id,ad_name," : ""}` : params.level === "campaign" ? "campaign_id," : ""}date_start,date_stop,spend,reach,impressions,clicks,inline_link_clicks,actions,action_values`,
   );
   url.searchParams.set("time_increment", "all_days");
   url.searchParams.set(
@@ -757,4 +768,17 @@ export async function fetchMetaPerformancePeriodInsights(params: {
     next = page.paging?.next;
   }
   return rows;
+}
+
+/** Only Meta CDN thumbnails are exposed; provider API tokens and credential-bearing URLs never enter UI props. */
+export function safeMetaThumbnail(value: unknown): string | null {
+  if(typeof value!=="string")return null;
+  try{const url=new URL(value);return url.protocol==="https:"&&!url.username&&!url.password&&!url.hash&&![...url.searchParams.keys()].some(key=>["access_token","appsecret_proof"].includes(key.toLowerCase()))&&["fbcdn.net","fbsbx.com"].some(host=>url.hostname===host||url.hostname.endsWith(`.${host}`))?url.href:null;}catch{return null;}
+}
+export async function fetchMetaAdPresentation(accessToken:string,id:string):Promise<{status:string|null;thumbnailUrl:string|null}> {
+  if(!/^\d+$/.test(id))throw new ServiceError("Choose a valid ad.");
+  const url=new URL(`${metaGraphBase()}/${id}`);url.searchParams.set("fields","id,effective_status,creative{thumbnail_url}");
+  const response=await fetchMetaGraph(url,accessToken);const data=await response.json().catch(()=>null);
+  if(!response.ok||data?.error||data?.id!==id)throw new ServiceError("Ad preview is unavailable. Comparison data is unchanged.",502);
+  return {status:typeof data.effective_status==="string"?data.effective_status.slice(0,100):null,thumbnailUrl:safeMetaThumbnail(data.creative?.thumbnail_url)};
 }
