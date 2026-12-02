@@ -142,7 +142,7 @@ describe("goal-aware account highlights", () => {
     const changed = { ...c, current: { ...c.current, results: 80, cpr: 1.25 } };
     expect(
       campaignComparisonMetrics(changed).some((m) => m.key === "link_clicks"),
-    ).toBe(false);
+    ).toBe(true);
     const f = facts([c]);
     expect(
       accountHighlightMetrics(f).some(
@@ -320,10 +320,10 @@ describe("objective-specific dashboard regressions",()=>{
   const a=campaign("PURCHASES","Cost per purchase");const b={...a,id:"missing",current:{...base,results:null}};
   expect(accountHighlightMetrics(facts([a,b])).find(m=>m.key.startsWith("results:"))?.current).toBeNull();
  });
- it("uses exactly the canonical purchase pack despite incidental lead events",()=>{
+ it("includes common delivery and purchase funnel metrics without incidental lead events",()=>{
   const c=campaign("PURCHASES","Cost per purchase",{...base,purchases:10,websiteLeads:2,websiteLeadCost:50,metaLeads:10,metaLeadCost:10,addToCart:20,roas:5},{...base,roas:2});
   const metrics=campaignComparisonMetrics(c);
-  expect(metrics.map(m=>m.key).sort()).toEqual(["spend","reach","impressions","results","cpr","ctr","conversions_add_to_cart","roas"].sort());
+  expect(metrics.map(m=>m.key).sort()).toEqual(["spend","reach","impressions","results","cpr","frequency","link_clicks","cpc_link","cpm","ctr","conversions_add_to_cart","conversions_checkout","roas","purchase_value","landing_page_views","cost_per_landing_page_view"].sort());
   expect(campaignHighlightMetrics(c)[3].key).toBe("roas");
   expect(remainingAccountMetrics(facts([c])).some(m=>/lead/i.test(m.label))).toBe(false);
  });
@@ -340,9 +340,10 @@ it.each([
  ["LANDING PAGE VIEWS",["link_clicks","cpc_link"]],
  ["ADD TO CART",["conversions_checkout","purchases"]],
  ["INITIATE CHECKOUT",["conversions_add_to_cart","purchases"]],
-] as const)("uses only the canonical supporting pair for %s",(objective,secondary)=>{
+] as const)("includes the supporting pair and common delivery for %s",(objective,secondary)=>{
  const rows=campaignComparisonMetrics(campaign(objective));
- expect(rows.map(m=>m.key).sort()).toEqual(["spend","reach","impressions","results","cpr","ctr",...secondary].sort());
+ expect(rows.map(m=>m.key)).toEqual(expect.arrayContaining(["spend","results","cpr","frequency","cpm","ctr",...secondary]));
+ expect(rows.some(m=>m.key === "website_leads" || m.key === "leads")).toBe(false);
 });
 it('uses purchase-value evidence spend for weighted ROAS and avoids duplicate landing-page results',()=>{
  const c=campaign("PURCHASES","Cost per purchase",{...base,purchaseValue:500,roasSpend:200});
@@ -350,4 +351,20 @@ it('uses purchase-value evidence spend for weighted ROAS and avoids duplicate la
  const cards=accountHighlightMetrics(facts([campaign("LANDING PAGE VIEWS","Cost per landing page view")]));
  expect(cards.some(m=>m.key==='landing_page_views')).toBe(false);
  expect(cards.some(m=>m.key==='link_clicks')).toBe(true);
+});
+it('rates account gains when only a non-delivering period lacks comparability',()=>{
+ const active=campaign('PURCHASES','Cost per purchase');
+ const idle={...active,id:'idle',comparableResults:false,current:{...base,spend:0,impressions:0,results:null,cpr:null}};
+ const cards=accountHighlightMetrics(facts([active,idle]));
+ expect(cards.find(m=>m.key.startsWith('results:'))?.comparable).toBe(true);
+ expect(cards.find(m=>m.key.startsWith('cpr:'))?.comparable).toBe(true);
+ const ambiguous={...active,id:'ambiguous',comparableResults:false};
+ expect(accountHighlightMetrics(facts([active,ambiguous])).find(m=>m.key.startsWith('results:'))?.comparable).toBe(false);
+});
+it('shows common account metrics and purchase value without incidental leads',()=>{
+ const f=facts([campaign('PURCHASES','Cost per purchase',{...base,purchaseValue:500},{...base,purchaseValue:100})]);
+ const rows=remainingAccountMetrics(f);
+ expect(rows.map(m=>m.key)).toEqual(expect.arrayContaining(['impressions','reach','frequency','link_clicks','cpc_link','cpm','ctr','purchase_value','conversions_checkout','conversions_add_to_cart','landing_page_views','cost_per_landing_page_view']));
+ expect(rows.find(m=>m.key==='purchase_value')).toMatchObject({current:500,previous:100});
+ expect(rows.some(m=>/lead/i.test(m.label))).toBe(false);
 });
