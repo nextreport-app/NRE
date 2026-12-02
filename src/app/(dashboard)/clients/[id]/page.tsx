@@ -220,12 +220,7 @@ export default async function ClientDetailPage({
           <IntegrationSettings clientId={client.id} initialUseCustom={client.reportNotificationsOverride} initialSlackWebhookUrl={client.slackWebhookUrl} initialAutomationWebhookUrl={client.automationWebhookUrl}/>
         </SettingsDisclosure>
         {reportCount > 0 ? (
-          <Card id="recent-reports">
-            <CardHeading icon="history"
-              hint="Your latest reports for this client."
-            >
-              Recent reports
-            </CardHeading>
+          <SettingsDisclosure id="recent-reports" title="Recent reports" icon={<SettingsSectionIcon kind="history"/>} hint="Your latest reports for this client.">
             <ReportHistoryList
               clientId={client.id}
               initialReports={reportItems}
@@ -242,7 +237,7 @@ export default async function ClientDetailPage({
                 View all {reportCount} reports →
               </Link>
             ) : null}
-          </Card>
+          </SettingsDisclosure>
         ) : null}
 
         <Card id="client-actions">
