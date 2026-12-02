@@ -158,7 +158,7 @@ describe("shared dashboard and alert policy", () => {
       }),
     );
     expect(html).toContain("Review");
-    expect(html).toContain("Improvement");
+    expect(html).toContain("Strong performance");
     expect(html).not.toContain(">Positive<");
   });
 });

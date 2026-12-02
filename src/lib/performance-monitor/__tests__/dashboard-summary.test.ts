@@ -125,7 +125,7 @@ describe("goal-aware account highlights", () => {
       reach.filter((c) => c.key.startsWith("results:")).map((c) => c.label),
     ).toEqual(["Results · Reach · A", "Results · Reach · B"]);
   });
-  it("removes repeated primary click/count cost aliases but retains different measures", () => {
+  it("keeps the canonical traffic pack without incidental all-click measures", () => {
     const c = campaign(
       "LINK CLICKS",
       "Cost per click",
@@ -137,12 +137,12 @@ describe("goal-aware account highlights", () => {
     expect(
       metrics.some((m) => m.key === "link_clicks" || m.key === "cpc_link"),
     ).toBe(false);
-    expect(metrics.some((m) => m.key === "clicks_all")).toBe(true);
+    expect(metrics.some((m) => m.key === "clicks_all")).toBe(false);
     expect(metrics.some((m) => m.key === "landing_page_views")).toBe(true);
     const changed = { ...c, current: { ...c.current, results: 80, cpr: 1.25 } };
     expect(
       campaignComparisonMetrics(changed).some((m) => m.key === "link_clicks"),
-    ).toBe(true);
+    ).toBe(false);
     const f = facts([c]);
     expect(
       accountHighlightMetrics(f).some(
@@ -257,7 +257,7 @@ describe("campaign highlights and duplicate account totals", () => {
       "spend",
       "results",
       "cpr",
-      "conversions_add_to_cart",
+      "roas",
     ]);
   });
   it("uses landing page views for click goals and link clicks for landing-page goals without duplicating results", () => {
@@ -305,4 +305,49 @@ describe("campaign highlights and duplicate account totals", () => {
     ).toBe(false);
     expect(duplicateAccountTotals({ ...f, campaigns: [] })).toBe(false);
   });
+});
+
+describe("objective-specific dashboard regressions",()=>{
+ it("does not let an undelivered period erase account purchase results and weighted cost",()=>{
+  const active=campaign("PURCHASES","Cost per purchase",{...base,purchaseValue:500,roas:5},{...base,spend:200,results:20,purchaseValue:600,roas:3});
+  const inactive={...campaign("PURCHASES","Cost per purchase",{...base,spend:0,impressions:0,results:null,cpr:null,purchaseValue:null},{...base,spend:50,results:5,purchaseValue:100}),id:"inactive"};
+  const cards=accountHighlightMetrics(facts([active,inactive]));
+  expect(cards.find(m=>m.key.startsWith("results:"))).toMatchObject({current:10,previous:25});
+  expect(cards.find(m=>m.key.startsWith("cpr:"))).toMatchObject({current:10,previous:10});
+  expect(cards.find(m=>m.key==="roas")).toMatchObject({current:5,previous:2.8});
+ });
+ it("does not invent results when an actively spending campaign is missing evidence",()=>{
+  const a=campaign("PURCHASES","Cost per purchase");const b={...a,id:"missing",current:{...base,results:null}};
+  expect(accountHighlightMetrics(facts([a,b])).find(m=>m.key.startsWith("results:"))?.current).toBeNull();
+ });
+ it("uses exactly the canonical purchase pack despite incidental lead events",()=>{
+  const c=campaign("PURCHASES","Cost per purchase",{...base,purchases:10,websiteLeads:2,websiteLeadCost:50,metaLeads:10,metaLeadCost:10,addToCart:20,roas:5},{...base,roas:2});
+  const metrics=campaignComparisonMetrics(c);
+  expect(metrics.map(m=>m.key).sort()).toEqual(["spend","reach","impressions","results","cpr","ctr","conversions_add_to_cart","roas"].sort());
+  expect(campaignHighlightMetrics(c)[3].key).toBe("roas");
+  expect(remainingAccountMetrics(facts([c])).some(m=>/lead/i.test(m.label))).toBe(false);
+ });
+ it("keeps mixed-objective result totals separate with their own spend denominators",()=>{
+  const cards=accountHighlightMetrics(facts([campaign("PURCHASES","Cost per purchase"),{...campaign("WEBSITE LEADS","Cost per website lead",{...base,spend:300,results:5}),id:"lead"}]));
+  expect(cards.filter(m=>m.key.startsWith("results:")).map(m=>m.current)).toEqual([10,5]);
+  expect(cards.filter(m=>m.key.startsWith("cpr:")).map(m=>m.current)).toEqual([10,60]);
+ });
+});
+it.each([
+ ["META FORM LEADS",["link_clicks","cpc_link"]],
+ ["WEBSITE LEADS",["landing_page_views","link_clicks"]],
+ ["LINK CLICKS",["landing_page_views","cost_per_landing_page_view"]],
+ ["LANDING PAGE VIEWS",["link_clicks","cpc_link"]],
+ ["ADD TO CART",["conversions_checkout","purchases"]],
+ ["INITIATE CHECKOUT",["conversions_add_to_cart","purchases"]],
+] as const)("uses only the canonical supporting pair for %s",(objective,secondary)=>{
+ const rows=campaignComparisonMetrics(campaign(objective));
+ expect(rows.map(m=>m.key).sort()).toEqual(["spend","reach","impressions","results","cpr","ctr",...secondary].sort());
+});
+it('uses purchase-value evidence spend for weighted ROAS and avoids duplicate landing-page results',()=>{
+ const c=campaign("PURCHASES","Cost per purchase",{...base,purchaseValue:500,roasSpend:200});
+ expect(accountHighlightMetrics(facts([c])).find(m=>m.key==='roas')?.current).toBe(2.5);
+ const cards=accountHighlightMetrics(facts([campaign("LANDING PAGE VIEWS","Cost per landing page view")]));
+ expect(cards.some(m=>m.key==='landing_page_views')).toBe(false);
+ expect(cards.some(m=>m.key==='link_clicks')).toBe(true);
 });

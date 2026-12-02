@@ -15,7 +15,7 @@ export function PerformanceBackLink({
     <nav aria-label="Portfolio return" className="mb-5">
       <Link
         href={href}
-        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-dash-accent px-5 py-3 text-sm font-semibold text-[#102033] shadow-sm transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent"
+        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-1 py-2 text-sm font-semibold text-dash-accent transition hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent"
       >
         <span
           aria-hidden="true"
