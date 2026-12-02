@@ -827,11 +827,10 @@ html[data-site-theme="light"] .nre-app-shell .nre-wizard-client-bar__link:hover 
   background: var(--nre-dash-inset);
 }
 
-.nre-wizard-generate-success__check {
-  background-color: #059669;
-  border: 1px solid #34d399;
-  color: #ffffff;
-  box-shadow: 0 0 0 4px rgb(52 211 153 / 0.1), 0 0 18px rgb(16 185 129 / 0.2);
+.nre-wizard-generate-success__icon {
+  background-color: #243c5a;
+  color: #9bcaff;
+  box-shadow: none;
 }
 
 .nre-wizard-generate-success__title {
@@ -880,11 +879,10 @@ html[data-site-theme="light"] .nre-app-shell .nre-wizard-generate-success__heade
   background: #f1f5f9;
 }
 
-html[data-site-theme="light"] .nre-app-shell .nre-wizard-generate-success__check {
-  background-color: #065f46;
-  border-color: #059669;
-  color: #ffffff;
-  box-shadow: 0 0 0 4px rgb(5 150 105 / 0.1);
+html[data-site-theme="light"] .nre-app-shell .nre-wizard-generate-success__icon {
+  background-color: #e1eeff;
+  color: #1769d2;
+  box-shadow: none;
 }
 
 html[data-site-theme="light"] .nre-app-shell .nre-wizard-generate-success__title {
