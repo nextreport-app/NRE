@@ -158,7 +158,7 @@ export function MetaBudgetPanel({
         <SettingsSectionIcon kind="budget"/>Meta Ads budget &amp; alerts
       </h3>
       <p className="mt-1 text-sm text-dash-ink-secondary">
-        Set this client’s monthly limit, excluding tax and agency fees.
+        Set this client’s monthly limit.
       </p>
       {!view && !error && (
         <p role="status" className="mt-3 text-sm">
