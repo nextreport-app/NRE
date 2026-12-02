@@ -9,10 +9,10 @@ html[data-site-theme="light"] .nre-report-wizard .nre-wizard-metrics { backgroun
 .nre-report-wizard .nre-metric-campaign-symbol { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; border-radius: .75rem; background: #e1eeff; color: #1769d2; }
 .nre-metric-campaign-symbol svg { width: 1.35rem; height: 1.35rem; }
 html[data-site-theme="light"] .nre-app-shell .nre-report-wizard .nre-metric-campaign-name { color: #0b285a; font-size: 1rem; font-weight: 650; line-height: 1.5; overflow-wrap: anywhere; }
-html[data-site-theme="light"] .nre-app-shell .nre-report-wizard .nre-metric-objective { background: #fff; border: 1px solid #b7cfea; color: #1255af; border-radius: 999px; font-size: .6875rem; font-weight: 600; }
-html[data-site-theme="light"] .nre-app-shell .nre-report-wizard .nre-wizard-metric-chip { background: #edf5ff; border-color: #9abfec; border-radius: 999px; min-height: 2.75rem; }
+html[data-site-theme="light"] .nre-app-shell .nre-report-wizard .nre-metric-objective { background: #dceaff; border: 1px solid #92b5e4; color: #0b285a; border-radius: .375rem; font-size: .6875rem; font-weight: 700; }
+html[data-site-theme="light"] .nre-app-shell .nre-report-wizard .nre-wizard-metric-chip { background: #edf5ff; border-color: #9abfec; border-radius: .5rem; min-height: 2.25rem; padding-block: 0; padding-left: .625rem; }
 .nre-report-wizard .nre-wizard-metric-chip > span:first-child { font-weight: 600; }
-.nre-report-wizard .nre-wizard-metric-chip button { min-width: 2.25rem; min-height: 2.25rem; border-radius: 999px; }
+.nre-report-wizard .nre-wizard-metric-chip button { min-width: 2rem; min-height: 2rem; border-radius: .375rem; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard .nre-wizard-metrics .nre-available-metric { border-color: #9abfec; background: #fff; color: #1255af; border-radius: .75rem; }
 html[data-site-theme="light"] .nre-report-wizard .nre-wizard-review-stage { background: radial-gradient(ellipse at 95% 0%, #e5efff, transparent 55%), #f7faff; border: 1px solid #c8dcf4; border-radius: 1.25rem; padding-inline: 1.25rem; padding-top: 1.25rem; }
 html[data-site-theme="light"] .nre-report-wizard .nre-wizard-generate-success { border-color: #b9d1ed; box-shadow: 0 10px 30px #123d790d; }
@@ -35,4 +35,29 @@ html[data-site-theme="dark"] .nre-success-next .nre-next-action.nre-next-action-
 @media (max-width: 639px) {
   .nre-report-wizard .nre-metric-campaign-symbol { width: 2rem; height: 2rem; }
   html[data-site-theme="light"] .nre-report-wizard .nre-wizard-review-stage { padding-inline: .875rem; padding-top: .875rem; }
+}
+
+/* A consistent visual introduction to each of the four working stages. */
+.nre-report-wizard[data-wizard-step] { --stage-accent: #1769d2; --stage-wash: #edf5ff; --stage-line: #bfd6f4; }
+.nre-report-wizard[data-wizard-step="2"] { --stage-accent: #6c45b6; --stage-wash: #f4efff; --stage-line: #d4c5ed; }
+.nre-report-wizard[data-wizard-step="3"] { --stage-accent: #087e70; --stage-wash: #edf9f5; --stage-line: #b2dfd2; }
+.nre-report-wizard[data-wizard-step="4"] { --stage-accent: #1769d2; --stage-wash: #edf5ff; --stage-line: #bfd6f4; }
+.nre-report-wizard .nre-wizard-stage-heading { display: flex; align-items: center; gap: 1rem; padding: 1.25rem; border: 1px solid var(--stage-line); border-left: 4px solid var(--stage-accent); border-radius: 1rem; background: linear-gradient(110deg, var(--stage-wash), #fff); }
+.nre-report-wizard .nre-wizard-stage-icon { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 3rem; height: 3rem; border-radius: .875rem; background: var(--stage-accent); color: #fff; box-shadow: 0 4px 12px #123d7912; }
+.nre-wizard-stage-icon svg { width: 1.6rem; height: 1.6rem; }
+.nre-report-wizard .nre-wizard-stage-heading h1 { font-size: clamp(1.25rem, 2.5vw, 1.6rem); line-height: 1.3; }
+html[data-site-theme="light"] .nre-report-wizard[data-wizard-step] .nre-wizard-client-bar { background: linear-gradient(115deg, #e7f0ff, #f7faff); border-color: #aec8ed; border-left-color: #1769d2; }
+html[data-site-theme="light"] .nre-report-wizard[data-wizard-step] .nre-wizard-progress { padding: .75rem; background: var(--stage-wash); border-radius: .875rem; }
+html[data-site-theme="light"] .nre-report-wizard[data-wizard-step] .nre-wizard-step-content { background: linear-gradient(135deg, var(--stage-wash), #fff 40%); border-color: var(--stage-line); }
+html[data-site-theme="light"] .nre-report-wizard[data-wizard-step] .nre-wizard-metrics { background: transparent; }
+html[data-site-theme="dark"] .nre-report-wizard .nre-wizard-stage-heading { background: linear-gradient(110deg, #1b304a, #172437); border-color: #47688f; border-left-color: #8cc2ff; }
+html[data-site-theme="dark"] .nre-report-wizard .nre-metric-objective { background: #234368; border: 1px solid #719dce; color: #e1efff; font-weight: 700; }
+html[data-site-theme="dark"] .nre-report-wizard .nre-wizard-metric-chip { border-radius: .5rem; min-height: 2.25rem; padding-block: 0; padding-left: .625rem; }
+@media (max-width: 639px) {
+  .nre-report-wizard .nre-wizard-stage-heading { gap: .75rem; padding: 1rem; }
+  .nre-report-wizard .nre-wizard-stage-icon { width: 2.5rem; height: 2.5rem; }
+}
+@media (max-width: 639px) {
+  html[data-site-theme="light"] .nre-report-wizard[data-wizard-step] .nre-wizard-progress { padding: .625rem .25rem; gap: .25rem; }
+  .nre-report-wizard[data-wizard-step] .nre-wizard-progress > div > :is(button, span) { padding-inline: .25rem; font-size: .6875rem; }
 }
