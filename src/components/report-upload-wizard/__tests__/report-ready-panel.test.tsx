@@ -38,6 +38,10 @@ describe("concise generated-report panel",()=>{
     const html=renderToStaticMarkup(<WizardGenerateSuccessPanel {...props} hasGoogleDriveConnected driveView="editing"><p>Folder editor</p></WizardGenerateSuccessPanel>);
     expect(html).toContain("Folder editor");expect(html).toContain("Save to Drive");
     expect(html).not.toContain("Connect Google Drive");
+    const saved=renderToStaticMarkup(<WizardGenerateSuccessPanel {...props} hasGoogleDriveConnected driveSaveUrl="https://drive.google.com/file/d/example"/>);
+    expect(saved).toContain('Open in Drive');expect(saved).not.toContain('role="progressbar"');expect(saved).toContain('fill="#4285F4"');
+    const saving=renderToStaticMarkup(<WizardGenerateSuccessPanel {...props} hasGoogleDriveConnected driveSaving/>);
+    expect(saving).toContain('aria-label="Saving report to Drive"');expect(saving).toContain('aria-busy="true"');
   });
   it("offers one download when a live link is not available yet",()=>{
     const html=renderToStaticMarkup(<WizardGenerateSuccessPanel {...props} shareToken={null}/>);
