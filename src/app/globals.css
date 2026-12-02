@@ -828,7 +828,7 @@ html[data-site-theme="light"] .nre-app-shell .nre-wizard-client-bar__link:hover 
 }
 
 .nre-wizard-generate-success__icon {
-  background-color: #243c5a;
+  background-color: transparent;
   color: #9bcaff;
   box-shadow: none;
 }
@@ -880,7 +880,7 @@ html[data-site-theme="light"] .nre-app-shell .nre-wizard-generate-success__heade
 }
 
 html[data-site-theme="light"] .nre-app-shell .nre-wizard-generate-success__icon {
-  background-color: #e1eeff;
+  background-color: transparent;
   color: #1769d2;
   box-shadow: none;
 }
