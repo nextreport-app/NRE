@@ -1,4 +1,5 @@
 "use client";
+import { SettingsSectionIcon } from "./settings-section-icon";
 import { MetaProfileSelect } from "./meta-profile-select";
 import { type ReactNode, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -59,7 +60,7 @@ export function ClientProviderSettings({
       id="provider-connections"
       className="nre-client-connections rounded-xl border border-dash-border bg-dash-card p-5"
     >
-      <h2 className="text-lg font-semibold">Connections for this client</h2>
+      <h2 className="flex items-center gap-3 text-lg font-semibold"><SettingsSectionIcon kind="connections"/>Connections for this client</h2>
       <p className="mt-2 text-sm text-dash-ink-secondary">
         Connect each source for this client, then choose the property or site that belongs to them.
       </p>

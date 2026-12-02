@@ -83,3 +83,19 @@ html[data-site-theme="dark"] .nre-report-wizard .nre-wizard-branding { backgroun
 html[data-site-area="workspace"][data-site-theme] .nre-report-wizard .nre-wizard-progress button.nre-wizard-step-current { background: #1769d2; border-color: #1769d2; color: #fff; }
 .nre-app-shell .nre-meta-gains .nre-meta-gain-change { color: #086846; border-color: #91cfb5; background: #e5f7ee; }
 html[data-site-theme="dark"] .nre-app-shell .nre-meta-gains .nre-meta-gain-change { color: #a5f0cb; border-color: #3a9373; background: #153e32; }
+/* Flat section icons and quiet accents for the client settings hierarchy. */
+.nre-settings-section-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 2.5rem; height: 2.5rem; border-radius: .75rem; color: #1769d2; background: #e3efff; }
+.nre-settings-section-icon-budget { color: #087764; background: #dcf4ec; }
+.nre-settings-section-icon-connections, .nre-settings-section-icon-data { color: #7045ad; background: #eee5fb; }
+.nre-settings-section-icon-notifications { color: #995e0b; background: #fff0d5; }
+.nre-settings-section-icon-actions { color: #3e5878; background: #e8eef5; }
+html[data-site-theme="light"] .nre-client-settings :is(#client-settings, #recent-reports) { background: linear-gradient(120deg, #eff6ff, #fff 65%); }
+html[data-site-theme="light"] .nre-client-settings #provider-connections { background: linear-gradient(120deg, #f4f0ff, #fff 65%); }
+html[data-site-theme="light"] .nre-client-settings [aria-label="Budget alerts"] { background: linear-gradient(120deg, #eaf8f3, #fff 70%); }
+html[data-site-theme="light"] .nre-client-settings #previous-month-data { background: linear-gradient(120deg, #f4f0fc, #fff 70%); }
+html[data-site-theme="light"] .nre-client-settings #notification-settings { background: linear-gradient(120deg, #fff7e9, #fff 70%); }
+html[data-site-theme="dark"] .nre-settings-section-icon { color: #b4d5ff; background: #233d5b; }
+html[data-site-theme="dark"] .nre-settings-section-icon-budget { color: #a5e8d4; background: #1b423a; }
+html[data-site-theme="dark"] .nre-settings-section-icon-connections, html[data-site-theme="dark"] .nre-settings-section-icon-data { color: #d9c2ff; background: #382b50; }
+html[data-site-theme="dark"] .nre-settings-section-icon-notifications { color: #f6d494; background: #493c27; }
+html[data-site-theme="dark"] .nre-client-settings :is(#client-settings, #provider-connections, #recent-reports, #previous-month-data, #notification-settings, [aria-label="Budget alerts"]) { background: linear-gradient(120deg, #21334a, #182535 70%); }
