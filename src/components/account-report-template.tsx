@@ -39,11 +39,11 @@ export function AccountReportTemplate({
     }
   }
   return (
-    <div className="mb-4 space-y-3 border-b border-dash-border pb-4">
+    <div className="space-y-3">
       <fieldset disabled={busy} className="min-w-0">
         <legend className="sr-only">Built-in designs</legend>
         <p className="text-sm text-dash-ink-secondary">
-          Choose a default for new clients. Select a template for each report in Review & generate.
+          Choose a default for new clients.
         </p>
         <div className="mt-3 grid grid-cols-2 gap-2">
           {(["DARK", "LIGHT"] as const).map((template) => (

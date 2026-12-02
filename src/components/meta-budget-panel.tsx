@@ -20,14 +20,12 @@ const button =
   "rounded-xl border border-dash-border px-4 py-2 text-sm font-medium disabled:opacity-50";
 export function MetaBudgetPanel({
   clientId,
-  editBudget = true,
   revision,
   onActivity,
   disabled,
   onUpdated,
 }: {
   clientId: string;
-  editBudget?: boolean;
   revision?: string;
   onActivity?: (busy: boolean) => void;
   disabled: boolean;
@@ -153,11 +151,11 @@ export function MetaBudgetPanel({
       aria-label="Budget alerts"
       className="mt-6 scroll-mt-6 rounded-2xl border border-dash-border bg-dash-bg p-4 sm:p-5"
     >
-      <h3 className="text-lg font-semibold text-emerald-400">
+      <h3 className="text-lg font-semibold text-dash-ink">
         Monthly budget &amp; alerts
       </h3>
       <p className="mt-1 text-sm text-dash-ink-secondary">
-        Approved account spend excluding tax. Critical alerts are emailed automatically while tracking is on. Alerts do not change campaign budgets in Meta.
+        Set this client’s monthly limit, excluding tax and agency fees.
       </p>
       {!view && !error && (
         <p role="status" className="mt-3 text-sm">
@@ -166,8 +164,8 @@ export function MetaBudgetPanel({
       )}
       {view && (
         <>
-          {editBudget ? <form
-            className="mt-4 flex flex-wrap items-end gap-3"
+          <form
+            className="mt-4 flex scroll-mt-24 flex-wrap items-end gap-3"
             onSubmit={(e) => {
               e.preventDefault();
               const amount = Number(budgetDraft ?? view.budget);
@@ -179,8 +177,9 @@ export function MetaBudgetPanel({
             }}
           >
             <label className="text-sm">
-              Approved monthly budget ({view.currency})
+              Approved monthly ad spend ({view.currency})
               <input
+                id="client-monthly-budget-input"
                 aria-label="Approved monthly budget"
                 type="number"
                 min="0.01"
@@ -201,29 +200,25 @@ export function MetaBudgetPanel({
             >
               Save budget
             </button>
-          </form> : <p className="mt-4 text-sm">Approved monthly budget: <strong>{view.budget ? money(view.budget) : "Not set"}</strong> · <a className="font-medium text-dash-accent underline" href="#monthly-budget">Edit in Client settings</a></p>}
+          </form>
           <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"
                 className="h-4 w-4 accent-dash-accent"
-                ref={(node) => {
-                  if (node)
-                    node.indeterminate = view.enabled !== view.emailEnabled;
-                }}
                 disabled={
                   blocked || (!view.enabled && (!view.linked || !view.budget))
                 }
-                checked={view.enabled && view.emailEnabled}
+                checked={view.enabled}
                 onChange={(e) =>
                   void save({
                     action: "settings",
                     enabled: e.target.checked,
-                    emailEnabled: e.target.checked,
+                    emailEnabled: view.emailEnabled,
                   })
                 }
               />
-              Track budget &amp; email me about review warnings
+              Budget tracking &amp; critical email alerts
             </label>
             {view.enabled && (
               <button
@@ -236,27 +231,11 @@ export function MetaBudgetPanel({
               </button>
             )}
           </div>
-          <p className="mt-2 text-xs text-dash-ink-secondary">
-            Alerts for approaching the limit, overspend and projected
-            underspend.
-          </p>
-          {view.enabled !== view.emailEnabled && (
-            <p className="mt-2 text-xs text-dash-ink-secondary">
-              {view.enabled
-                ? "Budget tracking is on; critical alerts are emailed automatically. Review warning emails are off."
-                : "Budget tracking is off; saved email preference is on."}
-            </p>
-          )}
-          {!view.linked && (
-            <p className="mt-3 text-sm text-dash-ink-secondary">
-              Link a Meta account to monitor its spend.
-            </p>
-          )}
-          {!view.budget && (
-            <p className="mt-3 text-sm text-dash-ink-secondary">
-              Save an approved budget above to enable monitoring.
-            </p>
-          )}
+          <label className="mt-3 flex items-center gap-2 text-sm">
+            <input type="checkbox" className="h-4 w-4 accent-dash-accent" checked={view.enabled && view.emailEnabled} disabled={blocked || !view.enabled} onChange={e => void save({action:"settings",enabled:view.enabled,emailEnabled:e.target.checked})}/>
+            Also email budget warnings
+          </label>
+          {(!view.budget || !view.linked) && <p className="mt-2 text-xs text-dash-ink-secondary">{!view.budget ? "Save a budget to enable alerts." : "Connect Meta Ads to enable alerts."}</p>}
           {!!view.budget && (
             <details className="mt-4 border-t border-dash-border pt-3">
               <summary className="cursor-pointer text-sm">

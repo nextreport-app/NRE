@@ -186,9 +186,10 @@ export default async function ClientDetailPage({
           }
         />
 
-        <SettingsDisclosure id="client-settings" title="Client settings" hint="Name, currency, timezone, budget, logo and notes.">
+        <SettingsDisclosure id="client-settings" title="Client settings" hint="Name, currency, timezone, logo and notes.">
           <ClientForm
             showTemplatePicker={false}
+            showBudgetField={false}
             clientId={client.id}
             initial={{
               accountName: client.accountName,
@@ -214,7 +215,7 @@ export default async function ClientDetailPage({
         </SettingsDisclosure>
 
 
-        <div id="budget-monitor" className="scroll-mt-6"><ClientMonitoringSettings key={`${client.monthlyBudget}:${client.performanceMonitorEnabled}:${client.performanceMonitorEmailEnabled}`} clientId={client.id} performanceEnabled={client.performanceMonitorEnabled} emailEnabled={client.performanceMonitorEmailEnabled}/></div>
+        <div id="budget-monitor" className="scroll-mt-6"><ClientMonitoringSettings key={client.id} clientId={client.id} revision={`${client.currency}:${client.timezone}:${client.monthlyBudget}`} performanceEnabled={client.performanceMonitorEnabled} emailEnabled={client.performanceMonitorEmailEnabled}/></div>
 
 
         <SettingsDisclosure id="previous-month-data" title="Previous month data" hint="Optional · add a month-over-month comparison when you need it.">

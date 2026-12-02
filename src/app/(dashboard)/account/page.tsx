@@ -244,7 +244,11 @@ export default async function AccountSettingsPage({
 
       <section id="report-designs" className="mb-10 scroll-mt-6">
         <SectionHeading>Report templates</SectionHeading>
-        <AccountReportTemplate initialTemplate={user.defaultReportTemplate} />
+        <p className="mb-4 text-sm text-dash-ink-secondary">Manage designs here. Choose the template for each report in Review &amp; generate.</p>
+        <div className="rounded-xl border border-dash-border bg-dash-card p-4 sm:p-5">
+          <h3 className="mb-3 font-semibold">Default design</h3>
+          <AccountReportTemplate initialTemplate={user.defaultReportTemplate} />
+        </div>
         {user.emailVerified && isAdminEmail(user.email) && (
           <Link
             href="/admin/templates"
@@ -253,6 +257,7 @@ export default async function AccountSettingsPage({
             Staff template review queue →
           </Link>
         )}
+        <div className="mt-4 rounded-xl border border-dash-border bg-dash-card p-4 sm:p-5">
         <TemplateConversionWorkspace
           key={params.templateRequest ?? "all"}
           focusRequestId={
@@ -262,6 +267,7 @@ export default async function AccountSettingsPage({
               : undefined
           }
         />
+        </div>
       </section>
 
       <section id="retention" className="mb-10 scroll-mt-6">
