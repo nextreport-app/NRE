@@ -34,7 +34,7 @@ export function StepIndicator({
               disabled={(s !== step && !visitedSteps.has(s)) || (canNavigate ? !canNavigate(s) : false)}
               aria-current={s === step ? "step" : undefined}
               title={s !== step && !visitedSteps.has(s) ? "Use the Continue button at the bottom to reach this step." : canNavigate && !canNavigate(s) ? "Complete the required data in earlier screens first." : undefined}
-              className={`flex w-full items-center justify-center gap-1.5 rounded-full px-2 py-1.5 text-center sm:w-auto sm:px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent disabled:cursor-not-allowed ${s === step ? "nre-wizard-step-current border font-semibold" : isCompleted ? "font-medium text-dash-ink-secondary hover:text-dash-ink" : "border border-dash-border text-dash-ink-secondary enabled:hover:border-dash-accent enabled:hover:text-dash-accent"}`}
+              className={`flex w-full items-center justify-center gap-1.5 rounded-full px-2 py-1.5 text-center sm:w-auto sm:px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent enabled:cursor-pointer disabled:cursor-not-allowed ${s === step ? "nre-wizard-step-current border font-semibold" : isCompleted ? "font-medium text-dash-ink-secondary hover:text-dash-ink" : "border border-dash-border text-dash-ink-secondary enabled:hover:border-dash-accent enabled:hover:text-dash-accent"}`}
             >
               {isCompleted && <span className="hidden h-1.5 w-1.5 shrink-0 rounded-full bg-dash-success sm:block" aria-hidden="true" />}
               <span className="min-w-0 break-words">{wizardStepLabel(s, locale)}</span>
