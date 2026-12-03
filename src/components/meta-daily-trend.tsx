@@ -94,7 +94,7 @@ export function MetaDailyTrend({
     ticks = [0, Math.floor((a.length - 1) / 2), a.length - 1];
   return (
     <div className={compact ? "nre-meta-daily-compact" : undefined}>
-      <div className="mt-3 flex flex-wrap gap-4 text-sm">
+      {comparison && <div className="mt-3 flex flex-wrap gap-4 text-sm">
         <span className="inline-flex items-center gap-2">
           <span aria-hidden="true" className="h-1 w-7 rounded bg-blue-500" />
           Selected period
@@ -108,7 +108,7 @@ export function MetaDailyTrend({
             Previous period
           </span>
         )}
-      </div>
+      </div>}
       <div ref={chart}>
         {!values.length ? (
           <p className="mt-4 rounded-lg border border-dash-border p-4 text-sm">

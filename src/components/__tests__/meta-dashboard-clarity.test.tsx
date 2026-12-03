@@ -83,7 +83,8 @@ it('orders account totals, campaigns by spend, daily trends and optional explore
  expect(html.indexOf('Daily performance trends')).toBeLessThan(html.indexOf('Platforms &amp; placements'));
  expect(html).toContain('Trend campaign');expect(html).toContain('All campaigns (combined)');
  expect(html.indexOf('Higher spend')).toBeLessThan(html.indexOf('Lower spend'));
- expect(html.indexOf('Details for 2')).toBeLessThan(html.indexOf('Lower spend'));
+ const campaignHtml=html.slice(html.indexOf('aria-label="Campaign results"'));
+ expect(campaignHtml.indexOf('Details for 2')).toBeLessThan(campaignHtml.indexOf('Lower spend'));
  expect(html.indexOf('Lower spend')).toBeLessThan(html.indexOf('Platforms &amp; placements'));
  expect(html.indexOf('Platforms &amp; placements')).toBeLessThan(html.indexOf('Creative explorer'));
  expect(html).not.toContain('Refresh this section');expect(html).not.toContain('Search creatives');

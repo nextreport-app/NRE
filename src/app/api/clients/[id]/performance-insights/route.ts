@@ -13,6 +13,7 @@ import {getSubscriptionStatus} from '@/lib/subscription';
 import {forEachConcurrent} from '@/lib/for-each-concurrent';
 import {liveAnalysisCampaigns,analysisCatalog,dailyAnalysis,placementAnalysis,validateAnalysisRows,type AnalysisResponse} from '@/lib/performance-monitor/analysis';
 import {buildDrilldownEntity} from '@/lib/performance-monitor/drilldown';
+import {creativeStories} from '@/lib/performance-monitor/insight-stories';
 import {insightPeriods} from '@/lib/performance-monitor/insight-periods';
 export const maxDuration=180;
 const input=z.object({kind:z.enum(['trends','placements','creatives']),campaignIds:z.array(z.string().regex(/^\d+$/).max(40)).min(1).max(100).nullable(),checkedAt:z.string().datetime(),page:z.number().int().min(0).max(1249).default(0),search:z.string().trim().max(100).default(''),selectedPeriodOnly:z.boolean().default(false),dateRange:z.object({start:z.string(),end:z.string()}).strict().optional()}).strict().refine(value=>!value.dateRange||value.selectedPeriodOnly).refine(value=>value.campaignIds===null||new Set(value.campaignIds).size===value.campaignIds.length);
@@ -73,8 +74,9 @@ export async function POST(req:Request,{params}:{params:Promise<{id:string}>}) {
         const x=a.entity.comparison.current.results,y=b.entity.comparison.current.results;
         return (x==null?1:0)-(y==null?1:0)||(y??0)-(x??0)||Number(b.row.spend)-Number(a.row.spend)||a.row.ad_id!.localeCompare(b.row.ad_id!);
       });
+      result.stories=creativeStories(ranked.map(({row,entity})=>({entity,campaignName:campaignMap.get(row.campaign_id!)!.name,campaignId:row.campaign_id})),client.currency);
       const pageSize=8,pages=Math.max(1,Math.ceil(ranked.length/pageSize)),page=Math.min(selected.page,pages-1),entries=ranked.slice(page*pageSize,(page+1)*pageSize),rows=entries.map(entry=>entry.row);
-      result.creatives=entries.map(({row,entity})=>({entity,campaignName:campaignMap.get(row.campaign_id!)!.name,details:null}));
+      result.creatives=entries.map(({row,entity})=>({entity,campaignName:campaignMap.get(row.campaign_id!)!.name,campaignId:row.campaign_id,details:null}));
       await forEachConcurrent(result.creatives,4,async creative=>{
         const row=rows.find(row=>row.ad_id===creative.entity.id)!;
         try{const details=await fetchMetaCreativeDetails(token.accessToken,row.ad_id!,{accountId:client.metaAdAccountId!,campaignId:row.campaign_id!,adsetId:row.adset_id!});creative.details=details;creative.entity.thumbnailUrl=details.thumbnailUrl;creative.entity.status=details.status;}catch(error){if(error instanceof ServiceError&&error.status===403)wrongScope=true;else partial=true;}
