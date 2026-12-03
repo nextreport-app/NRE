@@ -171,3 +171,7 @@ html[data-site-theme="dark"] .nre-social-page .nre-social-action { color: #b3d5f
 html[data-site-theme="dark"] .nre-social-page button.nre-social-selected { color: #fff; background: #1769d2; }
 html[data-site-theme="dark"] .nre-social-help { background: #24233b; }
 .nre-social-page :is(a,button,summary):focus-visible { outline: 2px solid #1769d2; outline-offset: 3px; }
+
+/* The recommended metric preset stays distinct from neutral selection counts. */
+.nre-meta-customization .nre-meta-recommended { background: #e1edff; color: #0958c4; box-shadow: 0 1px 3px rgb(23 105 210 / 16%); }
+html[data-site-theme="dark"] .nre-meta-customization .nre-meta-recommended { background: #244b78; color: #c2dfff; box-shadow: 0 1px 3px rgb(10 29 53 / 25%); }
