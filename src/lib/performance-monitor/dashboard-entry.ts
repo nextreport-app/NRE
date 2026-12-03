@@ -7,33 +7,7 @@ export async function loadMetaOverview(): Promise<OverviewRow[]> {
   return data.clients;
 }
 
-/** Reset only the opened account; later refreshes preserve in-visit choices. */
-export async function openMetaDashboard(
-  clientId: string,
-): Promise<OverviewRow[]> {
-  const clients = await loadMetaOverview();
-  const client = clients.find((c) => c.id === clientId);
-  if (
-    !client ||
-    (client.comparison.days === 30 &&
-      !client.comparison.customStart &&
-      !client.comparison.customEnd)
-  )
-    return clients;
-  const response = await fetch(
-    `/api/clients/${encodeURIComponent(clientId)}/performance-monitor`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "comparison", days: 30 }),
-    },
-  );
-  if (!response.ok) {
-    const data = await response.json();
-    throw Error(
-      data.error ?? "Could not open the last 30 days. Reload to retry.",
-    );
-  }
-  // The comparison endpoint invalidates the old snapshot. Never relabel 7-day data.
+/** Opening the dashboard preserves the saved range; new clients default to 30 days. */
+export async function openMetaDashboard(): Promise<OverviewRow[]> {
   return loadMetaOverview();
 }

@@ -42,8 +42,16 @@ export function DecisionSettingsPanel({
   busy,
   save,
   refreshControl,
+  beforeSave,
+  unified = false,
+  resetControl,
+  selectionDisabled = false,
 }: {
   refreshControl?: ReactNode;
+  beforeSave?: () => Promise<boolean>;
+  unified?: boolean;
+  resetControl?: ReactNode;
+  selectionDisabled?: boolean;
   client: OverviewRow;
   busy: boolean;
   save: (body: object) => Promise<boolean>;
@@ -68,11 +76,28 @@ export function DecisionSettingsPanel({
   return (
     <section
       aria-label="Comparison controls"
-      className="rounded-xl border border-dash-border bg-dash-bg p-4"
+      className={
+        unified
+          ? "mt-3 border-t border-dash-border pt-3"
+          : "rounded-xl border border-dash-border bg-dash-bg p-4"
+      }
     >
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          try {
+            decisionPeriods(c.timezone, {
+              performanceWindowDays: mode === "custom" ? 7 : Number(mode),
+              performanceCustomStart: mode === "custom" ? start : null,
+              performanceCustomEnd: mode === "custom" ? end : null,
+            });
+          } catch (error) {
+            setNotice(
+              error instanceof Error ? error.message : "Choose valid dates.",
+            );
+            return;
+          }
+          if (beforeSave && !(await beforeSave())) return;
           const saved = await save({
             action: "comparison",
             days: mode === "custom" ? 7 : Number(mode),
@@ -83,12 +108,15 @@ export function DecisionSettingsPanel({
           setNotice(
             saved
               ? c.performanceEnabled
-                ? "Comparison refreshed."
+                ? unified
+                  ? "Performance updated. Selections and dates remembered."
+                  : "Comparison refreshed."
                 : "Comparison saved. Enable performance to load data."
               : "Could not complete. See the error above.",
           );
         }}
       >
+        {unified && <h4 className="mb-2 text-sm font-semibold">Date range</h4>}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-wrap gap-2">
             {["7", "30", "custom"].map((v) => (
@@ -132,17 +160,28 @@ export function DecisionSettingsPanel({
         <p className="mt-2 text-xs text-dash-ink-secondary">
           Each period is compared with the preceding equal-length period.
         </p>
-        <button
-          type="submit"
-          disabled={busy || !c.linked}
-          className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-dash-accent px-5 py-3 text-sm font-semibold text-[#102033] shadow-sm transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
-        >
-          {busy
-            ? "Analyzing…"
-            : c.performanceEnabled
-              ? "Analyze performance"
-              : "Save comparison"}
-        </button>
+        <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+          {resetControl}
+          <button
+            type="submit"
+            disabled={busy || selectionDisabled || !c.linked}
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-dash-accent px-5 py-3 text-sm font-semibold text-[#102033] shadow-sm transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+          >
+            {busy
+              ? "Loading performance…"
+              : c.performanceEnabled
+                ? unified
+                  ? "Show performance"
+                  : "Analyze performance"
+                : "Save comparison"}
+          </button>
+        </div>
+        {unified && (
+          <p className="mt-2 text-xs text-dash-ink-secondary">
+            Campaigns and dates are remembered. Rolling ranges update
+            automatically about hourly while this page is open.
+          </p>
+        )}
         {notice && (
           <p role="status" className="mt-2 text-xs">
             {notice}

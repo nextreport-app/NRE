@@ -12,28 +12,19 @@ describe("Meta dashboard opening range", () => {
     client("selected", 15),
     client("selected", 30, "2026-11-01"),
     { ...client("selected", 7), linked: false },
-  ])("opens saved settings on 30 days (%j)", async (saved) => {
-    let clients = [saved, client("other", 7)];
-    const fetcher = vi.fn(async (_url: string, init?: RequestInit) => {
-      if (init?.method === "POST") {
-        expect(JSON.parse(String(init.body))).toEqual({
-          action: "comparison",
-          days: 30,
-        });
-        clients = [client("selected", 30), clients[1]];
-        return Response.json({ ok: true });
-      }
-      return Response.json({ clients });
-    });
-    vi.stubGlobal("fetch", fetcher);
-    const rows = await openMetaDashboard("selected");
-    expect(rows.map((c) => c.comparison.days)).toEqual([30, 7]);
-    expect(
-      fetcher.mock.calls
-        .filter(([, init]) => init?.method === "POST")
-        .map(([url]) => url),
-    ).toEqual(["/api/clients/selected/performance-monitor"]);
-  });
+  ])(
+    "preserves saved dates without invalidating the snapshot (%j)",
+    async (saved) => {
+      const clients = [saved, client("other", 7)];
+      const fetcher = vi.fn(async () => Response.json({ clients }));
+      vi.stubGlobal("fetch", fetcher);
+      const rows = await openMetaDashboard();
+      expect(rows).toEqual(clients);
+      expect(fetcher).toHaveBeenCalledExactlyOnceWith("/api/agency-overview", {
+        cache: "no-store",
+      });
+    },
+  );
   it.each(["", "missing", "ready"])(
     "does not write on the portfolio, missing client or ready 30-day settings (%s)",
     async (id) => {
@@ -41,24 +32,21 @@ describe("Meta dashboard opening range", () => {
         Response.json({ clients: [client("ready", 30)] }),
       );
       vi.stubGlobal("fetch", fetcher);
-      await openMetaDashboard(id);
+      await openMetaDashboard();
       expect(fetcher).toHaveBeenCalledTimes(1);
     },
   );
-  it("surfaces a failed reset rather than labeling old data as 30 days", async () => {
+  it("surfaces a failed overview load", async () => {
     vi.stubGlobal(
       "fetch",
       vi
         .fn()
-        .mockResolvedValueOnce(
-          Response.json({ clients: [client("selected", 7)] }),
-        )
-        .mockResolvedValueOnce(
-          Response.json({ error: "Unable to save" }, { status: 503 }),
+        .mockResolvedValue(
+          Response.json({ error: "Unable to load" }, { status: 503 }),
         ),
     );
-    await expect(openMetaDashboard("selected")).rejects.toThrow(
-      "Unable to save",
+    await expect(openMetaDashboard()).rejects.toThrow(
+      "Unable to load",
     );
   });
 });
