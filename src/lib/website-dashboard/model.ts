@@ -13,8 +13,13 @@ export const WEBSITE_METRICS = [
   "sessionKeyEventRate",
   "averageSessionDuration",
 ] as const;
-export const WEBSITE_EXTRA_SUMMARY_METRICS = ["activeUsers", "eventCount"] as const;
-export type WebsiteMetric = (typeof WEBSITE_METRICS)[number] | (typeof WEBSITE_EXTRA_SUMMARY_METRICS)[number];
+export const WEBSITE_EXTRA_SUMMARY_METRICS = [
+  "activeUsers",
+  "eventCount",
+] as const;
+export type WebsiteMetric =
+  | (typeof WEBSITE_METRICS)[number]
+  | (typeof WEBSITE_EXTRA_SUMMARY_METRICS)[number];
 const number = z.number().finite().nonnegative().nullable();
 const metrics = z.object({
   activeUsers: number.optional(),
@@ -23,57 +28,144 @@ const metrics = z.object({
   totalUsers: number,
   newUsers: number,
   engagedSessions: number,
-  engagementRate: number,
-  bounceRate: number,
+  engagementRate: z.number().finite().min(0).max(1).nullable(),
+  bounceRate: z.number().finite().min(0).max(1).nullable(),
   screenPageViews: number,
   keyEvents: number,
-  sessionKeyEventRate: number,
+  sessionKeyEventRate: z.number().finite().min(0).max(1).nullable(),
   averageSessionDuration: number,
 });
 export type WebsiteMetrics = z.infer<typeof metrics>;
-const period = z.object({ startIso: z.string(), endIso: z.string() });
+export const websiteIsoDate = (value: string) =>
+  value.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3");
+const validDate = (value: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  Number.isFinite(Date.parse(value + "T12:00Z")) &&
+  new Date(value + "T12:00Z").toISOString().slice(0, 10) === value;
+const period = z.object({
+  startIso: z.string().refine(validDate),
+  endIso: z.string().refine(validDate),
+});
+export function websiteRequestedRange(raw: string | null) {
+  try {
+    const value = JSON.parse(raw ?? "null");
+    const range =
+      value?.version === 0
+        ? value.requestedRange
+        : value?.rangeMode === "custom"
+          ? value.currentPeriod
+          : null;
+    const parsed = customWebsiteRangeSchema.safeParse(range);
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
 const channel = metrics.partial().extend({
   name: z.string(),
   sessions: number,
   engagedSessions: number,
-  engagementRate: number,
+  engagementRate: z.number().finite().min(0).max(1).nullable(),
   keyEvents: number,
-  sessionKeyEventRate: number,
+  sessionKeyEventRate: z.number().finite().min(0).max(1).nullable(),
 });
-export const websiteSnapshotSchema = z.object({
-  version: z.literal(1),
-  days: z.number().int().min(1).max(90),
-  rangeMode: z.literal("custom").optional(),
-  property: z.object({
-    propertyId: z.string(),
-    displayName: z.string(),
-    timezone: z.string(),
-    currency: z.string(),
-  }),
-  checkedAt: z.string().datetime(),
-  currentPeriod: period,
-  previousPeriod: period,
-  current: metrics,
-  previous: metrics,
-  channels: z.array(channel),
-  previousChannels: z.array(channel).optional(),
-  pages: z.array(
-    metrics.partial().extend({
-      name: z.string(),
-      sessions: number,
-      engagementRate: number,
-      keyEvents: number,
+export const websiteSnapshotSchema = z
+  .object({
+    version: z.literal(1),
+    days: z.number().int().min(1).max(90),
+    rangeMode: z.literal("custom").optional(),
+    property: z.object({
+      propertyId: z.string(),
+      displayName: z.string(),
+      timezone: z.string().refine((value) => {
+        try {
+          new Intl.DateTimeFormat("en", { timeZone: value });
+          return true;
+        } catch {
+          return false;
+        }
+      }),
+      currency: z.string(),
     }),
-  ),
-  trend: z.array(
-    metrics.partial().extend({ date: z.string(), sessions: number, keyEvents: number }),
-  ),
-  devices: z.array(metrics.partial().extend({ name: z.string(), sessions: number, engagedSessions: number, keyEvents: number })).optional(),
-  countries: z.array(z.object({ name: z.string(), activeUsers: number })).optional(),
-  pageTitles: z.array(z.object({ name: z.string(), screenPageViews: number })).optional(),
-  warnings: z.array(z.string()),
-  empty: z.boolean(),
-});
+    checkedAt: z.string().datetime(),
+    currentPeriod: period,
+    previousPeriod: period,
+    current: metrics,
+    previous: metrics,
+    channels: z.array(channel),
+    previousChannels: z.array(channel).optional(),
+    pages: z.array(
+      metrics.partial().extend({
+        name: z.string(),
+        sessions: number,
+        engagementRate: z.number().finite().min(0).max(1).nullable(),
+        keyEvents: number,
+      }),
+    ),
+    trend: z.array(
+      metrics
+        .partial()
+        .extend({ date: z.string(), sessions: number, keyEvents: number }),
+    ),
+    devices: z
+      .array(
+        metrics
+          .partial()
+          .extend({
+            name: z.string(),
+            sessions: number,
+            engagedSessions: number,
+            keyEvents: number,
+          }),
+      )
+      .optional(),
+    countries: z
+      .array(z.object({ name: z.string(), activeUsers: number }))
+      .optional(),
+    pageTitles: z
+      .array(z.object({ name: z.string(), screenPageViews: number }))
+      .optional(),
+    warnings: z.array(z.string()),
+    empty: z.boolean(),
+  })
+  .superRefine((data, ctx) => {
+    const a = data.currentPeriod,
+      b = data.previousPeriod;
+    if (![a.startIso, a.endIso, b.startIso, b.endIso].every(validDate)) return;
+    const shift = (iso: string, n: number) =>
+      new Date(Date.parse(iso + "T12:00Z") + n * 86400000)
+        .toISOString()
+        .slice(0, 10);
+    const invalid = (message: string) =>
+      ctx.addIssue({ code: "custom", message });
+    if (
+      a.endIso !== shift(a.startIso, data.days - 1) ||
+      b.endIso !== shift(a.startIso, -1) ||
+      b.startIso !== shift(a.startIso, -data.days)
+    )
+      invalid("Report periods do not match the selected range.");
+    if (!data.rangeMode && ![7, 30].includes(data.days))
+      invalid("Unsupported rolling window.");
+    for (const rows of [
+      data.channels,
+      data.previousChannels ?? [],
+      data.pages,
+      data.devices ?? [],
+      data.countries ?? [],
+      data.pageTitles ?? [],
+    ])
+      if (new Set(rows.map((row) => row.name)).size !== rows.length)
+        invalid("Duplicate report rows.");
+    const dates = data.trend.map((row) => websiteIsoDate(row.date));
+    if (new Set(dates).size !== dates.length) invalid("Duplicate daily rows.");
+    if (
+      dates.some(
+        (date) => !validDate(date) || date < a.startIso || date > a.endIso,
+      )
+    )
+      invalid("Daily rows do not match the selected period.");
+  });
 export type WebsiteSnapshot = z.infer<typeof websiteSnapshotSchema>;
 export function websitePeriods(
   days: number,
@@ -101,8 +193,13 @@ export function parseWebsiteSnapshot(
     return result.success &&
       result.data.property.propertyId === propertyId &&
       (typeof days === "object"
-        ? customWebsiteRangeSchema.safeParse(days).success && result.data.rangeMode === "custom" && result.data.currentPeriod.startIso === days.startIso && result.data.currentPeriod.endIso === days.endIso
-        : days === 0 ? result.data.rangeMode === "custom" : result.data.days === days && !result.data.rangeMode)
+        ? customWebsiteRangeSchema.safeParse(days).success &&
+          result.data.rangeMode === "custom" &&
+          result.data.currentPeriod.startIso === days.startIso &&
+          result.data.currentPeriod.endIso === days.endIso
+        : days === 0
+          ? result.data.rangeMode === "custom"
+          : result.data.days === days && !result.data.rangeMode)
       ? result.data
       : null;
   } catch {
@@ -118,8 +215,11 @@ export function websiteSnapshotFresh(
   return (
     age >= 0 &&
     age < 26 * 3600000 &&
-    (snapshot.rangeMode === "custom" ? snapshot.currentPeriod.endIso <= reportCalendarYesterday(now, snapshot.property.timezone) : websitePeriods(snapshot.days, snapshot.property.timezone, now).currentPeriod
-      .endIso === snapshot.currentPeriod.endIso)
+    (snapshot.rangeMode === "custom"
+      ? snapshot.currentPeriod.endIso <=
+        reportCalendarYesterday(now, snapshot.property.timezone)
+      : websitePeriods(snapshot.days, snapshot.property.timezone, now)
+          .currentPeriod.endIso === snapshot.currentPeriod.endIso)
   );
 }
 export function websiteInsights(snapshot: WebsiteSnapshot): string[] {

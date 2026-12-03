@@ -6,6 +6,7 @@ import { apiErrorResponse } from "@/lib/api-error";
 import { websiteConnectionKey } from "@/lib/website-dashboard/service";
 import {
   parseWebsiteSnapshot,
+  websiteRequestedRange,
   websiteSnapshotFresh,
 } from "@/lib/website-dashboard/model";
 export async function GET(req: Request) {
@@ -35,22 +36,31 @@ export async function GET(req: Request) {
         },
       }),
     ]);
-    const clientUsers = await Promise.all(clients.map(c => resolveClientUser(user, c)));
+    const clientUsers = await Promise.all(
+      clients.map((c) => resolveClientUser(user, c)),
+    );
     const requested = new URL(req.url).searchParams.get("clientId"),
       selected = requested
         ? clients.find((c) => c.id === requested)
         : undefined;
     if (requested && !selected)
       return NextResponse.json({ error: "Not found" }, { status: 404 });
-    const effectiveUser = selected ? clientUsers[clients.indexOf(selected)] : user;
-    const connected = selected ? !!effectiveUser?.ga4Enabled && !!effectiveUser.ga4RefreshToken : clientUsers.some(u => !!u?.ga4Enabled && !!u.ga4RefreshToken) || !!user?.ga4RefreshToken;
+    const effectiveUser = selected
+      ? clientUsers[clients.indexOf(selected)]
+      : user;
+    const connected = selected
+      ? !!effectiveUser?.ga4Enabled && !!effectiveUser.ga4RefreshToken
+      : clientUsers.some((u) => !!u?.ga4Enabled && !!u.ga4RefreshToken) ||
+        !!user?.ga4RefreshToken;
     const records =
       connected && selected?.ga4PropertyId
         ? await prisma.websiteDashboardSnapshot.findMany({
             where: {
               clientId: selected.id,
               propertyId: selected.ga4PropertyId,
-              connectionKey: websiteConnectionKey(effectiveUser!.ga4RefreshToken!),
+              connectionKey: websiteConnectionKey(
+                effectiveUser!.ga4RefreshToken!,
+              ),
             },
           })
         : [];
@@ -62,7 +72,10 @@ export async function GET(req: Request) {
           r.propertyId,
           r.days as 0 | 7 | 30,
         );
+        const range = r.days === 0 ? websiteRequestedRange(r.dataJson) : null;
         return {
+          rangeStart: range?.startIso ?? null,
+          rangeEnd: range?.endIso ?? null,
           days: r.days,
           data,
           error: r.error,
@@ -73,7 +86,9 @@ export async function GET(req: Request) {
     return NextResponse.json(
       {
         clients: clients.map((c, index) => ({
-          connected: !!clientUsers[index]?.ga4Enabled && !!clientUsers[index]?.ga4RefreshToken,
+          connected:
+            !!clientUsers[index]?.ga4Enabled &&
+            !!clientUsers[index]?.ga4RefreshToken,
           id: c.id,
           name: c.accountName,
           propertyId: c.ga4PropertyId,

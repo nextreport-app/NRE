@@ -400,3 +400,23 @@ it("keeps missing supplementary device metrics unavailable rather than inventing
   const snapshot = await fetchWebsiteSnapshot("token", "552954256", 7, now);
   expect(snapshot.devices?.[0]).toMatchObject({eventCount: null, activeUsers: null, sessions: 100, keyEvents: 25});
 });
+it('joins daily active users/events by date and retains supplementary-only days without inventing core counts',async()=>{
+ const base=vi.mocked(runGa4Report).getMockImplementation()!;
+ vi.mocked(runGa4Report).mockImplementation(async(...args)=>{
+  const response=await base(...args);if(args[2].dimensions?.[0]?.name!=='date'||args[2].metrics[0].name!=='activeUsers')return response;
+  return {...response,rowCount:2,rows:[{dimensionValues:[{value:'20261119'}],metricValues:[{value:'70'},{value:'0'}]},{dimensionValues:[{value:'20261118'}],metricValues:[{value:'2'},{value:'7'}]}]};
+ });
+ const data=await fetchWebsiteSnapshot('token','552954256',7,now);
+ expect(data.trend.find(row=>row.date==='20261119')).toMatchObject({activeUsers:70,eventCount:0,sessions:100});
+ expect(data.trend.find(row=>row.date==='2026-11-18')).toMatchObject({activeUsers:2,eventCount:7,sessions:null,keyEvents:null});
+});
+it('does not fill missing supplementary daily metrics with zero',async()=>{
+ const base=vi.mocked(runGa4Report).getMockImplementation()!;
+ vi.mocked(runGa4Report).mockImplementation(async(...args)=>args[2].dimensions?.[0]?.name==='date'&&args[2].metrics[0].name==='activeUsers'?{rowCount:0}:base(...args));
+ const data=await fetchWebsiteSnapshot('token','552954256',7,now);expect(data.trend[0]).toMatchObject({activeUsers:null,eventCount:null,sessions:100});
+});
+it('rejects duplicate supplementary daily rows',async()=>{
+ const base=vi.mocked(runGa4Report).getMockImplementation()!;
+ vi.mocked(runGa4Report).mockImplementation(async(...args)=>{const response=await base(...args);return args[2].dimensions?.[0]?.name==='date'&&args[2].metrics[0].name==='activeUsers'?{...response,rowCount:2,rows:[response.rows![0],response.rows![0]]}:response;});
+ await expect(fetchWebsiteSnapshot('token','552954256',7,now)).rejects.toThrow('duplicate daily metric');
+});

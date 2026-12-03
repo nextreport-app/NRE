@@ -204,3 +204,8 @@ html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shel
 html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-search-console :is(button.nre-search-period[aria-pressed="true"],button.nre-search-refresh) { background:#1769d2; border-color:#1769d2; color:#fff; }
 html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-search-console .nre-search-trend { --nre-search-focus:#1769d2; border-top:2px solid #1769d2; }
 html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-search-console .nre-ga4-trend-chart { color:#1769d2; }
+
+/* Website dashboard follows the shared blue selected-control language. */
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-website-performance :is(button.nre-website-period[aria-pressed="true"],button.nre-website-refresh) { background:#1769d2; border-color:#1769d2; color:#fff; }
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-website-performance .nre-search-trend { --nre-search-focus:#1769d2; border-top:2px solid #1769d2; }
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-website-performance .nre-ga4-trend-chart { color:#1769d2; }

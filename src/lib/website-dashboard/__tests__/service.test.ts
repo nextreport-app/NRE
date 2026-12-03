@@ -243,3 +243,8 @@ it("refreshes with this client's Google login and guards the scoped grant withou
  expect(save![0].where.client.user).toBeUndefined();
  expect(save![0].where.connectionKey).toBe(websiteConnectionKey("client-specific-refresh"));
 });
+it('keeps custom range context when a new custom refresh fails before snapshot creation',async()=>{
+ const range={startIso:'2026-11-01',endIso:'2026-11-10'};m.fetch.mockRejectedValue(new Error('provider failed'));
+ await expect(refreshWebsiteDashboard('own-website','owner',range,now)).rejects.toThrow();
+ const claim=m.update.mock.calls[0][0];expect(JSON.parse(claim.data.dataJson)).toEqual({version:0,requestedRange:range});expect(claim.data.checkedAt).toBeNull();
+});
