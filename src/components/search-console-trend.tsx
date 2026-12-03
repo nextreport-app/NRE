@@ -1,5 +1,5 @@
 "use client";
-import { useId, useState } from "react";
+import { useEffect, useRef, useId, useState } from "react";
 import {
   formatGscMetric,
   GSC_LABELS,
@@ -9,6 +9,18 @@ import {
 import { searchDate } from "@/lib/search-console/presentation";
 
 export function SearchConsoleTrend({ data }: { data: GscSnapshot }) {
+  const container = useRef<HTMLElement>(null),
+    [width, setWidth] = useState(800);
+  useEffect(() => {
+    const element = container.current;
+    if (!element) return;
+    const observer = new ResizeObserver((entries) => {
+      const next = entries[0]?.contentRect.width;
+      if (next) setWidth(Math.max(200, Math.floor(next)));
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   const [metric, setMetric] = useState<GscMetric>("clicks");
   const [focusedDate, setFocusedDate] = useState("");
   const gradient = useId().replace(/:/g, "");
@@ -43,7 +55,10 @@ export function SearchConsoleTrend({ data }: { data: GscSnapshot }) {
       ),
     ),
   ];
-  const x = (day: number) => 64 + (day / Math.max(1, data.days - 1)) * 700;
+  const left = width < 420 ? 56 : 64,
+    right = width - 16;
+  const x = (day: number) =>
+    left + (day / Math.max(1, data.days - 1)) * (right - left);
   const y = (value: number) => 214 - (value / max) * 168;
   const dateLabel = searchDate;
   const focused =
@@ -54,17 +69,36 @@ export function SearchConsoleTrend({ data }: { data: GscSnapshot }) {
     if (!last || p.day !== last[last.length - 1].day + 1) segments.push([p]);
     else last.push(p);
   });
+  function inspectAt(clientX: number, focus = false) {
+    const svg = container.current?.querySelector("svg"),
+      box = svg?.getBoundingClientRect();
+    if (!svg || !box || !points.length) return;
+    const target = ((clientX - box.left) / box.width) * width;
+    const closest = points.reduce(
+      (best, point) =>
+        Math.abs(x(point.day) - target) < Math.abs(x(best.day) - target)
+          ? point
+          : best,
+      points[0],
+    );
+    setFocusedDate(closest.iso);
+    if (focus)
+      container.current
+        ?.querySelector<SVGElement>(`[data-gsc-date="${closest.iso}"]`)
+        ?.focus();
+  }
   const ticks = Array.from(
     new Set([
       0,
-      Math.round((data.days - 1) / 4),
+      ...(width < 500 ? [] : [Math.round((data.days - 1) / 4)]),
       Math.round((data.days - 1) / 2),
-      Math.round((3 * (data.days - 1)) / 4),
+      ...(width < 500 ? [] : [Math.round((3 * (data.days - 1)) / 4)]),
       data.days - 1,
     ]),
   );
   return (
     <section
+      ref={container}
       aria-label="Search performance trend"
       className="nre-search-trend mt-5 min-w-0 overflow-hidden rounded-2xl border border-dash-border bg-dash-card p-4 sm:p-5"
     >
@@ -76,6 +110,11 @@ export function SearchConsoleTrend({ data }: { data: GscSnapshot }) {
           <h2 className="mt-1 text-lg font-semibold">
             Daily {label.toLowerCase()}
           </h2>
+          {metric === "position" && (
+            <p className="mt-1 text-xs text-dash-ink-secondary">
+              Lower average position is better.
+            </p>
+          )}
         </div>
         <label className="text-xs text-dash-ink-secondary">
           Chart metric
@@ -120,12 +159,15 @@ export function SearchConsoleTrend({ data }: { data: GscSnapshot }) {
               {label.toLowerCase()}
             </span>
           </div>
-          <div className="mt-3 max-w-full overflow-x-auto">
+          <div className="mt-3 max-w-full">
             <svg
               className="nre-ga4-trend-chart block w-full text-dash-accent"
-              style={{ minWidth: 560 }}
-              viewBox="0 0 800 254"
+              viewBox={`0 0 ${width} 254`}
               role="group"
+              onPointerMove={(event) => {
+                if (event.pointerType === "mouse") inspectAt(event.clientX);
+              }}
+              onClick={(event) => inspectAt(event.clientX, true)}
               aria-label={`Daily ${label.toLowerCase()} with dates and values. Focus a point for details.`}
             >
               <defs>
@@ -145,21 +187,26 @@ export function SearchConsoleTrend({ data }: { data: GscSnapshot }) {
               {yTicks.map((value) => (
                 <g key={value}>
                   <line
-                    x1="64"
-                    x2="764"
+                    x1={left}
+                    x2={right}
                     y1={y(value)}
                     y2={y(value)}
                     stroke="var(--nre-dash-border)"
                     strokeDasharray={value ? "3 5" : undefined}
                   />
                   <text
-                    x="54"
+                    x={left - 10}
                     y={y(value) + 4}
                     textAnchor="end"
                     fill="var(--nre-dash-ink-secondary)"
                     fontSize="11"
                   >
-                    {formatGscMetric(metric, value)}
+                    {metric === "clicks" || metric === "impressions"
+                      ? new Intl.NumberFormat("en", {
+                          notation: "compact",
+                          maximumFractionDigits: 1,
+                        }).format(value)
+                      : formatGscMetric(metric, value)}
                   </text>
                 </g>
               ))}
@@ -219,17 +266,49 @@ export function SearchConsoleTrend({ data }: { data: GscSnapshot }) {
                   />
                   <circle
                     role="button"
-                    tabIndex={0}
+                    data-gsc-date={p.iso}
+                    tabIndex={focused?.iso === p.iso ? 0 : -1}
                     aria-label={`${dateLabel(p.iso)}: ${formatGscMetric(metric, p.value)} ${label.toLowerCase()}`}
                     cx={x(p.day)}
                     cy={y(p.value)}
                     r="11"
                     fill="transparent"
                     className="cursor-pointer focus:outline-dash-accent"
-                    onMouseEnter={() => setFocusedDate(p.iso)}
                     onFocus={() => setFocusedDate(p.iso)}
-                    onClick={() => setFocusedDate(p.iso)}
+                    onClick={(event) => {
+                      if (event.detail === 0) {
+                        event.stopPropagation();
+                        setFocusedDate(p.iso);
+                      }
+                    }}
                     onKeyDown={(e) => {
+                      if (
+                        ["ArrowLeft", "ArrowRight", "Home", "End"].includes(
+                          e.key,
+                        )
+                      ) {
+                        e.preventDefault();
+                        const index = points.findIndex(
+                          (point) => point.iso === p.iso,
+                        );
+                        const next =
+                          e.key === "Home"
+                            ? 0
+                            : e.key === "End"
+                              ? points.length - 1
+                              : Math.max(
+                                  0,
+                                  Math.min(
+                                    points.length - 1,
+                                    index + (e.key === "ArrowLeft" ? -1 : 1),
+                                  ),
+                                );
+                        container.current
+                          ?.querySelector<SVGElement>(
+                            `[data-gsc-date="${points[next].iso}"]`,
+                          )
+                          ?.focus();
+                      }
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
                         setFocusedDate(p.iso);

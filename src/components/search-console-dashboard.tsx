@@ -19,6 +19,7 @@ import { WizardDatePicker } from "./report-upload-wizard/ui/wizard-date-picker";
 import {
   GSC_LABELS,
   formatGscMetric,
+  gscPeriods,
   type GscSnapshot,
   type GscMetric,
 } from "@/lib/search-console/model";
@@ -35,6 +36,7 @@ interface View {
   maxDate: string;
   snapshots: Array<{
     days: number;
+    rangeKey?: string;
     data: GscSnapshot | null;
     error: string | null;
     fresh: boolean;
@@ -94,9 +96,9 @@ export function SearchConsoleTable({
   totalClicks: number;
 }) {
   return (
-    <section className="mt-5 min-w-0 rounded-2xl border border-dash-border bg-dash-card p-5">
+    <section className="mt-5 min-w-0 rounded-2xl border border-dash-border bg-dash-card p-3 sm:p-5">
       <h2 className="text-lg font-semibold">{title}</h2>
-      <p className="mt-1 text-xs text-dash-ink-secondary">{description}</p>
+      <p className="mt-1 text-sm text-dash-ink-secondary">{description}</p>
       {(kind === "query" || kind === "page") && rows.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-3 text-xs">
           <span className="rounded-lg border border-dash-border bg-dash-bg px-3 py-2">
@@ -123,15 +125,12 @@ export function SearchConsoleTable({
           </span>
         </div>
       )}
-      <p className="mt-2 text-xs text-dash-ink-secondary sm:hidden">
-        Swipe horizontally to see all metrics →
-      </p>
       {!rows.length ? (
         <p className="mt-4 text-sm text-dash-ink-secondary">
           No rows reported for these dates.
         </p>
       ) : (
-        <div className="mt-4 max-h-[480px] max-w-full overflow-auto">
+        <div className="mt-4 hidden max-h-[480px] max-w-full overflow-auto sm:block">
           <table
             className="w-full text-left text-sm"
             style={{
@@ -168,7 +167,10 @@ export function SearchConsoleTable({
             <tbody>
               {rows.map((row) => (
                 <tr key={row.name} className="border-t border-dash-border">
-                  <th className="max-w-md break-all py-3 pr-4 font-normal">
+                  <th
+                    scope="row"
+                    className={`max-w-md py-3 pr-4 font-medium ${kind === "page" ? "break-all" : "break-words"}`}
+                  >
                     {kind === "country" ? (
                       <CountryLabel country={row.name} />
                     ) : kind === "device" ? (
@@ -193,6 +195,45 @@ export function SearchConsoleTable({
           </table>
         </div>
       )}
+      {rows.length > 0 && (
+        <div className="mt-3 max-h-[480px] space-y-2 overflow-y-auto sm:hidden">
+          {rows.map((row) => (
+            <article
+              key={row.name}
+              className="rounded-xl border border-dash-border bg-dash-bg p-3"
+            >
+              <h3
+                className={`text-sm font-semibold ${kind === "page" ? "break-all" : "break-words"}`}
+              >
+                {kind === "country" ? (
+                  <CountryLabel country={row.name} />
+                ) : kind === "device" ? (
+                  <DeviceLabel device={row.name} />
+                ) : (
+                  row.name
+                )}
+              </h3>
+              <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
+                {metrics.map((key) => (
+                  <div key={key} className="min-w-0">
+                    <dt className="text-xs text-dash-ink-secondary">
+                      {GSC_LABELS[key]}
+                    </dt>
+                    <dd className="mt-0.5 break-words text-sm font-semibold tabular-nums">
+                      {formatGscMetric(key, row[key])}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {(kind === "query" || kind === "page") && (
+                <p className="mt-2 text-xs text-dash-ink-secondary">
+                  {searchClickShare(row.clicks, totalClicks)} of site clicks
+                </p>
+              )}
+            </article>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -201,7 +242,15 @@ export function SearchConsoleDashboard({
 }: {
   initialClientId?: string;
 }) {
-  const [view, setView] = useState<View | null>(null),
+  return (
+    <SearchConsoleView
+      key={initialClientId || "portfolio"}
+      initialClientId={initialClientId}
+    />
+  );
+}
+function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
+  const [storedView, setView] = useState<View | null>(null),
     [days, setDays] = useState<7 | 30 | "custom">(30),
     [search, setSearch] = useState(""),
     [start, setStart] = useState(""),
@@ -209,42 +258,95 @@ export function SearchConsoleDashboard({
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
-  const version = useRef(0);
+  const view =
+    storedView?.selectedClientId === (initialClientId || null)
+      ? storedView
+      : null;
+  const version = useRef(0),
+    refreshVersion = useRef(0);
   const invalidate = useCallback(() => {
     version.current++;
+    refreshVersion.current++;
   }, []);
   const load = useCallback(async () => {
-    const request = ++version.current,
-      response = await fetch(
+    const request = ++version.current;
+    try {
+      const response = await fetch(
         `/api/search-console-overview${initialClientId ? `?clientId=${encodeURIComponent(initialClientId)}` : ""}`,
         { cache: "no-store" },
       );
-    const result = await response.json();
-    if (!response.ok)
-      throw Error(result.error ?? "Search Console could not load.");
-    if (request === version.current) setView(result);
+      const result = await response.json();
+      if (request !== version.current) return null;
+      if (!response.ok)
+        throw Error(result.error ?? "Search Console could not load.");
+      if (
+        result.selectedClientId !== (initialClientId || null) ||
+        !Array.isArray(result.clients) ||
+        !Array.isArray(result.snapshots)
+      )
+        throw Error(
+          "The selected search property changed. Reload and try again.",
+        );
+      setView(result);
+      return result as View;
+    } catch (error) {
+      if (request === version.current) throw error;
+      return null;
+    }
   }, [initialClientId]);
   useEffect(() => {
-    void load().catch((e) => setError(e.message));
-    return invalidate;
+    const timer = window.setTimeout(() => {
+      void load().catch((e) => setError(e.message));
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      invalidate();
+    };
   }, [load, invalidate]);
   const selected = view?.clients.find((c) => c.id === initialClientId),
     entry = view?.snapshots.find((s) =>
       days === "custom"
         ? s.days === 0 &&
-          s.data?.currentPeriod.startIso === start &&
-          s.data?.currentPeriod.endIso === end
+          (s.rangeKey === `${start}:${end}` ||
+            (s.data?.currentPeriod.startIso === start &&
+              s.data?.currentPeriod.endIso === end))
         : s.days === days,
     ),
-    data = entry?.data;
+    data =
+      selected?.connected &&
+      selected.siteUrl &&
+      entry?.data?.siteUrl === selected.siteUrl &&
+      ((days === "custom" && entry.data.rangeKey === `${start}:${end}`) ||
+        (days !== "custom" && entry.data.rangeKey === String(days)))
+        ? entry.data
+        : undefined;
+  useEffect(() => {
+    if (!entry?.refreshing || busy) return;
+    const timer = window.setTimeout(() => {
+      void load().catch((e) => setError(e.message));
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [entry?.refreshing, entry, busy, load]);
   async function refresh() {
     if (!selected || busy) return;
+    if (days === "custom") {
+      try {
+        gscPeriods({ startIso: start, endIso: end });
+      } catch (error) {
+        setError(
+          error instanceof Error ? error.message : "Choose valid dates.",
+        );
+        return;
+      }
+    }
+    const sequence = ++refreshVersion.current,
+      current = () => sequence === refreshVersion.current;
     setBusy(true);
     setError("");
     setNotice("");
     try {
       const response = await fetch(
-        `/api/clients/${selected.id}/search-console`,
+        `/api/clients/${encodeURIComponent(selected.id)}/search-console`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -256,20 +358,33 @@ export function SearchConsoleDashboard({
         },
       );
       const result = await response.json();
-      await load();
-      if (!response.ok)
+      if (!current()) return;
+      if (!response.ok) {
+        await load().catch(() => {});
+        if (!current()) return;
         throw Error(result.error ?? "Search Console refresh failed.");
+      }
+      const updated = await load();
+      if (!current() || !updated) return;
+      if (
+        updated.clients.find((c) => c.id === selected.id)?.siteUrl !==
+        selected.siteUrl
+      ) {
+        setNotice("Site selection changed. Refresh to load this site.");
+        return;
+      }
       setNotice(
         result.cached
           ? "Using the report checked within the last five minutes."
           : "Search Console data refreshed.",
       );
     } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Search Console could not refresh.",
-      );
+      if (current())
+        setError(
+          e instanceof Error ? e.message : "Search Console could not refresh.",
+        );
     } finally {
-      setBusy(false);
+      if (current()) setBusy(false);
     }
   }
   const failure = error || entry?.error || "";
@@ -279,10 +394,28 @@ export function SearchConsoleDashboard({
     ) ||
     (failure.includes("GSC_HTTP_403") && !failure.includes("disabled"));
   const chooseDays = (value: typeof days) => {
+    if (value === "custom" && !start && !end) {
+      const range =
+        data?.currentPeriod ??
+        gscPeriods(days === "custom" ? 30 : days).current;
+      setStart(range.startIso);
+      setEnd(range.endIso);
+    }
     setDays(value);
     setError("");
     setNotice("");
   };
+  const refreshControl =
+    selected?.connected && selected.siteUrl ? (
+      <button
+        type="button"
+        disabled={busy || !!entry?.refreshing}
+        className="nre-search-refresh inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-dash-accent px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent disabled:cursor-not-allowed disabled:opacity-50"
+        onClick={() => void refresh()}
+      >
+        {busy || entry?.refreshing ? "Refreshing…" : "Refresh"}
+      </button>
+    ) : null;
   return (
     <div className="nre-performance-page nre-search-console mx-auto w-full min-w-0 max-w-5xl text-dash-ink">
       {initialClientId && <PerformanceBackLink view="seo" />}
@@ -300,7 +433,7 @@ export function SearchConsoleDashboard({
       )}
       {view && !initialClientId && (
         <section aria-label="All Search Console clients" className="mt-5">
-          <div className="rounded-2xl border border-dash-border bg-dash-card p-5">
+          <div className="rounded-2xl border border-dash-border bg-dash-card p-3 sm:p-5">
             <h2 className="text-lg font-semibold">
               Across your search properties
             </h2>
@@ -340,7 +473,9 @@ export function SearchConsoleDashboard({
                   className={`${performancePortfolioCard} ${c.connected && c.siteUrl ? "nre-performance-card-ready" : "border-dash-border"}`}
                 >
                   <div className="nre-performance-card-header flex flex-wrap items-start justify-between gap-2">
-                    <h3 className="min-w-0 break-words font-semibold">{c.name}</h3>
+                    <h3 className="min-w-0 break-words font-semibold">
+                      {c.name}
+                    </h3>
                     <span
                       className={`rounded-full border px-2 py-1 text-xs ${c.connected && c.siteUrl ? "nre-performance-linked-badge" : "border-dash-border text-dash-ink-secondary"}`}
                     >
@@ -391,8 +526,11 @@ export function SearchConsoleDashboard({
       )}
       {selected && (
         <>
-          <section className="mt-5 rounded-2xl border border-dash-border bg-dash-card p-5">
-            <div className="flex flex-wrap items-end justify-between gap-3">
+          <section
+            aria-label="Search Console controls"
+            className="mt-5 rounded-2xl border border-dash-border bg-dash-card p-3 sm:p-5"
+          >
+            <div className="flex flex-col gap-3">
               <div className="min-w-0">
                 <p className="text-xs text-dash-ink-secondary">
                   Website / client
@@ -401,42 +539,38 @@ export function SearchConsoleDashboard({
                   {selected.name}
                 </h2>
               </div>
-              <div
-                className="flex flex-wrap gap-2"
-                role="group"
-                aria-label="Search Console period"
-              >
-                {([7, 30] as const).map((n) => (
-                  <button
-                    key={n}
-                    disabled={busy}
-                    aria-pressed={days === n}
-                    className={`${button} ${days === n ? "bg-dash-bg ring-1 ring-inset ring-dash-ink-secondary" : ""}`}
-                    onClick={() => chooseDays(n)}
-                  >
-                    Last {n} days
-                  </button>
-                ))}
-                <button
-                  disabled={busy}
-                  aria-pressed={days === "custom"}
-                  className={`${button} ${days === "custom" ? "bg-dash-bg ring-1 ring-inset ring-dash-ink-secondary" : ""}`}
-                  onClick={() => chooseDays("custom")}
-                >
-                  Custom dates
-                </button>
-              </div>
               {selected.connected && selected.siteUrl && (
-                <button
-                  disabled={busy}
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl bg-dash-accent px-5 py-3 text-sm font-semibold text-[#102033] shadow-sm transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent disabled:opacity-50"
-                  onClick={() => void refresh()}
-                >
-                  {busy ? "Refreshing…" : "Refresh Search Console"}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div
+                    className="flex flex-wrap gap-2"
+                    role="group"
+                    aria-label="Search Console period"
+                  >
+                    {([7, 30] as const).map((n) => (
+                      <button
+                        key={n}
+                        disabled={busy}
+                        aria-pressed={days === n}
+                        className={`nre-search-period ${button} ${days === n ? "bg-blue-600 text-white" : ""}`}
+                        onClick={() => chooseDays(n)}
+                      >
+                        Last {n} days
+                      </button>
+                    ))}
+                    <button
+                      disabled={busy}
+                      aria-pressed={days === "custom"}
+                      className={`nre-search-period ${button} ${days === "custom" ? "bg-blue-600 text-white" : ""}`}
+                      onClick={() => chooseDays("custom")}
+                    >
+                      Custom dates
+                    </button>
+                  </div>
+                  {days !== "custom" && refreshControl}
+                </div>
               )}
             </div>
-            {days === "custom" && (
+            {selected.connected && selected.siteUrl && days === "custom" && (
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <WizardDatePicker
                   label="From"
@@ -449,6 +583,7 @@ export function SearchConsoleDashboard({
                   onChange={(value) => {
                     setStart(value);
                     setError("");
+                    setNotice("");
                   }}
                 />
                 <WizardDatePicker
@@ -462,14 +597,43 @@ export function SearchConsoleDashboard({
                   onChange={(value) => {
                     setEnd(value);
                     setError("");
+                    setNotice("");
                   }}
                 />
               </div>
             )}
+            {days === "custom" && <div className="mt-3">{refreshControl}</div>}
             {selected.connected && selected.siteUrl && (
               <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-dash-border pt-3 text-xs text-dash-ink-secondary">
-                <span className="break-all">{searchConsoleSiteLabel(selected.siteUrl)}</span>
-                <Link href={`/clients/${selected.id}#search-console`} className="font-medium text-dash-accent hover:underline">Change site</Link>
+                <span className="break-all">
+                  {searchConsoleSiteLabel(selected.siteUrl)}
+                </span>
+                <Link
+                  href={`/clients/${selected.id}#search-console`}
+                  className="font-medium text-dash-accent hover:underline"
+                >
+                  Change site
+                </Link>
+                {data && (
+                  <span className="sm:ml-auto">
+                    Updated{" "}
+                    {new Intl.DateTimeFormat("en-US", {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                      timeZone: "America/Los_Angeles",
+                    }).format(new Date(data.checkedAt))}{" "}
+                    PT
+                  </span>
+                )}
+                <p className="w-full leading-5">
+                  Reporting cutoff:{" "}
+                  {view &&
+                    new Date(view.maxDate + "T12:00Z").toLocaleDateString(
+                      "en-US",
+                      { dateStyle: "medium", timeZone: "UTC" },
+                    )}
+                  . Pacific time · 3-day reporting lag.
+                </p>
               </div>
             )}
           </section>
@@ -501,10 +665,22 @@ export function SearchConsoleDashboard({
         >
           <h2 className="font-semibold">
             {error
-              ? "Search Console data could not be refreshed"
+              ? "Search Console could not load"
               : "Last Search Console refresh failed"}
           </h2>
           <p className="mt-2 text-sm text-dash-ink-secondary">{failure}</p>
+          {!selected && (
+            <button
+              type="button"
+              className={`${button} mt-3`}
+              onClick={() => {
+                setError("");
+                void load().catch((e) => setError(e.message));
+              }}
+            >
+              Retry
+            </button>
+          )}
           {selected?.siteUrl && (
             <p className="mt-2 text-xs text-dash-ink-secondary">
               Your site selection is saved. A failed refresh does not unlink the
@@ -521,24 +697,29 @@ export function SearchConsoleDashboard({
           )}
         </section>
       )}
-      {notice && (
-        <p role="status" className="mt-3 flex-1 text-sm text-dash-ink-secondary">
+      {selected && notice && (
+        <p
+          role="status"
+          className="mt-3 flex-1 text-sm text-dash-ink-secondary"
+        >
           {notice}
         </p>
       )}
       {entry?.refreshing && !busy && (
-        <p className="mt-3 text-sm">
-          A refresh is running. Reload shortly to see the result.
+        <p role="status" className="mt-3 text-sm">
+          A refresh is running. This report will update when it finishes.
         </p>
       )}
       {selected?.connected &&
         selected.siteUrl &&
         !data &&
+        !busy &&
+        !entry?.refreshing &&
         !error &&
         !entry?.error && (
           <p className="mt-5 text-sm text-dash-ink-secondary">
-            Your site is linked. Click Refresh Search Console to load the
-            selected dates.
+            No saved report for these dates. Click Refresh to load the selected
+            range.
           </p>
         )}
       {selected && data && (
@@ -546,7 +727,7 @@ export function SearchConsoleDashboard({
           <ComparisonPeriod
             current={data.currentPeriod}
             previous={data.previousPeriod}
-            custom={data.rangeKey.includes(":")}
+            custom={data.rangeKey.includes(":") || !entry?.fresh}
           />
           {!entry?.fresh && (
             <p className="mt-2 text-sm text-amber-400">
@@ -561,12 +742,12 @@ export function SearchConsoleDashboard({
             {metrics.map((key) => (
               <article
                 key={key}
-                className="nre-ga4-metric-card relative overflow-hidden rounded-2xl border border-dash-border bg-dash-card p-5"
+                className="nre-ga4-metric-card relative overflow-hidden rounded-2xl border border-dash-border bg-dash-card p-3 sm:p-5"
               >
                 <h2 className="text-xs font-medium text-dash-ink-secondary">
                   {GSC_LABELS[key]}
                 </h2>
-                <p className="mt-3 text-3xl font-semibold">
+                <p className="mt-2 break-words text-2xl font-bold tabular-nums sm:text-3xl">
                   {formatGscMetric(key, data.current[key])}
                 </p>
                 <p className="mt-1 text-xs text-dash-ink-secondary">

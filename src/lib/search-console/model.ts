@@ -31,14 +31,22 @@ export function shift(date: string, days: number) {
     .slice(0, 10);
 }
 export function gscPeriods(selection: WebsiteRange, now = new Date()) {
-  const bounds = gscDateBounds(now),
-    current =
-      typeof selection === "number"
-        ? {
-            startIso: shift(bounds.maxDate, 1 - selection),
-            endIso: bounds.maxDate,
-          }
-        : customWebsiteRangeSchema.parse(selection);
+  const bounds = gscDateBounds(now);
+  let current: { startIso: string; endIso: string };
+  if (typeof selection === "number")
+    current = {
+      startIso: shift(bounds.maxDate, 1 - selection),
+      endIso: bounds.maxDate,
+    };
+  else {
+    const parsed = customWebsiteRangeSchema.safeParse(selection);
+    if (!parsed.success)
+      throw new ServiceError(
+        "Choose valid start and end dates spanning 1 to 90 days.",
+        400,
+      );
+    current = parsed.data;
+  }
   const days =
     (Date.parse(current.endIso) - Date.parse(current.startIso)) / 86400000 + 1;
   const previous = {
@@ -60,6 +68,12 @@ export function gscPeriods(selection: WebsiteRange, now = new Date()) {
         : `${current.startIso}:${current.endIso}`,
   };
 }
+export function validGscDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const n = Date.parse(value + "T12:00:00Z");
+  return Number.isFinite(n) && new Date(n).toISOString().slice(0, 10) === value;
+}
+const isoDate = z.string().refine(validGscDate, "Choose a valid report date.");
 const metric = z.object({
   clicks: z.number().finite().nonnegative(),
   impressions: z.number().finite().nonnegative(),
@@ -67,23 +81,59 @@ const metric = z.object({
   position: z.number().finite().nonnegative().nullable(),
 });
 const row = metric.extend({ name: z.string() });
-export const gscSnapshotSchema = z.object({
-  version: z.literal(1),
-  siteUrl: z.string(),
-  checkedAt: z.string().datetime(),
-  days: z.number().int().min(1).max(90),
-  rangeKey: z.string(),
-  currentPeriod: z.object({ startIso: z.string(), endIso: z.string() }),
-  previousPeriod: z.object({ startIso: z.string(), endIso: z.string() }),
-  current: metric,
-  previous: metric,
-  trend: z.array(row),
-  queries: z.array(row),
-  pages: z.array(row),
-  countries: z.array(row),
-  devices: z.array(row),
-  empty: z.boolean(),
-});
+export const gscSnapshotSchema = z
+  .object({
+    version: z.literal(1),
+    siteUrl: z.string(),
+    checkedAt: z.string().datetime(),
+    days: z.number().int().min(1).max(90),
+    rangeKey: z.string(),
+    currentPeriod: z.object({ startIso: isoDate, endIso: isoDate }),
+    previousPeriod: z.object({ startIso: isoDate, endIso: isoDate }),
+    current: metric,
+    previous: metric,
+    trend: z.array(row),
+    queries: z.array(row),
+    pages: z.array(row),
+    countries: z.array(row),
+    devices: z.array(row),
+    empty: z.boolean(),
+  })
+  .superRefine((snapshot, ctx) => {
+    const { currentPeriod: a, previousPeriod: b, days } = snapshot;
+    if (![a.startIso, a.endIso, b.startIso, b.endIso].every(validGscDate))
+      return;
+    const invalid = (message: string) =>
+      ctx.addIssue({ code: "custom", message });
+    if (
+      a.endIso !== shift(a.startIso, days - 1) ||
+      b.endIso !== shift(a.startIso, -1) ||
+      b.startIso !== shift(a.startIso, -days)
+    )
+      invalid("Report periods do not match the selected range.");
+    if (
+      snapshot.rangeKey !== `${a.startIso}:${a.endIso}` &&
+      (!["7", "30"].includes(snapshot.rangeKey) ||
+        snapshot.rangeKey !== String(days))
+    )
+      invalid("Report range key does not match its dates.");
+    for (const rows of [
+      snapshot.trend,
+      snapshot.queries,
+      snapshot.pages,
+      snapshot.countries,
+      snapshot.devices,
+    ])
+      if (new Set(rows.map((row) => row.name)).size !== rows.length)
+        invalid("Duplicate report rows.");
+    for (const point of snapshot.trend)
+      if (
+        !validGscDate(point.name) ||
+        point.name < a.startIso ||
+        point.name > a.endIso
+      )
+        invalid("Daily rows must belong to the selected period.");
+  });
 export type GscSnapshot = z.infer<typeof gscSnapshotSchema>;
 export type GscMetric = "clicks" | "impressions" | "ctr" | "position";
 export const GSC_LABELS: Record<GscMetric, string> = {

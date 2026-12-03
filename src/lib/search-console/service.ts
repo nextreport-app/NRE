@@ -8,7 +8,12 @@ import {
 } from "../client-provider-connections";
 import { getSubscriptionStatus } from "../subscription";
 import { refreshGscToken, queryGsc } from "./api";
-import { gscPeriods, parseGscSnapshot, type GscSnapshot } from "./model";
+import {
+  gscPeriods,
+  parseGscSnapshot,
+  validGscDate,
+  type GscSnapshot,
+} from "./model";
 import type { WebsiteRange } from "../website-dashboard/range";
 export async function gscContext(userId: string, clientId: string) {
   const client = await prisma.client.findFirst({
@@ -140,7 +145,7 @@ export async function fetchGscSnapshot(
       );
   for (const row of snapshot.trend)
     if (
-      !/^\d{4}-\d{2}-\d{2}$/.test(row.name) ||
+      !validGscDate(row.name) ||
       row.name < periods.current.startIso ||
       row.name > periods.current.endIso
     )
@@ -196,6 +201,7 @@ export async function refreshGscDashboard(
     const previous = parseGscSnapshot(record.dataJson, site);
     if (
       !record.error &&
+      previous?.currentPeriod.startIso === periods.current.startIso &&
       previous?.currentPeriod.endIso === periods.current.endIso
     )
       return { cached: true };
