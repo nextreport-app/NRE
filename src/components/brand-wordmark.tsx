@@ -1,6 +1,6 @@
 import artwork from "@/lib/brand-artwork.json";
 
-/** Approved report-sheet identity: shared vector icon with a single-color wordmark. */
+/** Approved cut-paper identity: shared vector icon with a single-color wordmark. */
 export function BrandWordmark({ className = "h-7 w-auto", inverse = false }: {
   className?: string;
   inverse?: boolean;
@@ -13,9 +13,7 @@ export function BrandWordmark({ className = "h-7 w-auto", inverse = false }: {
       width={artwork.width + textOffset} height={artwork.height} role="img" aria-label="NextReport" focusable="false"
       className={`nre-brand-wordmark ${className}`}>
       <svg x="0" y={(artwork.height - iconSize) / 2} width={iconSize} height={iconSize} viewBox="0 0 64 64" aria-hidden="true">
-        <path d={icon.pagePath} fill="#fff" stroke={icon.color} strokeWidth="5" strokeLinejoin="round" />
-        <path d={icon.foldPath} fill={icon.color} stroke={icon.color} strokeWidth="2" strokeLinejoin="round" />
-        <path d={icon.linesPath} stroke={icon.color} strokeWidth="5" strokeLinecap="round" />
+        <path d={icon.pagePath} fill={icon.color} />
       </svg>
       <g transform={`translate(${textOffset} 0)`} fill={ink}>
         <path d={artwork.inkPath} />

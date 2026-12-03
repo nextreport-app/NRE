@@ -10,9 +10,7 @@
     "height": 25.781
   },
   "reportIcon": {
-    "pagePath": "M18 5H40L54 19V51Q54 59 46 59H18Q10 59 10 51V13Q10 5 18 5Z",
-    "foldPath": "M40 5V19H54Z",
-    "linesPath": "M22 30H42M22 41H42",
+    "pagePath": "M15 5H45L59 19V27H37A4 4 0 0 0 37 35H59V41H37A4 4 0 0 0 37 49H59Q59 59 49 59H15Q5 59 5 49V15Q5 5 15 5Z",
     "color": "#1769d2"
   },
   "lockup": {
