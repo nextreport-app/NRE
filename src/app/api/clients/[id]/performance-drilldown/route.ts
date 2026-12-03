@@ -13,7 +13,7 @@ import {enforceRateLimit} from '@/lib/usage-rate-limit';
 import {getSubscriptionStatus} from '@/lib/subscription';
 import {forEachConcurrent} from '@/lib/for-each-concurrent';
 export const maxDuration=180;
-const input=z.object({campaignId:z.string().regex(/^\d+$/).max(40),level:z.enum(['adset','ad']),adsetId:z.string().regex(/^\d+$/).max(40).optional(),checkedAt:z.string().datetime(),page:z.number().int().min(0).max(2499).default(0),search:z.string().trim().max(100).default(''),includePrevious:z.boolean().default(false),catalogOnly:z.boolean().default(false),entityIds:z.array(z.string().regex(/^\d+$/).max(40)).min(1).max(50).optional()}).strict().refine(v=>v.level==='ad'?!!v.adsetId:!v.adsetId);
+const input=z.object({campaignId:z.string().regex(/^\d+$/).max(40),level:z.enum(['adset','ad']),adsetId:z.string().regex(/^\d+$/).max(40).optional(),checkedAt:z.string().datetime(),page:z.number().int().min(0).max(2499).default(0),search:z.string().trim().max(100).default(''),includePrevious:z.boolean().default(false),catalogOnly:z.boolean().default(false),selectedPeriodOnly:z.boolean().default(false),entityIds:z.array(z.string().regex(/^\d+$/).max(40)).min(1).max(50).optional()}).strict().refine(v=>v.level==='ad'?!!v.adsetId:!v.adsetId).refine(v=>!v.selectedPeriodOnly||!v.includePrevious);
 function checkScope(config:MetaAdSetReportingConfig,accountId:string,campaignId:string){if(!config.account_id||!config.campaign_id)throw new ServiceError('The ad set scope could not be confirmed.',502);if(config.account_id.replace(/^act_/,'')!==accountId.replace(/^act_/,'')||config.campaign_id!==campaignId)throw new ServiceError('The ad set does not belong to this campaign and account.',403);}
 export async function POST(req:Request,{params}:{params:Promise<{id:string}>}){
  const session=await auth();if(!session?.user)return NextResponse.json({error:'Unauthorized'},{status:401});
@@ -30,7 +30,7 @@ export async function POST(req:Request,{params}:{params:Promise<{id:string}>}){
   const configs=new Map<string,MetaAdSetReportingConfig>();
   if(selected.adsetId){const [config]=await fetchMetaAdSetReportingConfigs(token.accessToken,[selected.adsetId],false,true);if(!config)throw new ServiceError('The ad set scope could not be confirmed.',502);checkScope(config,client.metaAdAccountId,selected.campaignId);configs.set(config.id,config);}
   const fetchPeriod=(period:typeof snapshot.facts.periodA)=>fetchMetaPerformancePeriodInsights({accessToken:token.accessToken,adAccountId:client.metaAdAccountId!,level:selected.level,campaignIds:[selected.campaignId],adsetId:selected.adsetId,sinceIso:period.startIso,untilIso:period.endIso});
-  const [currentRequest,previousRequest]=await Promise.allSettled([fetchPeriod(snapshot.facts.periodA),fetchPeriod(snapshot.facts.periodB)]);
+  const [currentRequest,previousRequest]=await Promise.allSettled([fetchPeriod(snapshot.facts.periodA),selected.selectedPeriodOnly?Promise.resolve([]):fetchPeriod(snapshot.facts.periodB)]);
   if(currentRequest.status==='rejected')throw currentRequest.reason;if(previousRequest.status==='rejected')throw previousRequest.reason;
   const currentRows=currentRequest.value,previousRows=previousRequest.value;
   let a,b;try{a=scopedEntityRows(currentRows,selected,snapshot.facts.periodA);b=scopedEntityRows(previousRows,selected,snapshot.facts.periodB);}catch{throw new ServiceError('Meta returned incomplete, duplicate or out-of-scope drill-down data. Retry the comparison.',502);}
@@ -48,7 +48,7 @@ export async function POST(req:Request,{params}:{params:Promise<{id:string}>}){
   const entities=pageIds.map(id=>buildDrilldownEntity(id,selected.level,a.get(id),b.get(id),configs.get((a.get(id)??b.get(id))!.adset_id!)));
   if(selected.level==='ad'&&!selected.catalogOnly){
    let failed=false;await forEachConcurrent(entities,4,async entity=>{try{const presentation=await fetchMetaAdPresentation(token.accessToken,entity.id);entity.status=presentation.status;entity.thumbnailUrl=presentation.thumbnailUrl;}catch{failed=true;}});
-   if(failed)warnings.push('Some creative previews or current delivery statuses are unavailable. Metric comparisons are still shown.');
+   if(failed)warnings.push('Some creative previews or current delivery statuses are unavailable. Available metrics are still shown.');
   }
   const latest=await prisma.client.findUnique({where:{id:client.id},select:{performanceMonitorSnapshot:true,metaAdAccountId:true,userId:true}});
   if(latest?.userId!==session.user.id||latest?.performanceMonitorSnapshot!==client.performanceMonitorSnapshot||latest.metaAdAccountId!==client.metaAdAccountId)throw new ServiceError('The comparison changed. Refresh and open the drill-down again.',409);

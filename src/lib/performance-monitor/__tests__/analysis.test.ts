@@ -32,3 +32,4 @@ it('never invents platform purchase counts when action evidence is missing or ir
  const map=new Map([['1',campaign('1')]]),metrics=analysisCatalog([...map.values()]);
  for(const actions of [undefined,[],[{action_type:'purchase',value:'3'},{action_type:'omni_purchase',value:'4'}]]){const platforms=placementAnalysis([row({publisher_platform:'facebook',platform_position:'feed',actions})],[],map,metrics,true);expect(platforms[0].current['results:PURCHASES']).toBeNull();}
 });
+it('reconciles selected-period platform results without requiring a previous-period fetch',()=>{const map=new Map([['1',campaign('1')]]),metrics=analysisCatalog([...map.values()]);const rows=[row({publisher_platform:'facebook',platform_position:'feed',actions:[{action_type:'offsite_conversion.fb_pixel_purchase',value:'10'},{action_type:'omni_purchase',value:'12'}]})];expect(placementAnalysis(rows,[],map,metrics,true,true)[0].current['results:PURCHASES']).toBe(10);});

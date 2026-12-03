@@ -11,7 +11,7 @@ import {CustomizationIcon,MetaCustomizationSummary} from './meta-customization-s
 const secondary='cursor-pointer inline-flex min-h-11 items-center justify-center rounded-lg border border-dash-border bg-dash-card px-3 py-2 text-sm font-semibold text-dash-accent hover:border-dash-accent disabled:opacity-50 disabled:cursor-not-allowed';
 const primary='cursor-pointer inline-flex min-h-11 items-center justify-center rounded-lg bg-dash-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed';
 const equal=(a:unknown,b:unknown)=>JSON.stringify(a,(_,value)=>Array.isArray(value)?[...value].sort():value)===JSON.stringify(b,(_,value)=>Array.isArray(value)?[...value].sort():value);
-export function MetaDashboardExplorer({client:c,children}:{client:OverviewRow;children:(facts:PerformanceFacts,metricKeys:string[]|null,scope:string,sourceCheckedAt:string|undefined,details:(campaignId:string)=>ReactNode)=>ReactNode}){
+export function MetaDashboardExplorer({client:c,children,dateControls}:{client:OverviewRow;dateControls?:ReactNode;children:(facts:PerformanceFacts,metricKeys:string[]|null,scope:string,sourceCheckedAt:string|undefined,details:(campaignId:string)=>ReactNode)=>ReactNode}){
  const source=c.performance!.facts!,request=useRef(0),lifecycle=useRef({active:true});
  const [draft,setDraft]=useState<DashboardCustomization>(defaultCustomization),[applied,setApplied]=useState<DashboardCustomization>(defaultCustomization),[facts,setFacts]=useState(source),[checkedAt,setCheckedAt]=useState(c.performance!.checkedAt),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(true),[preferencesFailed,setPreferencesFailed]=useState(false),[restoreAttempt,setRestoreAttempt]=useState(0),[revision,setRevision]=useState(0);
  const catalog=metricCatalog(source),available=source.campaigns.filter(campaign=>campaign.current.spend>0),dirty=!equal(draft,applied),scope=applied.filters.campaignIds===null?'Account totals':'Selected campaigns totals';
@@ -73,6 +73,7 @@ export function MetaDashboardExplorer({client:c,children}:{client:OverviewRow;ch
    </div>
    {error&&<p role="alert" className="mt-3 text-sm text-dash-error">{error}</p>}
   </section>
+  {dateControls}
   {preferencesFailed?<div className="mt-5 rounded-xl border border-dash-border bg-dash-card p-4"><p>Your saved customization could not load.</p><button type="button" className={`${secondary} mt-3`} onClick={()=>{setLoading(true);setPreferencesFailed(false);setRestoreAttempt(value=>value+1);}}>Reload customization</button></div>:loading?<p role="status" className="mt-5 text-sm">Loading saved selections…</p>:<div key={revision}>{children(applied.filters.campaignIds===null?facts:{...facts,campaigns:facts.campaigns.filter(row=>applied.filters.campaignIds!.includes(campaignKey(row)))},applied.filters.metricKeys,scope,checkedAt,(campaignId)=><MetaSelectedComparisons clientId={c.id} currency={c.currency} timezone={c.timezone} checkedAt={checkedAt} value={applied} campaignId={campaignId}/>)}</div>}
  </div>;
 }

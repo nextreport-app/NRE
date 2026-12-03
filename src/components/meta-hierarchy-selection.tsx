@@ -202,6 +202,7 @@ function EntityBranch({
                 checkedAt,
                 page,
                 catalogOnly: true,
+                selectedPeriodOnly: true,
               }),
               signal: controller.signal,
             },

@@ -14,7 +14,7 @@ import {forEachConcurrent} from '@/lib/for-each-concurrent';
 import {analysisCatalog,dailyAnalysis,placementAnalysis,validateAnalysisRows,type AnalysisResponse} from '@/lib/performance-monitor/analysis';
 import {buildDrilldownEntity} from '@/lib/performance-monitor/drilldown';
 export const maxDuration=180;
-const input=z.object({kind:z.enum(['trends','placements','creatives']),campaignIds:z.array(z.string().regex(/^\d+$/).max(40)).min(1).max(100).nullable(),checkedAt:z.string().datetime(),page:z.number().int().min(0).max(1249).default(0),search:z.string().trim().max(100).default('')}).strict().refine(value=>value.campaignIds===null||new Set(value.campaignIds).size===value.campaignIds.length);
+const input=z.object({kind:z.enum(['trends','placements','creatives']),campaignIds:z.array(z.string().regex(/^\d+$/).max(40)).min(1).max(100).nullable(),checkedAt:z.string().datetime(),page:z.number().int().min(0).max(1249).default(0),search:z.string().trim().max(100).default(''),selectedPeriodOnly:z.boolean().default(false)}).strict().refine(value=>value.campaignIds===null||new Set(value.campaignIds).size===value.campaignIds.length);
 export async function POST(req:Request,{params}:{params:Promise<{id:string}>}) {
   const session=await auth();if(!session?.user)return NextResponse.json({error:'Unauthorized'},{status:401});
   try {
@@ -33,7 +33,7 @@ export async function POST(req:Request,{params}:{params:Promise<{id:string}>}) {
     const token=await ensureFreshMetaAccessToken({accessToken:decryptMetaToken(owner.metaAccessToken),tokenExpiresAt:owner.metaTokenExpiresAt});
     if(token.refreshed)await updateResolvedProviderUser({where:{id:session.user.id},data:{metaAccessToken:encryptMetaToken(token.accessToken),metaTokenExpiresAt:token.tokenExpiresAt}},owner);
     const fetchPeriod=(period:typeof snapshot.facts.periodA)=>fetchMetaAnalysisInsights({accessToken:token.accessToken,adAccountId:client.metaAdAccountId!,sinceIso:period.startIso,untilIso:period.endIso,kind:selected.kind,campaignIds:selected.campaignIds});
-    const requests=await Promise.allSettled([fetchPeriod(snapshot.facts.periodA),fetchPeriod(snapshot.facts.periodB)]);
+    const requests=await Promise.allSettled([fetchPeriod(snapshot.facts.periodA),selected.selectedPeriodOnly?Promise.resolve([]):fetchPeriod(snapshot.facts.periodB)]);
     if(requests[0].status==='rejected'||requests[1].status==='rejected')throw new ServiceError('Meta could not complete this analysis. Retry this section, or select fewer campaigns.',502);
     const a=requests[0].value,b=requests[1].value;
     try{validateAnalysisRows(a,selected.kind,snapshot.facts.periodA,ids);validateAnalysisRows(b,selected.kind,snapshot.facts.periodB,ids);}catch{throw new ServiceError('Meta returned incomplete, duplicate or out-of-scope analysis data. Refresh and retry.',502);}
@@ -41,7 +41,7 @@ export async function POST(req:Request,{params}:{params:Promise<{id:string}>}) {
     if(selected.kind==='trends'){
       result.current=dailyAnalysis(a,result.periodA,campaignMap,result.metrics);
       result.previous=dailyAnalysis(b,result.periodB,campaignMap,result.metrics,true);
-    }else if(selected.kind==='placements'){result.buckets=placementAnalysis(a,b,campaignMap,result.metrics);result.platforms=placementAnalysis(a,b,campaignMap,result.metrics,true);}
+    }else if(selected.kind==='placements'){result.buckets=placementAnalysis(a,b,campaignMap,result.metrics,false,selected.selectedPeriodOnly);result.platforms=placementAnalysis(a,b,campaignMap,result.metrics,true,selected.selectedPeriodOnly);}
     else {
       const previous=new Map(b.map(row=>[row.ad_id!,row]));
       const all=a.filter(row=>Number(row.spend)>0&&(!selected.search||[row.ad_name,row.campaign_name,row.adset_name,row.ad_id].some(text=>text?.toLowerCase().includes(selected.search.toLowerCase())))).sort((x,y)=>Number(y.spend)-Number(x.spend)||x.ad_id!.localeCompare(y.ad_id!));

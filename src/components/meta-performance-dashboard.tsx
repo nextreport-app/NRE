@@ -33,9 +33,9 @@ function SectionComparisonDates({ current, previous, timezone, custom = false }:
   return <div className="nre-meta-dates my-3 rounded-lg border border-dash-border p-3"><p className="text-base font-semibold">{custom ? "Selected" : "Last"} {days} {days === 1 ? "day" : "days"} vs previous {days} {days === 1 ? "day" : "days"}</p><div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm"><p><span className="mr-2 text-dash-ink-secondary">Selected</span><strong>{searchDateRange(current)}</strong></p><p><span className="mr-2 text-dash-ink-secondary">Previous</span><strong>{searchDateRange(previous)}</strong></p><p className="text-xs text-dash-ink-secondary">{timezone}</p></div></div>;
 }
 
-export function MetaPerformanceDashboard({client}:{client:OverviewRow}) {
-  if(!client.performance?.facts)return null;
-  return <MetaDashboardExplorer key={`${client.id}:${client.adsManagerUrl??""}`} client={client}>{(facts,metricKeys,scope,sourceCheckedAt,details)=><MetaPerformanceContent client={client} sourceFacts={facts} metricKeys={metricKeys} scope={scope} sourceCheckedAt={sourceCheckedAt} renderCampaignDetails={details}/>}</MetaDashboardExplorer>;
+export function MetaPerformanceDashboard({client,dateControls}:{client:OverviewRow;dateControls?:ReactNode}) {
+  if(!client.performance?.facts)return <>{dateControls}</>;
+  return <MetaDashboardExplorer key={`${client.id}:${client.adsManagerUrl??""}`} client={client} dateControls={dateControls}>{(facts,metricKeys,scope,sourceCheckedAt,details)=><MetaPerformanceContent client={client} sourceFacts={facts} metricKeys={metricKeys} scope={scope} sourceCheckedAt={sourceCheckedAt} renderCampaignDetails={details}/>}</MetaDashboardExplorer>;
 }
 export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,sourceCheckedAt,renderCampaignDetails}:{client:OverviewRow;sourceFacts:PerformanceFacts;metricKeys:string[]|null;scope:string;sourceCheckedAt?:string;renderCampaignDetails?:(id:string)=>ReactNode}) {
   const facts = sourceFacts
@@ -126,7 +126,6 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
         className="nre-meta-section rounded-2xl border border-dash-border bg-dash-bg p-3 sm:p-4"
       >
         <h3 className="nre-meta-section-heading"><SectionIcon kind="campaigns"/>Campaign comparisons</h3>
-        <SectionComparisonDates current={facts.periodA} previous={facts.periodB} timezone={c.timezone} custom={!!c.performance?.config?.performanceCustomStart}/>
         {(facts.valueWarning || facts.metricsWarning) && (
           <p className="mt-3 text-sm text-dash-ink-secondary">
             Some metrics are unavailable. Refresh to retry; missing data is
