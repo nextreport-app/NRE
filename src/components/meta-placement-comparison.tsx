@@ -28,7 +28,28 @@ export function MetaPlacementComparison({
   selectedOnly?: boolean;
 }) {
   const [mode, setMode] = useState<"platform" | "placement">("platform"),
-    rows = mode === "platform" ? (data.platforms ?? []) : (data.buckets ?? []);
+    rows =
+      mode === "platform"
+        ? (data.platforms ?? [])
+        : (data.buckets ?? []).filter(
+            (row) =>
+              (row.platform === "facebook" &&
+                [
+                  "feed",
+                  "story",
+                  "facebook_stories",
+                  "facebook_reels",
+                ].includes(row.placement)) ||
+              (row.platform === "instagram" &&
+                [
+                  "feed",
+                  "stream",
+                  "story",
+                  "instagram_stories",
+                  "reels",
+                  "instagram_reels",
+                ].includes(row.placement)),
+          );
   const cost =
     metric.family === "results"
       ? metrics.find(
@@ -36,7 +57,7 @@ export function MetaPlacementComparison({
         )
       : undefined;
   const name = (row: AnalysisBucket) =>
-    `${label(row.platform)}${mode === "placement" ? ` · ${label(row.placement)}` : ""}`;
+    `${label(row.platform)}${mode === "placement" ? ` · ${["feed", "stream"].includes(row.placement) ? "Feed" : ["story", "facebook_stories", "instagram_stories"].includes(row.placement) ? "Stories" : "Reels"}` : ""}`;
   const change = (row: AnalysisBucket) => (
     <Change
       metric={{
@@ -85,7 +106,8 @@ export function MetaPlacementComparison({
           role="status"
           className="mt-3 rounded-lg border border-dash-border bg-dash-card p-3 text-sm"
         >
-          Meta did not return a confirmed {metric.label.toLowerCase()} breakdown for this selection. Missing values are not estimated.
+          Meta did not return a confirmed {metric.label.toLowerCase()} breakdown
+          for this selection. Missing values are not estimated.
         </p>
       )}
       {!rows.length && (

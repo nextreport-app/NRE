@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { WizardDatePicker } from "./report-upload-wizard/ui/wizard-date-picker";
 import {
   insightPeriods,
   insightPreset,
@@ -25,7 +26,14 @@ export function MetaInsightDateRange({
     (defaultPeriod
       ? { start: defaultPeriod.startIso, end: defaultPeriod.endIso }
       : insightPreset(timezone, 30));
-  const [mode, setMode] = useState("dashboard"),
+  const [mode, setMode] = useState(() => {
+      if (!value) return "dashboard";
+      for (const days of [30, 7] as const) {
+        const range = insightPreset(timezone, days);
+        if (value.start === range.start && value.end === range.end) return String(days);
+      }
+      return "custom";
+    }),
     [start, setStart] = useState(initial.start),
     [end, setEnd] = useState(initial.end),
     [error, setError] = useState("");
@@ -68,7 +76,7 @@ export function MetaInsightDateRange({
         >
           Custom dates
         </button>
-        {value && (
+        {value && mode !== "30" && (
           <button
             type="button"
             className="min-h-11 cursor-pointer px-2 text-sm font-medium text-dash-accent"
@@ -99,30 +107,27 @@ export function MetaInsightDateRange({
             }
           }}
         >
-          <label className="min-w-0 text-sm">
-            From
-            <input
-              type="date"
-              className="mt-1 block w-full rounded-lg border border-dash-border bg-dash-card px-3 py-2"
+          <div className="w-full sm:w-48">
+            <WizardDatePicker
+              label="From"
               value={start}
-              max={insightPreset(timezone, 7).end}
+              maxIso={insightPreset(timezone, 7).end}
+              onChange={setStart}
               disabled={disabled}
-              onChange={(event) => setStart(event.target.value)}
-              required
+              showYear
             />
-          </label>
-          <label className="min-w-0 text-sm">
-            To
-            <input
-              type="date"
-              className="mt-1 block w-full rounded-lg border border-dash-border bg-dash-card px-3 py-2"
+          </div>
+          <div className="w-full sm:w-48">
+            <WizardDatePicker
+              label="To"
               value={end}
-              max={insightPreset(timezone, 7).end}
+              minIso={start}
+              maxIso={insightPreset(timezone, 7).end}
+              onChange={setEnd}
               disabled={disabled}
-              onChange={(event) => setEnd(event.target.value)}
-              required
+              showYear
             />
-          </label>
+          </div>
           <button
             type="submit"
             className={`${button} bg-dash-card`}
