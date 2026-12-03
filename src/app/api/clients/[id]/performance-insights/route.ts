@@ -14,7 +14,7 @@ import {forEachConcurrent} from '@/lib/for-each-concurrent';
 import {analysisCatalog,dailyAnalysis,placementAnalysis,validateAnalysisRows,type AnalysisResponse} from '@/lib/performance-monitor/analysis';
 import {buildDrilldownEntity} from '@/lib/performance-monitor/drilldown';
 export const maxDuration=180;
-const input=z.object({kind:z.enum(['trends','placements','creatives']),campaignIds:z.array(z.string().regex(/^\d+$/).max(40)).min(1).max(100).nullable(),checkedAt:z.string().datetime(),page:z.number().int().min(0).max(1000).default(0),search:z.string().trim().max(100).default('')}).strict().refine(value=>value.campaignIds===null||new Set(value.campaignIds).size===value.campaignIds.length);
+const input=z.object({kind:z.enum(['trends','placements','creatives']),campaignIds:z.array(z.string().regex(/^\d+$/).max(40)).min(1).max(100).nullable(),checkedAt:z.string().datetime(),page:z.number().int().min(0).max(1249).default(0),search:z.string().trim().max(100).default('')}).strict().refine(value=>value.campaignIds===null||new Set(value.campaignIds).size===value.campaignIds.length);
 export async function POST(req:Request,{params}:{params:Promise<{id:string}>}) {
   const session=await auth();if(!session?.user)return NextResponse.json({error:'Unauthorized'},{status:401});
   try {
