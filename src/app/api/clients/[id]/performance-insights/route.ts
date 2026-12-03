@@ -60,16 +60,21 @@ export async function POST(req:Request,{params}:{params:Promise<{id:string}>}) {
     else {
       const previous=new Map(b.map(row=>[row.ad_id!,row]));
       const all=a.filter(row=>Number(row.spend)>0&&(!selected.search||[row.ad_name,row.campaign_name,row.adset_name,row.ad_id].some(text=>text?.toLowerCase().includes(selected.search.toLowerCase())))).sort((x,y)=>Number(y.spend)-Number(x.spend)||x.ad_id!.localeCompare(y.ad_id!));
-      const pageSize=8,pages=Math.max(1,Math.ceil(all.length/pageSize)),page=Math.min(selected.page,pages-1),rows=all.slice(page*pageSize,(page+1)*pageSize);
+
       const configs=new Map<string,MetaAdSetReportingConfig>();let wrongScope=false,partial=false;
-      await forEachConcurrent([...new Set(rows.map(row=>row.adset_id!))],4,async id=>{
-        try{const [config]=await fetchMetaAdSetReportingConfigs(token.accessToken,[id],false,true);const parent=rows.find(row=>row.adset_id===id)!;
+      await forEachConcurrent([...new Set(all.map(row=>row.adset_id!))],4,async id=>{
+        try{const [config]=await fetchMetaAdSetReportingConfigs(token.accessToken,[id],false,true);const parent=all.find(row=>row.adset_id===id)!;
           if(!config?.campaign_id||!config.account_id)throw Error('Scope unavailable');
           if(config.account_id.replace(/^act_/,'')!==client.metaAdAccountId!.replace(/^act_/,'')||config.campaign_id!==parent.campaign_id){wrongScope=true;return;}configs.set(id,config);
         }catch{partial=true;}
       });
       if(wrongScope)throw new ServiceError('An ad set does not belong to the selected campaign/account.',403);
-      result.creatives=rows.map(row=>({entity:buildDrilldownEntity(row.ad_id!,'ad',row,previous.get(row.ad_id!),configs.get(row.adset_id!)),campaignName:campaignMap.get(row.campaign_id!)!.name,details:null}));
+      const ranked=all.map(row=>({row,entity:buildDrilldownEntity(row.ad_id!,'ad',row,previous.get(row.ad_id!),configs.get(row.adset_id!))})).sort((a,b)=>{
+        const x=a.entity.comparison.current.results,y=b.entity.comparison.current.results;
+        return (x==null?1:0)-(y==null?1:0)||(y??0)-(x??0)||Number(b.row.spend)-Number(a.row.spend)||a.row.ad_id!.localeCompare(b.row.ad_id!);
+      });
+      const pageSize=8,pages=Math.max(1,Math.ceil(ranked.length/pageSize)),page=Math.min(selected.page,pages-1),entries=ranked.slice(page*pageSize,(page+1)*pageSize),rows=entries.map(entry=>entry.row);
+      result.creatives=entries.map(({row,entity})=>({entity,campaignName:campaignMap.get(row.campaign_id!)!.name,details:null}));
       await forEachConcurrent(result.creatives,4,async creative=>{
         const row=rows.find(row=>row.ad_id===creative.entity.id)!;
         try{const details=await fetchMetaCreativeDetails(token.accessToken,row.ad_id!,{accountId:client.metaAdAccountId!,campaignId:row.campaign_id!,adsetId:row.adset_id!});creative.details=details;creative.entity.thumbnailUrl=details.thumbnailUrl;creative.entity.status=details.status;}catch(error){if(error instanceof ServiceError&&error.status===403)wrongScope=true;else partial=true;}

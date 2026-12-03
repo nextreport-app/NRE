@@ -5,7 +5,7 @@ import type {AnalysisResponse} from '@/lib/performance-monitor/analysis';
 import {searchDateRange} from '@/lib/search-console/presentation';
 import {CustomizationIcon} from './meta-customization-summary';
 import {MetaInsightDateRange} from './meta-insight-date-range';
-import type {InsightDateRange} from '@/lib/performance-monitor/insight-periods';
+import {insightPreset,type InsightDateRange} from '@/lib/performance-monitor/insight-periods';
 import {MetaDailyTrend} from './meta-daily-trend';
 import {MetaPlacementComparison} from './meta-placement-comparison';
 import {MetaCreativeExplorer} from './meta-creative-explorer';
@@ -16,7 +16,7 @@ export function MetaPerformanceInsights({clientId,currency,timezone,checkedAt,ca
   return <div className="space-y-3">{kinds.map(kind=><AnalysisPanel key={`${clientId}:${checkedAt}:${JSON.stringify(campaignIds)}:${kind}`} kind={kind} clientId={clientId} checkedAt={checkedAt} campaignIds={campaignIds} currency={currency} timezone={timezone} metricKeys={metricKeys} scope={scope} defaultPeriod={period} campaigns={campaigns} enabled={sourceCurrent&&!!checkedAt}/>)}</div>;
 }
 function AnalysisPanel({kind,clientId,checkedAt,campaignIds,currency,timezone,metricKeys,scope,campaigns,defaultPeriod,enabled}:{kind:MetaAnalysisKind;clientId:string;checkedAt:string|undefined;campaignIds:string[]|null;currency:string;timezone:string;metricKeys:string[]|null;scope:string;defaultPeriod?:{startIso:string;endIso:string};campaigns:{id:string;name:string}[];enabled:boolean}) {
-  const [open,setOpen]=useState(kind==='trends'),[page,setPage]=useState(0),[metricKey,setMetricKey]=useState(''),[attempt,setAttempt]=useState(0),[trendCampaignId,setTrendCampaignId]=useState(''),[dateRange,setDateRange]=useState<InsightDateRange|null>(null);
+  const [open,setOpen]=useState(kind==='trends'),[page,setPage]=useState(0),[metricKey,setMetricKey]=useState(''),[attempt,setAttempt]=useState(0),[trendCampaignId,setTrendCampaignId]=useState(''),[dateRange,setDateRange]=useState<InsightDateRange|null>(()=>insightPreset(timezone,30));
   const cache=useRef(new Map<string,AnalysisResponse>());
   const [state,setState]=useState<{key:string;data:AnalysisResponse|null;busy:boolean;error:string}>({key:'',data:null,busy:false,error:''});
   const trendCampaign=kind==='trends'?campaigns.find(campaign=>campaign.id===trendCampaignId):undefined;
@@ -52,7 +52,7 @@ function AnalysisPanel({kind,clientId,checkedAt,campaignIds,currency,timezone,me
         {kind!=='creatives'&&!catalog.length&&<p className="mt-3 text-sm">No chart metrics match your customization. Choose spend, impressions, link clicks or objective results above.</p>}
         {kind==='trends'&&metric&&<MetaDailyTrend data={data} metric={metric} currency={currency} compact comparison={false} shade/>}
         {kind==='placements'&&metric&&<MetaPlacementComparison data={data} metric={metric} currency={currency} metrics={catalog} selectedOnly/>}
-        {kind==='creatives'&&<><p className="mt-3 text-xs text-dash-ink-secondary">Ordered by selected-period spend. Results follow each ad set’s current goal.</p><MetaCreativeExplorer data={data} currency={currency} metricKeys={metricKeys}/><nav aria-label="Creative explorer pages" className="mt-4 flex flex-wrap items-center justify-between gap-3"><span className="text-sm">Page {(data.page??0)+1} of {data.pages} · {data.total} spending ads</span><div className="flex gap-2"><button type="button" className={button} disabled={(data.page??0)===0} onClick={()=>setPage((data.page??0)-1)}>Previous</button><button type="button" className={button} disabled={(data.page??0)+1>=(data.pages??1)} onClick={()=>setPage((data.page??0)+1)}>Next</button></div></nav></>}
+        {kind==='creatives'&&<><p className="mt-3 text-xs text-dash-ink-secondary">Highest objective results first. Results follow each ad set’s current goal.</p><MetaCreativeExplorer data={data} currency={currency} metricKeys={metricKeys}/><nav aria-label="Creative explorer pages" className="mt-4 flex flex-wrap items-center justify-between gap-3"><span className="text-sm">Page {(data.page??0)+1} of {data.pages} · {data.total} spending ads</span><div className="flex gap-2"><button type="button" className={button} disabled={(data.page??0)===0} onClick={()=>setPage((data.page??0)-1)}>Previous</button><button type="button" className={button} disabled={(data.page??0)+1>=(data.pages??1)} onClick={()=>setPage((data.page??0)+1)}>Next</button></div></nav></>}
         {data.warnings.map(warning=><p key={warning} className="mt-3 text-sm text-amber-400">{warning}</p>)}
         <p className="mt-4 text-xs text-dash-ink-secondary">{timezone} · Live data fetched {new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:timezone}).format(new Date(data.fetchedAt))}</p>
       </>}
