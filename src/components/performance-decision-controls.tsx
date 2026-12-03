@@ -160,8 +160,7 @@ export function DecisionSettingsPanel({
         <p className="mt-2 text-xs text-dash-ink-secondary">
           Each period is compared with the preceding equal-length period.
         </p>
-        <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-          {resetControl}
+        <div className={`mt-3 flex flex-wrap items-center gap-2 ${unified ? "justify-start" : "justify-end"}`}>
           <button
             type="submit"
             disabled={busy || selectionDisabled || !c.linked}
@@ -175,13 +174,8 @@ export function DecisionSettingsPanel({
                   : "Analyze performance"
                 : "Save comparison"}
           </button>
+          {resetControl}
         </div>
-        {unified && (
-          <p className="mt-2 text-xs text-dash-ink-secondary">
-            Campaigns and dates are remembered. Rolling ranges update
-            automatically about hourly while this page is open.
-          </p>
-        )}
         {notice && (
           <p role="status" className="mt-2 text-xs">
             {notice}
