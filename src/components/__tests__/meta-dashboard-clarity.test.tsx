@@ -98,5 +98,5 @@ it('combines campaigns and dates under one Show performance action', async()=>{
  expect(html).not.toContain('Analyze performance');expect(html).not.toContain('Refresh data');
  expect(html.indexOf('Campaign selection')).toBeLessThan(html.indexOf('Comparison controls'));
 
- expect(html).toContain('Rolling ranges update automatically about hourly');
+ expect(html).not.toContain('Rolling ranges update automatically about hourly');
 });
