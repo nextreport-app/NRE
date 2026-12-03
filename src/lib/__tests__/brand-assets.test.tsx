@@ -7,12 +7,12 @@ import { BrandWordmark } from "@/components/brand-wordmark";
 import { emailBrandWordmark } from "@/lib/brand-email";
 
 const asset = (name: string) => readFileSync(resolve("public", name));
-describe("NextReport report-sheet artwork", () => {
-  it("renders accessible, font-independent wordmarks with the matching report-sheet icon", () => {
+describe("NextReport cut-paper artwork", () => {
+  it("renders accessible, font-independent wordmarks with the matching cut-paper icon", () => {
     const html = renderToStaticMarkup(<BrandWordmark />);
     expect(html).toContain('aria-label="NextReport"');
     expect(html).toContain('role="img"');
-    expect(html).toContain('stroke="#1769d2"');
+    expect(html).toContain('fill="#1769d2"');
     expect(html).toContain('viewBox="0 0 64 64"');
     expect(html).not.toMatch(/<text|<image|<img/);
     expect(renderToStaticMarkup(<BrandWordmark inverse />)).toMatch(/<g[^>]+fill="#ffffff"/);

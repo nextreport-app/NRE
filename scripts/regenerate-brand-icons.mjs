@@ -1,5 +1,5 @@
 /**
- * Regenerates the report-sheet SVG/PNG lockup and matching favicon copies.
+ * Regenerates the cut-paper SVG/PNG lockup and matching favicon copies.
  * Wordmark outlines are stored in src/lib/brand-artwork.json (Inter 800, OFL).
  * Run: node scripts/regenerate-brand-icons.mjs
  */
@@ -10,7 +10,7 @@ import { join } from "node:path";
 const root = join(import.meta.dirname, "..");
 const artwork = JSON.parse(readFileSync(join(root, "src/lib/brand-artwork.json"), "utf8"));
 const mark = artwork.reportIcon;
-const iconPaths = `<path d="${mark.pagePath}" fill="#fff" stroke="${mark.color}" stroke-width="5" stroke-linejoin="round"/><path d="${mark.foldPath}" fill="${mark.color}" stroke="${mark.color}" stroke-width="2" stroke-linejoin="round"/><path d="${mark.linesPath}" stroke="${mark.color}" stroke-width="5" stroke-linecap="round"/>`;
+const iconPaths = `<path d="${mark.pagePath}" fill="${mark.color}"/>`;
 const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="NextReport">${iconPaths}</svg>`;
 function wordmark(ink) {
   const { iconSize, textOffset } = artwork.lockup;
@@ -74,4 +74,4 @@ writeFileSync(join(root, "public/brand/nextreport-icon-32.png"), fav32);
 writeFileSync(join(root, "public/brand/nextreport-icon-512.png"), await pngFromSvg(logoSvg, 512));
 writeFileSync(join(root, "public/brand/nextreport-icon-180.png"), await pngFromSvg(faviconSvg, 180));
 
-console.log("Regenerated NextReport report-sheet wordmarks and favicon assets");
+console.log("Regenerated NextReport cut-paper wordmarks and favicon assets");
