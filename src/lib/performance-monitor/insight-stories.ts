@@ -13,10 +13,12 @@ export interface StoryEntity {
   name: string;
   goal: string;
   definition?: string | null;
+  costLabel?: string;
   metrics: Pick<
     PeriodMetrics,
     "spend" | "results" | "cpr" | "roas" | "purchaseValue" | "roasSpend"
-  >;
+  > &
+    Partial<Pick<PeriodMetrics, "impressions">>;
 }
 const valid = (n: unknown): n is number =>
   typeof n === "number" && Number.isFinite(n) && n >= 0;
@@ -28,6 +30,14 @@ const money = (n: number, currency: string) =>
     currency,
     maximumFractionDigits: n > 0 && n < 0.1 ? 4 : 2,
   }).format(n);
+function campaignContext(rows: StoryEntity[]) {
+  if (!rows.length || !rows.every((row) => valid(row.metrics.spend))) return "";
+  const spend = rows.reduce((sum, row) => sum + row.metrics.spend, 0);
+  const impressions = rows.every((row) => valid(row.metrics.impressions))
+    ? rows.reduce((sum, row) => sum + row.metrics.impressions!, 0)
+    : null;
+  return { spend, impressions };
+}
 const names = (rows: StoryEntity[]) =>
   rows
     .slice(0, 2)
@@ -51,13 +61,19 @@ export function entityStories(
     const goal = group[0].goal.replaceAll("_", " ").toLowerCase(),
       known = group.filter((row) => valid(row.metrics.results)),
       positive = known.filter((row) => row.metrics.results! > 0);
+    const context = (rows: StoryEntity[]) => {
+      if (kind !== "Campaign") return "";
+      const facts = campaignContext(rows);
+      if (!facts) return "";
+      return ` Across the selected period, ${rows.length === 1 ? "this campaign" : "these campaigns together"} spent ${money(facts.spend, currency)}${facts.impressions != null && facts.impressions > 0 ? ` and delivered ${number(facts.impressions)} ad impressions` : ""}.`;
+    };
     if (!positive.length)
       return {
         title: `${kind} · ${goal}`,
         text:
           known.length === group.length
-            ? `No ${goal} were recorded for these ${kind.toLowerCase()}s in this period.`
-            : `There is not enough confirmed ${goal} data to identify a leading ${kind.toLowerCase()} for this period.`,
+            ? `No ${goal} were recorded for these ${kind.toLowerCase()}s in this period.${context(group)}`
+            : `There is not enough confirmed ${goal} data to identify a leading ${kind.toLowerCase()} for this period.${context(group)}`,
       };
     const max = Math.max(...positive.map((row) => row.metrics.results!)),
       leaders = positive.filter(
@@ -71,11 +87,12 @@ export function entityStories(
     if (leaders.length === 1) {
       const m = lead.metrics;
       if (valid(m.cpr))
-        text += ` ${goal === "reach" ? "Cost per 1,000 people reached" : "Cost per result"} was ${money(m.cpr, currency)}.`;
+        text += ` ${lead.costLabel ?? (goal === "reach" ? "Cost per 1,000 people reached" : "Cost per result")} was ${money(m.cpr, currency)}.`;
       if (valid(m.roas)) text += ` Purchase ROAS was ${number(m.roas)}×.`;
       if (valid(m.purchaseValue))
         text += ` Purchase conversion value was ${money(m.purchaseValue, currency)}.`;
     }
+    text += context(leaders);
     const eligible = (goal === "reach" ? [] : positive).filter(
       (row) => row.metrics.results! >= 10 && valid(row.metrics.cpr),
     );
@@ -142,6 +159,7 @@ export function campaignStories(
       name: c.name,
       goal: c.objective,
       definition: c.resultAction,
+      costLabel: c.costLabel,
       metrics: c.current,
     })),
     "Campaign",

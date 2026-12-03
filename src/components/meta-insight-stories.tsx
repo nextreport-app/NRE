@@ -3,10 +3,12 @@ export function MetaInsightStories({
   stories,
   title = "At a glance",
   scope,
+  showAll = false,
 }: {
   stories: InsightStory[];
   title?: string;
   scope?: string;
+  showAll?: boolean;
 }) {
   if (!stories.length) return null;
   const render = (story: InsightStory, index: number) => (
@@ -31,8 +33,8 @@ export function MetaInsightStories({
           <span className="text-xs text-dash-ink-secondary">{scope}</span>
         )}
       </div>
-      {stories.slice(0, 1).map(render)}
-      {stories.length > 1 && (
+      {(showAll ? stories : stories.slice(0, 1)).map(render)}
+      {!showAll && stories.length > 1 && (
         <details className="mt-3">
           <summary className="cursor-pointer text-sm font-semibold text-dash-accent">
             More performance insights ({stories.length - 1})
