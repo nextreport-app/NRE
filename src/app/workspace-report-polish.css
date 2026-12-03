@@ -138,3 +138,18 @@ html[data-site-theme="dark"] .nre-meta-performance .nre-meta-campaign-label { co
   .nre-meta-entity dl { grid-template-columns:minmax(0,1fr); }
   .nre-meta-entity [aria-label="Metric comparisons"] .grid { grid-template-columns:minmax(0,1fr); }
 }
+
+/* Comparison customization uses the same restrained blue palette as Client settings. */
+html[data-site-theme="light"] .nre-meta-customization { background: linear-gradient(120deg, #deecff, #f7faff 75%); border-color: #bed3ee; }
+html[data-site-theme="dark"] .nre-meta-customization { background: linear-gradient(120deg, #2b4462, #182535 85%); border-color: #456488; }
+.nre-meta-customization-icon { background: #e6f0ff; color: #1769d2; }
+.nre-meta-customization-value { background: #f0f5fc; color: #355275; }
+.nre-meta-customization-card { transition: border-color .15s ease; }
+.nre-meta-customization-card:hover, .nre-meta-customization-card[open] { border-color: #82afe5; }
+.nre-meta-customization-card[open] > summary { margin-bottom: .75rem; padding-bottom: .75rem; border-bottom: 1px solid var(--nre-dash-border, #cbdcf1); }
+.nre-meta-customization-summary:focus-visible { outline: 2px solid #1769d2; outline-offset: 5px; border-radius: .5rem; }
+.nre-meta-customization-chevron { color: #5276a2; transition: transform .15s ease; }
+.nre-meta-customization-card[open] > summary .nre-meta-customization-chevron { transform: rotate(90deg); }
+html[data-site-theme="dark"] .nre-meta-customization-icon { background: #29496d; color: #b3d5ff; }
+html[data-site-theme="dark"] .nre-meta-customization-value { background: #243b54; color: #c1d9f5; }
+html[data-site-theme="dark"] .nre-meta-customization-chevron { color: #a0c4ed; }
