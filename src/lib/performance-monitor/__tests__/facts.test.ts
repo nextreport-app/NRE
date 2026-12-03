@@ -232,6 +232,9 @@ it("uses exact purchase actions and campaign period spend for ROAS, without alia
       },
     },
   );
+  expect(facts.campaigns[0].resultAction).toBe("offsite_conversion.fb_pixel_purchase");
+  const restored = readPerformanceSnapshot(JSON.stringify({version: 2, config, checkedAt: now.toISOString(), facts}), config, now);
+  expect(restored?.facts?.campaigns[0].resultAction).toBe("offsite_conversion.fb_pixel_purchase");
   expect(facts.campaigns[0].current).toMatchObject({
     spend: 100,
     purchaseValue: 360,

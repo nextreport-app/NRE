@@ -155,12 +155,6 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
                 <PortfolioBadge state={fresh ? state : "check"} />
               </div>
               <SectionComparisonDates current={facts.periodA} previous={facts.periodB} timezone={c.timezone} custom={!!c.performance?.config?.performanceCustomStart}/>
-              {!campaign.comparableResults && (
-                <p className="mt-3 text-sm text-dash-ink-secondary">
-                  The goal or result evidence differs across periods. Results
-                  are shown without a favorable/unfavorable rating.
-                </p>
-              )}
               {metricKeys!==null&&!campaignComparisonMetrics(campaign).some(m=>includeMetric(m,metricKeys))&&<p className="mt-4 text-sm text-dash-ink-secondary">None of the selected metrics apply to this campaign’s objective.</p>}
               <div className="mt-4">
                 <MetricHighlights
@@ -182,7 +176,7 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
           );
         })}
       </section>
-      <MetaPerformanceInsights clientId={c.id} currency={c.currency} timezone={c.timezone} checkedAt={sourceCheckedAt} campaignIds={scope==="Account totals"?null:sourceFacts.campaigns.map(row=>row.id!).filter(Boolean)} metricKeys={metricKeys} sourceCurrent={sourceCheckedAt===c.performance?.checkedAt} kinds={["trends","placements","creatives"]} campaigns={campaigns.flatMap(row=>row.id&&/^\d+$/.test(row.id)?[{id:row.id,name:row.name}]:[])}/>
+      <MetaPerformanceInsights clientId={c.id} currency={c.currency} timezone={c.timezone} checkedAt={sourceCheckedAt} campaignIds={scope==="Account totals"?null:sourceFacts.campaigns.map(row=>row.id!).filter(Boolean)} metricKeys={metricKeys} sourceCurrent={sourceCheckedAt===c.performance?.checkedAt} period={facts.periodA} kinds={["trends","placements","creatives"]} campaigns={campaigns.flatMap(row=>row.id&&/^\d+$/.test(row.id)?[{id:row.id,name:row.name}]:[])}/>
     </div>
   );
 }

@@ -787,16 +787,17 @@ export async function fetchMetaAdPresentation(accessToken:string,id:string):Prom
 
 export type MetaAnalysisKind = 'trends' | 'placements' | 'creatives';
 /** Dedicated, bounded read-only queries; never change the report wizard's query contract. */
-export async function fetchMetaAnalysisInsights(params:{accessToken:string;adAccountId:string;sinceIso:string;untilIso:string;kind:MetaAnalysisKind;campaignIds:string[]|null}):Promise<MetaInsightRow[]> {
+export async function fetchMetaAnalysisInsights(params:{accessToken:string;adAccountId:string;sinceIso:string;untilIso:string;kind:MetaAnalysisKind|'platforms'|'totals';campaignIds:string[]|null}):Promise<MetaInsightRow[]> {
   if(!/^(act_)?\d+$/.test(params.adAccountId))throw new ServiceError('Choose a valid ad account.');
   const validDate=(value:string)=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(`${value}T12:00:00Z`).toISOString().slice(0,10)===value;
   if(!validDate(params.sinceIso)||!validDate(params.untilIso)||params.sinceIso>params.untilIso||Date.parse(params.untilIso)-Date.parse(params.sinceIso)>30*86400000)throw new ServiceError('Choose a comparison of up to 31 days.');
   const url=new URL(`${metaGraphBase()}/${normalizeMetaAdAccountId(params.adAccountId)}/insights`);
   const creative=params.kind==='creatives';
   url.searchParams.set('level',creative?'ad':'campaign');
-  url.searchParams.set('fields',`campaign_id,campaign_name,${creative?'adset_id,adset_name,ad_id,ad_name,optimization_goal,conversions,video_thruplay_watched_actions,video_continuous_2_sec_watched_actions,':''}date_start,date_stop,spend,impressions,clicks,inline_link_clicks,actions,action_values`);
+  url.searchParams.set('fields',`campaign_id,campaign_name,${creative?'adset_id,adset_name,ad_id,ad_name,optimization_goal,':''}conversions,video_thruplay_watched_actions,video_continuous_2_sec_watched_actions,date_start,date_stop,spend,impressions,clicks,inline_link_clicks,actions,action_values`);
   url.searchParams.set('time_increment',params.kind==='trends'?'1':'all_days');
   if(params.kind==='placements')url.searchParams.set('breakdowns','publisher_platform,platform_position');
+  if(params.kind==='platforms')url.searchParams.set('breakdowns','publisher_platform');
   if(params.campaignIds!==null){if(!params.campaignIds.length||params.campaignIds.length>100||params.campaignIds.some(id=>!/^\d+$/.test(id)))throw new ServiceError('Choose valid campaigns.');url.searchParams.set('filtering',JSON.stringify([{field:'campaign.id',operator:'IN',value:params.campaignIds}]));}
   url.searchParams.set('time_range',JSON.stringify({since:params.sinceIso,until:params.untilIso}));
   url.searchParams.set('use_unified_attribution_setting','true');url.searchParams.set('action_report_time','impression');url.searchParams.set('limit','250');url.searchParams.set('access_token',params.accessToken);

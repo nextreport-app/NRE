@@ -157,9 +157,32 @@ function resultTypes(goal: string): string[] {
       ]
     : [];
 }
-function resultCount(row: MetaInsightRow, goal: string) {
-  if (goal === "LINK CLICKS") return finiteCount(row.inline_link_clicks);
+function resultCount(
+  row: MetaInsightRow,
+  goal: string,
+  primaryAction?: string | null,
+) {
+  if (goal === "LINK CLICKS")
+    return (
+      finiteCount(row.inline_link_clicks) ??
+      actionCount(row.actions, ["link_click"])
+    );
   if (goal === "IMPRESSIONS") return finiteCount(row.impressions);
+  const video =
+    primaryAction === "video_thruplay_watched_actions" || goal === "THRUPLAYS"
+      ? row.video_thruplay_watched_actions
+      : primaryAction === "video_continuous_2_sec_watched_actions" ||
+          goal === "2-SECOND VIDEO VIEWS"
+        ? row.video_continuous_2_sec_watched_actions
+        : undefined;
+  if (
+    primaryAction === "video_thruplay_watched_actions" ||
+    primaryAction === "video_continuous_2_sec_watched_actions" ||
+    goal === "THRUPLAYS" ||
+    goal === "2-SECOND VIDEO VIEWS"
+  )
+    return video?.length === 1 ? finiteCount(video[0].value) : null;
+  if (primaryAction) return placementCount(row, primaryAction);
   return actionCount(
     [...(row.actions ?? []), ...(row.conversions ?? [])],
     resultTypes(goal),
@@ -182,6 +205,16 @@ export function analysisValues(
       ? null
       : values.reduce<number>((total, value) => total + (value ?? 0), 0);
   };
+  const actionFor = (row: MetaInsightRow) =>
+    campaigns.get(row.campaign_id!)?.resultAction ??
+    resultActions?.get(row.campaign_id!);
+  const counts = (row: MetaInsightRow, goal: string) =>
+    resultCount(row, goal, actionFor(row));
+  const valuesFor = (row: MetaInsightRow, goal: string) =>
+    actionCount(
+      row.action_values,
+      actionFor(row) ? [actionFor(row)!] : resultTypes(goal),
+    );
   const result: Record<string, number | null> = {};
   for (const metric of catalog) {
     const goals = metric.goal ? [metric.goal] : metric.goals;
@@ -201,7 +234,12 @@ export function analysisValues(
     const spend = sum(scoped, (row) => finiteCount(row.spend)),
       impressions = sum(scoped, (row) => finiteCount(row.impressions)),
       clicks = sum(scoped, (row) => finiteCount(row.clicks)),
-      links = sum(scoped, (row) => finiteCount(row.inline_link_clicks));
+      links = sum(
+        scoped,
+        (row) =>
+          finiteCount(row.inline_link_clicks) ??
+          actionCount(row.actions, ["link_click"]),
+      );
     const ratio = (a: number | null, b: number | null, factor = 1) =>
       a != null && b != null && b > 0 ? (a / b) * factor : null;
     result[metric.key] =
@@ -245,33 +283,14 @@ export function analysisValues(
                               ]),
                             )
                           : metric.family === "purchase_value"
-                            ? sum(scoped, (row) =>
-                                actionCount(
-                                  row.action_values,
-                                  resultTypes("PURCHASES"),
-                                ),
-                              )
+                            ? sum(scoped, (row) => valuesFor(row, "PURCHASES"))
                             : metric.family === "results"
-                              ? sum(scoped, (row) =>
-                                  resultActions?.has(row.campaign_id!)
-                                    ? placementCount(
-                                        row,
-                                        resultActions.get(row.campaign_id!)!,
-                                      )
-                                    : resultCount(row, metric.goal!),
-                                )
+                              ? sum(scoped, (row) => counts(row, metric.goal!))
                               : metric.family === "cpr"
                                 ? ratio(
                                     spend,
                                     sum(scoped, (row) =>
-                                      resultActions?.has(row.campaign_id!)
-                                        ? placementCount(
-                                            row,
-                                            resultActions.get(
-                                              row.campaign_id!,
-                                            )!,
-                                          )
-                                        : resultCount(row, metric.goal!),
+                                      counts(row, metric.goal!),
                                     ),
                                     /1[,.]?000|1k|cpm/i.test(metric.label)
                                       ? 1000
@@ -280,16 +299,7 @@ export function analysisValues(
                                 : metric.family === "roas"
                                   ? ratio(
                                       sum(scoped, (row) =>
-                                        resultActions?.has(row.campaign_id!)
-                                          ? actionCount(row.action_values, [
-                                              resultActions.get(
-                                                row.campaign_id!,
-                                              )!,
-                                            ])
-                                          : actionCount(
-                                              row.action_values,
-                                              resultTypes(metric.goal!),
-                                            ),
+                                        valuesFor(row, metric.goal!),
                                       ),
                                       spend,
                                     )
@@ -299,7 +309,7 @@ export function analysisValues(
 }
 export function validateAnalysisRows(
   rows: MetaInsightRow[],
-  kind: MetaAnalysisKind,
+  kind: MetaAnalysisKind | "platforms" | "totals",
   period: PerformanceFacts["periodA"],
   campaigns: Set<string>,
 ) {
@@ -327,13 +337,13 @@ export function validateAnalysisRows(
           start > period.endIso ||
           !/^\d{4}-\d{2}-\d{2}$/.test(start)
         : start !== period.startIso || end !== period.endIso) ||
-      (kind === "placements" &&
+      ((kind === "placements" || kind === "platforms") &&
         (typeof platform !== "string" ||
           !platform ||
-          typeof placement !== "string" ||
-          !placement ||
+          (kind === "placements" &&
+            (typeof placement !== "string" || !placement)) ||
           platform.length > 100 ||
-          placement.length > 100)) ||
+          (typeof placement === "string" && placement.length > 100))) ||
       (kind === "creatives" &&
         (typeof row.adset_id !== "string" || !/^\d+$/.test(row.adset_id)))
     )
@@ -364,6 +374,7 @@ export function dailyAnalysis(
   catalog: AnalysisMetric[],
   previous = false,
 ): AnalysisPoint[] {
+  const resultActions = placementResultActions(rows, [], campaigns, false);
   const days =
     Math.round(
       (Date.parse(period.endIso) - Date.parse(period.startIso)) / 86400000,
@@ -381,11 +392,35 @@ export function dailyAnalysis(
         campaigns,
         catalog,
         previous,
+        previous ? undefined : resultActions,
       ),
     };
   });
 }
-/** A sparse action list can imply zero only after its campaign-level total reconciles. */
+/** Refresh result baselines from the same live native window; never match new ranges to old snapshots. */
+export function liveAnalysisCampaigns(
+  rows: MetaInsightRow[],
+  campaigns: Map<string, CampaignPerformance>,
+): Map<string, CampaignPerformance> {
+  return new Map(
+    [...campaigns].map(([id, campaign]) => {
+      const row = rows.find((row) => row.campaign_id === id);
+      return [
+        id,
+        {
+          ...campaign,
+          current: {
+            ...campaign.current,
+            results: row
+              ? resultCount(row, campaign.objective, campaign.resultAction)
+              : null,
+          },
+        },
+      ];
+    }),
+  );
+}
+/** A known result event may be absent from a returned sparse action list; missing lists stay unknown. */
 function placementCount(row: MetaInsightRow, action: string): number | null {
   const channel = row.actions?.some((value) => value.action_type === action)
     ? row.actions
@@ -397,7 +432,7 @@ function placementCount(row: MetaInsightRow, action: string): number | null {
   if (!entries.length) return 0;
   return actionCount(entries, [action]);
 }
-/** Resolve one action definition against the same-window campaign snapshot, never add aliases. */
+/** Use recorded provenance or reconcile against live same-window totals; never add aliases. */
 function placementResultActions(
   a: MetaInsightRow[],
   b: MetaInsightRow[],
@@ -406,6 +441,10 @@ function placementResultActions(
 ): Map<string, string> {
   const result = new Map<string, string>();
   for (const [id, campaign] of campaigns) {
+    if (campaign.resultAction) {
+      result.set(id, campaign.resultAction);
+      continue;
+    }
     if (campaign.current.results == null) continue;
     const current = a.filter((row) => row.campaign_id === id),
       previous = b.filter((row) => row.campaign_id === id);

@@ -54,6 +54,7 @@ export interface PerformanceSignal {
   message: string;
 }
 export interface CampaignPerformance {
+  resultAction?:string|null;
   id?: string | null;
   target?: import("./settings").CampaignTarget;
   targetMismatch?: boolean;
@@ -171,6 +172,7 @@ const snapshotSchema = z.object({
           name: z.string(),
           objective: z.string(),
           costLabel: z.string(),
+          resultAction: z.string().max(500).nullable().optional(),
           current: metricSchema,
           previous: metricSchema,
           comparableResults: z.boolean(),
@@ -404,6 +406,7 @@ export function buildPerformanceFacts(
       name: c.campaignName,
       objective: c.objective,
       costLabel: c.costLabel,
+      resultAction: action,
       current,
       previous,
       comparableResults,
