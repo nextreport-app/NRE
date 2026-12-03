@@ -125,3 +125,11 @@ it("preserves retry-after guidance on provider quota failures", async () => {
   expect(response.status).toBe(429);
   expect(response.headers.get("retry-after")).toBe("300");
 });
+it('does not expose report data stored in the wrong range slot and preserves custom error scope',async()=>{
+ const {gscPeriods}=await import('@/lib/search-console/model');const p=gscPeriods(30,new Date('2026-12-03T18:00Z'));
+ const metric={clicks:1,impressions:10,ctr:.1,position:2};const snapshot={version:1,siteUrl:'sc-domain:example.com',checkedAt:'2026-12-03T18:00:00.000Z',days:p.days,rangeKey:p.rangeKey,currentPeriod:p.current,previousPeriod:p.previous,current:metric,previous:metric,trend:[],queries:[],pages:[],countries:[],devices:[],empty:false};
+ m.records.mockResolvedValue([{days:7,rangeKey:'7',siteUrl:snapshot.siteUrl,dataJson:JSON.stringify(snapshot),leaseUntil:null,error:null},{days:0,rangeKey:'2026-11-01:2026-11-03',siteUrl:snapshot.siteUrl,dataJson:null,leaseUntil:null,error:'Saved custom error'}]);
+ const data=await (await GET(new Request('https://app.test/api/search-console-overview?clientId=a'))).json();
+ expect(data.snapshots[0].data).toBeNull();expect(data.snapshots[0].fresh).toBe(false);
+ expect(data.snapshots[1]).toMatchObject({rangeKey:'2026-11-01:2026-11-03',error:'Saved custom error'});
+});

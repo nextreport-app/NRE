@@ -63,9 +63,18 @@ export async function GET(req: Request) {
         selectedClientId: selected?.id ?? null,
         ...bounds,
         snapshots: records.map((r) => {
-          const data = parseGscSnapshot(r.dataJson, r.siteUrl);
+          const parsed = parseGscSnapshot(r.dataJson, r.siteUrl);
+          const data =
+            parsed &&
+            parsed.rangeKey === r.rangeKey &&
+            (r.days === 0
+              ? parsed.rangeKey.includes(":")
+              : parsed.days === r.days && parsed.rangeKey === String(r.days))
+              ? parsed
+              : null;
           return {
             days: r.days,
+            rangeKey: r.rangeKey,
             data,
             error: r.error,
             refreshing: !!r.leaseUntil && r.leaseUntil > new Date(),

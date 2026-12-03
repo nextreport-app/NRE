@@ -235,3 +235,8 @@ it("rejects duplicate daily rows rather than publishing a misleading chart", asy
     fetchGscSnapshot("a", "sc-domain:example.com", 30, now),
   ).rejects.toThrow("duplicate");
 });
+it('rejects impossible daily dates even when their text falls inside the requested range',async()=>{
+ const original=m.query.getMockImplementation()!;
+ m.query.mockImplementation(async(...args)=>{const rows=await original(...args);if(args[4][0]==='date')rows[0].keys=['2026-11-31'];return rows;});
+ await expect(fetchGscSnapshot('access','sc-domain:example.com',{startIso:'2026-11-01',endIso:'2026-12-01'},new Date('2026-12-08T18:00:00Z'))).rejects.toThrow('invalid daily report');
+});

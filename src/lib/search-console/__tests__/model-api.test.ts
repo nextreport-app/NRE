@@ -221,3 +221,13 @@ it("treats Google's HTTP 403 quota responses as retryable limits, not site permi
     message: expect.stringContaining("GSC_QUOTA_403"),
   });
 });
+
+describe('cached report integrity',()=>{
+ const snapshot=()=>{const p=gscPeriods({startIso:'2026-02-01',endIso:'2026-03-01'},new Date('2026-03-10T18:00Z'));const metric={clicks:1,impressions:10,ctr:.1,position:2};return {version:1,siteUrl:'sc-domain:example.com',checkedAt:'2026-03-10T18:00:00.000Z',days:p.days,rangeKey:p.rangeKey,currentPeriod:p.current,previousPeriod:p.previous,current:metric,previous:metric,trend:[{name:'2026-02-01',...metric}],queries:[],pages:[],countries:[],devices:[],empty:false};};
+ it('rejects mismatched periods, wrong range slots, impossible dates and duplicate rows',async()=>{
+ const {parseGscSnapshot}=await import('../model');
+ expect(parseGscSnapshot(JSON.stringify(snapshot()),'sc-domain:example.com')).not.toBeNull();
+ const values=[{...snapshot(),days:7},{...snapshot(),rangeKey:'7'},{...snapshot(),previousPeriod:{startIso:'2026-01-01',endIso:'2026-01-31'}},{...snapshot(),trend:[{...snapshot().trend[0],name:'2026-02-30'}]},{...snapshot(),trend:[snapshot().trend[0],snapshot().trend[0]]}];
+ for(const value of values)expect(parseGscSnapshot(JSON.stringify(value),'sc-domain:example.com')).toBeNull();
+ });
+});

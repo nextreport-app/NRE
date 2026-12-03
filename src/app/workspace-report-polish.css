@@ -199,3 +199,8 @@ html[data-site-theme] .nre-meta-performance .nre-meta-grouping-button[aria-press
 html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-meta-performance button.nre-meta-date-preset[aria-pressed="true"] { background:#1769d2; border-color:#1769d2; color:#fff; }
 
 .nre-meta-performance .nre-meta-story { border-left: 3px solid #1769d2; box-shadow: 0 4px 14px rgba(23,105,210,.05); }
+
+/* Consistent Search Console controls and responsive chart styling. */
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-search-console :is(button.nre-search-period[aria-pressed="true"],button.nre-search-refresh) { background:#1769d2; border-color:#1769d2; color:#fff; }
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-search-console .nre-search-trend { --nre-search-focus:#1769d2; border-top:2px solid #1769d2; }
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-search-console .nre-ga4-trend-chart { color:#1769d2; }
