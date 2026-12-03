@@ -2,21 +2,12 @@ export function MetaPlatformIcon({ platform }: { platform: string }) {
   return (
     <span
       aria-hidden="true"
-      style={{
-        backgroundColor:
-          platform === "facebook"
-            ? "#1877f2"
-            : platform === "instagram"
-              ? "#c13584"
-              : platform === "threads"
-                ? "#101114"
-                : "#e7f1ff",
-      }}
-      className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${platform === "facebook" ? "bg-blue-600 text-white" : platform === "instagram" ? "bg-fuchsia-600 text-white" : platform === "threads" ? "bg-slate-900 text-white" : "bg-sky-100 text-blue-700"}`}
+      style={{ backgroundColor: "#e7f1ff" }}
+      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
     >
       <svg
         style={{
-          color: platform === "audience_network" ? "#1769d2" : "#ffffff",
+          color: "#1769d2",
         }}
         width="17"
         height="17"

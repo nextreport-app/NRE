@@ -79,7 +79,7 @@ describe("confirmed performance stories", () => {
     )[0].text;
     expect(text).not.toContain("lowest cost");
   });
-  it("keeps aggregate cost and ROAS weighted and campaign names distinct by ID", () => {
+  it("keeps only the ad-level creative narrative without duplicate parent summaries", () => {
     const make = (
       id: string,
       count: number,
@@ -123,16 +123,18 @@ describe("confirmed performance stories", () => {
       [make("1", 10, 100), make("2", 30, 900), make("3", 20, 100, "2")],
       "USD",
     );
-    const sets = stories.find((s) => s.title === "Ad set · purchases")!.text;
-    expect(sets).toContain("40 purchases");
-    expect(sets).toContain("$25.00");
-    expect(sets).toContain("4×");
+    expect(stories).toHaveLength(1);
+    expect(stories[0].title).toBe("Ad · purchases");
+    expect(stories[0].text).toContain("30 purchases");
+    expect(stories[0].text).toContain("$30.00");
+    expect(stories[0].text).not.toContain("40 purchases");
     expect(
-      stories.find((s) => s.title === "Campaign · purchases")!.text,
-    ).toContain("40 purchases");
-    expect(
-      stories.find((s) => s.title === "Campaign · purchases")!.text,
-    ).not.toContain("60 purchases");
+      stories.every(
+        (story) =>
+          !story.title.startsWith("Ad set") &&
+          !story.title.startsWith("Campaign"),
+      ),
+    ).toBe(true);
   });
   it("describes the selected daily metric, handles gaps and does not label high spend as better performance", () => {
     const points = [
@@ -165,7 +167,7 @@ describe("confirmed performance stories", () => {
         { key: "spend", family: "spend", label: "Amount spent" },
         "USD",
       ).text,
-    ).toContain("2 of 3 days");
+    ).not.toContain("Data is available");
   });
   it("only allows requested platforms and placements", () => {
     expect(
@@ -210,10 +212,84 @@ it("describes spend and cost selections without calling high spend better perfor
   ).toContain("“Instagram” recorded the lowest positive reported cpc: $100.00");
 });
 
-it('ranks reported purchase value even when that item has an unavailable result count',()=>{
- const volume=entity('Volume',100);volume.metrics.purchaseValue=1000;
- const unknown=entity('Value leader',null);unknown.metrics.purchaseValue=9999;
- const text=entityStories([volume,unknown],'Ad','USD')[0].text;
- expect(text).toContain('“Value leader” has the highest reported purchase conversion value at $9,999.00');
- expect(text).toContain('unavailable for 1 other ad');
+it("ranks reported purchase value even when that item has an unavailable result count", () => {
+  const volume = entity("Volume", 100);
+  volume.metrics.purchaseValue = 1000;
+  const unknown = entity("Value leader", null);
+  unknown.metrics.purchaseValue = 9999;
+  const text = entityStories([volume, unknown], "Ad", "USD")[0].text;
+  expect(text).toContain(
+    "“Value leader” has the highest reported purchase conversion value at $9,999.00",
+  );
+  expect(text).toContain("unavailable for 1 other ad");
+});
+
+it("adds only the peak day purchase cost, ROAS and conversion value", () => {
+  const metric = {
+    key: "results:PURCHASES",
+    family: "results",
+    label: "Purchases",
+    goal: "PURCHASES",
+  };
+  const points = [
+    {
+      date: "2026-11-26",
+      values: {
+        "results:PURCHASES": 20,
+        "cpr:PURCHASES": 99,
+        "roas:PURCHASES": 1,
+        purchase_value: 1980,
+      },
+    },
+    {
+      date: "2026-11-27",
+      values: {
+        "results:PURCHASES": 277,
+        "cpr:PURCHASES": 3.41,
+        "roas:PURCHASES": 30.77,
+        purchase_value: 45296.54,
+      },
+    },
+  ];
+  const text = trendStory(points, metric, "USD").text;
+  expect(text).toContain(
+    "277 purchases at $3.41 cost per purchase, with 30.77× purchase ROAS and $45,296.54 purchase conversion value",
+  );
+  expect(text).not.toContain("$99");
+  expect(text).not.toContain("Data is available");
+});
+it("omits missing peak day metrics and labels tie context for one day only", () => {
+  const metric = {
+    key: "results:PURCHASES",
+    family: "results",
+    label: "Purchases",
+    goal: "PURCHASES",
+  };
+  const points = [
+    {
+      date: "2026-11-26",
+      values: {
+        "results:PURCHASES": 20,
+        "cpr:PURCHASES": 5,
+        "roas:PURCHASES": null,
+        purchase_value: null,
+      },
+    },
+    {
+      date: "2026-11-27",
+      values: {
+        "results:PURCHASES": 20,
+        "cpr:PURCHASES": 99,
+        "roas:PURCHASES": 1,
+        purchase_value: 1980,
+      },
+    },
+  ];
+  const text = trendStory(points, metric, "USD").text;
+  expect(text).toContain(
+    "20 purchases each. For Nov 26: $5.00 cost per purchase.",
+  );
+  expect(text).not.toContain("ROAS");
+  expect(text).not.toContain("conversion value");
+  expect(text).not.toContain("$99");
 });

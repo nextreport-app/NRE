@@ -159,67 +159,13 @@ export function creativeStories(
     definition: entity.selectedResult,
     metrics: entity.comparison.current,
   }));
-  const aggregate = (kind: "Campaign" | "Ad set") => {
-    const grouped = new Map<string, StoryEntity[]>();
-    creatives.forEach((creative, i) => {
-      const ad = ads[i];
-      if (ad.goal === "REACH") return;
-      const parent =
-        kind === "Ad set" ? creative.entity.adsetId : creative.campaignId;
-      if (!parent) return;
-      const name =
-        kind === "Ad set"
-          ? `${creative.entity.adsetName} (${creative.campaignName})`
-          : creative.campaignName;
-      const key = JSON.stringify([parent, ad.goal, ad.definition]);
-      const row = { ...ad, id: key, name };
-      const group = grouped.get(key);
-      if (group) group.push(row);
-      else grouped.set(key, [row]);
-    });
-    return [...grouped.values()].map((rows) => {
-      const sum = (key: keyof StoryEntity["metrics"]) =>
-        rows.every((row) => valid(row.metrics[key]))
-          ? rows.reduce((total, row) => total + row.metrics[key]!, 0)
-          : null;
-      const spend = sum("spend")!,
-        results = sum("results"),
-        purchaseValue = sum("purchaseValue"),
-        roasSpend = sum("roasSpend");
-      return {
-        ...rows[0],
-        metrics: {
-          spend,
-          results,
-          cpr: results != null && results > 0 ? spend / results : null,
-          purchaseValue,
-          roasSpend,
-          roas:
-            purchaseValue != null && roasSpend != null && roasSpend > 0
-              ? purchaseValue / roasSpend
-              : null,
-        },
-      };
-    });
-  };
-  const all = [
-    ...entityStories(ads, "Ad", currency),
-    ...entityStories(aggregate("Ad set"), "Ad set", currency),
-    ...entityStories(aggregate("Campaign"), "Campaign", currency),
-  ];
-  const goals = [
-    ...new Set(ads.map((ad) => ad.goal.replaceAll("_", " ").toLowerCase())),
-  ];
-  return goals.flatMap((goal) =>
-    all.filter(
-      (story) => story.title.slice(story.title.indexOf(" · ") + 3) === goal,
-    ),
-  );
+  return entityStories(ads, "Ad", currency);
 }
 export function trendStory(
   points: AnalysisPoint[],
   metric: AnalysisMetric,
   currency: string,
+  catalog: AnalysisMetric[] = [],
 ): InsightStory {
   const known = points.filter((point) => valid(point.values[metric.key])),
     lower = ["cpr", "cpc_link", "cost_per_landing_page_view", "cpm"].includes(
@@ -254,10 +200,40 @@ export function trendStory(
           : metric.unit === "percent"
             ? "%"
             : "");
-  return {
-    title: "Daily snapshot",
-    text: `${date}${leaders.length > 1 ? ` and ${leaders.length - 1} other day${leaders.length > 2 ? "s" : ""}` : ""} ${leaders.length > 1 ? "shared" : "recorded"} the ${lower ? "lowest positive" : "highest"} reported ${metric.label.toLowerCase()}: ${value}. Data is available for ${known.length} of ${points.length} days in this range.`,
-  };
+  const days = `${date}${leaders.length > 1 ? ` and ${leaders.length - 1} other day${leaders.length > 2 ? "s" : ""}` : ""}`;
+  let text = `${days} ${leaders.length > 1 ? "shared" : "recorded"} the ${lower ? "lowest positive" : "highest"} reported ${metric.label.toLowerCase()}: ${value}.`;
+  if (metric.family === "results" && metric.goal) {
+    const cost = point.values[`cpr:${metric.goal}`],
+      costLabel =
+        catalog
+          .find((item) => item.key === `cpr:${metric.goal}`)
+          ?.label.toLowerCase() ??
+        (metric.goal === "PURCHASES" ? "cost per purchase" : "cost per result");
+    const returns =
+      metric.goal === "PURCHASES" ? point.values[`roas:${metric.goal}`] : null;
+    const revenue =
+      metric.goal === "PURCHASES" ? point.values.purchase_value : null;
+    const extra = [
+      ...(valid(returns) ? [`${number(returns)}× purchase ROAS`] : []),
+      ...(valid(revenue)
+        ? [`${money(revenue, currency)} purchase conversion value`]
+        : []),
+    ];
+    text = `${days} ${leaders.length > 1 ? "shared" : "recorded"} the highest reported daily total: ${value} ${metric.label.toLowerCase()}${leaders.length > 1 ? " each" : ""}`;
+    if (leaders.length === 1) {
+      if (valid(cost)) text += ` at ${money(cost, currency)} ${costLabel}`;
+      if (extra.length) text += `, with ${extra.join(" and ")}`;
+      text += ".";
+    } else {
+      text += ".";
+      const context = [
+        ...(valid(cost) ? [`${money(cost, currency)} ${costLabel}`] : []),
+        ...extra,
+      ];
+      if (context.length) text += ` For ${date}: ${context.join(", ")}.`;
+    }
+  }
+  return { title: "Daily snapshot", text };
 }
 
 export function metricStory(
