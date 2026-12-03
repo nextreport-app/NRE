@@ -12,8 +12,10 @@ export function PortfolioRefresh({
   onActivity,
   onComplete,
   compact = false,
+  automaticOnly = false,
 }: {
   compact?: boolean;
+  automaticOnly?: boolean;
   clients: OverviewRow[];
   scopeId: string;
   disabled: boolean;
@@ -120,28 +122,33 @@ export function PortfolioRefresh({
   }
   return (
     <div className={compact ? "text-sm" : "mt-4 text-sm"}>
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          className="rounded-xl border border-dash-border bg-dash-card px-4 py-2 font-semibold text-dash-accent hover:border-dash-accent disabled:opacity-50"
-          title="Fetch updated Meta data. Checks are limited to once every five minutes."
-          disabled={disabled || running}
-          onClick={() => void refresh(true)}
-        >
-          {running ? "Refreshing…" : "Refresh data"}
-        </button>
-        {running && (
+      {!automaticOnly && (
+        <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
-            className="underline"
-            onClick={() => {
-              cancelled.current = true;
-            }}
+            className="rounded-xl border border-dash-border bg-dash-card px-4 py-2 font-semibold text-dash-accent hover:border-dash-accent disabled:opacity-50"
+            title="Fetch updated Meta data. Checks are limited to once every five minutes."
+            disabled={disabled || running}
+            onClick={() => void refresh(true)}
           >
-            Cancel refresh
+            {running ? "Refreshing…" : "Refresh data"}
           </button>
-        )}
-      </div>
+          {running && (
+            <button
+              type="button"
+              className="underline"
+              onClick={() => {
+                cancelled.current = true;
+              }}
+            >
+              Cancel refresh
+            </button>
+          )}
+        </div>
+      )}
+      {automaticOnly && running && (
+        <p role="status">Updating performance automatically…</p>
+      )}
       {reloadError && (
         <p role="alert" className="mt-2 text-amber-400">
           {reloadError}

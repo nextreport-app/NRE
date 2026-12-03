@@ -62,7 +62,7 @@ export function AgencyOverview({
   const load = useCallback(async () => {
     let rows: OverviewRow[];
     if (!opened.current) {
-      opening.current ??= openMetaDashboard(initialClientId);
+      opening.current ??= openMetaDashboard();
       try {
         rows = await opening.current;
         opened.current = true;
@@ -75,7 +75,7 @@ export function AgencyOverview({
     }
     setClients(rows);
     setError("");
-  }, [initialClientId]);
+  }, []);
   useEffect(() => {
     const refresh = () => void load().catch((e) => setError(e.message));
     refresh();
@@ -323,45 +323,41 @@ export function AgencyOverview({
               </p>
             )}
 
-            <MetaPerformanceDashboard client={c} dateControls={c.linked && (
-              <div className="mt-4">
+            {(c.performanceEnabled || c.budgetEnabled) && <PortfolioRefresh automaticOnly compact clients={clients ?? []} scopeId={c.id} disabled={!!singleBusy || !!activationBusy} onActivity={setBulkRunning} onComplete={load}/>}
+            <MetaPerformanceDashboard client={c} dateControls={c.linked ? ({beforeSave,busy:selectionBusy,disabled,resetControl}) => (
                 <DecisionSettingsPanel
-                  refreshControl={
-                    (c.performanceEnabled || c.budgetEnabled) && (
-                      <PortfolioRefresh
-                        compact
-                        clients={clients ?? []}
-                        scopeId={c.id}
-                        disabled={
-                          !!singleBusy || !!activationBusy
-                        }
-                        onActivity={setBulkRunning}
-                        onComplete={load}
-                      />
-                    )
-                  }
+                  unified
+                  beforeSave={async()=>{
+                    setActivationBusy(c.id);
+                    const saved=await beforeSave();
+                    if(!saved)setActivationBusy(null);
+                    return saved;
+                  }}
+                  resetControl={resetControl}
+                  selectionDisabled={disabled}
                   client={c}
-                  busy={!!busy}
+                  busy={!!busy || selectionBusy}
                   save={async (body) => {
                     setActivationBusy(c.id);
+                    setError("");
                     try {
-                      const saved = await action(
-                        c.id,
-                        "performance-monitor",
-                        body,
-                      );
-                      return saved && c.performanceEnabled
-                        ? await action(c.id, "performance-monitor", {
-                            action: "check",
-                          })
-                        : saved;
-                    } finally {
-                      setActivationBusy(null);
-                    }
+                      // Reload only after the complete operation: the intermediate comparison
+                      // save invalidates the snapshot and must not unmount campaign selections.
+                      for (const payload of [body, ...(c.performanceEnabled ? [{action:"check"}] : [])]) {
+                        const response = await fetch(`/api/clients/${encodeURIComponent(c.id)}/performance-monitor`, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+                        const result = await response.json();
+                        if (!response.ok || result.snapshot?.error) throw Error(result.error ?? result.snapshot?.error ?? "Performance could not load.");
+                      }
+                      await load();
+                      return true;
+                    } catch(error) {
+                      await load().catch(()=>{});
+                      setError(error instanceof Error ? error.message : "Performance could not load.");
+                      return false;
+                    } finally { setActivationBusy(null); }
                   }}
                 />
-              </div>
-            )} />
+            ) : undefined} />
             {c.adsManagerUrl && <ExternalDashboardLink href={c.adsManagerUrl}>Open this account in Ads Manager</ExternalDashboardLink>}
           </section>
         ))}

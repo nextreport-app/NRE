@@ -90,3 +90,13 @@ it('orders account totals, campaigns by spend, daily trends and optional explore
 });
 
 it('places date controls after campaign selection, including before the first data load',()=>{const html=renderToStaticMarkup(<LiveMetaDashboard client={client} dateControls={<section>DATE CONTROLS</section>}/>);expect(html.indexOf('Select campaigns to compare')).toBeLessThan(html.indexOf('DATE CONTROLS'));const unloaded={...client,performance:null} as OverviewRow;expect(renderToStaticMarkup(<LiveMetaDashboard client={unloaded} dateControls={<section>DATE CONTROLS</section>}/>)).toContain('DATE CONTROLS');});
+it('combines campaigns and dates under one Show performance action', async()=>{
+ const {DecisionSettingsPanel}=await import('../performance-decision-controls');
+ const c={...client,comparison:{days:30 as const,customStart:"",customEnd:""},performance:{...client.performance!,checkedAt:'2026-12-03T00:00:00.000Z'}};
+ const html=renderToStaticMarkup(<LiveMetaDashboard client={c} dateControls={({beforeSave,busy,disabled,resetControl})=><DecisionSettingsPanel client={c} busy={busy} unified beforeSave={beforeSave} selectionDisabled={disabled} resetControl={resetControl} save={async()=>true}/>}/>);
+ expect(html.match(/type="submit"/g)).toHaveLength(1);
+ expect(html).not.toContain('Analyze performance');expect(html).not.toContain('Refresh data');
+ expect(html.indexOf('Campaign selection')).toBeLessThan(html.indexOf('Comparison controls'));
+
+ expect(html).toContain('Rolling ranges update automatically about hourly');
+});

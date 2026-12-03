@@ -18,7 +18,7 @@ import {
 } from "@/lib/performance-monitor/dashboard-metrics";
 import {MetricHighlights,MetricsTable} from "./meta-comparison-metrics";
 import { PortfolioBadge } from "./portfolio-board";
-import {MetaDashboardExplorer} from "./meta-dashboard-explorer";
+import {MetaDashboardExplorer,type MetaDateControls} from "./meta-dashboard-explorer";
 import {MetaPerformanceInsights} from "./meta-performance-insights";
 import {includeMetric} from "@/lib/performance-monitor/explorer";
 import type {PerformanceFacts} from "@/lib/performance-monitor/facts";
@@ -33,8 +33,8 @@ function SectionComparisonDates({ current, previous, timezone, custom = false }:
   return <div className="nre-meta-dates my-3 rounded-lg border border-dash-border p-3"><p className="text-base font-semibold">{custom ? "Selected" : "Last"} {days} {days === 1 ? "day" : "days"} vs previous {days} {days === 1 ? "day" : "days"}</p><div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm"><p><span className="mr-2 text-dash-ink-secondary">Selected</span><strong>{searchDateRange(current)}</strong></p><p><span className="mr-2 text-dash-ink-secondary">Previous</span><strong>{searchDateRange(previous)}</strong></p><p className="text-xs text-dash-ink-secondary">{timezone}</p></div></div>;
 }
 
-export function MetaPerformanceDashboard({client,dateControls}:{client:OverviewRow;dateControls?:ReactNode}) {
-  if(!client.performance?.facts)return <>{dateControls}</>;
+export function MetaPerformanceDashboard({client,dateControls}:{client:OverviewRow;dateControls?:MetaDateControls}) {
+  if(!client.performance?.facts)return <>{typeof dateControls==='function'?dateControls({beforeSave:async()=>true,busy:false,disabled:false,resetControl:null}):dateControls}</>;
   return <MetaDashboardExplorer key={`${client.id}:${client.adsManagerUrl??""}`} client={client} dateControls={dateControls}>{(facts,metricKeys,scope,sourceCheckedAt,details)=><MetaPerformanceContent client={client} sourceFacts={facts} metricKeys={metricKeys} scope={scope} sourceCheckedAt={sourceCheckedAt} renderCampaignDetails={details}/>}</MetaDashboardExplorer>;
 }
 export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,sourceCheckedAt,renderCampaignDetails}:{client:OverviewRow;sourceFacts:PerformanceFacts;metricKeys:string[]|null;scope:string;sourceCheckedAt?:string;renderCampaignDetails?:(id:string)=>ReactNode}) {
