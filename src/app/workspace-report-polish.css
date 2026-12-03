@@ -157,3 +157,17 @@ html[data-site-theme="dark"] .nre-meta-customization-chevron { color: #a0c4ed; }
 /* Analysis controls retain the Meta dashboard's blue palette in either theme. */
 .nre-meta-insights :is(.nre-meta-insight-action, .nre-meta-insight-link) { color: #1769d2; }
 html[data-site-theme="dark"] .nre-meta-insights :is(.nre-meta-insight-action, .nre-meta-insight-link) { color: #b3d5ff; }
+
+/* Social Performance shares NextReport's professional blue workspace palette. */
+.nre-social-page { color: var(--nre-dash-ink); }
+.nre-social-hero { background: linear-gradient(120deg, #deecff, #f7faff 75%); }
+.nre-social-icon { color: #1769d2; background: #e6f0ff; }
+.nre-social-page .nre-social-action { color: #1769d2; }
+.nre-social-page button.nre-social-selected { color: #fff; background: #1769d2; border-color: #1769d2; }
+.nre-social-help { background: #f1effc; }
+html[data-site-theme="dark"] .nre-social-hero { background: linear-gradient(120deg, #2b4462, #182535 85%); }
+html[data-site-theme="dark"] .nre-social-icon { color: #b3d5ff; background: #29496d; }
+html[data-site-theme="dark"] .nre-social-page .nre-social-action { color: #b3d5ff; }
+html[data-site-theme="dark"] .nre-social-page button.nre-social-selected { color: #fff; background: #1769d2; }
+html[data-site-theme="dark"] .nre-social-help { background: #24233b; }
+.nre-social-page :is(a,button,summary):focus-visible { outline: 2px solid #1769d2; outline-offset: 3px; }

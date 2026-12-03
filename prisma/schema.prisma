@@ -13,6 +13,7 @@ datasource db {
 // ─────────────────────────── AUTH (Auth.js v5) ────────────────────────────
 
 model User {
+  socialConnections SocialConnection[]
   sharedMetaProfiles SharedMetaProfile[]
   templateConversionRequests TemplateConversionRequest[]
   id            String    @id @default(cuid())
@@ -886,4 +887,82 @@ model SharedMetaProfile {
  updatedAt DateTime @updatedAt
  @@unique([userId,externalId])
  @@index([userId])
+}
+
+
+// Separate social-reading grants: never reuse or overwrite Meta Ads credentials.
+model SocialConnection {
+ id String @id @default(cuid())
+ userId String
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ externalUserId String
+ displayName String
+ accessToken String @db.Text
+ tokenExpiresAt DateTime
+ scopes String @db.Text
+ properties SocialProperty[]
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([userId,externalUserId])
+ @@index([externalUserId])
+}
+model SocialProperty {
+ id String @id @default(cuid())
+ connectionId String
+ connection SocialConnection @relation(fields:[connectionId],references:[id],onDelete:Cascade)
+ pageId String
+ name String
+ category String?
+ pageToken String @db.Text
+ instagramId String?
+ instagramUsername String?
+ snapshots SocialSnapshot[]
+ observations SocialContentObservation[]
+ topics SocialContentTopic[]
+ audience SocialAudienceObservation[]
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([connectionId,pageId])
+ @@index([connectionId])
+}
+model SocialSnapshot {
+ id String @id @default(cuid())
+ propertyId String
+ property SocialProperty @relation(fields:[propertyId],references:[id],onDelete:Cascade)
+ platform String
+ rangeKey String
+ payload String @db.Text
+ updatedAt DateTime @updatedAt
+ @@unique([propertyId,platform,rangeKey])
+ @@index([updatedAt])
+}
+model SocialContentObservation {
+ id String @id @default(cuid())
+ propertyId String
+ property SocialProperty @relation(fields:[propertyId],references:[id],onDelete:Cascade)
+ platform String
+ externalId String
+ payload String @db.Text
+ observedAt DateTime @default(now())
+ @@unique([propertyId,platform,externalId])
+ @@index([observedAt])
+}
+model SocialContentTopic {
+ id String @id @default(cuid())
+ propertyId String
+ property SocialProperty @relation(fields:[propertyId],references:[id],onDelete:Cascade)
+ platform String
+ externalId String
+ topic String
+ @@unique([propertyId,platform,externalId])
+}
+model SocialAudienceObservation {
+ id String @id @default(cuid())
+ propertyId String
+ property SocialProperty @relation(fields:[propertyId],references:[id],onDelete:Cascade)
+ platform String
+ day String
+ followers Int
+ observedAt DateTime @default(now())
+ @@unique([propertyId,platform,day])
 }

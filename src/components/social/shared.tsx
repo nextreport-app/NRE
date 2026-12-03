@@ -1,0 +1,136 @@
+"use client";
+import { useEffect, useState } from "react";
+import { socialChange, type SocialPeriod } from "@/lib/social/model";
+export const socialButton =
+  "nre-social-action inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dash-border bg-dash-card px-3 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50";
+export const socialPrimary =
+  "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50";
+export const socialInput =
+  "mt-2 w-full rounded-lg border border-dash-border bg-dash-card px-3 py-2 text-sm";
+export const number = (value: number | null | undefined) =>
+  value == null
+    ? "—"
+    : new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(
+        value,
+      );
+export const date = (value: string) =>
+  new Intl.DateTimeFormat("en-GB", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(`${value}T12:00:00Z`));
+export const range = (period: SocialPeriod) =>
+  `${date(period.start)} – ${date(period.end)}`;
+export function SocialChangeBadge({
+  current,
+  previous,
+}: {
+  current: number | null | undefined;
+  previous: number | null | undefined;
+}) {
+  const change = socialChange(current, previous);
+  return (
+    <span
+      className={`inline-flex rounded-full border px-2 py-1 text-sm font-semibold ${change.tone === "positive" ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-600" : change.tone === "negative" ? "border-red-400/30 bg-red-400/10 text-red-500" : "border-dash-border text-dash-ink-secondary"}`}
+    >
+      {change.label}
+    </span>
+  );
+}
+export function SocialSectionIcon({
+  kind,
+}: {
+  kind: "overview" | "content" | "ideas" | "audience";
+}) {
+  return (
+    <span
+      className="nre-social-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+      aria-hidden="true"
+    >
+      <svg
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {kind === "overview" ? (
+          <>
+            <path d="M4 20V4m0 16h17M9 16v-5m5 5V7m5 9v-4" />
+          </>
+        ) : kind === "content" ? (
+          <>
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <path d="m3 17 5-5 4 4 4-6 5 7" />
+            <circle cx="8" cy="8" r="1" />
+          </>
+        ) : kind === "audience" ? (
+          <>
+            <circle cx="9" cy="8" r="3" />
+            <path d="M3 21v-3a6 6 0 0 1 12 0v3m2-16a3 3 0 0 1 0 6m2 10v-3a6 6 0 0 0-2-4" />
+          </>
+        ) : (
+          <>
+            <path d="M9 18h6m-5 3h4M8 14a6 6 0 1 1 8 0l-1 2H9z" />
+          </>
+        )}
+      </svg>
+    </span>
+  );
+}
+export function useSocialData<T>(
+  url: string,
+  body: Record<string, unknown>,
+  revision = 0,
+) {
+  const key = JSON.stringify(body),
+    [state, setState] = useState<{
+      key: string;
+      data: T | null;
+      error: string;
+      busy: boolean;
+    }>({ key: "", data: null, error: "", busy: true });
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    async function load() {
+      setState({ key, data: null, error: "", busy: true });
+      try {
+        const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              ...JSON.parse(key),
+              ...("force" in JSON.parse(key) ? { force: revision > 0 } : {}),
+            }),
+            signal: controller.signal,
+          }),
+          data = await response.json();
+        if (!response.ok)
+          throw Error(data.error ?? "Social data could not load.");
+        if (active) setState({ key, data, error: "", busy: false });
+      } catch (error) {
+        if (active)
+          setState({
+            key,
+            data: null,
+            error:
+              error instanceof Error
+                ? error.message
+                : "Social data could not load.",
+            busy: false,
+          });
+      }
+    }
+    void load();
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [url, key, revision]);
+  return state.key === key ? state : { key, data: null, error: "", busy: true };
+}

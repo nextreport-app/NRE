@@ -26,7 +26,7 @@ function isActive(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/";
   if (
     href === "/performance/meta-ads" &&
-    ["/performance/google-analytics", "/performance/search-console"].includes(
+    ["/performance/google-analytics", "/performance/search-console", "/performance/social"].includes(
       pathname,
     )
   )
@@ -58,7 +58,7 @@ export function Nav({ admin = false }: { admin?: boolean }) {
                 href={link.href}
                 title={
                   link.href === "/performance/meta-ads"
-                    ? "Monitor Meta Ads, GA4 and SEO across clients"
+                    ? "Monitor social, ads, website and search performance"
                     : link.href === "/reports"
                       ? "Reports and scheduled drafts across all clients"
                       : link.href === "/clients"

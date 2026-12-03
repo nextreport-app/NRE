@@ -26,7 +26,7 @@ export default async function PrivacyPage() {
       </Link>
 
       <h1 className="mt-6 text-3xl font-semibold text-white">Privacy Policy</h1>
-      <p className="mt-2 text-sm text-ink-muted">Effective date: October 27, 2026</p>
+      <p className="mt-2 text-sm text-ink-muted">Effective date: December 3, 2026</p>
 
       <div className="mt-8 space-y-8 text-sm leading-relaxed text-ink-secondary">
         <p>
@@ -78,6 +78,32 @@ export default async function PrivacyPage() {
             <li>maintain and improve the reliability of the service.</li>
           </ul>
           <p className="mt-2">We do not sell your data, and we do not use your uploaded ad data to train any models.</p>
+        </section>
+
+        <section>
+          <h2 className="mb-2 text-lg font-medium text-white">
+            Facebook &amp; Instagram Social Performance
+          </h2>
+          <p>
+            With your permission, we read managed Page and linked Instagram
+            professional-account metadata, captions, public content links and
+            thumbnails, available insights, current follower totals and
+            aggregate audience breakdowns. Social connections are separate
+            from Meta Ads. We store encrypted access grants, private cached
+            insights, observed follower/content counts and theme labels you
+            assign to help you compare performance. We do not retrieve private
+            messages or individual lead details, or publish or edit your Meta
+            content.
+          </p>
+          <p className="mt-2">
+            Disconnect through Social Performance → Manage social connections
+            to remove the connection and its saved social data. Removing our
+            separate social app in Meta also triggers local deletion.
+            Snapshots and observations older than 90 days are pruned when you
+            refresh; connection metadata and theme labels remain until
+            disconnect or account deletion. Social insights are not published
+            through report share links or sent to AI providers.
+          </p>
         </section>
 
         <section>
