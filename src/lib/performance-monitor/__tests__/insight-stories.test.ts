@@ -293,3 +293,17 @@ it("omits missing peak day metrics and labels tie context for one day only", () 
   expect(text).not.toContain("conversion value");
   expect(text).not.toContain("$99");
 });
+
+it('adds campaign spend, impressions and objective-specific cost context for each objective',async()=>{
+ const {campaignStories}=await import('../insight-stories');
+ const make=(id:string,objective:string,results:number,spend:number,cost:number,impressions:number,costLabel:string)=>{
+  const current={spend,results,cpr:cost,impressions,clicks:null,ctr:null,cpc:null};
+  return {id,name:id,objective,costLabel,current,previous:current,comparableResults:false,signals:[]};
+ };
+ const stories=campaignStories([make('Forms','META FORM LEADS',165,1493.25,9.05,20000,'Cost per meta form lead'),make('Traffic','LINK CLICKS',1748,541.88,.31,30000,'Cost per link click')],'USD');
+ expect(stories).toHaveLength(2);
+ expect(stories[0].text).toContain('Cost per meta form lead was $9.05');
+ expect(stories[0].text).toContain('spent $1,493.25 and delivered 20,000 ad impressions');
+ expect(stories[1].text).toContain('Cost per link click was $0.31');
+ expect(stories[1].text).toContain('spent $541.88 and delivered 30,000 ad impressions');
+});

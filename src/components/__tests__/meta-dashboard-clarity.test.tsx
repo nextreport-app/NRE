@@ -101,3 +101,12 @@ it('combines campaigns and dates under one Show performance action', async()=>{
 
  expect(html).not.toContain('Rolling ranges update automatically about hourly');
 });
+it('shows every campaign objective highlight without a collapsed More insights section',()=>{
+ const base=client.performance!.facts!.campaigns[0];
+ const campaigns=[{...base,name:'Form campaign',objective:'META FORM LEADS',costLabel:'Cost per meta form lead'},{...base,id:'traffic',name:'Traffic campaign',objective:'LINK CLICKS',costLabel:'Cost per link click'}];
+ const html=renderToStaticMarkup(<MetaPerformanceDashboard client={{...client,performance:{...client.performance!,facts:{...client.performance!.facts!,campaigns}}}}/>);
+ const highlights=html.slice(html.indexOf('aria-label="Campaign highlights"'),html.indexOf('aria-label="Campaign results"'));
+ expect(highlights).toContain('Campaign · meta form leads');expect(highlights).toContain('Campaign · link clicks');
+ expect(highlights).not.toContain('More performance insights');expect(highlights).not.toContain('<details');
+ expect(highlights).toContain('ad impressions');
+});

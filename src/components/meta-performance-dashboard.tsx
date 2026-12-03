@@ -123,7 +123,7 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
         </div>
       </details>
 
-      <MetaInsightStories stories={campaignStories(campaigns,c.currency)} title="Campaign highlights" scope={`${fresh?"Selected period":"Saved period"} · ${searchDateRange(facts.periodA)}`}/>
+      <MetaInsightStories stories={campaignStories(campaigns,c.currency)} title="Campaign highlights" showAll scope={`${fresh?"Selected period":"Saved period"} · ${searchDateRange(facts.periodA)}`}/>
 
       <section
         aria-label="Campaign results"
