@@ -1,4 +1,5 @@
 "use client";
+import { RefreshIcon } from "../refresh-icon";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { OverviewNavigation } from "../overview-navigation";
@@ -591,6 +592,7 @@ function SocialView({
           disabled={state.busy}
           onClick={onRefresh}
         >
+          <RefreshIcon spinning={state.busy} />{" "}
           Refresh insights
         </button>
       </div>

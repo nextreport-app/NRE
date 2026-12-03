@@ -1,4 +1,5 @@
 "use client";
+import { RefreshIcon } from "./refresh-icon";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { MetaClientAccountSelector } from "./meta-client-account-selector";
@@ -248,13 +249,14 @@ export function ScheduledReportsCard({
           <h3 className="text-lg font-semibold">Your automations</h3>
           <button
             type="button"
-            className={button}
+            className={`${button} gap-2`}
             disabled={busy}
             onClick={() => {
               setError("");
               void load().catch((e) => setError(e.message));
             }}
           >
+            <RefreshIcon spinning={busy} />{" "}
             Refresh reports
           </button>
         </div>

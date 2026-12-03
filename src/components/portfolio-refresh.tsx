@@ -1,4 +1,5 @@
 "use client";
+import { RefreshIcon } from "./refresh-icon";
 import { useEffect, useRef, useState } from "react";
 import type { OverviewRow } from "@/lib/agency-overview";
 import {
@@ -126,11 +127,12 @@ export function PortfolioRefresh({
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
-            className="rounded-xl border border-dash-border bg-dash-card px-4 py-2 font-semibold text-dash-accent hover:border-dash-accent disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-dash-border bg-dash-card px-4 py-2 font-semibold text-dash-accent hover:border-dash-accent disabled:opacity-50"
             title="Fetch updated Meta data. Checks are limited to once every five minutes."
             disabled={disabled || running}
             onClick={() => void refresh(true)}
           >
+            <RefreshIcon spinning={running} />
             {running ? "Refreshing…" : "Refresh data"}
           </button>
           {running && (

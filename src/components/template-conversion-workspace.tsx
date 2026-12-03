@@ -1,4 +1,5 @@
 "use client";
+import { RefreshIcon } from "./refresh-icon";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -215,8 +216,9 @@ export function TemplateConversionWorkspace({
           )}
           <button
             onClick={() => void load().catch((e) => setError(e.message))}
-            className={button}
+            className={`${button} gap-2`}
           >
+            <RefreshIcon />{" "}
             Refresh
           </button>
         </div>
