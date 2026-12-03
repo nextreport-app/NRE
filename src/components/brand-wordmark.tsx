@@ -14,6 +14,7 @@ export function BrandWordmark({ className = "h-7 w-auto", inverse = false }: {
       className={`nre-brand-wordmark ${className}`}>
       <svg x="0" y={(artwork.height - iconSize) / 2} width={iconSize} height={iconSize} viewBox="0 0 64 64" aria-hidden="true">
         <path d={icon.pagePath} fill={icon.color} />
+        <path d={icon.cutoutsPath} fill="#fff" />
       </svg>
       <g transform={`translate(${textOffset} 0)`} fill={ink}>
         <path d={artwork.inkPath} />
