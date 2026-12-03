@@ -30,7 +30,7 @@ function SectionIcon({ kind }: {kind: "account" | "campaigns"}) {
 
 function SectionComparisonDates({ current, previous, timezone, custom = false }: { current: { startIso: string; endIso: string }; previous: { startIso: string; endIso: string }; timezone: string; custom?: boolean }) {
   const days = Math.round((Date.parse(current.endIso)-Date.parse(current.startIso))/86400000)+1;
-  return <div className="nre-meta-dates my-4 rounded-xl border border-dash-border p-4"><p className="text-base font-bold sm:text-lg">{custom ? "Selected" : "Last"} {days} {days === 1 ? "day" : "days"} vs previous {days} {days === 1 ? "day" : "days"}</p><div className="mt-3 grid gap-3 sm:grid-cols-2"><p><span className="block text-sm font-medium text-dash-ink-secondary">Selected period</span><strong className="mt-1 block text-base">{searchDateRange(current)}</strong></p><p><span className="block text-sm font-medium text-dash-ink-secondary">Previous period</span><strong className="mt-1 block text-base">{searchDateRange(previous)}</strong></p></div><p className="mt-3 text-sm text-dash-ink-secondary">{timezone}</p></div>;
+  return <div className="nre-meta-dates my-3 rounded-lg border border-dash-border p-3"><p className="text-base font-semibold">{custom ? "Selected" : "Last"} {days} {days === 1 ? "day" : "days"} vs previous {days} {days === 1 ? "day" : "days"}</p><div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm"><p><span className="mr-2 text-dash-ink-secondary">Selected</span><strong>{searchDateRange(current)}</strong></p><p><span className="mr-2 text-dash-ink-secondary">Previous</span><strong>{searchDateRange(previous)}</strong></p><p className="text-xs text-dash-ink-secondary">{timezone}</p></div></div>;
 }
 
 export function MetaPerformanceDashboard({client}:{client:OverviewRow}) {
@@ -80,13 +80,13 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
       : null;
   const budgetCritical = budgetAlert?.tone === "critical";
   return (
-    <div className="mt-5 space-y-6">
+    <div className="mt-4 space-y-4">
 
       <details
         key={c.id}
         open
         aria-label="Account metrics"
-        className="nre-meta-section rounded-2xl border border-blue-400/25 bg-dash-bg p-4 sm:p-5"
+        className="nre-meta-section rounded-2xl border border-blue-400/25 bg-dash-bg p-3 sm:p-4"
       >
         <summary className="nre-meta-section-heading cursor-pointer list-none [&::-webkit-details-marker]:hidden"><SectionIcon kind="account"/><h3>{scope}</h3><span aria-hidden="true" className="ml-auto text-base">⌄</span></summary>
         <SectionComparisonDates current={facts.periodA} previous={facts.periodB} timezone={c.timezone} custom={!!c.performance?.config?.performanceCustomStart}/>
@@ -141,7 +141,7 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
       <MetaPerformanceInsights clientId={c.id} currency={c.currency} timezone={c.timezone} checkedAt={sourceCheckedAt} campaignIds={scope==="Account totals"?null:sourceFacts.campaigns.map(row=>row.id!).filter(Boolean)} metricKeys={metricKeys} sourceCurrent={sourceCheckedAt===c.performance?.checkedAt}/>
       <section
         aria-label="Campaign results"
-        className="nre-meta-section rounded-2xl border border-dash-border bg-dash-bg p-4 sm:p-5"
+        className="nre-meta-section rounded-2xl border border-dash-border bg-dash-bg p-3 sm:p-4"
       >
         <h3 className="nre-meta-section-heading"><SectionIcon kind="campaigns"/>Campaign comparisons</h3>
         <SectionComparisonDates current={facts.periodA} previous={facts.periodB} timezone={c.timezone} custom={!!c.performance?.config?.performanceCustomStart}/>
@@ -160,7 +160,7 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
             <article
               id={`meta-campaign-${c.id}-${index}`}
               key={campaign.id ?? campaign.name}
-              className="mt-4 scroll-mt-6 rounded-2xl border border-dash-border bg-dash-bg p-4 sm:p-5"
+              className="mt-4 scroll-mt-6 rounded-2xl border border-dash-border bg-dash-bg p-3 sm:p-4"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">

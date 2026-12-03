@@ -67,8 +67,8 @@ export function MetaDashboardExplorer({client:c,children}:{client:OverviewRow;ch
     </details>
    </div>
    {draft.filters.campaignIds&&draft.filters.campaignIds.length>100&&<p className="mt-3 text-sm text-dash-error">Select up to 100 campaigns, or use All campaigns.</p>}
-   <div className="nre-meta-customization-footer mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-dash-border pt-3">
-    <div className="min-w-0 flex-1"><p className="text-sm text-dash-ink-secondary">Selections are remembered when you show performance.</p><p role="status" className={`mt-1 text-sm ${dirty?'font-medium text-dash-accent':'text-dash-ink-secondary'}`}>{dirty?'Changes not applied':notice||'Campaign totals and selected ad sets/ads appear separately.'}</p></div>
+   <div className="nre-meta-customization-footer mt-3 flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-center border-t border-dash-border pt-3">
+    <div className="min-w-0 flex-1 sm:min-w-48"><p className="text-sm text-dash-ink-secondary">Selections are remembered when you show performance.</p><p role="status" className={`mt-1 text-sm ${dirty?'font-medium text-dash-accent':'text-dash-ink-secondary'}`}>{dirty?'Changes not applied':notice||'Campaign totals and selected ad sets/ads appear separately.'}</p></div>
     <div className="flex flex-wrap items-center gap-2"><button type="button" className={secondary} disabled={busy||loading} onClick={()=>{const next=defaultCustomization();setPreferencesFailed(false);setDraft(next);void apply(next);}}>Reset selections</button><button type="button" className={primary} disabled={busy||loading||preferencesFailed||draft.filters.campaignIds?.length===0||(draft.filters.campaignIds?.length??0)>100||draft.filters.metricKeys?.length===0} onClick={()=>void apply()}>{busy?'Loading performance…':'Show performance'}</button></div>
    </div>
    {error&&<p role="alert" className="mt-3 text-sm text-dash-error">{error}</p>}
