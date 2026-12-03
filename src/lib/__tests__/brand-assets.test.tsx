@@ -12,7 +12,9 @@ describe("NextReport cut-paper artwork", () => {
     const html = renderToStaticMarkup(<BrandWordmark />);
     expect(html).toContain('aria-label="NextReport"');
     expect(html).toContain('role="img"');
-    expect(html).toContain('fill="#1769d2"');
+    expect(html).toContain('<linearGradient');
+    expect(html).toContain('stop-color="#17b4ff"');
+    expect(html).toContain('fill="#fff"');
     expect(html).toContain('viewBox="0 0 64 64"');
     expect(html).not.toMatch(/<text|<image|<img/);
     expect(renderToStaticMarkup(<BrandWordmark inverse />)).toMatch(/<g[^>]+fill="#ffffff"/);

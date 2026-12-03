@@ -12,7 +12,32 @@
   "reportIcon": {
     "pagePath": "M19 4H44L55 15V25H34A3.5 3.5 0 0 0 34 32H55V40H34A3.5 3.5 0 0 0 34 47H55V50Q55 60 45 60H19Q9 60 9 50V14Q9 4 19 4Z",
     "cutoutsPath": "M55 25H34A3.5 3.5 0 0 0 34 32H55ZM55 40H34A3.5 3.5 0 0 0 34 47H55Z",
-    "color": "#1769d2"
+    "color": "#1769d2",
+    "gradientStops": [
+      {
+        "offset": "0%",
+        "color": "#17b4ff"
+      },
+      {
+        "offset": "50%",
+        "color": "#0874f9"
+      },
+      {
+        "offset": "100%",
+        "color": "#2525b8"
+      }
+    ],
+    "facetPath": "M44 4L55 15V22L44 13Z",
+    "facetStops": [
+      {
+        "offset": "0%",
+        "color": "#6dd0ff"
+      },
+      {
+        "offset": "100%",
+        "color": "#278fff"
+      }
+    ]
   },
   "lockup": {
     "iconSize": 90,
