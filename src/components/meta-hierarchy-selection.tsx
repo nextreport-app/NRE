@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import type {CampaignPerformance} from '@/lib/performance-monitor/facts';
 import type {DrilldownResponse} from '@/lib/performance-monitor/drilldown';
 import type {DashboardCustomization} from '@/lib/performance-monitor/customization';
+import {MetaCustomizationSummary} from './meta-customization-summary';
 const button='min-h-11 cursor-pointer rounded-lg border border-dash-border px-3 py-2 text-sm font-semibold text-dash-accent disabled:cursor-not-allowed disabled:opacity-50';
 const input='mt-1 w-full rounded-lg border border-dash-border bg-dash-card px-3 py-2 text-sm';
 type Parent={id:string;name:string;campaignId:string};
@@ -37,7 +38,7 @@ function EntityPicker({level,clientId,checkedAt,parents,value,onChange,disabled}
       onChange({...value,adsets:checked?[...value.adsets,{id:entity.id,name:entity.name,campaignId:parent.campaignId}]:value.adsets.filter(row=>row.id!==entity.id),ads:checked?value.ads:value.ads.filter(row=>row.adsetId!==entity.id)});
     }else onChange({...value,ads:checked?[...value.ads,{id:entity.id,name:entity.name,campaignId:parent.campaignId,adsetId:parent.id,adsetName:parent.name}]:value.ads.filter(row=>row.id!==entity.id)});
   }
-  return <details className="rounded-xl border border-dash-border p-3"><summary className="min-h-8 cursor-pointer font-semibold">{label} · {rows.length?`${rows.length} selected`:'None selected'}</summary>
+  return <details className="nre-meta-customization-card rounded-xl border border-dash-border bg-dash-card p-4"><MetaCustomizationSummary kind={level} title={label} status={rows.length?`${rows.length} selected`:'Optional · None selected'}/>
     <p className="mt-2 text-sm text-dash-ink-secondary">{level==='adset'?'Choose a campaign to add ad-set comparisons.':'Choose a selected ad set to add individual ads.'}</p>
     {parents.length>0?<>
       <label className="mt-3 block text-sm">{level==='adset'?'Campaign for ad sets':'Ad set for ads'}<select className={input} aria-label={level==='adset'?'Campaign for ad sets':'Ad set for ads'} disabled={disabled||busy} value={parentId} onChange={e=>{setSearch('');void load(e.target.value);}}><option value="">Choose {level==='adset'?'campaign':'ad set'}…</option>{parents.map(parent=><option key={parent.id} value={parent.id}>{parent.name}</option>)}</select></label>
