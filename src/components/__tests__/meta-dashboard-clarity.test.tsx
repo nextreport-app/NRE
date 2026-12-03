@@ -51,9 +51,9 @@ it('colors decreased spend red without reversing the meaning of lower acquisitio
  expect(html).toMatch(/title="Spend change, not a performance rating"[^>]*class="[^"]*text-red-400/);
  expect(html).toContain('−87.5%');
 });
-it('uses two large section headings and removes redundant summary labels',()=>{
+it('distinguishes comparisons and new insight sections without redundant summaries',()=>{
  const html=renderToStaticMarkup(<MetaPerformanceDashboard client={client}/>);
- expect(html.match(/nre-meta-section-icon/g)).toHaveLength(2);
+ expect(html.match(/nre-meta-section-icon/g)).toHaveLength(5);
  expect(html).toContain('nre-meta-section-heading');
  expect(html).not.toContain('What improved');
  expect(html).not.toContain('Highlighted figures show the selected period.');

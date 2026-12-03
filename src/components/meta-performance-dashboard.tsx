@@ -19,6 +19,7 @@ import {
 import {MetricHighlights,MetricsTable} from "./meta-comparison-metrics";
 import { PortfolioBadge } from "./portfolio-board";
 import {MetaDashboardExplorer} from "./meta-dashboard-explorer";
+import {MetaPerformanceInsights} from "./meta-performance-insights";
 import {includeMetric} from "@/lib/performance-monitor/explorer";
 import type {PerformanceFacts} from "@/lib/performance-monitor/facts";
 
@@ -137,6 +138,7 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
           </div>
         </div>
       </details>
+      <MetaPerformanceInsights clientId={c.id} currency={c.currency} timezone={c.timezone} checkedAt={sourceCheckedAt} campaignIds={scope==="Account totals"?null:sourceFacts.campaigns.map(row=>row.id!).filter(Boolean)} metricKeys={metricKeys} sourceCurrent={sourceCheckedAt===c.performance?.checkedAt}/>
       <section
         aria-label="Campaign results"
         className="nre-meta-section rounded-2xl border border-dash-border bg-dash-bg p-4 sm:p-5"

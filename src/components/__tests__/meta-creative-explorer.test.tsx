@@ -1,0 +1,10 @@
+import {expect,it} from 'vitest';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {MetaCreativeExplorer} from '../meta-creative-explorer';
+import {buildDrilldownEntity} from '@/lib/performance-monitor/drilldown';
+import type {AnalysisResponse} from '@/lib/performance-monitor/analysis';
+const row={campaign_id:'1',adset_id:'10',ad_name:'Ad A',adset_name:'Set A',spend:'100',impressions:'1000',optimization_goal:'OFFSITE_CONVERSIONS',actions:[{action_type:'offsite_conversion.fb_pixel_purchase',value:'10'}]};
+const entity=buildDrilldownEntity('100','ad',row,row,{id:'10',optimization_goal:'OFFSITE_CONVERSIONS',promoted_object:{pixel_id:'9',custom_event_type:'PURCHASE'}});
+const data={creatives:[{entity,campaignName:'Purchase campaign',details:{status:'ACTIVE',thumbnailUrl:null,headline:null,body:null,destinationUrl:null,multipleAssets:true}}]} as unknown as AnalysisResponse;
+it('shows custom metrics even when they are outside recommended highlight cards',()=>{const html=renderToStaticMarkup(<MetaCreativeExplorer data={data} currency="USD" metricKeys={['impressions']}/>);expect(html).toContain('Impressions');expect(html).toContain('1,000');expect(html).not.toContain('Cost Per Purchase');expect(html).not.toContain('Amount spent');});
+it('marks multi-asset previews even when no caption was available and omits downloads',()=>{const html=renderToStaticMarkup(<MetaCreativeExplorer data={data} currency="USD" metricKeys={null}/>);expect(html).toContain('Multiple assets; preview and copy are examples. Metrics cover the whole ad.');expect(html).toContain('Current creative');expect(html).not.toContain('Download');});
