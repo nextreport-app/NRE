@@ -1,0 +1,56 @@
+"use client";
+import {useEffect,useRef,useState} from 'react';
+import type {MetaAnalysisKind} from '@/lib/meta-api';
+import type {AnalysisResponse} from '@/lib/performance-monitor/analysis';
+import {searchDateRange} from '@/lib/search-console/presentation';
+import {CustomizationIcon} from './meta-customization-summary';
+import {MetaDailyTrend} from './meta-daily-trend';
+import {MetaPlacementComparison} from './meta-placement-comparison';
+import {MetaCreativeExplorer} from './meta-creative-explorer';
+const button='nre-meta-insight-action min-h-11 cursor-pointer rounded-lg border border-dash-border bg-dash-card px-3 py-2 text-sm font-semibold text-dash-accent disabled:cursor-not-allowed disabled:opacity-50';
+const names:Record<MetaAnalysisKind,{title:string;description:string;icon:'metrics'|'adset'|'ad'}>={trends:{title:'Daily performance trends',description:'See when performance changed.',icon:'metrics'},placements:{title:'Platforms & placements',description:'Compare where your ads delivered results.',icon:'adset'},creatives:{title:'Creative explorer',description:'Compare ad copy and creative performance.',icon:'ad'}};
+export function MetaPerformanceInsights({clientId,currency,timezone,checkedAt,campaignIds,metricKeys,sourceCurrent}:{clientId:string;currency:string;timezone:string;checkedAt:string|undefined;campaignIds:string[]|null;metricKeys:string[]|null;sourceCurrent:boolean}) {
+  const scope=campaignIds===null?'All campaigns':`${campaignIds.length} selected ${campaignIds.length===1?'campaign':'campaigns'}`;
+  return <div className="space-y-5">{(['trends','placements','creatives']as const).map(kind=><AnalysisPanel key={`${clientId}:${checkedAt}:${JSON.stringify(campaignIds)}:${kind}`} kind={kind} clientId={clientId} checkedAt={checkedAt} campaignIds={campaignIds} currency={currency} timezone={timezone} metricKeys={metricKeys} scope={scope} enabled={sourceCurrent&&!!checkedAt}/>)}</div>;
+}
+function AnalysisPanel({kind,clientId,checkedAt,campaignIds,currency,timezone,metricKeys,scope,enabled}:{kind:MetaAnalysisKind;clientId:string;checkedAt:string|undefined;campaignIds:string[]|null;currency:string;timezone:string;metricKeys:string[]|null;scope:string;enabled:boolean}) {
+  const [open,setOpen]=useState(kind==='trends'),[page,setPage]=useState(0),[search,setSearch]=useState(''),[appliedSearch,setAppliedSearch]=useState(''),[metricKey,setMetricKey]=useState('spend'),[attempt,setAttempt]=useState(0);
+  const cache=useRef(new Map<string,AnalysisResponse>());
+  const [state,setState]=useState<{key:string;data:AnalysisResponse|null;busy:boolean;error:string}>({key:'',data:null,busy:false,error:''});
+  const body=JSON.stringify({kind,campaignIds,checkedAt,...(kind==='creatives'?{page,search:appliedSearch}:{})});
+  const data=state.key===body?state.data:null,busy=enabled&&open&&(state.key!==body||state.busy),error=state.key===body?state.error:'';
+  useEffect(()=>{
+    if(!open||!enabled)return;
+    const controller=new AbortController();let active=true;
+    async function load(){
+      setState({key:body,data:null,busy:true,error:''});
+      try {
+        let result=cache.current.get(body);
+        if(!result){const response=await fetch(`/api/clients/${encodeURIComponent(clientId)}/performance-insights`,{method:'POST',headers:{'Content-Type':'application/json'},body,signal:controller.signal});const value=await response.json();if(!response.ok)throw Error(value.error??'This analysis could not load.');if(value.kind!==kind||value.sourceCheckedAt!==checkedAt||!Array.isArray(value.metrics)||!Array.isArray(value.warnings)||(kind==='trends'&&(!Array.isArray(value.current)||!Array.isArray(value.previous)))||(kind==='placements'&&(!Array.isArray(value.buckets)||!Array.isArray(value.platforms)))||(kind==='creatives'&&!Array.isArray(value.creatives)))throw Error('The comparison changed. Refresh the dashboard and retry.');result=value as AnalysisResponse;cache.current.set(body,result);}
+        if(active)setState({key:body,data:result,busy:false,error:''});
+      }catch(e){if(active)setState({key:body,data:null,busy:false,error:e instanceof Error?e.message:'This analysis could not load.'});}
+    }
+    void load();return()=>{active=false;controller.abort();};
+  },[open,enabled,body,clientId,kind,checkedAt,attempt]);
+  const catalog=(data?.metrics??[]).filter(metric=>metricKeys===null||metricKeys.includes(metric.family)),metric=catalog.find(metric=>metric.key===metricKey)??catalog[0],copy=names[kind];
+  function refresh(){cache.current.clear();setAttempt(value=>value+1);}
+  return <details open={open} onToggle={event=>setOpen(event.currentTarget.open)} className="nre-meta-section nre-meta-insights rounded-2xl border border-dash-border bg-dash-bg p-4 sm:p-5">
+    <summary className="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden"><span aria-hidden="true" className="nre-meta-section-icon"><CustomizationIcon kind={copy.icon}/></span><span className="min-w-0 flex-1"><span className="block text-xl font-bold sm:text-2xl">{copy.title}</span><span className="mt-1 block text-sm text-dash-ink-secondary">{copy.description}</span></span><span aria-hidden="true" className="text-lg">{open?'−':'+'}</span></summary>
+    {open&&<div className="mt-4">
+      <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm font-medium text-dash-ink-secondary">{scope}</p><button type="button" className={button} disabled={busy||!enabled} onClick={refresh}>Refresh this section</button></div>
+      {!enabled&&<p className="mt-3 text-sm">Refresh the dashboard comparison before loading these insights.</p>}
+      {busy&&<p role="status" className="mt-4 text-sm">Loading {copy.title.toLowerCase()}…</p>}
+      {error&&<div role="alert" className="mt-4 text-sm text-dash-error">{error} <button type="button" className={`${button} ml-2`} onClick={refresh}>Retry</button></div>}
+      {data&&<>
+        <div className="my-4 grid gap-3 rounded-xl border border-dash-border bg-dash-card p-3 sm:grid-cols-2"><p className="text-sm"><span className="block text-dash-ink-secondary">Selected period</span><strong className="mt-1 block text-base">{searchDateRange(data.periodA)}</strong></p><p className="text-sm"><span className="block text-dash-ink-secondary">Previous period</span><strong className="mt-1 block text-base">{searchDateRange(data.periodB)}</strong></p></div>
+        {kind!=='creatives'&&catalog.length>0&&<label className="block text-sm font-medium">Comparison metric<select aria-label={`${copy.title} metric`} value={metric.key} onChange={event=>setMetricKey(event.target.value)} className="mt-2 w-full rounded-lg border border-dash-border bg-dash-card px-3 py-2 sm:max-w-sm">{catalog.map(item=><option key={item.key} value={item.key}>{item.label}</option>)}</select></label>}
+        {kind!=='creatives'&&!catalog.length&&<p className="mt-3 text-sm">No chart metrics match your customization. Choose spend, impressions, link clicks or objective results above.</p>}
+        {kind==='trends'&&metric&&<MetaDailyTrend data={data} metric={metric} currency={currency}/>}
+        {kind==='placements'&&metric&&<MetaPlacementComparison data={data} metric={metric} currency={currency}/>}
+        {kind==='creatives'&&<><form className="flex flex-wrap items-end gap-2" onSubmit={event=>{event.preventDefault();setPage(0);setAppliedSearch(search.trim());}}><label className="min-w-0 flex-1 text-sm">Search ads, campaigns or ad sets<input maxLength={100} value={search} onChange={event=>setSearch(event.target.value)} className="mt-2 w-full rounded-lg border border-dash-border bg-dash-card px-3 py-2"/></label><button type="submit" className={button}>Search creatives</button></form><p className="mt-3 text-xs text-dash-ink-secondary">Ordered by selected-period spend. Results follow each ad set’s current goal; historical settings may differ.</p><MetaCreativeExplorer data={data} currency={currency} metricKeys={metricKeys}/><nav aria-label="Creative explorer pages" className="mt-4 flex flex-wrap items-center justify-between gap-3"><span className="text-sm">Page {(data.page??0)+1} of {data.pages} · {data.total} spending ads</span><div className="flex gap-2"><button type="button" className={button} disabled={(data.page??0)===0} onClick={()=>setPage((data.page??0)-1)}>Previous</button><button type="button" className={button} disabled={(data.page??0)+1>=(data.pages??1)} onClick={()=>setPage((data.page??0)+1)}>Next</button></div></nav></>}
+        {data.warnings.map(warning=><p key={warning} className="mt-3 text-sm text-amber-400">{warning}</p>)}
+        <p className="mt-4 text-xs text-dash-ink-secondary">{timezone} · Live data fetched {new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:timezone}).format(new Date(data.fetchedAt))}</p>
+      </>}
+    </div>}
+  </details>;
+}

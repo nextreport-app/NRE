@@ -238,6 +238,8 @@ export interface MetaInsightResultMetric {
 export interface MetaInsightRow {
   action_values?: MetaInsightAction[];
   campaign_name?: string;
+  publisher_platform?: string;
+  platform_position?: string;
   adset_name?: string;
   ad_name?: string;
   ad_id?: string;
@@ -781,4 +783,36 @@ export async function fetchMetaAdPresentation(accessToken:string,id:string):Prom
   const response=await fetchMetaGraph(url,accessToken);const data=await response.json().catch(()=>null);
   if(!response.ok||data?.error||data?.id!==id)throw new ServiceError("Ad preview is unavailable. Comparison data is unchanged.",502);
   return {status:typeof data.effective_status==="string"?data.effective_status.slice(0,100):null,thumbnailUrl:safeMetaThumbnail(data.creative?.thumbnail_url)};
+}
+
+export type MetaAnalysisKind = 'trends' | 'placements' | 'creatives';
+/** Dedicated, bounded read-only queries; never change the report wizard's query contract. */
+export async function fetchMetaAnalysisInsights(params:{accessToken:string;adAccountId:string;sinceIso:string;untilIso:string;kind:MetaAnalysisKind;campaignIds:string[]|null}):Promise<MetaInsightRow[]> {
+  if(!/^(act_)?\d+$/.test(params.adAccountId))throw new ServiceError('Choose a valid ad account.');
+  const validDate=(value:string)=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(`${value}T12:00:00Z`).toISOString().slice(0,10)===value;
+  if(!validDate(params.sinceIso)||!validDate(params.untilIso)||params.sinceIso>params.untilIso||Date.parse(params.untilIso)-Date.parse(params.sinceIso)>30*86400000)throw new ServiceError('Choose a comparison of up to 31 days.');
+  const url=new URL(`${metaGraphBase()}/${normalizeMetaAdAccountId(params.adAccountId)}/insights`);
+  const creative=params.kind==='creatives';
+  url.searchParams.set('level',creative?'ad':'campaign');
+  url.searchParams.set('fields',`campaign_id,campaign_name,${creative?'adset_id,adset_name,ad_id,ad_name,optimization_goal,conversions,video_thruplay_watched_actions,video_continuous_2_sec_watched_actions,':''}date_start,date_stop,spend,impressions,clicks,inline_link_clicks,actions,action_values`);
+  url.searchParams.set('time_increment',params.kind==='trends'?'1':'all_days');
+  if(params.kind==='placements')url.searchParams.set('breakdowns','publisher_platform,platform_position');
+  if(params.campaignIds!==null){if(!params.campaignIds.length||params.campaignIds.length>100||params.campaignIds.some(id=>!/^\d+$/.test(id)))throw new ServiceError('Choose valid campaigns.');url.searchParams.set('filtering',JSON.stringify([{field:'campaign.id',operator:'IN',value:params.campaignIds}]));}
+  url.searchParams.set('time_range',JSON.stringify({since:params.sinceIso,until:params.untilIso}));
+  url.searchParams.set('use_unified_attribution_setting','true');url.searchParams.set('action_report_time','impression');url.searchParams.set('limit','250');url.searchParams.set('access_token',params.accessToken);
+  const rows:MetaInsightRow[]=[],visited=new Set<string>();let next:string|undefined=url.toString();
+  while(next){if(visited.has(next)||visited.size>=40)throw new ServiceError('This analysis is too large. Select fewer campaigns and retry.',422);visited.add(next);const page=await fetchMetaInsightsPageWithRetry(next,params.accessToken);if(!Array.isArray(page.data))throw new ServiceError('Meta returned incomplete analysis data.',502);rows.push(...page.data);if(rows.length>10000)throw new ServiceError('This analysis is too large. Select fewer campaigns and retry.',422);next=page.paging?.next;}
+  return rows;
+}
+export interface MetaCreativeDetails {status:string|null;thumbnailUrl:string|null;headline:string|null;body:string|null;destinationUrl:string|null;multipleAssets:boolean;}
+export async function fetchMetaCreativeDetails(token:string,id:string,scope:{accountId:string;campaignId:string;adsetId:string}):Promise<MetaCreativeDetails> {
+  if(!/^\d+$/.test(id))throw new ServiceError('Choose a valid ad.');
+  const url=new URL(`${metaGraphBase()}/${id}`);url.searchParams.set('fields','id,account_id,campaign_id,adset_id,effective_status,creative{thumbnail_url,title,body,object_story_spec,asset_feed_spec}');url.searchParams.set('access_token',token);
+  const response=await fetchMetaGraph(url,token),data=await response.json().catch(()=>null);
+  if(!response.ok||data?.error||data?.id!==id)throw new ServiceError('Creative details are unavailable.',502);
+  if(String(data.account_id??'').replace(/^act_/,'')!==scope.accountId.replace(/^act_/,'')||data.campaign_id!==scope.campaignId||data.adset_id!==scope.adsetId)throw new ServiceError('The creative does not belong to this comparison.',403);
+  const creative=data.creative??{},story=creative.object_story_spec??{},assets=creative.asset_feed_spec??{},link=story.link_data??{},video=story.video_data??{};
+  const text=(value:unknown,max:number)=>typeof value==='string'&&value.trim()?value.trim().slice(0,max):null;
+  let destinationUrl:string|null=null;try{const target=new URL(link.link??video.call_to_action?.value?.link);if(['http:','https:'].includes(target.protocol)&&!target.username&&!target.password&&!/(access_token|appsecret_proof)=/i.test(target.hash)&&![...target.searchParams.keys()].some(key=>['access_token','appsecret_proof'].includes(key.toLowerCase())))destinationUrl=target.href.slice(0,2000);}catch{}
+  return {status:text(data.effective_status,100),thumbnailUrl:safeMetaThumbnail(creative.thumbnail_url),headline:text(creative.title??link.name??video.title??assets.titles?.[0]?.text,300),body:text(creative.body??link.message??video.message??assets.bodies?.[0]?.text,3000),destinationUrl,multipleAssets:['titles','bodies','images','videos'].some(key=>Array.isArray(assets[key])&&assets[key].length>1)};
 }

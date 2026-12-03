@@ -153,3 +153,7 @@ html[data-site-theme="dark"] .nre-meta-customization { background: linear-gradie
 html[data-site-theme="dark"] .nre-meta-customization-icon { background: #29496d; color: #b3d5ff; }
 html[data-site-theme="dark"] .nre-meta-customization-value { background: #243b54; color: #c1d9f5; }
 html[data-site-theme="dark"] .nre-meta-customization-chevron { color: #a0c4ed; }
+
+/* Analysis controls retain the Meta dashboard's blue palette in either theme. */
+.nre-meta-insights :is(.nre-meta-insight-action, .nre-meta-insight-link) { color: #1769d2; }
+html[data-site-theme="dark"] .nre-meta-insights :is(.nre-meta-insight-action, .nre-meta-insight-link) { color: #b3d5ff; }
