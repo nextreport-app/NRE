@@ -194,3 +194,6 @@ html[data-site-theme="dark"] .nre-meta-customization .nre-meta-recommended { bac
 /* Active grouping controls retain white text under workspace button overrides. */
 html[data-site-theme] .nre-meta-performance .nre-meta-grouping-button[aria-pressed="true"] { background:#1769d2; color:#fff; }
 .nre-meta-performance .nre-meta-campaign-detail .nre-meta-section-icon { width:1.75rem; height:1.75rem; }
+
+/* Make the selected comparison range clear in both workspace themes. */
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-meta-performance button.nre-meta-date-preset[aria-pressed="true"] { background:#1769d2; border-color:#1769d2; color:#fff; }

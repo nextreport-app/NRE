@@ -125,7 +125,7 @@ export function DecisionSettingsPanel({
                 type="button"
                 disabled={busy}
                 aria-pressed={mode === v}
-                className={`${button} ${mode === v ? "border-dash-ink-secondary bg-dash-card text-dash-ink ring-1 ring-inset ring-dash-ink-secondary" : ""}`}
+                className={`nre-meta-date-preset ${button} ${mode === v ? "border-blue-600 bg-blue-600 text-white" : ""}`}
                 onClick={() => {
                   setMode(v);
                   setNotice("");
