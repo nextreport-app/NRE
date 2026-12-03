@@ -60,9 +60,8 @@ export function MetricsTable({
     <>
     <div className="mt-3 space-y-3 sm:hidden" aria-label="Metric comparisons">
       {metrics.map(metric => <div key={metric.key} className="rounded-lg border border-dash-border bg-dash-card p-3">
-        <p className="text-base font-semibold">{metric.label}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">{metric.label}</p><Change metric={metric} fresh={fresh}/></div>
         <div className="mt-2 grid grid-cols-2 gap-3"><p><span className="block text-sm text-dash-ink-secondary">Selected period</span><strong className="mt-1 block text-base tabular-nums">{formatted(metric.current,metric.unit,currency)}</strong></p><p><span className="block text-sm text-dash-ink-secondary">Previous period</span><span className="mt-1 block text-base tabular-nums">{formatted(metric.previous,metric.unit,currency)}</span></p></div>
-        <div className="mt-2"><Change metric={metric} fresh={fresh}/></div>
       </div>)}
     </div>
     <div className="nre-meta-metrics-table mt-3 hidden max-w-full overflow-x-auto sm:block">

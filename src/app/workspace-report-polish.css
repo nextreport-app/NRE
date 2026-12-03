@@ -175,3 +175,18 @@ html[data-site-theme="dark"] .nre-social-help { background: #24233b; }
 /* The recommended metric preset stays distinct from neutral selection counts. */
 .nre-meta-customization .nre-meta-recommended { background: #e1edff; color: #0958c4; box-shadow: 0 1px 3px rgb(23 105 210 / 16%); }
 html[data-site-theme="dark"] .nre-meta-customization .nre-meta-recommended { background: #244b78; color: #c2dfff; box-shadow: 0 1px 3px rgb(10 29 53 / 25%); }
+
+/* Compact Meta dashboard rhythm; retain readable figures and touch targets. */
+.nre-meta-performance .nre-meta-section { padding: .875rem; }
+.nre-meta-performance .nre-meta-section-heading { gap: .625rem; font-size: 1.25rem; }
+.nre-meta-performance .nre-meta-section-icon { width: 2.25rem; height: 2.25rem; border-radius: .625rem; }
+.nre-meta-performance .nre-meta-section .nre-ga4-metric-card { padding: .75rem; }
+.nre-meta-performance .nre-meta-section .nre-ga4-metric-card dd { margin-top: .375rem; }
+.nre-meta-performance .nre-meta-metrics-table th { padding-top: .5rem; padding-bottom: .5rem; }
+.nre-meta-daily-compact .nre-meta-day-detail { padding: .625rem .75rem; }
+.nre-meta-daily-compact .nre-meta-day-values { margin-top: .5rem; }
+@media (min-width:640px) {
+  .nre-meta-daily-compact .nre-meta-day-detail { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.5rem 1rem; align-items:end; }
+  .nre-meta-daily-compact .nre-meta-day-header { grid-column:1 / -1; }
+  .nre-meta-daily-compact .nre-meta-day-values { margin-top:0; }
+}

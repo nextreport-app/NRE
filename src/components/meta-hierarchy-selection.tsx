@@ -20,8 +20,7 @@ type Props = {
   disabled: boolean;
 };
 export function MetaHierarchySelection(props: Props) {
-  const { campaigns, value, onChange, disabled } = props,
-    [search, setSearch] = useState("");
+  const { campaigns, value, onChange, disabled } = props;
   const ids = campaigns.map(campaignKey),
     canFilter = campaigns.every((row) => row.id && /^\d+$/.test(row.id)),
     selectedCount =
@@ -34,9 +33,6 @@ export function MetaHierarchySelection(props: Props) {
     else selected.delete(id);
     onChange(withCampaigns(value, [...selected]));
   }
-  const shown = campaigns.filter((row) =>
-    row.name.toLowerCase().includes(search.trim().toLowerCase()),
-  );
   return (
     <section
       aria-label="Campaign selection"
@@ -76,14 +72,6 @@ export function MetaHierarchySelection(props: Props) {
           />
           Select all campaigns
         </label>
-        <input
-          type="search"
-          className="ml-auto w-full rounded-lg border border-dash-border bg-dash-card px-3 py-2 text-sm sm:max-w-xs"
-          aria-label="Search campaigns"
-          placeholder="Search campaigns…"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
       </div>
       {!canFilter && (
         <p className="mb-3 text-sm">
@@ -91,7 +79,7 @@ export function MetaHierarchySelection(props: Props) {
         </p>
       )}
       <ul className="divide-y divide-dash-border rounded-xl border border-dash-border">
-        {shown.map((campaign) => {
+        {campaigns.map((campaign) => {
           const id = campaignKey(campaign),
             checked =
               value.filters.campaignIds === null ||
@@ -99,7 +87,7 @@ export function MetaHierarchySelection(props: Props) {
             sets = value.adsets.filter((row) => row.campaignId === id),
             ads = value.ads.filter((row) => row.campaignId === id);
           return (
-            <li key={id} className="px-3 py-2">
+            <li key={id} className="px-3 py-1.5">
               <EntityBranch
                 {...props}
                 key={`${props.checkedAt}:${id}`}
@@ -137,11 +125,9 @@ export function MetaHierarchySelection(props: Props) {
           );
         })}
       </ul>
-      {!shown.length && (
+      {!campaigns.length && (
         <p className="mt-3 text-sm text-dash-ink-secondary">
-          {campaigns.length
-            ? "No matching campaigns."
-            : "No campaigns had spend in this period."}
+          No campaigns had spend in this period.
         </p>
       )}
       <p className="mt-3 text-sm text-dash-ink-secondary">
