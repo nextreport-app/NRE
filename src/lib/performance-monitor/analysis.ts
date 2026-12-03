@@ -402,6 +402,7 @@ function placementResultActions(
   a: MetaInsightRow[],
   b: MetaInsightRow[],
   campaigns: Map<string, CampaignPerformance>,
+  comparePrevious = true,
 ): Map<string, string> {
   const result = new Map<string, string>();
   for (const [id, campaign] of campaigns) {
@@ -421,7 +422,8 @@ function placementResultActions(
       return (
         now != null &&
         Math.abs(now - campaign.current.results!) < 1e-6 &&
-        (!campaign.comparableResults ||
+        (!comparePrevious ||
+          !campaign.comparableResults ||
           campaign.previous.results == null ||
           (before != null &&
             Math.abs(before - campaign.previous.results) < 1e-6))
@@ -444,8 +446,14 @@ export function placementAnalysis(
   campaigns: Map<string, CampaignPerformance>,
   catalog: AnalysisMetric[],
   platformOnly = false,
+  selectedPeriodOnly = false,
 ): AnalysisBucket[] {
-  const resultActions = placementResultActions(a, b, campaigns);
+  const resultActions = placementResultActions(
+    a,
+    b,
+    campaigns,
+    !selectedPeriodOnly,
+  );
   const key = (row: MetaInsightRow) =>
       JSON.stringify([
         row.publisher_platform,

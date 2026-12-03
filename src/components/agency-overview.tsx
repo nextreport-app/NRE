@@ -323,7 +323,7 @@ export function AgencyOverview({
               </p>
             )}
 
-            {c.linked && (
+            <MetaPerformanceDashboard client={c} dateControls={c.linked && (
               <div className="mt-4">
                 <DecisionSettingsPanel
                   refreshControl={
@@ -361,8 +361,7 @@ export function AgencyOverview({
                   }}
                 />
               </div>
-            )}
-            <MetaPerformanceDashboard client={c} />
+            )} />
             {c.adsManagerUrl && <ExternalDashboardLink href={c.adsManagerUrl}>Open this account in Ads Manager</ExternalDashboardLink>}
           </section>
         ))}

@@ -19,11 +19,13 @@ export function MetaPlacementComparison({
   metric,
   currency,
   metrics = data.metrics,
+  selectedOnly = false,
 }: {
   data: AnalysisResponse;
   metric: AnalysisMetric;
   currency: string;
   metrics?: AnalysisMetric[];
+  selectedOnly?: boolean;
 }) {
   const [mode, setMode] = useState<"platform" | "placement">("platform"),
     rows = mode === "platform" ? (data.platforms ?? []) : (data.buckets ?? []);
@@ -99,8 +101,11 @@ export function MetaPlacementComparison({
           <div className="mt-3 hidden max-w-full overflow-x-auto sm:block">
             <table className="w-full min-w-[640px] text-left text-sm">
               <caption className="sr-only">
-                {metric.label} by {mode}, selected and previous periods. Ordered
-                by selected-period spend.
+                {metric.label} by {mode},{" "}
+                {selectedOnly
+                  ? "selected period"
+                  : "selected and previous periods"}
+                . Ordered by selected-period spend.
               </caption>
               <thead>
                 <tr className="border-b border-dash-border text-dash-ink-secondary">
@@ -111,8 +116,12 @@ export function MetaPlacementComparison({
                     <th className="p-3 font-medium">Amount spent</th>
                   )}
                   <th className="p-3 font-medium">{metric.label}</th>
-                  <th className="p-3 font-medium">Previous</th>
-                  <th className="p-3 font-medium">Change</th>
+                  {!selectedOnly && (
+                    <>
+                      <th className="p-3 font-medium">Previous</th>
+                      <th className="p-3 font-medium">Change</th>
+                    </>
+                  )}
                   {cost && (
                     <th className="p-3 pr-0 font-medium">{cost.label}</th>
                   )}
@@ -142,14 +151,19 @@ export function MetaPlacementComparison({
                         </span>
                       )}
                     </td>
-                    <td className="p-3 tabular-nums">
-                      {formatted(
-                        row.previous[metric.key],
-                        metric.unit,
-                        currency,
-                      )}
-                    </td>
-                    <td className="p-3">{change(row)}</td>
+                    {!selectedOnly && (
+                      <>
+                        {" "}
+                        <td className="p-3 tabular-nums">
+                          {formatted(
+                            row.previous[metric.key],
+                            metric.unit,
+                            currency,
+                          )}
+                        </td>
+                        <td className="p-3">{change(row)}</td>
+                      </>
+                    )}
                     {cost && (
                       <td className="p-3 pr-0 font-semibold tabular-nums">
                         {formatted(row.current[cost.key], cost.unit, currency)}
@@ -168,7 +182,7 @@ export function MetaPlacementComparison({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h4 className="text-base font-semibold">{name(row)}</h4>
-                  {change(row)}
+                  {!selectedOnly && change(row)}
                 </div>
                 <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
                   <div>
@@ -181,16 +195,18 @@ export function MetaPlacementComparison({
                       )}
                     </dd>
                   </div>
-                  <div>
-                    <dt className="text-dash-ink-secondary">Previous</dt>
-                    <dd className="mt-1 text-lg tabular-nums">
-                      {formatted(
-                        row.previous[metric.key],
-                        metric.unit,
-                        currency,
-                      )}
-                    </dd>
-                  </div>
+                  {!selectedOnly && (
+                    <div>
+                      <dt className="text-dash-ink-secondary">Previous</dt>
+                      <dd className="mt-1 text-lg tabular-nums">
+                        {formatted(
+                          row.previous[metric.key],
+                          metric.unit,
+                          currency,
+                        )}
+                      </dd>
+                    </div>
+                  )}
                   {metric.family !== "spend" && (
                     <div>
                       <dt className="text-dash-ink-secondary">Amount spent</dt>
@@ -216,7 +232,13 @@ export function MetaPlacementComparison({
           </div>
         </>
       )}
-      {metric.goal && data.metrics.filter(item=>item.family==='results').length>1 && <p className="mt-3 text-xs text-dash-ink-secondary">Results and their costs use campaigns with the selected objective. Spend covers all selected campaigns.</p>}
+      {metric.goal &&
+        data.metrics.filter((item) => item.family === "results").length > 1 && (
+          <p className="mt-3 text-xs text-dash-ink-secondary">
+            Results and their costs use campaigns with the selected objective.
+            Spend covers all selected campaigns.
+          </p>
+        )}
       <p className="mt-3 text-xs text-dash-ink-secondary">
         Sorted by selected-period spend. Spend share describes delivery, not the
         share of purchases or results. Attribution can limit the breakdowns Meta

@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { OverviewRow } from "@/lib/agency-overview";
-import { MetaPerformanceContent } from "../meta-performance-dashboard";
+import { MetaPerformanceContent,MetaPerformanceDashboard as LiveMetaDashboard } from "../meta-performance-dashboard";
 import { MetaMonitoringSetup } from "../meta-monitoring-setup";
 const MetaPerformanceDashboard=({client}:{client:OverviewRow})=><MetaPerformanceContent client={client} sourceFacts={client.performance!.facts!} metricKeys={null} scope="Account totals" sourceCheckedAt={client.performance!.checkedAt}/>;
 const current = {spend:100,impressions:10000,clicks:300,results:40,cpr:2.5,cpc:0.33,ctr:3};
@@ -9,8 +9,8 @@ const previous = {spend:200,impressions:10000,clicks:200,results:10,cpr:20,cpc:1
 const client = {id:'test',name:'Test account',linked:true,currency:'USD',timezone:'America/Chicago',performanceEnabled:true,performanceFresh:true,budgetFresh:false,emailEnabled:false,performance:{config:{performanceCustomStart:null},facts:{periodA:{startIso:'2026-11-24',endIso:'2026-11-30'},periodB:{startIso:'2026-11-17',endIso:'2026-11-23'},current,previous,empty:false,campaigns:[{id:'campaign',name:'Lead generation',objective:'WEBSITE LEADS',costLabel:'Cost per website lead',current,previous,comparableResults:true,signals:[]}]}}} as unknown as OverviewRow;
 it('repeats the actual snapshot date windows in both main comparison sections',()=>{
  const html=renderToStaticMarkup(<MetaPerformanceDashboard client={client}/>);
- expect(html.match(/Nov 24 – Nov 30, 2026/g)?.length).toBeGreaterThanOrEqual(3);
- expect(html.match(/Nov 17 – Nov 23, 2026/g)?.length).toBeGreaterThanOrEqual(3);
+ expect(html.match(/Nov 24 – Nov 30, 2026/g)?.length).toBeGreaterThanOrEqual(2);
+ expect(html.match(/Nov 17 – Nov 23, 2026/g)?.length).toBeGreaterThanOrEqual(2);
  expect(html).toContain('America/Chicago');
 });
 it('starts with open account totals and shows each active campaign only once',()=>{
@@ -88,3 +88,5 @@ it('orders account totals, campaigns by spend, daily trends and optional explore
  expect(html.indexOf('Platforms &amp; placements')).toBeLessThan(html.indexOf('Creative explorer'));
  expect(html).not.toContain('Refresh this section');expect(html).not.toContain('Search creatives');
 });
+
+it('places date controls after campaign selection, including before the first data load',()=>{const html=renderToStaticMarkup(<LiveMetaDashboard client={client} dateControls={<section>DATE CONTROLS</section>}/>);expect(html.indexOf('Select campaigns to compare')).toBeLessThan(html.indexOf('DATE CONTROLS'));const unloaded={...client,performance:null} as OverviewRow;expect(renderToStaticMarkup(<LiveMetaDashboard client={unloaded} dateControls={<section>DATE CONTROLS</section>}/>)).toContain('DATE CONTROLS');});

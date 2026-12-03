@@ -3,7 +3,7 @@
 import type {AnalysisResponse} from '@/lib/performance-monitor/analysis';
 import {campaignHighlightMetrics,campaignComparisonMetrics} from '@/lib/performance-monitor/dashboard-metrics';
 import {includeMetric} from '@/lib/performance-monitor/explorer';
-import {Change,formatted} from './meta-comparison-metrics';
+import {formatted} from './meta-comparison-metrics';
 export function MetaCreativeExplorer({data,currency,metricKeys}:{data:AnalysisResponse;currency:string;metricKeys:string[]|null}) {
   return <div className="mt-4 space-y-4">{(data.creatives??[]).map(({entity,details,campaignName})=>{const metrics=(metricKeys===null?campaignHighlightMetrics(entity.comparison):campaignComparisonMetrics(entity.comparison)).filter(metric=>includeMetric(metric,metricKeys));return <article key={entity.id} className="rounded-xl border border-dash-border bg-dash-bg p-3 sm:p-4">
     <div className="flex items-start gap-3">{details?.thumbnailUrl?<a className="shrink-0" href={details.thumbnailUrl} target="_blank" rel="noopener noreferrer" aria-label={`View current thumbnail for ${entity.name}`}><img src={details.thumbnailUrl} alt={`Creative thumbnail for ${entity.name}`} width={88} height={88} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-[88px] w-[88px] rounded-lg border border-dash-border object-cover"/></a>:<div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg border border-dash-border text-center text-xs text-dash-ink-secondary">No preview</div>}
@@ -13,6 +13,6 @@ export function MetaCreativeExplorer({data,currency,metricKeys}:{data:AnalysisRe
     {details?.multipleAssets&&<p className="mt-2 text-xs text-dash-ink-secondary">Multiple assets; preview and copy are examples. Metrics cover the whole ad.</p>}
     {!metrics.length&&<p className="mt-3 text-sm text-dash-ink-secondary">No selected metrics apply to this ad’s goal.</p>}
     {details?.destinationUrl&&<a href={details.destinationUrl} target="_blank" rel="noopener noreferrer" className="nre-meta-insight-link mt-2 inline-flex min-h-10 items-center break-all text-sm font-medium text-dash-accent">Visit ad destination ↗</a>}
-    <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">{metrics.map(metric=><div key={metric.key} className="min-w-0 rounded-lg border border-dash-border bg-dash-card p-3"><p className="break-words text-sm text-dash-ink-secondary">{metric.label}</p><strong className="mt-2 block break-words text-xl tabular-nums">{formatted(metric.current,metric.unit,currency)}</strong><div className="mt-2"><Change metric={metric} fresh={true}/></div><p className="mt-2 text-xs text-dash-ink-secondary">Previous {formatted(metric.previous,metric.unit,currency)}</p></div>)}</div>
+    <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">{metrics.map(metric=><div key={metric.key} className="min-w-0 rounded-lg border border-dash-border bg-dash-card p-3"><p className="break-words text-sm text-dash-ink-secondary">{metric.label}</p><strong className="mt-2 block break-words text-xl tabular-nums">{formatted(metric.current,metric.unit,currency)}</strong></div>)}</div>
   </article>;})}{!data.creatives?.length&&<p className="text-sm">No spending ads were returned for this selection.</p>}</div>;
 }
