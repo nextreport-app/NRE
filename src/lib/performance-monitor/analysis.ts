@@ -29,6 +29,7 @@ export interface AnalysisBucket {
   spendShare: number;
 }
 export interface AnalysisCreative {
+  campaignId?: string;
   entity: DrilldownEntity;
   campaignName: string;
   details: MetaCreativeDetails | null;
@@ -48,6 +49,7 @@ export interface AnalysisResponse {
   page?: number;
   pages?: number;
   total?: number;
+  stories?: import("./insight-stories").InsightStory[];
   warnings: string[];
 }
 export const finiteCount = (value: unknown): number | null =>

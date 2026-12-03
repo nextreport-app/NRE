@@ -19,6 +19,8 @@ import {
 import {MetricHighlights,MetricsTable} from "./meta-comparison-metrics";
 import { PortfolioBadge } from "./portfolio-board";
 import {MetaDashboardExplorer,type MetaDateControls} from "./meta-dashboard-explorer";
+import {MetaInsightStories} from "./meta-insight-stories";
+import {campaignStories} from "@/lib/performance-monitor/insight-stories";
 import {MetaPerformanceInsights} from "./meta-performance-insights";
 import {includeMetric} from "@/lib/performance-monitor/explorer";
 import type {PerformanceFacts} from "@/lib/performance-monitor/facts";
@@ -120,6 +122,8 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
           </div>
         </div>
       </details>
+
+      <MetaInsightStories stories={campaignStories(campaigns,c.currency)} title="Campaign highlights" scope={`${fresh?"Selected period":"Saved period"} · ${searchDateRange(facts.periodA)}`}/>
 
       <section
         aria-label="Campaign results"

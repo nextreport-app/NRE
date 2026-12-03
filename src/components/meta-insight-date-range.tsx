@@ -7,7 +7,7 @@ import {
   type InsightDateRange,
 } from "@/lib/performance-monitor/insight-periods";
 const button =
-  "min-h-11 cursor-pointer rounded-lg border border-dash-border px-3 py-2 text-sm font-medium disabled:opacity-50";
+  "nre-meta-date-preset min-h-11 cursor-pointer rounded-lg border border-dash-border px-3 py-2 text-sm font-medium disabled:opacity-50";
 export function MetaInsightDateRange({
   timezone,
   value,

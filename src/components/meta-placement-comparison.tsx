@@ -6,14 +6,18 @@ import type {
   AnalysisBucket,
 } from "@/lib/performance-monitor/analysis";
 import { Change, formatted } from "./meta-comparison-metrics";
-const label = (value: string) =>
-  value === "facebook"
-    ? "Facebook"
-    : value === "instagram"
-      ? "Instagram"
-      : value
-          .replaceAll("_", " ")
-          .replace(/\b\w/g, (letter) => letter.toUpperCase());
+import {
+  visiblePlatform,
+  visiblePlacement,
+  platformName,
+  placementName,
+} from "@/lib/performance-monitor/platforms";
+import {
+  entityStories,
+  metricStory,
+} from "@/lib/performance-monitor/insight-stories";
+import { MetaInsightStories } from "./meta-insight-stories";
+import { MetaPlatformIcon } from "./meta-platform-icon";
 export function MetaPlacementComparison({
   data,
   metric,
@@ -30,26 +34,8 @@ export function MetaPlacementComparison({
   const [mode, setMode] = useState<"platform" | "placement">("platform"),
     rows =
       mode === "platform"
-        ? (data.platforms ?? [])
-        : (data.buckets ?? []).filter(
-            (row) =>
-              (row.platform === "facebook" &&
-                [
-                  "feed",
-                  "story",
-                  "facebook_stories",
-                  "facebook_reels",
-                ].includes(row.placement)) ||
-              (row.platform === "instagram" &&
-                [
-                  "feed",
-                  "stream",
-                  "story",
-                  "instagram_stories",
-                  "reels",
-                  "instagram_reels",
-                ].includes(row.placement)),
-          );
+        ? (data.platforms ?? []).filter((row) => visiblePlatform(row.platform))
+        : (data.buckets ?? []).filter(visiblePlacement);
   const cost =
     metric.family === "results"
       ? metrics.find(
@@ -57,7 +43,35 @@ export function MetaPlacementComparison({
         )
       : undefined;
   const name = (row: AnalysisBucket) =>
-    `${label(row.platform)}${mode === "placement" ? ` · ${["feed", "stream"].includes(row.placement) ? "Feed" : ["story", "facebook_stories", "instagram_stories"].includes(row.placement) ? "Stories" : "Reels"}` : ""}`;
+    mode === "placement" ? placementName(row) : platformName(row.platform);
+  const storyGoal = metric.goal;
+  const stories = storyGoal
+    ? entityStories(
+        rows.map((row) => ({
+          id: row.id,
+          name: name(row),
+          goal: storyGoal,
+          metrics: {
+            spend: row.current.spend ?? 0,
+            results: row.current[`results:${storyGoal}`] ?? null,
+            cpr: row.current[`cpr:${storyGoal}`] ?? null,
+            roas: row.current[`roas:${storyGoal}`] ?? null,
+            purchaseValue:
+              storyGoal === "PURCHASES" ? row.current.purchase_value : null,
+          },
+        })),
+        mode === "platform" ? "Platform" : "Placement",
+        currency,
+      )
+    : metricStory(
+        rows.map((row) => ({
+          name: name(row),
+          value: row.current[metric.key] ?? null,
+        })),
+        metric,
+        currency,
+        mode === "platform" ? "Platform" : "Placement",
+      );
   const change = (row: AnalysisBucket) => (
     <Change
       metric={{
@@ -101,6 +115,14 @@ export function MetaPlacementComparison({
           </button>
         ))}
       </div>
+      <MetaInsightStories
+        stories={stories}
+        scope={
+          mode === "platform"
+            ? "Visible platforms · selected period"
+            : "Feed, Stories & Reels · selected period"
+        }
+      />
       {unavailable && (
         <p
           role="status"
@@ -112,8 +134,8 @@ export function MetaPlacementComparison({
       )}
       {!rows.length && (
         <p className="mt-3 text-sm">
-          No spending {mode === "platform" ? "platforms" : "placements"} were
-          returned for this selection.
+          No data for the displayed{" "}
+          {mode === "platform" ? "platforms" : "placements"} in this date range.
         </p>
       )}
       {rows.length > 0 && (
@@ -154,7 +176,10 @@ export function MetaPlacementComparison({
                     className="border-b border-dash-border last:border-0"
                   >
                     <th scope="row" className="p-3 pl-0 font-semibold">
-                      {name(row)}
+                      <span className="inline-flex items-center gap-2">
+                        <MetaPlatformIcon platform={row.platform} />
+                        <span>{name(row)}</span>
+                      </span>
                     </th>
                     {metric.family !== "spend" && (
                       <td className="p-3">{spend(row)}</td>
@@ -201,7 +226,12 @@ export function MetaPlacementComparison({
                 className="rounded-lg border border-dash-border bg-dash-card p-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="text-base font-semibold">{name(row)}</h4>
+                  <h4 className="text-base font-semibold">
+                    <span className="inline-flex items-center gap-2">
+                      <MetaPlatformIcon platform={row.platform} />
+                      <span>{name(row)}</span>
+                    </span>
+                  </h4>
                   {!selectedOnly && change(row)}
                 </div>
                 <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
@@ -259,11 +289,6 @@ export function MetaPlacementComparison({
             Spend covers all selected campaigns.
           </p>
         )}
-      <p className="mt-3 text-xs text-dash-ink-secondary">
-        Sorted by selected-period spend. Spend share describes delivery, not the
-        share of purchases or results. Attribution can limit the breakdowns Meta
-        provides.
-      </p>
     </>
   );
 }
