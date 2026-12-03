@@ -566,7 +566,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
                       Custom dates
                     </button>
                   </div>
-                  {days !== "custom" && refreshControl}
+                  {days !== "custom" && <div className="ml-auto">{refreshControl}</div>}
                 </div>
               )}
             </div>
@@ -602,7 +602,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
                 />
               </div>
             )}
-            {days === "custom" && <div className="mt-3">{refreshControl}</div>}
+            {days === "custom" && <div className="mt-3 flex justify-end">{refreshControl}</div>}
             {selected.connected && selected.siteUrl && (
               <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-dash-border pt-3 text-xs text-dash-ink-secondary">
                 <span className="break-all">
