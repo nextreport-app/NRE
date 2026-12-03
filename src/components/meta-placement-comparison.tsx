@@ -85,9 +85,7 @@ export function MetaPlacementComparison({
           role="status"
           className="mt-3 rounded-lg border border-dash-border bg-dash-card p-3 text-sm"
         >
-          The returned {metric.label.toLowerCase()} breakdown could not be
-          confirmed against the campaign data. Values remain unavailable; they
-          are not estimated from spend share.
+          Meta did not return a confirmed {metric.label.toLowerCase()} breakdown for this selection. Missing values are not estimated.
         </p>
       )}
       {!rows.length && (

@@ -4,21 +4,23 @@ import type {MetaAnalysisKind} from '@/lib/meta-api';
 import type {AnalysisResponse} from '@/lib/performance-monitor/analysis';
 import {searchDateRange} from '@/lib/search-console/presentation';
 import {CustomizationIcon} from './meta-customization-summary';
+import {MetaInsightDateRange} from './meta-insight-date-range';
+import type {InsightDateRange} from '@/lib/performance-monitor/insight-periods';
 import {MetaDailyTrend} from './meta-daily-trend';
 import {MetaPlacementComparison} from './meta-placement-comparison';
 import {MetaCreativeExplorer} from './meta-creative-explorer';
 const button='nre-meta-insight-action min-h-11 cursor-pointer rounded-lg border border-dash-border bg-dash-card px-3 py-2 text-sm font-semibold text-dash-accent disabled:cursor-not-allowed disabled:opacity-50';
 const names:Record<MetaAnalysisKind,{title:string;description:string;icon:'metrics'|'adset'|'ad'}>={trends:{title:'Daily performance trends',description:'See when performance changed.',icon:'metrics'},placements:{title:'Platforms & placements',description:'See where your ads delivered results.',icon:'adset'},creatives:{title:'Creative explorer',description:'Explore ad copy and creative performance.',icon:'ad'}};
-export function MetaPerformanceInsights({clientId,currency,timezone,checkedAt,campaignIds,metricKeys,sourceCurrent,campaigns=[],kinds=["trends","placements","creatives"]}:{clientId:string;currency:string;timezone:string;checkedAt:string|undefined;campaignIds:string[]|null;metricKeys:string[]|null;sourceCurrent:boolean;kinds?:MetaAnalysisKind[];campaigns?:{id:string;name:string}[]}) {
+export function MetaPerformanceInsights({clientId,currency,timezone,checkedAt,campaignIds,metricKeys,sourceCurrent,campaigns=[],period,kinds=["trends","placements","creatives"]}:{clientId:string;currency:string;timezone:string;checkedAt:string|undefined;campaignIds:string[]|null;metricKeys:string[]|null;sourceCurrent:boolean;kinds?:MetaAnalysisKind[];campaigns?:{id:string;name:string}[];period?:{startIso:string;endIso:string}}) {
   const scope=campaignIds===null?'All campaigns':`${campaignIds.length} selected ${campaignIds.length===1?'campaign':'campaigns'}`;
-  return <div className="space-y-3">{kinds.map(kind=><AnalysisPanel key={`${clientId}:${checkedAt}:${JSON.stringify(campaignIds)}:${kind}`} kind={kind} clientId={clientId} checkedAt={checkedAt} campaignIds={campaignIds} currency={currency} timezone={timezone} metricKeys={metricKeys} scope={scope} campaigns={campaigns} enabled={sourceCurrent&&!!checkedAt}/>)}</div>;
+  return <div className="space-y-3">{kinds.map(kind=><AnalysisPanel key={`${clientId}:${checkedAt}:${JSON.stringify(campaignIds)}:${kind}`} kind={kind} clientId={clientId} checkedAt={checkedAt} campaignIds={campaignIds} currency={currency} timezone={timezone} metricKeys={metricKeys} scope={scope} defaultPeriod={period} campaigns={campaigns} enabled={sourceCurrent&&!!checkedAt}/>)}</div>;
 }
-function AnalysisPanel({kind,clientId,checkedAt,campaignIds,currency,timezone,metricKeys,scope,campaigns,enabled}:{kind:MetaAnalysisKind;clientId:string;checkedAt:string|undefined;campaignIds:string[]|null;currency:string;timezone:string;metricKeys:string[]|null;scope:string;campaigns:{id:string;name:string}[];enabled:boolean}) {
-  const [open,setOpen]=useState(kind==='trends'),[page,setPage]=useState(0),[metricKey,setMetricKey]=useState(''),[attempt,setAttempt]=useState(0),[trendCampaignId,setTrendCampaignId]=useState('');
+function AnalysisPanel({kind,clientId,checkedAt,campaignIds,currency,timezone,metricKeys,scope,campaigns,defaultPeriod,enabled}:{kind:MetaAnalysisKind;clientId:string;checkedAt:string|undefined;campaignIds:string[]|null;currency:string;timezone:string;metricKeys:string[]|null;scope:string;defaultPeriod?:{startIso:string;endIso:string};campaigns:{id:string;name:string}[];enabled:boolean}) {
+  const [open,setOpen]=useState(kind==='trends'),[page,setPage]=useState(0),[metricKey,setMetricKey]=useState(''),[attempt,setAttempt]=useState(0),[trendCampaignId,setTrendCampaignId]=useState(''),[dateRange,setDateRange]=useState<InsightDateRange|null>(null);
   const cache=useRef(new Map<string,AnalysisResponse>());
   const [state,setState]=useState<{key:string;data:AnalysisResponse|null;busy:boolean;error:string}>({key:'',data:null,busy:false,error:''});
   const trendCampaign=kind==='trends'?campaigns.find(campaign=>campaign.id===trendCampaignId):undefined;
-  const body=JSON.stringify({kind,campaignIds:trendCampaign?[trendCampaign.id]:campaignIds,checkedAt,selectedPeriodOnly:true,...(kind==='creatives'?{page}:{})});
+  const body=JSON.stringify({kind,campaignIds:trendCampaign?[trendCampaign.id]:campaignIds,checkedAt,selectedPeriodOnly:true,...(dateRange?{dateRange}:{}),...(kind==='creatives'?{page}:{})});
   const data=state.key===body?state.data:null,busy=enabled&&open&&(state.key!==body||state.busy),error=state.key===body?state.error:'';
   useEffect(()=>{
     if(!open||!enabled)return;
@@ -27,7 +29,7 @@ function AnalysisPanel({kind,clientId,checkedAt,campaignIds,currency,timezone,me
       setState({key:body,data:null,busy:true,error:''});
       try {
         let result=cache.current.get(body);
-        if(!result){const response=await fetch(`/api/clients/${encodeURIComponent(clientId)}/performance-insights`,{method:'POST',headers:{'Content-Type':'application/json'},body,signal:controller.signal});const value=await response.json();if(!response.ok)throw Error(value.error??'This analysis could not load.');if(value.kind!==kind||value.sourceCheckedAt!==checkedAt||!Array.isArray(value.metrics)||!Array.isArray(value.warnings)||(kind==='trends'&&(!Array.isArray(value.current)||!Array.isArray(value.previous)))||(kind==='placements'&&(!Array.isArray(value.buckets)||!Array.isArray(value.platforms)))||(kind==='creatives'&&!Array.isArray(value.creatives)))throw Error('The comparison changed. Refresh the dashboard and retry.');result=value as AnalysisResponse;cache.current.set(body,result);}
+        if(!result){const response=await fetch(`/api/clients/${encodeURIComponent(clientId)}/performance-insights`,{method:'POST',headers:{'Content-Type':'application/json'},body,signal:controller.signal});const value=await response.json();if(!response.ok)throw Error(value.error??'This analysis could not load.');if(value.kind!==kind||value.sourceCheckedAt!==checkedAt||(JSON.parse(body).dateRange&&(value.periodA?.startIso!==JSON.parse(body).dateRange.start||value.periodA?.endIso!==JSON.parse(body).dateRange.end))||!Array.isArray(value.metrics)||!Array.isArray(value.warnings)||(kind==='trends'&&(!Array.isArray(value.current)||!Array.isArray(value.previous)))||(kind==='placements'&&(!Array.isArray(value.buckets)||!Array.isArray(value.platforms)))||(kind==='creatives'&&!Array.isArray(value.creatives)))throw Error('The comparison changed. Refresh the dashboard and retry.');result=value as AnalysisResponse;cache.current.set(body,result);}
         if(active)setState({key:body,data:result,busy:false,error:''});
       }catch(e){if(active)setState({key:body,data:null,busy:false,error:e instanceof Error?e.message:'This analysis could not load.'});}
     }
@@ -40,7 +42,7 @@ function AnalysisPanel({kind,clientId,checkedAt,campaignIds,currency,timezone,me
     {open&&<div className="mt-3">
       <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm font-medium text-dash-ink-secondary">{kind==='trends'?(trendCampaign?`Campaign: ${trendCampaign.name}`:`Combined daily totals · ${scope}`):scope}</p></div>
       {kind==='trends'&&<label className="mt-3 flex flex-wrap items-center gap-2 text-sm font-medium">Trend campaign<select aria-label="Trend campaign" disabled={!enabled} value={trendCampaign?.id??''} onChange={event=>setTrendCampaignId(event.target.value)} className="w-full rounded-lg border border-dash-border bg-dash-card px-3 py-2 sm:max-w-lg"><option value="">{campaignIds===null?'All campaigns (combined)':'All selected campaigns (combined)'}</option>{campaigns.map(campaign=><option key={campaign.id} value={campaign.id}>{campaign.name}</option>)}</select></label>}
-      {kind==='trends'&&<p className="mt-2 text-xs text-dash-ink-secondary">Campaign choice affects this chart only.</p>}
+      <MetaInsightDateRange timezone={timezone} value={dateRange} defaultPeriod={defaultPeriod} disabled={!enabled} onChange={range=>{setPage(0);setDateRange(range);}}/>
       {!enabled&&<p className="mt-3 text-sm">Refresh the dashboard comparison before loading these insights.</p>}
       {busy&&<p role="status" className="mt-4 text-sm">Loading {copy.title.toLowerCase()}…</p>}
       {error&&<div role="alert" className="mt-4 text-sm text-dash-error">{error} <button type="button" className={`${button} ml-2`} onClick={refresh}>Retry</button></div>}
