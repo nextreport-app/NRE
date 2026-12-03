@@ -1,4 +1,5 @@
 "use client";
+import { RefreshIcon } from "./refresh-icon";
 
 import { isWebsiteRangeFailure } from "@/lib/website-dashboard/refresh-messages";
 import {
@@ -296,18 +297,7 @@ function WebsiteDashboardView({
         }
         onClick={() => void refresh()}
       >
-        <svg
-          aria-hidden="true"
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          className={busy || entry?.refreshing ? "animate-spin" : ""}
-        >
-          <path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7" />
-        </svg>
+        <RefreshIcon spinning={busy || !!entry?.refreshing} />
         {busy || entry?.refreshing ? "Refreshing…" : "Refresh"}
       </button>
     ) : null;

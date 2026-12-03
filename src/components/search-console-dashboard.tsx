@@ -1,4 +1,5 @@
 "use client";
+import { RefreshIcon } from "./refresh-icon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -44,7 +45,7 @@ interface View {
   }>;
 }
 const button =
-  "inline-flex min-h-11 items-center justify-center rounded-xl border border-dash-border px-4 py-2 text-sm font-medium hover:border-dash-accent focus-visible:outline-2 focus-visible:outline-dash-accent disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-dash-border px-4 py-2 text-sm font-medium hover:border-dash-accent focus-visible:outline-2 focus-visible:outline-dash-accent disabled:opacity-50";
 const metrics: GscMetric[] = ["clicks", "impressions", "ctr", "position"];
 export function GscMetricChange({
   metric,
@@ -413,6 +414,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
         className="nre-search-refresh inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-dash-accent px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent disabled:cursor-not-allowed disabled:opacity-50"
         onClick={() => void refresh()}
       >
+        <RefreshIcon spinning={busy || !!entry?.refreshing} />
         {busy || entry?.refreshing ? "Refreshing…" : "Refresh"}
       </button>
     ) : null;

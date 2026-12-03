@@ -3,6 +3,19 @@ import type {
   WebsiteMetric,
   WebsiteMetrics,
 } from "@/lib/website-dashboard/model";
+function detailDate(value: string | undefined) {
+  if (!value) return "—";
+  const iso = value.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3");
+  const date = new Date(`${iso}T12:00:00Z`);
+  return Number.isNaN(date.getTime())
+    ? value
+    : new Intl.DateTimeFormat("en", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        timeZone: "UTC",
+      }).format(date);
+}
 export const WEBSITE_DETAIL_COLUMNS: Array<[WebsiteMetric, string]> = [
   ["sessions", "Sessions"],
   ["activeUsers", "Active users"],
@@ -64,10 +77,14 @@ export function WebsiteDetailTable({
                 key={row.date ?? row.name}
                 className="border-t border-dash-border"
               >
-                <th className="max-w-xs break-all py-3 pr-5 text-left font-normal">
-                  {kind === "date"
-                    ? row.date?.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3")
-                    : row.name}
+                <th
+                  className={
+                    kind === "date"
+                      ? "whitespace-nowrap py-3 pr-5 text-left font-normal"
+                      : "max-w-xs break-all py-3 pr-5 text-left font-normal"
+                  }
+                >
+                  {kind === "date" ? detailDate(row.date) : row.name}
                 </th>
                 {columns.map(([key]) => (
                   <td key={key} className="whitespace-nowrap py-3 pr-4">
@@ -85,10 +102,14 @@ export function WebsiteDetailTable({
             key={row.date ?? row.name}
             className="rounded-xl border border-dash-border bg-dash-bg p-3"
           >
-            <h3 className="break-all text-sm font-semibold">
-              {kind === "date"
-                ? row.date?.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3")
-                : row.name}
+            <h3
+              className={
+                kind === "date"
+                  ? "whitespace-nowrap text-sm font-semibold"
+                  : "break-all text-sm font-semibold"
+              }
+            >
+              {kind === "date" ? detailDate(row.date) : row.name}
             </h3>
             <dl className="mt-3 grid grid-cols-2 gap-3">
               {columns.slice(0, 4).map(([key, label]) => (
