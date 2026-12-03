@@ -10,7 +10,7 @@ import { join } from "node:path";
 const root = join(import.meta.dirname, "..");
 const artwork = JSON.parse(readFileSync(join(root, "src/lib/brand-artwork.json"), "utf8"));
 const mark = artwork.reportIcon;
-const iconPaths = `<path d="${mark.pagePath}" fill="${mark.color}"/>`;
+const iconPaths = `<path d="${mark.pagePath}" fill="${mark.color}"/><path d="${mark.cutoutsPath}" fill="#fff"/>`;
 const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="NextReport">${iconPaths}</svg>`;
 function wordmark(ink) {
   const { iconSize, textOffset } = artwork.lockup;

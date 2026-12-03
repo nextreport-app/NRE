@@ -25,6 +25,18 @@ describe("NextReport cut-paper artwork", () => {
       expect(image.width).toBe(1200);
     }
   });
+  it("keeps the chosen upright proportions and white slots at favicon sizes", async () => {
+    for (const size of [16, 32, 180, 512]) {
+      const { data, info } = await sharp(asset(`brand/nextreport-icon-${size}.png`)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      const pixels = Array.from({ length: info.width * info.height }, (_, i) => i * 4);
+      const blue = pixels.filter(i => data[i + 3] > 128);
+      const xs = blue.map(i => (i / 4) % info.width), ys = blue.map(i => Math.floor(i / 4 / info.width));
+      const ratio = (xs.reduce((a,b) => Math.max(a,b), -Infinity) - xs.reduce((a,b) => Math.min(a,b), Infinity) + 1) / (ys.reduce((a,b) => Math.max(a,b), -Infinity) - ys.reduce((a,b) => Math.min(a,b), Infinity) + 1);
+      expect(ratio).toBeGreaterThan(.75);
+      expect(ratio).toBeLessThan(.9);
+      expect(pixels.some(i => data[i] > 245 && data[i + 1] > 245 && data[i + 2] > 245 && data[i + 3] > 240)).toBe(true);
+    }
+  });
   it("serves matching favicon routes with valid 16/32/48px ICO images", async () => {
     const ico = asset("favicon.ico");
     expect(readFileSync(resolve("src/app/favicon.ico"))).toEqual(ico);
