@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { readSocialDeletionReceipt } from "@/lib/social/oauth";
 import type { Metadata } from "next";
 import { auth } from "@/lib/auth";
 import { PublicNav } from "@/components/public-nav";
@@ -11,7 +12,12 @@ export const metadata: Metadata = pageMetadata({
   path: "/data-deletion",
 });
 
-export default async function DataDeletionPage() {
+export default async function DataDeletionPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ receipt?: string }>;
+}) {
+  const receipt = readSocialDeletionReceipt((await searchParams).receipt);
   const session = await auth();
   const loggedIn = !!session?.user;
 
@@ -25,8 +31,30 @@ export default async function DataDeletionPage() {
         </Link>
 
         <h1 className="mt-6 text-3xl font-semibold text-white">User Data Deletion Instructions</h1>
-        <p className="mt-2 text-sm text-ink-muted">Effective date: August 28, 2026</p>
+        <p className="mt-2 text-sm text-ink-muted">Effective date: December 3, 2026</p>
 
+        {receipt && (
+          <section
+            role="status"
+            className="mt-6 rounded-xl border border-blue-400/40 bg-blue-500/10 p-4 text-sm text-ink-secondary"
+          >
+            <h2 className="font-semibold text-white">
+              Social data deletion completed
+            </h2>
+            <p className="mt-2">
+              The social connection and its saved Page and Instagram dashboard
+              data have been removed from NextReport.
+            </p>
+            <p className="mt-2 break-all">Confirmation: {receipt.code}</p>
+            <p className="mt-1">
+              Completed{" "}
+              {new Date(receipt.completedAt).toLocaleString("en-IN", {
+                timeZone: "Asia/Kolkata",
+              })}{" "}
+              IST.
+            </p>
+          </section>
+        )}
         <div className="mt-8 space-y-8 text-sm leading-relaxed text-ink-secondary">
           <p>
             NextReport (&ldquo;we,&rdquo; &ldquo;us,&rdquo; or &ldquo;our&rdquo;) operates the web
@@ -52,6 +80,7 @@ export default async function DataDeletionPage() {
                 <span className="text-white">Workspace and report data</span> — client workspaces,
                 uploaded exports, generated PowerPoint reports, and optional share links you create.
               </li>
+              <li><span className="text-white">Social Performance data</span> — connected Page and Instagram metadata, captions, public content links, cached insights, follower/content observations and your content theme labels.</li>
               <li>
                 <span className="text-white">Access tokens</span> — encrypted credentials used to
                 fetch data from Meta on your behalf while your account remains connected.
@@ -68,6 +97,7 @@ export default async function DataDeletionPage() {
               In NextReport, open <span className="text-white">Account settings → Meta Ads → Disconnect</span>{" "}
               to revoke our access tokens immediately.
             </p>
+            <p className="mb-2">For Social Performance, open Social Performance → Manage social connections → Disconnect. This deletes that connection and its saved social data locally; it does not disconnect Meta Ads. You can also remove the separate social integration in Meta to revoke its grant.</p>
             <p className="mb-2">You can also remove NextReport from Facebook directly:</p>
             <ol className="list-inside list-decimal space-y-1.5">
               <li>Go to your Facebook account and open Settings &amp; privacy → Settings.</li>

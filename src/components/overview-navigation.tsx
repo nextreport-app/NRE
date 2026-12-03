@@ -1,5 +1,6 @@
 import Link from "next/link";
 const platforms = [
+  { key: "social", href: "/performance/social", label: "Social Performance" },
   {
     key: "meta",
     href: "/performance/meta-ads",
@@ -17,7 +18,11 @@ const platforms = [
   },
 ] as const;
 
-function PlatformIcon({ platform }: { platform: "meta" | "website" | "seo" }) {
+function PlatformIcon({
+  platform,
+}: {
+  platform: "meta" | "website" | "seo" | "social";
+}) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -27,7 +32,12 @@ function PlatformIcon({ platform }: { platform: "meta" | "website" | "seo" }) {
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      {platform === "meta" ? (
+      {platform === "social" ? (
+        <>
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21v-2a8 8 0 0 1 16 0v2M3 4l2 2m16-2-2 2" />
+        </>
+      ) : platform === "meta" ? (
         <>
           <path d="M4 10h4l11-5v14L8 15H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Z" />
           <path d="m5 15 2 6h3l-2-6M15 7v10M22 10v4" />
@@ -51,7 +61,7 @@ export function OverviewNavigation({
   current,
   clientId,
 }: {
-  current: "meta" | "website" | "seo";
+  current: "meta" | "website" | "seo" | "social";
   clientId?: string;
 }) {
   return (
@@ -60,7 +70,9 @@ export function OverviewNavigation({
         <Link
           key={key}
           href={
-            clientId ? `${href}?client=${encodeURIComponent(clientId)}` : href
+            clientId && key !== "social"
+              ? `${href}?client=${encodeURIComponent(clientId)}`
+              : href
           }
           aria-label={label}
           aria-current={current === key ? "page" : undefined}
