@@ -40,18 +40,17 @@ export function MetaHierarchySelection(props: Props) {
   return (
     <section
       aria-label="Campaign selection"
-      className="nre-meta-customization-card rounded-xl border border-dash-border bg-dash-card p-4"
+      className="nre-meta-customization-card rounded-xl border border-dash-border bg-dash-card p-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="nre-meta-customization-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
+          <span className="nre-meta-customization-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-xl">
             <CustomizationIcon kind="campaign" />
           </span>
           <div>
-            <h4 className="text-lg font-semibold">Campaign selection</h4>
+            <h4 className="text-base font-semibold">Campaign selection</h4>
             <p className="mt-1 text-sm text-dash-ink-secondary">
-              Expand a campaign to choose ad sets, then expand an ad set to
-              choose ads.
+              Expand rows to choose ad sets and ads.
             </p>
           </div>
         </div>
@@ -59,7 +58,7 @@ export function MetaHierarchySelection(props: Props) {
           {selectedCount} of {campaigns.length} campaigns selected
         </span>
       </div>
-      <div className="my-4 flex flex-wrap items-center gap-3 border-t border-dash-border pt-4">
+      <div className="my-3 flex flex-wrap items-center gap-3 border-t border-dash-border pt-3">
         <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold">
           <input
             type="checkbox"
@@ -100,7 +99,7 @@ export function MetaHierarchySelection(props: Props) {
             sets = value.adsets.filter((row) => row.campaignId === id),
             ads = value.ads.filter((row) => row.campaignId === id);
           return (
-            <li key={id} className="p-3 sm:p-4">
+            <li key={id} className="px-3 py-2">
               <EntityBranch
                 {...props}
                 key={`${props.checkedAt}:${id}`}
@@ -111,7 +110,7 @@ export function MetaHierarchySelection(props: Props) {
                 count={sets.length}
                 disabled={disabled || !canFilter || !checked}
                 row={
-                  <label className="flex w-full min-w-0 flex-1 cursor-pointer items-start gap-3 text-base sm:w-auto font-medium">
+                  <label className="flex w-full min-w-0 flex-1 cursor-pointer items-start gap-2 text-sm sm:w-auto font-medium">
                     <input
                       type="checkbox"
                       className={checkbox}
@@ -146,8 +145,7 @@ export function MetaHierarchySelection(props: Props) {
         </p>
       )}
       <p className="mt-3 text-sm text-dash-ink-secondary">
-        Ad sets and ads are optional and start unchecked. Selecting a campaign
-        does not select its ad sets or ads.
+        Ad sets and ads are optional and start unchecked.
       </p>
     </section>
   );
@@ -321,7 +319,7 @@ function EntityBranch({
       {visible && (
         <div
           id={id}
-          className="nre-meta-tree-children mt-3 rounded-lg border border-dash-border bg-dash-bg p-3 sm:ml-7 sm:p-4"
+          className="nre-meta-tree-children mt-2 rounded-lg border border-dash-border bg-dash-bg p-2 sm:ml-5 sm:p-3"
         >
           {count > 0 && (
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -412,7 +410,7 @@ function EntityBranch({
                     </label>
                   );
                   return (
-                    <li key={entity.id} className="py-3 first:pt-0 last:pb-0">
+                    <li key={entity.id} className="py-2 first:pt-0 last:pb-0">
                       {level === "adset" ? (
                         <EntityBranch
                           {...props}

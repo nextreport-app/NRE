@@ -11,9 +11,9 @@ export function CustomizationIcon({kind}:{kind:CustomizationIconKind}) {
   return <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{paths[kind]}</svg>;
 }
 export function MetaCustomizationSummary({kind,title,status}:{kind:CustomizationIconKind;title:string;status:string}) {
-  return <summary className="nre-meta-customization-summary flex min-h-14 cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
-    <span className="nre-meta-customization-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"><CustomizationIcon kind={kind}/></span>
-    <span className="min-w-0 flex-1"><span className="block text-base font-semibold">{title}</span><span className="sr-only"> · </span><span className="nre-meta-customization-value mt-1 inline-block max-w-full rounded-full px-2 py-0.5 text-sm">{status}</span></span>
+  return <summary className="nre-meta-customization-summary flex min-h-11 cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
+    <span className="nre-meta-customization-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"><CustomizationIcon kind={kind}/></span>
+    <span className="min-w-0 flex-1"><span className="block text-base font-semibold">{title}</span><span className="sr-only"> · </span><span className={`nre-meta-customization-value ${kind==='metrics'&&status==='Recommended by objective'?'nre-meta-recommended':''} mt-1 inline-block max-w-full rounded-full px-2 py-0.5 text-sm`}>{status}</span></span>
     <svg aria-hidden="true" className="nre-meta-customization-chevron h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m9 5 7 7-7 7"/></svg>
   </summary>;
 }
