@@ -466,19 +466,12 @@ export function SearchConsoleDashboard({
                 />
               </div>
             )}
-            <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-dash-border pt-3 text-xs text-dash-ink-secondary">
-              <span className="break-all">
-                {selected.siteUrl
-                  ? searchConsoleSiteLabel(selected.siteUrl)
-                  : "No site selected"}
-              </span>
-              <Link
-                href={`/clients/${selected.id}#search-console`}
-                className="font-medium text-dash-accent hover:underline"
-              >
-                {selected.siteUrl ? "Change site" : "Choose site"}
-              </Link>
-            </div>
+            {selected.connected && selected.siteUrl && (
+              <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-dash-border pt-3 text-xs text-dash-ink-secondary">
+                <span className="break-all">{searchConsoleSiteLabel(selected.siteUrl)}</span>
+                <Link href={`/clients/${selected.id}#search-console`} className="font-medium text-dash-accent hover:underline">Change site</Link>
+              </div>
+            )}
           </section>
           {(!selected.connected || !selected.siteUrl) && (
             <section className="mt-5 rounded-xl border border-dash-border bg-dash-card p-5">
