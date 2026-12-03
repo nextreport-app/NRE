@@ -74,3 +74,15 @@ it('explains an empty current-period campaign list without restoring the summary
  expect(html).toContain('Account totals');expect(html).not.toContain('Comparison summary');
  expect(html).not.toContain('<article');
 });
+it('orders account totals, daily trends, campaigns by spend and optional explorers last',()=>{
+ const source=client.performance!.facts!,base=source.campaigns[0];
+ const facts={...source,campaigns:[{...base,id:'1',name:'Lower spend',current:{...base.current,spend:10}},{...base,id:'2',name:'Higher spend',current:{...base.current,spend:500}}]};
+ const html=renderToStaticMarkup(<MetaPerformanceContent client={client} sourceFacts={facts} metricKeys={null} scope="Account totals" sourceCheckedAt={client.performance!.checkedAt} renderCampaignDetails={id=><span>Details for {id}</span>}/>);
+ expect(html.indexOf('aria-label="Account metrics"')).toBeLessThan(html.indexOf('Daily performance trends'));
+ expect(html.indexOf('Daily performance trends')).toBeLessThan(html.indexOf('aria-label="Campaign results"'));
+ expect(html.indexOf('Higher spend')).toBeLessThan(html.indexOf('Lower spend'));
+ expect(html.indexOf('Details for 2')).toBeLessThan(html.indexOf('Lower spend'));
+ expect(html.indexOf('Lower spend')).toBeLessThan(html.indexOf('Platforms &amp; placements'));
+ expect(html.indexOf('Platforms &amp; placements')).toBeLessThan(html.indexOf('Creative explorer'));
+ expect(html).not.toContain('Refresh this section');expect(html).not.toContain('Search creatives');
+});

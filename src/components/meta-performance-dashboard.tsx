@@ -2,7 +2,7 @@
 import { searchDateRange } from "@/lib/search-console/presentation";
 import { hasComparisonActivity } from "@/lib/performance-monitor/campaign-activity";
 import type { OverviewRow } from "@/lib/agency-overview";
-import { campaignRank } from "@/lib/performance-monitor/portfolio";
+import type {ReactNode} from "react";
 import { evaluatePerformanceFacts } from "@/lib/performance-monitor/decision";
 import {
   budgetAlertPresentation,
@@ -35,9 +35,9 @@ function SectionComparisonDates({ current, previous, timezone, custom = false }:
 
 export function MetaPerformanceDashboard({client}:{client:OverviewRow}) {
   if(!client.performance?.facts)return null;
-  return <MetaDashboardExplorer key={`${client.id}:${client.adsManagerUrl??""}`} client={client}>{(facts,metricKeys,scope,sourceCheckedAt)=><MetaPerformanceContent client={client} sourceFacts={facts} metricKeys={metricKeys} scope={scope} sourceCheckedAt={sourceCheckedAt}/>}</MetaDashboardExplorer>;
+  return <MetaDashboardExplorer key={`${client.id}:${client.adsManagerUrl??""}`} client={client}>{(facts,metricKeys,scope,sourceCheckedAt,details)=><MetaPerformanceContent client={client} sourceFacts={facts} metricKeys={metricKeys} scope={scope} sourceCheckedAt={sourceCheckedAt} renderCampaignDetails={details}/>}</MetaDashboardExplorer>;
 }
-export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,sourceCheckedAt}:{client:OverviewRow;sourceFacts:PerformanceFacts;metricKeys:string[]|null;scope:string;sourceCheckedAt?:string}) {
+export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,sourceCheckedAt,renderCampaignDetails}:{client:OverviewRow;sourceFacts:PerformanceFacts;metricKeys:string[]|null;scope:string;sourceCheckedAt?:string;renderCampaignDetails?:(id:string)=>ReactNode}) {
   const facts = sourceFacts
     ? evaluatePerformanceFacts({
         ...sourceFacts,
@@ -49,25 +49,7 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
   const fresh = c.performanceFresh && sourceCheckedAt===c.performance?.checkedAt;
   const highlights = accountHighlightMetrics(facts).filter(m=>includeMetric(m,metricKeys));
   const accountRows = remainingAccountMetrics(facts).filter(m=>includeMetric(m,metricKeys));
-  const campaigns = facts.campaigns.filter(campaign => campaign.current.spend > 0).sort(
-    (a, b) =>
-      ({
-        critical: 0,
-        review: 1,
-        positive: 2,
-        neutral: 3,
-        insufficient: 4,
-        "no-delivery": 5,
-      })[comparisonCampaignState(a)] -
-        {
-          critical: 0,
-          review: 1,
-          positive: 2,
-          neutral: 3,
-          insufficient: 4,
-          "no-delivery": 5,
-        }[comparisonCampaignState(b)] || campaignRank(a) - campaignRank(b),
-  );
+  const campaigns = facts.campaigns.filter(campaign => campaign.current.spend > 0).sort((a,b)=>b.current.spend-a.current.spend||(a.id??a.name).localeCompare(b.id??b.name));
   const budgetWindowNow = budgetWindow(c.timezone);
   const budgetAlert =
     c.budgetFresh && c.budget?.facts && c.budget.config.monthlyBudget
@@ -138,7 +120,7 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
           </div>
         </div>
       </details>
-      <MetaPerformanceInsights clientId={c.id} currency={c.currency} timezone={c.timezone} checkedAt={sourceCheckedAt} campaignIds={scope==="Account totals"?null:sourceFacts.campaigns.map(row=>row.id!).filter(Boolean)} metricKeys={metricKeys} sourceCurrent={sourceCheckedAt===c.performance?.checkedAt}/>
+      <MetaPerformanceInsights clientId={c.id} currency={c.currency} timezone={c.timezone} checkedAt={sourceCheckedAt} campaignIds={scope==="Account totals"?null:sourceFacts.campaigns.map(row=>row.id!).filter(Boolean)} metricKeys={metricKeys} sourceCurrent={sourceCheckedAt===c.performance?.checkedAt} kinds={["trends"]}/>
       <section
         aria-label="Campaign results"
         className="nre-meta-section rounded-2xl border border-dash-border bg-dash-bg p-3 sm:p-4"
@@ -196,10 +178,12 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
                 fresh={fresh}
               />
 
+              {campaign.id&&renderCampaignDetails?.(campaign.id)}
             </article>
           );
         })}
       </section>
+      <MetaPerformanceInsights clientId={c.id} currency={c.currency} timezone={c.timezone} checkedAt={sourceCheckedAt} campaignIds={scope==="Account totals"?null:sourceFacts.campaigns.map(row=>row.id!).filter(Boolean)} metricKeys={metricKeys} sourceCurrent={sourceCheckedAt===c.performance?.checkedAt} kinds={["placements","creatives"]}/>
     </div>
   );
 }

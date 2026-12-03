@@ -11,9 +11,9 @@ import {CustomizationIcon,MetaCustomizationSummary} from './meta-customization-s
 const secondary='cursor-pointer inline-flex min-h-11 items-center justify-center rounded-lg border border-dash-border bg-dash-card px-3 py-2 text-sm font-semibold text-dash-accent hover:border-dash-accent disabled:opacity-50 disabled:cursor-not-allowed';
 const primary='cursor-pointer inline-flex min-h-11 items-center justify-center rounded-lg bg-dash-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed';
 const equal=(a:unknown,b:unknown)=>JSON.stringify(a,(_,value)=>Array.isArray(value)?[...value].sort():value)===JSON.stringify(b,(_,value)=>Array.isArray(value)?[...value].sort():value);
-export function MetaDashboardExplorer({client:c,children}:{client:OverviewRow;children:(facts:PerformanceFacts,metricKeys:string[]|null,scope:string,sourceCheckedAt?:string)=>ReactNode}){
+export function MetaDashboardExplorer({client:c,children}:{client:OverviewRow;children:(facts:PerformanceFacts,metricKeys:string[]|null,scope:string,sourceCheckedAt:string|undefined,details:(campaignId:string)=>ReactNode)=>ReactNode}){
  const source=c.performance!.facts!,request=useRef(0),lifecycle=useRef({active:true});
- const [draft,setDraft]=useState<DashboardCustomization>(defaultCustomization),[applied,setApplied]=useState<DashboardCustomization>(defaultCustomization),[facts,setFacts]=useState(source),[checkedAt,setCheckedAt]=useState(c.performance!.checkedAt),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(true),[preferencesFailed,setPreferencesFailed]=useState(false),[restoreAttempt,setRestoreAttempt]=useState(0);
+ const [draft,setDraft]=useState<DashboardCustomization>(defaultCustomization),[applied,setApplied]=useState<DashboardCustomization>(defaultCustomization),[facts,setFacts]=useState(source),[checkedAt,setCheckedAt]=useState(c.performance!.checkedAt),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(true),[preferencesFailed,setPreferencesFailed]=useState(false),[restoreAttempt,setRestoreAttempt]=useState(0),[revision,setRevision]=useState(0);
  const catalog=metricCatalog(source),available=source.campaigns.filter(campaign=>campaign.current.spend>0),dirty=!equal(draft,applied),scope=applied.filters.campaignIds===null?'Account totals':'Selected campaigns totals';
  const base=`/api/clients/${encodeURIComponent(c.id)}`;
  const restoreCustomization=useEffectEvent(async(value:DashboardCustomization)=>{const next=reconcileCustomization(value,source);setDraft(next);await apply(next,false,false);});
@@ -49,14 +49,14 @@ export function MetaDashboardExplorer({client:c,children}:{client:OverviewRow;ch
    if(sequence!==request.current||!lifecycle.current.active)return;
    if(save){const response=await fetch(`${base}/dashboard-customization`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({customization:next,checkedAt:asOf})});const data=await response.json();if(!response.ok)throw Error(data.error??'Customization could not save.');}
    if(sequence!==request.current||!lifecycle.current.active)return;
-   setFacts(updated);setCheckedAt(asOf);setApplied(next);setNotice(save?'Performance updated. Selections remembered.':'');
+   setFacts(updated);setCheckedAt(asOf);setApplied(next);setRevision(value=>value+1);setNotice(save?'Performance updated. Selections remembered.':'');
   }catch(e){if(sequence===request.current&&lifecycle.current.active)setError(e instanceof Error?e.message:'Could not apply customization.');}
   finally{if(sequence===request.current&&lifecycle.current.active)setBusy(false);}
  }
  return <div className="nre-meta-explorer">
   <section aria-label="Customize performance dashboard" className="nre-meta-explorer-controls nre-meta-customization nre-no-print mt-5 rounded-2xl border border-dash-border bg-dash-card p-3 sm:p-4">
    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-    <div className="flex min-w-0 items-center gap-3"><span className="nre-meta-customization-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"><CustomizationIcon kind="customize"/></span><div><h3 className="text-xl font-bold">Choose data to compare</h3><p className="mt-1 text-sm text-dash-ink-secondary">Select campaigns, ad sets, ads and metrics.</p></div></div>
+    <div className="flex min-w-0 items-center gap-3"><span className="nre-meta-customization-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"><CustomizationIcon kind="customize"/></span><div><h3 className="text-xl font-bold">Select campaigns to compare</h3><p className="mt-1 text-sm text-dash-ink-secondary">Select campaigns, ad sets, ads and metrics.</p></div></div>
     <Link href={`/clients/${c.id}/reports/new`} className="ml-auto inline-flex min-h-11 items-center text-right text-sm font-semibold text-dash-accent no-underline hover:no-underline">Generate a client report →</Link>
    </div>
    <div className="mt-3 space-y-3">
@@ -73,6 +73,6 @@ export function MetaDashboardExplorer({client:c,children}:{client:OverviewRow;ch
    </div>
    {error&&<p role="alert" className="mt-3 text-sm text-dash-error">{error}</p>}
   </section>
-  {preferencesFailed?<div className="mt-5 rounded-xl border border-dash-border bg-dash-card p-4"><p>Your saved customization could not load.</p><button type="button" className={`${secondary} mt-3`} onClick={()=>{setLoading(true);setPreferencesFailed(false);setRestoreAttempt(value=>value+1);}}>Reload customization</button></div>:loading?<p role="status" className="mt-5 text-sm">Loading saved selections…</p>:<>{children(applied.filters.campaignIds===null?facts:{...facts,campaigns:facts.campaigns.filter(row=>applied.filters.campaignIds!.includes(campaignKey(row)))},applied.filters.metricKeys,scope,checkedAt)}<MetaSelectedComparisons clientId={c.id} currency={c.currency} timezone={c.timezone} checkedAt={checkedAt} value={applied}/></>}
+  {preferencesFailed?<div className="mt-5 rounded-xl border border-dash-border bg-dash-card p-4"><p>Your saved customization could not load.</p><button type="button" className={`${secondary} mt-3`} onClick={()=>{setLoading(true);setPreferencesFailed(false);setRestoreAttempt(value=>value+1);}}>Reload customization</button></div>:loading?<p role="status" className="mt-5 text-sm">Loading saved selections…</p>:<div key={revision}>{children(applied.filters.campaignIds===null?facts:{...facts,campaigns:facts.campaigns.filter(row=>applied.filters.campaignIds!.includes(campaignKey(row)))},applied.filters.metricKeys,scope,checkedAt,(campaignId)=><MetaSelectedComparisons clientId={c.id} currency={c.currency} timezone={c.timezone} checkedAt={checkedAt} value={applied} campaignId={campaignId}/>)}</div>}
  </div>;
 }

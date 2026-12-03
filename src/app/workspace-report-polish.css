@@ -190,3 +190,7 @@ html[data-site-theme="dark"] .nre-meta-customization .nre-meta-recommended { bac
   .nre-meta-daily-compact .nre-meta-day-header { grid-column:1 / -1; }
   .nre-meta-daily-compact .nre-meta-day-values { margin-top:0; }
 }
+
+/* Active grouping controls retain white text under workspace button overrides. */
+html[data-site-theme] .nre-meta-performance .nre-meta-grouping-button[aria-pressed="true"] { background:#1769d2; color:#fff; }
+.nre-meta-performance .nre-meta-campaign-detail .nre-meta-section-icon { width:1.75rem; height:1.75rem; }
