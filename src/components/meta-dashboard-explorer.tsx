@@ -57,7 +57,10 @@ export function MetaDashboardExplorer({client:c,children}:{client:OverviewRow;ch
  const canFilter=available.every(campaign=>campaign.id&&/^\d+$/.test(campaign.id));
  return <div className="nre-meta-explorer">
   <section aria-label="Customize performance dashboard" className="nre-meta-explorer-controls nre-no-print mt-5 rounded-2xl border border-dash-border bg-dash-card p-4 sm:p-5">
-   <h3 className="text-xl font-bold">Customize your comparison</h3><p className="mt-1 text-sm text-dash-ink-secondary">Explore campaign performance. <Link href={`/clients/${c.id}/reports/new`} className="font-semibold text-dash-accent underline">Generate a client report →</Link></p>
+   <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+    <div><h3 className="text-xl font-bold">Customize your comparison</h3><p className="mt-1 text-sm text-dash-ink-secondary">Explore campaign performance.</p></div>
+    <Link href={`/clients/${c.id}/reports/new`} className="ml-auto inline-flex min-h-11 items-center text-right text-sm font-semibold text-dash-accent no-underline hover:no-underline">Generate a client report →</Link>
+   </div>
    <div className="mt-4 grid gap-3 sm:grid-cols-2">
     <details className="rounded-xl border border-dash-border p-3"><summary className="min-h-8 cursor-pointer font-semibold">Campaigns · {draft.filters.campaignIds===null?'All campaigns':`${draft.filters.campaignIds.length} selected`}</summary>
      {!canFilter&&<p className="mt-2 text-sm">Refresh Meta data before filtering campaigns.</p>}
