@@ -1,13 +1,227 @@
 "use client";
-import {useState} from 'react';
-import type {AnalysisMetric,AnalysisResponse} from '@/lib/performance-monitor/analysis';
-import {Change,formatted} from './meta-comparison-metrics';
-const label=(value:string)=>value==='facebook'?'Facebook':value==='instagram'?'Instagram':value.replaceAll('_',' ').replace(/\b\w/g,letter=>letter.toUpperCase());
-export function MetaPlacementComparison({data,metric,currency}:{data:AnalysisResponse;metric:AnalysisMetric;currency:string}) {
-  const [mode,setMode]=useState<'platform'|'placement'>('platform');const rows=mode==='platform'?data.platforms??[]:data.buckets??[];
-  return <><div role="group" aria-label="Placement grouping" className="mt-4 inline-flex rounded-lg border border-dash-border p-1">{(['platform','placement']as const).map(value=><button type="button" key={value} aria-pressed={mode===value} className={`min-h-10 cursor-pointer rounded-md px-3 text-sm font-semibold ${mode===value?'bg-blue-600 text-white':'text-dash-ink-secondary'}`} onClick={()=>setMode(value)}>{value==='platform'?'Platforms':'Placements'}</button>)}</div>
-    {!rows.length&&<p className="mt-4 text-sm">No spending {mode==='platform'?'platforms':'placements'} were returned for this selection.</p>}
-    <div className="mt-4 space-y-3">{rows.map(row=><article key={row.id} className="rounded-xl border border-dash-border bg-dash-bg p-3 sm:p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-base font-semibold">{label(row.platform)}{mode==='placement'&&<span className="font-normal text-dash-ink-secondary"> · {label(row.placement)}</span>}</h4><span className="text-sm text-dash-ink-secondary">{row.spendShare.toFixed(1)}% of spend</span></div><div aria-hidden="true" className="mt-2 h-1.5 overflow-hidden rounded-full bg-dash-border"><div className="h-full rounded-full bg-blue-500" style={{width:`${Math.min(100,Math.max(0,row.spendShare))}%`}}/></div><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3"><p><span className="block text-sm text-dash-ink-secondary">Selected period</span><strong className="mt-1 block break-words text-lg tabular-nums">{formatted(row.current[metric.key],metric.unit,currency)}</strong></p><p><span className="block text-sm text-dash-ink-secondary">Previous period</span><strong className="mt-1 block break-words text-lg tabular-nums">{formatted(row.previous[metric.key],metric.unit,currency)}</strong></p><div className="col-span-2 flex items-center sm:col-span-1 sm:justify-end"><Change metric={{key:metric.key,label:metric.label,current:row.current[metric.key],previous:row.previous[metric.key],unit:metric.unit}} fresh={true}/></div></div></article>)}</div>
-    <p className="mt-3 text-xs text-dash-ink-secondary">Ordered by spend. Compare result volume and cost as well as spend share before choosing where to invest.</p>
-  </>;
+import { useState } from "react";
+import type {
+  AnalysisMetric,
+  AnalysisResponse,
+  AnalysisBucket,
+} from "@/lib/performance-monitor/analysis";
+import { Change, formatted } from "./meta-comparison-metrics";
+const label = (value: string) =>
+  value === "facebook"
+    ? "Facebook"
+    : value === "instagram"
+      ? "Instagram"
+      : value
+          .replaceAll("_", " ")
+          .replace(/\b\w/g, (letter) => letter.toUpperCase());
+export function MetaPlacementComparison({
+  data,
+  metric,
+  currency,
+  metrics = data.metrics,
+}: {
+  data: AnalysisResponse;
+  metric: AnalysisMetric;
+  currency: string;
+  metrics?: AnalysisMetric[];
+}) {
+  const [mode, setMode] = useState<"platform" | "placement">("platform"),
+    rows = mode === "platform" ? (data.platforms ?? []) : (data.buckets ?? []);
+  const cost =
+    metric.family === "results"
+      ? metrics.find(
+          (item) => item.family === "cpr" && item.goal === metric.goal,
+        )
+      : undefined;
+  const name = (row: AnalysisBucket) =>
+    `${label(row.platform)}${mode === "placement" ? ` · ${label(row.placement)}` : ""}`;
+  const change = (row: AnalysisBucket) => (
+    <Change
+      metric={{
+        key: metric.key,
+        label: metric.label,
+        current: row.current[metric.key],
+        previous: row.previous[metric.key],
+        unit: metric.unit,
+      }}
+      fresh={true}
+    />
+  );
+  const spend = (row: AnalysisBucket) => (
+    <>
+      <strong className="block tabular-nums">
+        {formatted(row.current.spend, "money", currency)}
+      </strong>
+      <span className="mt-1 block text-xs text-dash-ink-secondary">
+        {row.spendShare.toFixed(1)}% of spend
+      </span>
+    </>
+  );
+  const unavailable =
+    rows.length > 0 && rows.every((row) => row.current[metric.key] == null);
+  return (
+    <>
+      <div
+        role="group"
+        aria-label="Placement grouping"
+        className="mt-3 inline-flex rounded-lg border border-dash-border p-1"
+      >
+        {(["platform", "placement"] as const).map((value) => (
+          <button
+            type="button"
+            key={value}
+            aria-pressed={mode === value}
+            className={`nre-meta-grouping-button min-h-11 cursor-pointer rounded-md px-3 text-sm font-semibold ${mode === value ? "bg-blue-600 text-white" : "text-dash-ink-secondary"}`}
+            onClick={() => setMode(value)}
+          >
+            {value === "platform" ? "Platforms" : "Placements"}
+          </button>
+        ))}
+      </div>
+      {unavailable && (
+        <p
+          role="status"
+          className="mt-3 rounded-lg border border-dash-border bg-dash-card p-3 text-sm"
+        >
+          The returned {metric.label.toLowerCase()} breakdown could not be
+          confirmed against the campaign data. Values remain unavailable; they
+          are not estimated from spend share.
+        </p>
+      )}
+      {!rows.length && (
+        <p className="mt-3 text-sm">
+          No spending {mode === "platform" ? "platforms" : "placements"} were
+          returned for this selection.
+        </p>
+      )}
+      {rows.length > 0 && (
+        <>
+          <div className="mt-3 hidden max-w-full overflow-x-auto sm:block">
+            <table className="w-full min-w-[640px] text-left text-sm">
+              <caption className="sr-only">
+                {metric.label} by {mode}, selected and previous periods. Ordered
+                by selected-period spend.
+              </caption>
+              <thead>
+                <tr className="border-b border-dash-border text-dash-ink-secondary">
+                  <th className="p-3 pl-0 font-medium">
+                    {mode === "platform" ? "Platform" : "Placement"}
+                  </th>
+                  {metric.family !== "spend" && (
+                    <th className="p-3 font-medium">Amount spent</th>
+                  )}
+                  <th className="p-3 font-medium">{metric.label}</th>
+                  <th className="p-3 font-medium">Previous</th>
+                  <th className="p-3 font-medium">Change</th>
+                  {cost && (
+                    <th className="p-3 pr-0 font-medium">{cost.label}</th>
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr
+                    key={row.id}
+                    className="border-b border-dash-border last:border-0"
+                  >
+                    <th scope="row" className="p-3 pl-0 font-semibold">
+                      {name(row)}
+                    </th>
+                    {metric.family !== "spend" && (
+                      <td className="p-3">{spend(row)}</td>
+                    )}
+                    <td className="p-3 text-base font-semibold tabular-nums">
+                      {formatted(
+                        row.current[metric.key],
+                        metric.unit,
+                        currency,
+                      )}
+                      {metric.family === "spend" && (
+                        <span className="mt-1 block text-xs font-normal text-dash-ink-secondary">
+                          {row.spendShare.toFixed(1)}% of spend
+                        </span>
+                      )}
+                    </td>
+                    <td className="p-3 tabular-nums">
+                      {formatted(
+                        row.previous[metric.key],
+                        metric.unit,
+                        currency,
+                      )}
+                    </td>
+                    <td className="p-3">{change(row)}</td>
+                    {cost && (
+                      <td className="p-3 pr-0 font-semibold tabular-nums">
+                        {formatted(row.current[cost.key], cost.unit, currency)}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="mt-3 space-y-3 sm:hidden">
+            {rows.map((row) => (
+              <article
+                key={row.id}
+                className="rounded-lg border border-dash-border bg-dash-card p-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="text-base font-semibold">{name(row)}</h4>
+                  {change(row)}
+                </div>
+                <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+                  <div>
+                    <dt className="text-dash-ink-secondary">{metric.label}</dt>
+                    <dd className="mt-1 text-lg font-semibold tabular-nums">
+                      {formatted(
+                        row.current[metric.key],
+                        metric.unit,
+                        currency,
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-dash-ink-secondary">Previous</dt>
+                    <dd className="mt-1 text-lg tabular-nums">
+                      {formatted(
+                        row.previous[metric.key],
+                        metric.unit,
+                        currency,
+                      )}
+                    </dd>
+                  </div>
+                  {metric.family !== "spend" && (
+                    <div>
+                      <dt className="text-dash-ink-secondary">Amount spent</dt>
+                      <dd className="mt-1">{spend(row)}</dd>
+                    </div>
+                  )}
+                  {cost && (
+                    <div>
+                      <dt className="text-dash-ink-secondary">{cost.label}</dt>
+                      <dd className="mt-1 font-semibold tabular-nums">
+                        {formatted(row.current[cost.key], cost.unit, currency)}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+                {metric.family === "spend" && (
+                  <p className="mt-2 text-xs text-dash-ink-secondary">
+                    {row.spendShare.toFixed(1)}% of spend
+                  </p>
+                )}
+              </article>
+            ))}
+          </div>
+        </>
+      )}
+      {metric.goal && data.metrics.filter(item=>item.family==='results').length>1 && <p className="mt-3 text-xs text-dash-ink-secondary">Results and their costs use campaigns with the selected objective. Spend covers all selected campaigns.</p>}
+      <p className="mt-3 text-xs text-dash-ink-secondary">
+        Sorted by selected-period spend. Spend share describes delivery, not the
+        share of purchases or results. Attribution can limit the breakdowns Meta
+        provides.
+      </p>
+    </>
+  );
 }

@@ -14,5 +14,5 @@ export function MetaCreativeExplorer({data,currency,metricKeys}:{data:AnalysisRe
     {!metrics.length&&<p className="mt-3 text-sm text-dash-ink-secondary">No selected metrics apply to this ad’s goal.</p>}
     {details?.destinationUrl&&<a href={details.destinationUrl} target="_blank" rel="noopener noreferrer" className="nre-meta-insight-link mt-2 inline-flex min-h-10 items-center break-all text-sm font-medium text-dash-accent">Visit ad destination ↗</a>}
     <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">{metrics.map(metric=><div key={metric.key} className="min-w-0 rounded-lg border border-dash-border bg-dash-card p-3"><p className="break-words text-sm text-dash-ink-secondary">{metric.label}</p><strong className="mt-2 block break-words text-xl tabular-nums">{formatted(metric.current,metric.unit,currency)}</strong><div className="mt-2"><Change metric={metric} fresh={true}/></div><p className="mt-2 text-xs text-dash-ink-secondary">Previous {formatted(metric.previous,metric.unit,currency)}</p></div>)}</div>
-  </article>;})}{!data.creatives?.length&&<p className="text-sm">No spending ads match this search.</p>}</div>;
+  </article>;})}{!data.creatives?.length&&<p className="text-sm">No spending ads were returned for this selection.</p>}</div>;
 }

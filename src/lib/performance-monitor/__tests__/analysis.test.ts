@@ -16,3 +16,19 @@ it('rejects foreign campaigns, wrong dates, missing delivery, duplicate keys and
 it('rejects malformed numeric evidence while preserving explicit zero',()=>{for(const value of [null,undefined,'',false,'NaN',-1,{},Infinity])expect(finiteCount(value)).toBeNull();expect(finiteCount('0')).toBe(0);});
 it('offers relevant funnel metrics and excludes incidental website leads for purchase scope',()=>{const onlyPurchase=new Map([['1',campaign('1')]]),metrics=analysisCatalog([...onlyPurchase.values()]);expect(metrics.some(metric=>metric.key==='conversions_add_to_cart')).toBe(true);expect(metrics.some(metric=>metric.family==='website_leads')).toBe(false);const values=analysisValues([row({actions:[{action_type:'add_to_cart',value:'30'},{action_type:'landing_page_view',value:'100'}]})],onlyPurchase,metrics);expect(values.conversions_add_to_cart).toBe(30);expect(values.cost_per_landing_page_view).toBe(1);});
 it('preserves per-thousand cost units for impression objectives',()=>{const impression={...campaign('1','IMPRESSIONS'),costLabel:'CPM (per 1,000 impressions)'};const map=new Map([['1',impression]]),metrics=analysisCatalog([impression]);expect(analysisValues([row()],map,metrics)['cpr:IMPRESSIONS']).toBe(100);});
+it('reconciles platform purchase aliases to campaign totals before reading sparse zeros',()=>{
+ const map=new Map([['1',campaign('1')]]),metrics=analysisCatalog([...map.values()]);
+ const placements=[row({publisher_platform:'facebook',platform_position:'feed',actions:[{action_type:'offsite_conversion.fb_pixel_purchase',value:'10'},{action_type:'omni_purchase',value:'12'}]}),row({publisher_platform:'instagram',platform_position:'story',spend:'20',actions:[{action_type:'omni_purchase',value:'3'}]})];
+ const prior=[row({publisher_platform:'facebook',platform_position:'feed',actions:[{action_type:'offsite_conversion.fb_pixel_purchase',value:'5'},{action_type:'omni_purchase',value:'6'}]})];
+ const result=placementAnalysis(placements,prior,map,metrics,true);
+ expect(result[0].current['results:PURCHASES']).toBe(10);expect(result[0].previous['results:PURCHASES']).toBe(5);expect(result[0].current['cpr:PURCHASES']).toBe(10);expect(result[1].current['results:PURCHASES']).toBe(0);expect(result[1].current['cpr:PURCHASES']).toBeNull();
+});
+it('does not choose aliases with equal campaign totals but different platform distributions',()=>{
+ const map=new Map([['1',{...campaign('1'),comparableResults:false}]]),metrics=analysisCatalog([...map.values()]);
+ const platforms=placementAnalysis([row({publisher_platform:'facebook',platform_position:'feed',actions:[{action_type:'purchase',value:'8'},{action_type:'omni_purchase',value:'2'}]}),row({publisher_platform:'instagram',platform_position:'feed',actions:[{action_type:'purchase',value:'2'},{action_type:'omni_purchase',value:'8'}]})],[],map,metrics,true);
+ expect(platforms.every(row=>row.current['results:PURCHASES']===null)).toBe(true);
+});
+it('never invents platform purchase counts when action evidence is missing or irreconcilable',()=>{
+ const map=new Map([['1',campaign('1')]]),metrics=analysisCatalog([...map.values()]);
+ for(const actions of [undefined,[],[{action_type:'purchase',value:'3'},{action_type:'omni_purchase',value:'4'}]]){const platforms=placementAnalysis([row({publisher_platform:'facebook',platform_position:'feed',actions})],[],map,metrics,true);expect(platforms[0].current['results:PURCHASES']).toBeNull();}
+});
