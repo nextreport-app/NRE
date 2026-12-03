@@ -9,15 +9,16 @@ import {MetaPlacementComparison} from './meta-placement-comparison';
 import {MetaCreativeExplorer} from './meta-creative-explorer';
 const button='nre-meta-insight-action min-h-11 cursor-pointer rounded-lg border border-dash-border bg-dash-card px-3 py-2 text-sm font-semibold text-dash-accent disabled:cursor-not-allowed disabled:opacity-50';
 const names:Record<MetaAnalysisKind,{title:string;description:string;icon:'metrics'|'adset'|'ad'}>={trends:{title:'Daily performance trends',description:'See when performance changed.',icon:'metrics'},placements:{title:'Platforms & placements',description:'Compare where your ads delivered results.',icon:'adset'},creatives:{title:'Creative explorer',description:'Compare ad copy and creative performance.',icon:'ad'}};
-export function MetaPerformanceInsights({clientId,currency,timezone,checkedAt,campaignIds,metricKeys,sourceCurrent,kinds=["trends","placements","creatives"]}:{clientId:string;currency:string;timezone:string;checkedAt:string|undefined;campaignIds:string[]|null;metricKeys:string[]|null;sourceCurrent:boolean;kinds?:MetaAnalysisKind[]}) {
+export function MetaPerformanceInsights({clientId,currency,timezone,checkedAt,campaignIds,metricKeys,sourceCurrent,campaigns=[],kinds=["trends","placements","creatives"]}:{clientId:string;currency:string;timezone:string;checkedAt:string|undefined;campaignIds:string[]|null;metricKeys:string[]|null;sourceCurrent:boolean;kinds?:MetaAnalysisKind[];campaigns?:{id:string;name:string}[]}) {
   const scope=campaignIds===null?'All campaigns':`${campaignIds.length} selected ${campaignIds.length===1?'campaign':'campaigns'}`;
-  return <div className="space-y-3">{kinds.map(kind=><AnalysisPanel key={`${clientId}:${checkedAt}:${JSON.stringify(campaignIds)}:${kind}`} kind={kind} clientId={clientId} checkedAt={checkedAt} campaignIds={campaignIds} currency={currency} timezone={timezone} metricKeys={metricKeys} scope={scope} enabled={sourceCurrent&&!!checkedAt}/>)}</div>;
+  return <div className="space-y-3">{kinds.map(kind=><AnalysisPanel key={`${clientId}:${checkedAt}:${JSON.stringify(campaignIds)}:${kind}`} kind={kind} clientId={clientId} checkedAt={checkedAt} campaignIds={campaignIds} currency={currency} timezone={timezone} metricKeys={metricKeys} scope={scope} campaigns={campaigns} enabled={sourceCurrent&&!!checkedAt}/>)}</div>;
 }
-function AnalysisPanel({kind,clientId,checkedAt,campaignIds,currency,timezone,metricKeys,scope,enabled}:{kind:MetaAnalysisKind;clientId:string;checkedAt:string|undefined;campaignIds:string[]|null;currency:string;timezone:string;metricKeys:string[]|null;scope:string;enabled:boolean}) {
-  const [open,setOpen]=useState(kind==='trends'),[page,setPage]=useState(0),[metricKey,setMetricKey]=useState(''),[attempt,setAttempt]=useState(0);
+function AnalysisPanel({kind,clientId,checkedAt,campaignIds,currency,timezone,metricKeys,scope,campaigns,enabled}:{kind:MetaAnalysisKind;clientId:string;checkedAt:string|undefined;campaignIds:string[]|null;currency:string;timezone:string;metricKeys:string[]|null;scope:string;campaigns:{id:string;name:string}[];enabled:boolean}) {
+  const [open,setOpen]=useState(kind==='trends'),[page,setPage]=useState(0),[metricKey,setMetricKey]=useState(''),[attempt,setAttempt]=useState(0),[trendCampaignId,setTrendCampaignId]=useState('');
   const cache=useRef(new Map<string,AnalysisResponse>());
   const [state,setState]=useState<{key:string;data:AnalysisResponse|null;busy:boolean;error:string}>({key:'',data:null,busy:false,error:''});
-  const body=JSON.stringify({kind,campaignIds,checkedAt,...(kind==='creatives'?{page}:{})});
+  const trendCampaign=kind==='trends'?campaigns.find(campaign=>campaign.id===trendCampaignId):undefined;
+  const body=JSON.stringify({kind,campaignIds:trendCampaign?[trendCampaign.id]:campaignIds,checkedAt,...(kind==='creatives'?{page}:{})});
   const data=state.key===body?state.data:null,busy=enabled&&open&&(state.key!==body||state.busy),error=state.key===body?state.error:'';
   useEffect(()=>{
     if(!open||!enabled)return;
@@ -37,7 +38,9 @@ function AnalysisPanel({kind,clientId,checkedAt,campaignIds,currency,timezone,me
   return <details open={open} onToggle={event=>setOpen(event.currentTarget.open)} className="nre-meta-section nre-meta-insights rounded-2xl border border-dash-border bg-dash-bg p-3 sm:p-4">
     <summary className="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden"><span aria-hidden="true" className="nre-meta-section-icon"><CustomizationIcon kind={copy.icon}/></span><span className="min-w-0 flex-1"><span className="block text-lg font-bold sm:text-xl">{copy.title}</span><span className="mt-1 block text-sm text-dash-ink-secondary">{copy.description}</span></span><span aria-hidden="true" className="text-lg">{open?'−':'+'}</span></summary>
     {open&&<div className="mt-3">
-      <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm font-medium text-dash-ink-secondary">{scope}</p></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm font-medium text-dash-ink-secondary">{kind==='trends'?(trendCampaign?`Campaign: ${trendCampaign.name}`:`Combined daily totals · ${scope}`):scope}</p></div>
+      {kind==='trends'&&<label className="mt-3 flex flex-wrap items-center gap-2 text-sm font-medium">Trend campaign<select aria-label="Trend campaign" disabled={!enabled} value={trendCampaign?.id??''} onChange={event=>setTrendCampaignId(event.target.value)} className="w-full rounded-lg border border-dash-border bg-dash-card px-3 py-2 sm:max-w-lg"><option value="">{campaignIds===null?'All campaigns (combined)':'All selected campaigns (combined)'}</option>{campaigns.map(campaign=><option key={campaign.id} value={campaign.id}>{campaign.name}</option>)}</select></label>}
+      {kind==='trends'&&<p className="mt-2 text-xs text-dash-ink-secondary">Campaign choice affects this chart only.</p>}
       {!enabled&&<p className="mt-3 text-sm">Refresh the dashboard comparison before loading these insights.</p>}
       {busy&&<p role="status" className="mt-4 text-sm">Loading {copy.title.toLowerCase()}…</p>}
       {error&&<div role="alert" className="mt-4 text-sm text-dash-error">{error} <button type="button" className={`${button} ml-2`} onClick={refresh}>Retry</button></div>}
