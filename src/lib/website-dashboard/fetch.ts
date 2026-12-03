@@ -8,6 +8,7 @@ import {
   WEBSITE_METRICS,
   WEBSITE_EXTRA_SUMMARY_METRICS,
   websitePeriods,
+  websiteIsoDate,
   type WebsiteMetrics,
   type WebsiteSnapshot,
 } from "./model";
@@ -21,6 +22,13 @@ export function ga4DashboardRows(
   metricNames: readonly string[],
   dimensionNames: string[] = [],
 ) {
+  if (
+    response.rowCount !== undefined &&
+    (!Number.isInteger(response.rowCount) ||
+      response.rowCount < 0 ||
+      response.rowCount < (response.rows?.length ?? 0))
+  )
+    throw Error("Invalid GA4 row count.");
   // A successful GA4 empty report may omit headers. Require explicit zero rows;
   // a malformed response without rowCount must still fail closed.
   if (response.rowCount === 0 && !response.rows?.length) return [];
@@ -31,6 +39,13 @@ export function ga4DashboardRows(
     dimensionNames.some((name) => !dimensions.includes(name))
   )
     throw Error("GA4 returned incomplete report headers.");
+  if (response.rowCount && !response.rows?.length)
+    throw Error("GA4 returned incomplete report rows.");
+  if (
+    new Set(metrics).size !== metrics.length ||
+    new Set(dimensions).size !== dimensions.length
+  )
+    throw Error("GA4 returned duplicate report headers.");
   return (response.rows ?? []).map((row) => ({
     dimensions: Object.fromEntries(
       dimensionNames.map((name) => [
@@ -58,8 +73,14 @@ export async function fetchWebsiteSnapshot(
   now = new Date(),
 ): Promise<WebsiteSnapshot> {
   const property = await fetchGa4PropertyMetadata(accessToken, propertyId),
-    periods = typeof selection === "number" ? websitePeriods(selection, property.timezone, now) : customWebsitePeriods(selection, property.timezone, now);
-  const days = typeof selection === "number" ? selection : customWebsitePeriods(selection, property.timezone, now).days;
+    periods =
+      typeof selection === "number"
+        ? websitePeriods(selection, property.timezone, now)
+        : customWebsitePeriods(selection, property.timezone, now);
+  const days =
+    typeof selection === "number"
+      ? selection
+      : customWebsitePeriods(selection, property.timezone, now).days;
   const warnings = new Set<string>();
   async function request(
     range: typeof periods.currentPeriod,
@@ -156,16 +177,33 @@ export async function fetchWebsiteSnapshot(
   }
   async function devices(): Promise<NonNullable<WebsiteSnapshot["devices"]>> {
     // Sequential reports retain the five-request concurrency and ten-metric limits.
-    const response = await request(periods.currentPeriod, WEBSITE_METRICS, ["deviceCategory"], 10);
-    const extra = await request(periods.currentPeriod, WEBSITE_EXTRA_SUMMARY_METRICS, ["deviceCategory"], 10);
-    const extras = new Map(ga4DashboardRows(extra, WEBSITE_EXTRA_SUMMARY_METRICS, ["deviceCategory"])
-      .map(row => [row.dimensions.deviceCategory, row.metrics]));
-    return ga4DashboardRows(response, WEBSITE_METRICS, ["deviceCategory"]).map(row => ({
-      name: row.dimensions.deviceCategory,
-      ...row.metrics,
-      activeUsers: extras.get(row.dimensions.deviceCategory)?.activeUsers ?? null,
-      eventCount: extras.get(row.dimensions.deviceCategory)?.eventCount ?? null,
-    })) as NonNullable<WebsiteSnapshot["devices"]>;
+    const response = await request(
+      periods.currentPeriod,
+      WEBSITE_METRICS,
+      ["deviceCategory"],
+      10,
+    );
+    const extra = await request(
+      periods.currentPeriod,
+      WEBSITE_EXTRA_SUMMARY_METRICS,
+      ["deviceCategory"],
+      10,
+    );
+    const extras = new Map(
+      ga4DashboardRows(extra, WEBSITE_EXTRA_SUMMARY_METRICS, [
+        "deviceCategory",
+      ]).map((row) => [row.dimensions.deviceCategory, row.metrics]),
+    );
+    return ga4DashboardRows(response, WEBSITE_METRICS, ["deviceCategory"]).map(
+      (row) => ({
+        name: row.dimensions.deviceCategory,
+        ...row.metrics,
+        activeUsers:
+          extras.get(row.dimensions.deviceCategory)?.activeUsers ?? null,
+        eventCount:
+          extras.get(row.dimensions.deviceCategory)?.eventCount ?? null,
+      }),
+    ) as NonNullable<WebsiteSnapshot["devices"]>;
   }
   const [current, previous, channelRows, trendResponse, deviceResponse] =
     await Promise.all([
@@ -179,28 +217,93 @@ export async function fetchWebsiteSnapshot(
   async function extraSummary(range: typeof periods.currentPeriod) {
     const response = await request(range, WEBSITE_EXTRA_SUMMARY_METRICS);
     const rows = ga4DashboardRows(response, WEBSITE_EXTRA_SUMMARY_METRICS);
-    if (rows.length > 1 || (response.rowCount ?? 0) > 1 || (!rows.length && (response.rowCount ?? 0) > 0)) throw Error("Unexpected GA4 overview rows.");
-    return Object.fromEntries(WEBSITE_EXTRA_SUMMARY_METRICS.map(key => [key, rows[0]?.metrics[key] ?? null]));
+    if (
+      rows.length > 1 ||
+      (response.rowCount ?? 0) > 1 ||
+      (!rows.length && (response.rowCount ?? 0) > 0)
+    )
+      throw Error("Unexpected GA4 overview rows.");
+    return Object.fromEntries(
+      WEBSITE_EXTRA_SUMMARY_METRICS.map((key) => [
+        key,
+        rows[0]?.metrics[key] ?? null,
+      ]),
+    );
   }
-  const [previousChannels, currentExtra, previousExtra, countryResponse, titleResponse] = await Promise.all([
-    channels(periods.previousPeriod), extraSummary(periods.currentPeriod), extraSummary(periods.previousPeriod),
+  const [
+    previousChannels,
+    currentExtra,
+    previousExtra,
+    countryResponse,
+    titleResponse,
+  ] = await Promise.all([
+    channels(periods.previousPeriod),
+    extraSummary(periods.currentPeriod),
+    extraSummary(periods.previousPeriod),
     request(periods.currentPeriod, ["activeUsers"], ["country"], 10),
     request(periods.currentPeriod, ["screenPageViews"], ["pageTitle"], 10),
   ]);
-  const trend = ga4DashboardRows(
-    trendResponse,
-    WEBSITE_METRICS,
+  const dailyExtra = await request(
+    periods.currentPeriod,
+    WEBSITE_EXTRA_SUMMARY_METRICS,
     ["date"],
-  ).map((r) => ({
-    date: r.dimensions.date,
-    ...r.metrics,
-  })) as WebsiteSnapshot["trend"];
+    100,
+  );
+  const extraRows = ga4DashboardRows(
+    dailyExtra,
+    WEBSITE_EXTRA_SUMMARY_METRICS,
+    ["date"],
+  );
+  if (
+    dailyExtra.rowCount !== undefined &&
+    dailyExtra.rowCount > extraRows.length
+  )
+    throw Error("GA4 daily metrics are incomplete.");
+  const extras = new Map<string, Record<string, number | null>>();
+  for (const row of extraRows) {
+    const date = websiteIsoDate(row.dimensions.date);
+    if (extras.has(date))
+      throw Error("GA4 returned duplicate daily metric rows.");
+    extras.set(date, row.metrics);
+  }
+  const trend = ga4DashboardRows(trendResponse, WEBSITE_METRICS, ["date"]).map(
+    (r) => ({
+      date: r.dimensions.date,
+      ...r.metrics,
+    }),
+  ) as WebsiteSnapshot["trend"];
   if (
     trendResponse.rowCount !== undefined &&
     trendResponse.rowCount > trend.length
   )
     throw Error("GA4 daily trend is incomplete.");
-  for (const list of [channelRows, previousChannels])
+  const baseDates = new Set(trend.map((row) => websiteIsoDate(row.date)));
+  for (const row of trend) {
+    const extra = extras.get(websiteIsoDate(row.date));
+    row.activeUsers = extra?.activeUsers ?? null;
+    row.eventCount = extra?.eventCount ?? null;
+  }
+  for (const [date, extra] of extras)
+    if (!baseDates.has(date))
+      trend.push({
+        date,
+        ...Object.fromEntries(WEBSITE_METRICS.map((key) => [key, null])),
+        ...extra,
+      } as WebsiteSnapshot["trend"][number]);
+  trend.sort((a, b) =>
+    websiteIsoDate(a.date).localeCompare(websiteIsoDate(b.date)),
+  );
+  for (const list of [
+    channelRows,
+    previousChannels,
+    deviceResponse,
+    ga4DashboardRows(countryResponse, ["activeUsers"], ["country"]).map(
+      (row) => ({ name: row.dimensions.country }),
+    ),
+    ga4DashboardRows(titleResponse, ["screenPageViews"], ["pageTitle"]).map(
+      (row) => ({ name: row.dimensions.pageTitle }),
+    ),
+  ])
     if (new Set(list.map((c) => c.name)).size !== list.length)
       throw Error("GA4 returned duplicate channel rows.");
   if (new Set(trend.map((d) => d.date)).size !== trend.length)
@@ -229,8 +332,22 @@ export async function fetchWebsiteSnapshot(
     pages: [], // Preserve the cached JSON contract without fetching the removed landing-page report.
     trend,
     devices: deviceResponse,
-    countries: ga4DashboardRows(countryResponse, ["activeUsers"], ["country"]).map(row => ({name: row.dimensions.country, activeUsers: row.metrics.activeUsers})),
-    pageTitles: ga4DashboardRows(titleResponse, ["screenPageViews"], ["pageTitle"]).map(row => ({name: row.dimensions.pageTitle, screenPageViews: row.metrics.screenPageViews})),
+    countries: ga4DashboardRows(
+      countryResponse,
+      ["activeUsers"],
+      ["country"],
+    ).map((row) => ({
+      name: row.dimensions.country,
+      activeUsers: row.metrics.activeUsers,
+    })),
+    pageTitles: ga4DashboardRows(
+      titleResponse,
+      ["screenPageViews"],
+      ["pageTitle"],
+    ).map((row) => ({
+      name: row.dimensions.pageTitle,
+      screenPageViews: row.metrics.screenPageViews,
+    })),
     warnings: [...warnings],
     empty: current.empty,
   };

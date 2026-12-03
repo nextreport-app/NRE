@@ -1,5 +1,8 @@
 import { WEBSITE_RANGE_REFRESH_FAILED } from "./refresh-messages";
-import { resolveClientUser, clientProviderGuard } from "@/lib/client-provider-connections";
+import {
+  resolveClientUser,
+  clientProviderGuard,
+} from "@/lib/client-provider-connections";
 import { type WebsiteRange, websiteRangeKey } from "./range";
 import { createHash } from "node:crypto";
 import { prisma } from "../prisma";
@@ -94,7 +97,15 @@ export async function refreshWebsiteDashboard(
       lastAttemptAt: now,
       leaseUntil: new Date(now.getTime() + 6 * 60000),
       error: null,
-      ...(!same || (typeof selection === "object" && !previous) ? { dataJson: null, checkedAt: null } : {}),
+      ...(!same || (typeof selection === "object" && !previous)
+        ? {
+            dataJson:
+              typeof selection === "object"
+                ? JSON.stringify({ version: 0, requestedRange: selection })
+                : null,
+            checkedAt: null,
+          }
+        : {}),
     },
   });
   if (!claim.count)
@@ -112,17 +123,21 @@ export async function refreshWebsiteDashboard(
     client: {
       ga4PropertyId: propertyId,
       userId,
-      ...(scopedGuard ? {providerConnections:{some:scopedGuard}} : {user: { ga4RefreshToken: token, ga4Enabled: true }}),
+      ...(scopedGuard
+        ? { providerConnections: { some: scopedGuard } }
+        : { user: { ga4RefreshToken: token, ga4Enabled: true } }),
     },
   };
   let authorizationPending = true;
   try {
     const fresh = await refreshGa4AccessToken(token);
     authorizationPending = false;
-    const current = scopedGuard ? { count: 1 } : await prisma.user.updateMany({
-      where: { id: userId, ga4RefreshToken: token, ga4Enabled: true },
-      data: { ga4AccessToken: fresh.access_token },
-    });
+    const current = scopedGuard
+      ? { count: 1 }
+      : await prisma.user.updateMany({
+          where: { id: userId, ga4RefreshToken: token, ga4Enabled: true },
+          data: { ga4AccessToken: fresh.access_token },
+        });
     if (!current.count)
       throw new ServiceError(
         "The GA4 connection changed during refresh. Reload and try again.",
@@ -141,8 +156,9 @@ export async function refreshWebsiteDashboard(
         502,
       );
     if (
-      typeof selection === "number" && websitePeriods(selection, snapshot.property.timezone).currentPeriod.endIso !==
-      snapshot.currentPeriod.endIso
+      typeof selection === "number" &&
+      websitePeriods(selection, snapshot.property.timezone).currentPeriod
+        .endIso !== snapshot.currentPeriod.endIso
     )
       throw new ServiceError(
         "The property calendar changed during refresh. Try again for the new day.",

@@ -41,3 +41,7 @@ it("rejects today using the actual property timezone", () => {
       .days,
   ).toBe(2);
 });
+it('reads custom pending-range metadata without accepting it as a completed snapshot',async()=>{
+ const {websiteRequestedRange,parseWebsiteSnapshot}=await import('../model');const range={startIso:'2026-11-01',endIso:'2026-11-10'},raw=JSON.stringify({version:0,requestedRange:range});
+ expect(websiteRequestedRange(raw)).toEqual(range);expect(parseWebsiteSnapshot(raw,'123',0)).toBeNull();expect(websiteRequestedRange(JSON.stringify({version:0,requestedRange:{...range,startIso:'bad'}}))).toBeNull();
+});

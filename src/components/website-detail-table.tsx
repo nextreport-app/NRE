@@ -5,6 +5,8 @@ import type {
 } from "@/lib/website-dashboard/model";
 export const WEBSITE_DETAIL_COLUMNS: Array<[WebsiteMetric, string]> = [
   ["sessions", "Sessions"],
+  ["activeUsers", "Active users"],
+  ["eventCount", "Event count"],
   ["totalUsers", "Users"],
   ["newUsers", "New users"],
   ["screenPageViews", "Views"],
@@ -40,11 +42,10 @@ export function WebsiteDetailTable({
   const columns = WEBSITE_DETAIL_COLUMNS;
   return (
     <>
-      <div className={`mt-3 max-w-full overflow-x-auto ${kind === "date" ? "max-h-[420px] overflow-y-auto" : ""}`}>
-        <table
-          className="w-full text-left text-sm"
-          style={{ minWidth: 1100 }}
-        >
+      <div
+        className={`mt-3 hidden sm:block max-w-full overflow-x-auto ${kind === "date" ? "max-h-[420px] overflow-y-auto" : ""}`}
+      >
+        <table className="w-full text-left text-sm" style={{ minWidth: 1100 }}>
           <thead className="sticky top-0 bg-dash-card">
             <tr>
               <th className="pb-3 pr-5">
@@ -77,6 +78,45 @@ export function WebsiteDetailTable({
             ))}
           </tbody>
         </table>
+      </div>
+      <div className="mt-3 max-h-[480px] space-y-2 overflow-y-auto sm:hidden">
+        {rows.map((row) => (
+          <article
+            key={row.date ?? row.name}
+            className="rounded-xl border border-dash-border bg-dash-bg p-3"
+          >
+            <h3 className="break-all text-sm font-semibold">
+              {kind === "date"
+                ? row.date?.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3")
+                : row.name}
+            </h3>
+            <dl className="mt-3 grid grid-cols-2 gap-3">
+              {columns.slice(0, 4).map(([key, label]) => (
+                <div key={key} className="min-w-0">
+                  <dt className="text-xs text-dash-ink-secondary">{label}</dt>
+                  <dd className="break-words text-sm font-semibold tabular-nums">
+                    {formatWebsiteMetric(key, row[key])}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <details className="mt-3 border-t border-dash-border pt-2">
+              <summary className="cursor-pointer text-sm font-medium text-dash-accent">
+                More metrics
+              </summary>
+              <dl className="mt-3 grid grid-cols-2 gap-3">
+                {columns.slice(4).map(([key, label]) => (
+                  <div key={key} className="min-w-0">
+                    <dt className="text-xs text-dash-ink-secondary">{label}</dt>
+                    <dd className="break-words text-sm font-semibold tabular-nums">
+                      {formatWebsiteMetric(key, row[key])}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          </article>
+        ))}
       </div>
     </>
   );
