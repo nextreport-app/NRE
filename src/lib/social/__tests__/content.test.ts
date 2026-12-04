@@ -138,3 +138,16 @@ describe("content scope and lifetime metrics", () => {
     ).rejects.toMatchObject({ kind: "rate" });
   });
 });
+
+it("keeps accessible Page posts when optional engagement fields are denied", async () => {
+  vi.mocked(socialGraph).mockRejectedValueOnce(new SocialGraphError("permission")).mockResolvedValueOnce({data:[{id:raw.id,created_time:raw.created_time,message:raw.message}]});
+  const result = await fetchSocialContentList("123","token","facebook",{start:"2026-11-15",end:"2026-11-25"});
+  expect(result.partial).toBe(true);
+  expect(result.items).toHaveLength(1);
+  expect(result.items[0].metrics.likes).toBeNull();
+  expect(vi.mocked(socialGraph).mock.calls[1][1].fields).not.toMatch(/comments|reactions|shares/);
+});
+it("keeps a denied Page list as an access error instead of an empty success", async () => {
+  vi.mocked(socialGraph).mockRejectedValue(new SocialGraphError("permission"));
+  await expect(fetchSocialContentList("123","token","facebook",{start:"2026-11-15",end:"2026-11-25"})).rejects.toMatchObject({kind:"permission"});
+});
