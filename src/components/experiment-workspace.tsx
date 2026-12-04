@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { CohortOutcomeImport } from "./cohort-outcome-import";
+import type { CohortImportContext } from "@/lib/experiments/cohort-import";
 import {
   METRICS,
   createSchema,
@@ -225,33 +227,61 @@ export function ExperimentWorkspace({
 function OutcomesFields({
   prefix,
   defaults = emptyOutcomes,
+  importContext,
 }: {
   prefix: string;
   defaults?: Outcomes;
+  importContext: (element: HTMLElement) => CohortImportContext;
 }) {
+  const [values, setValues] = useState(() =>
+    Object.fromEntries(
+      Object.entries(defaults).map(([key, value]) => [
+        key,
+        value === null ? "" : String(value),
+      ]),
+    ),
+  );
   return (
-    <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2">
-      {Object.entries({
-        leads: "Leads in this cohort",
-        qualified: "Qualified leads from those leads",
-        customers: "Customers in the same acquisition cohort",
-        spend: "Spend (same currency)",
-        revenue: "Revenue from those customers (same currency)",
-      }).map(([key, label]) => (
-        <label key={key} className="min-w-0 text-sm">
-          {label}
-          <input
-            className={inputClass}
-            name={`${prefix}${key}`}
-            type="number"
-            min="0"
-            max={key === "spend" || key === "revenue" ? 1e12 : 1e9}
-            step={key === "spend" || key === "revenue" ? "0.01" : "1"}
-            defaultValue={defaults[key as keyof Outcomes] ?? ""}
-          />
-        </label>
-      ))}
-    </div>
+    <>
+      <CohortOutcomeImport
+        context={importContext}
+        onApply={(outcomes) =>
+          setValues(
+            Object.fromEntries(
+              Object.entries(outcomes).map(([key, value]) => [
+                key,
+                value === null ? "" : String(value),
+              ]),
+            ),
+          )
+        }
+      />
+      <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2">
+        {Object.entries({
+          leads: "Leads in this cohort",
+          qualified: "Qualified leads from those leads",
+          customers: "Customers in the same acquisition cohort",
+          spend: "Spend (same currency)",
+          revenue: "Revenue from those customers (same currency)",
+        }).map(([key, label]) => (
+          <label key={key} className="min-w-0 text-sm">
+            {label}
+            <input
+              className={inputClass}
+              name={`${prefix}${key}`}
+              type="number"
+              min="0"
+              max={key === "spend" || key === "revenue" ? 1e12 : 1e9}
+              step={key === "spend" || key === "revenue" ? "0.01" : "1"}
+              value={values[key]}
+              onChange={(e) =>
+                setValues((old) => ({ ...old, [key]: e.target.value }))
+              }
+            />
+          </label>
+        ))}
+      </div>
+    </>
   );
 }
 function readOutcomes(data: FormData, prefix: string): Outcomes {
@@ -489,7 +519,22 @@ function PlanForm({
         stand alone without lead counts. Revenue / spend also needs customer
         counts for sample checks. Spend must cover the same acquisition cohort.
       </p>
-      <OutcomesFields prefix="baseline" defaults={p?.baseline} />
+      <OutcomesFields
+        prefix="baseline"
+        defaults={p?.baseline}
+        importContext={(element) => {
+          const data = new FormData(element.closest("form")!);
+          return {
+            period: {
+              start: String(data.get("baselineStart") ?? ""),
+              end: String(data.get("baselineEnd") ?? ""),
+            },
+            scope: String(data.get("scopeDescription") ?? ""),
+            currency: String(data.get("currency") ?? "").toUpperCase(),
+            maturityDays: Number(data.get("maturityDays")),
+          };
+        }}
+      />
       <p className="mt-3 text-xs">
         The baseline must already have finished its declared outcome lag. Use
         equal, non-overlapping periods of completed days and preferably matching
@@ -688,7 +733,15 @@ function ExperimentCard({
               <p className="text-sm font-semibold">
                 Final test-cohort outcomes · entered by you
               </p>
-              <OutcomesFields prefix="outcome" />
+              <OutcomesFields
+                prefix="outcome"
+                importContext={() => ({
+                  period: p.testPeriod,
+                  scope: p.scopeDescription,
+                  currency: p.currency,
+                  maturityDays: p.maturityDays,
+                })}
+              />
               <label className="mt-3 flex items-start gap-2 text-sm">
                 <input type="checkbox" required name="final" className="mt-1" />
                 I verified these aggregates use the same scope, currency,
