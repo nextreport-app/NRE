@@ -22,7 +22,9 @@ Access, the user's advertising permissions and the Page's Leads Access assignmen
 can all affect retrieval. Reconnecting alone cannot grant business privileges.
 The app's approved permissions, Graph API version, Page lead access and behavior
 must be verified against a real assigned test campaign before enabling production
-access. Automated checks here use fixtures, not real customer submissions.
+access. Automated checks here use fixtures, not real customer submissions. Lead, form
+and creative field/edge names were also checked against Meta’s official Python
+Business SDK; this does not verify runtime permissions or filtering behavior.
 
 The official lead retrieval guide is at
 https://developers.facebook.com/docs/marketing-api/guides/lead-ads/retrieving/ .
