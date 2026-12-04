@@ -634,7 +634,7 @@ function SocialView({
       )}
       {state.data && (
         <>
-          <PerformanceDecisionPanel decisions={socialDecisions(state.data,effectiveMode)} contextKey={`social:${propertyId}:${platform}:${effectiveMode}:${state.data.range.current.start}:${state.data.range.current.end}`} fresh={!state.error&&!state.busy} checkedAt={state.data.fetchedAt} maxAgeMs={2*3600000} current={`${state.data.range.current.start} – ${state.data.range.current.end}`} previous={`${state.data.range.previous.start} – ${state.data.range.previous.end}`} source={`Social Performance · ${platform} · ${effectiveMode}`} />
+          <PerformanceDecisionPanel experimentScope={{provider:'social',propertyId,sourceKey:`${platform}:${effectiveMode}`}} decisions={socialDecisions(state.data,effectiveMode)} contextKey={`social:${propertyId}:${platform}:${effectiveMode}:${state.data.range.current.start}:${state.data.range.current.end}`} fresh={!state.error&&!state.busy} checkedAt={state.data.fetchedAt} maxAgeMs={2*3600000} current={`${state.data.range.current.start} – ${state.data.range.current.end}`} previous={`${state.data.range.previous.start} – ${state.data.range.previous.end}`} source={`Social Performance · ${platform} · ${effectiveMode}`} />
           <SocialOverviewPanel
             data={state.data}
             mode={effectiveMode}

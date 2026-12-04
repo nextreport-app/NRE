@@ -66,7 +66,7 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
   const budgetCritical = budgetAlert?.tone === "critical";
   return (
     <div className="mt-4 space-y-4">
-      <PerformanceDecisionPanel decisions={metaDecisions(facts,c.currency)} contextKey={`meta:${c.id}:${c.adsManagerUrl}:${facts.periodA.startIso}:${facts.periodA.endIso}:${campaigns.map(row=>row.id??row.name).sort().join(',')}`} fresh={fresh} checkedAt={sourceCheckedAt} current={searchDateRange(facts.periodA)} previous={searchDateRange(facts.periodB)} source="Meta Ads · selected campaigns · all available metrics" guide />
+      <PerformanceDecisionPanel experimentScope={c.adsManagerUrl?{provider:'meta',clientId:c.id,sourceKey:new URL(c.adsManagerUrl).searchParams.get('act')!}:undefined} experimentCurrency={c.currency} decisions={metaDecisions(facts,c.currency)} contextKey={`meta:${c.id}:${c.adsManagerUrl}:${facts.periodA.startIso}:${facts.periodA.endIso}:${campaigns.map(row=>row.id??row.name).sort().join(',')}`} fresh={fresh} checkedAt={sourceCheckedAt} current={searchDateRange(facts.periodA)} previous={searchDateRange(facts.periodB)} source="Meta Ads · selected campaigns · all available metrics" guide />
 
       <details
         key={c.id}

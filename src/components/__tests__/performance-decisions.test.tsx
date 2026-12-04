@@ -93,3 +93,29 @@ it("presents the supplied funnel framework as optional hypotheses, not detected 
   expect(html).toContain("simpler consolidated structure");
   expect(html).not.toContain('open=""');
 });
+
+it("offers persistent experiments only from usable recommendations while keeping history accessible", () => {
+  const props = {
+    decisions: [decision],
+    contextKey: "meta:c:123",
+    current: "Current",
+    previous: "Previous",
+    source: "Meta",
+    experimentScope: {
+      provider: "meta" as const,
+      clientId: "c",
+      sourceKey: "123",
+    },
+  };
+  const current = renderToStaticMarkup(
+    <PerformanceDecisionPanel {...props} fresh />,
+  );
+  expect(current).toContain("Plan an experiment");
+  expect(current).toContain("Experiments &amp; business outcomes");
+  expect(current).toContain("not fetched from a CRM");
+  const stale = renderToStaticMarkup(
+    <PerformanceDecisionPanel {...props} fresh={false} />,
+  );
+  expect(stale).not.toContain("Plan an experiment");
+  expect(stale).toContain("Experiments &amp; business outcomes");
+});

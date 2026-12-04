@@ -15,7 +15,7 @@ Targets describe current configuration; historical targets are not available.
 
 GA4 uses its native session key-event rate. Search Console suggestions require
 minimum clicks and impressions and account for lower average position being better.
-Social uses only the selected overview/explorer mode and calls out lifetime/media
+Social uses only the selected all/organic/paid overview mode and calls out lifetime/media
 age limitations. Aggregate comparisons cannot identify an individual page, query,
 audience, creative or broken form without investigation.
 
@@ -25,6 +25,7 @@ volume and business economics. It does not claim to detect missing campaign stag
 
 Saved test briefs live only in this browser, scoped by account/property and dates.
 They are bookmarks, not a server experiment registry or automatic measurement.
-Future work should add confirmed business goals, qualified-lead/CRM outcomes,
-cohort-aware funnel data and persisted experiment outcomes before claiming business
-impact or issuing automatic optimization instructions.
+The separate [experiment workflow](performance-experiments.md) now persists
+confirmed plans and user-entered business outcomes. It does not automatically
+measure causality. Follow-up work should connect authenticated CRM outcomes and
+cohort-aware funnel data before issuing automatic optimization instructions.
