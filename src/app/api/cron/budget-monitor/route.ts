@@ -11,7 +11,7 @@ export async function GET(req:Request) {
   if(req.headers.get("authorization")!==`Bearer ${secret}`)return NextResponse.json({error:"Unauthorized"},{status:401});
   try {
   const started=Date.now();let checked=0,failed=0,skipped=0;
-  const clients=await prisma.client.findMany({where:{budgetMonitorEnabled:true,monthlyBudget:{gt:0},metaAdAccountId:{not:null},
+  const clients=await prisma.client.findMany({where:{budgetMonitorEnabled:true,metaAdAccountId:{not:null},
     AND:[{OR:[{budgetMonitorLastAttemptAt:null},{budgetMonitorLastAttemptAt:{lte:new Date(Date.now()-15*60000)}}]}]},
     orderBy:{budgetMonitorLastAttemptAt:{sort:"asc",nulls:"first"}},take:50,select:{id:true,userId:true}});
   // At most three account queries concurrently. Leases protect overlapping invocations.

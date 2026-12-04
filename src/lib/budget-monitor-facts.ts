@@ -1,5 +1,7 @@
+import { metaBudgetPlanSchema } from "./meta-budget-plan";
 import { getCalendarDateInTimezone } from "./nre/dates";
 export interface BudgetConfig {
+  budgetSource?: "meta" | "approved";
   monthlyBudget: number | null;
   currency: string;
   timezone: string;
@@ -100,7 +102,7 @@ export function budgetFacts(
 }
 export function sameBudgetConfig(a: BudgetConfig, b: BudgetConfig) {
   return (
-    effectiveBudgetTolerance(a) === effectiveBudgetTolerance(b) &&
+    (a.monthlyBudget ? effectiveBudgetTolerance(a) === effectiveBudgetTolerance(b) : (a.budgetMonitorTolerance ?? null) === (b.budgetMonitorTolerance ?? null)) &&
     a.monthlyBudget === b.monthlyBudget &&
     a.currency === b.currency &&
     a.timezone === b.timezone &&
@@ -109,6 +111,9 @@ export function sameBudgetConfig(a: BudgetConfig, b: BudgetConfig) {
   );
 }
 export interface BudgetSnapshot {
+  monthSpend?: number;
+  metaBudgetError?: string;
+  metaBudget?: import("./meta-budget-plan").MetaBudgetPlan;
   version: 2;
   config: BudgetConfig;
   month: string;
@@ -125,6 +130,8 @@ export function readBudgetSnapshot(
   if (!raw) return null;
   try {
     const s = JSON.parse(raw) as BudgetSnapshot;
+    if (s.metaBudget && !metaBudgetPlanSchema.safeParse(s.metaBudget).success)
+      return null;
     return s.version === 2 &&
       sameBudgetConfig(s.config, config) &&
       s.month === budgetWindow(config.timezone, now).month &&
@@ -192,4 +199,42 @@ export function budgetAlertPresentation(
     title: "No budget alert",
     description: `${money(facts.remaining)} remains from the approved budget.`,
   };
+}
+
+/** Approved targets stay authoritative; automatic plans never become approved caps. */
+export function effectiveSnapshotBudget(
+  snapshot: BudgetSnapshot | null | undefined,
+  config: BudgetConfig,
+): number | null {
+  return config.monthlyBudget && config.monthlyBudget > 0
+    ? config.monthlyBudget
+    : (snapshot?.metaBudget?.target ?? null);
+}
+
+export function budgetSourcePresentation(
+  facts: ReturnType<typeof budgetFacts>,
+  budget: number,
+  currency: string,
+  daysLeft: number,
+  automatic = false,
+  alertReady = true,
+) {
+  const p = budgetAlertPresentation(facts, budget, currency, daysLeft);
+  if (automatic && !alertReady)
+    return {
+      tone: "neutral" as const,
+      title: "Meta-based pacing estimate",
+      description:
+        "Automatic alerts are withheld until the plan has enough stable observations.",
+    };
+  return automatic
+    ? {
+        ...p,
+        tone: p.tone === "critical" ? ("warning" as const) : p.tone,
+        title: p.title
+          .replace(/Approved budget/g, "Meta-based plan")
+          .replace(/approved budget/g, "Meta-based plan"),
+        description: p.description.replace(/approved /g, "planned "),
+      }
+    : p;
 }

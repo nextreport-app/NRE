@@ -817,3 +817,24 @@ export async function fetchMetaCreativeDetails(token:string,id:string,scope:{acc
   let destinationUrl:string|null=null;try{const target=new URL(link.link??video.call_to_action?.value?.link);if(['http:','https:'].includes(target.protocol)&&!target.username&&!target.password&&!/(access_token|appsecret_proof)=/i.test(target.hash)&&![...target.searchParams.keys()].some(key=>['access_token','appsecret_proof'].includes(key.toLowerCase())))destinationUrl=target.href.slice(0,2000);}catch{}
   return {status:text(data.effective_status,100),thumbnailUrl:safeMetaThumbnail(creative.thumbnail_url),headline:text(creative.title??link.name??video.title??assets.titles?.[0]?.text,300),body:text(creative.body??link.message??video.message??assets.bodies?.[0]?.text,3000),destinationUrl,multipleAssets:['titles','bodies','images','videos'].some(key=>Array.isArray(assets[key])&&assets[key].length>1)};
 }
+
+/** Bounded, account-scoped cursor pagination; do not follow credential-bearing next URLs. */
+export async function fetchMetaBudgetSettings(token:string,account:string):Promise<import('./meta-budget-plan').MetaBudgetSettings> {
+  if(!/^(act_)?\d+$/.test(account))throw new ServiceError('Choose a valid Meta ad account.');
+  async function list(edge:'campaigns'|'adsets'){
+    const rows:import('./meta-budget-plan').MetaBudgetEntity[]=[],seen=new Set<string>();let after:string|undefined;const started=Date.now();
+    for(let page=0;page<100;page++){
+      if(Date.now()-started>60000)throw new ServiceError('Meta budget sync took too long. Retry.',502);
+      const url=new URL(`${metaGraphBase()}/act_${account.replace(/^act_/,'')}/${edge}`);
+      url.searchParams.set('fields',`id,name,account_id,effective_status,daily_budget,lifetime_budget,${edge==='campaigns'?'start_time,stop_time':'campaign_id,start_time,end_time'}`);
+      url.searchParams.set('limit','100');if(after)url.searchParams.set('after',after);
+      const response=await fetchMetaGraph(url,token);const value=await response.json();
+      if(!response.ok||value.error||!Array.isArray(value.data))throw new ServiceError('Meta budget settings could not be confirmed. Retry the sync.',502);
+      for(const row of value.data){if(!/^\d+$/.test(row.id??'')||typeof row.name!=='string'||typeof row.effective_status!=='string'||row.account_id!==account.replace(/^act_/,''))throw new ServiceError('Meta returned incomplete budget settings.',502);rows.push(row);}
+      if(!value.paging?.next)return rows;
+      const cursor=value.paging?.cursors?.after;if(typeof cursor!=='string'||!cursor||cursor.length>2000||seen.has(cursor))throw new ServiceError('Meta budget pagination could not be confirmed.',502);
+      seen.add(cursor);after=cursor;
+    }throw new ServiceError('Meta budget scope exceeds the automatic sync limit.',502);
+  }
+  const [campaigns,adsets]=await Promise.all([list('campaigns'),list('adsets')]);return {campaigns,adsets};
+}

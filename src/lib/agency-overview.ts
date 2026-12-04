@@ -169,7 +169,7 @@ function buildOverviewRow(
     budget: client.budgetMonitorEnabled ? budget : null,
     budgetFresh,
     budgetLabel: budgetFresh
-      ? BUDGET_LEVEL_LABELS[budget!.facts!.level]
+      ? (!client.monthlyBudget && !budget?.metaBudget?.alertReady ? "Learning Meta budget pacing" : BUDGET_LEVEL_LABELS[budget!.facts!.level].replace(/approved/gi, client.monthlyBudget ? "approved" : "planned"))
       : client.budgetMonitorEnabled
         ? "Budget check needed"
         : "Budget monitoring off",
