@@ -63,7 +63,7 @@ it('distinguishes comparisons and new insight sections without redundant summari
 it('retains every spending campaign without a selected highlights subset',()=>{
  const campaigns=Array.from({length:8},(_,index)=>({...client.performance!.facts!.campaigns[0],id:`campaign-${index}`,name:`Distinct campaign ${index}`}));
  const html=renderToStaticMarkup(<MetaPerformanceDashboard client={{...client,performance:{...client.performance!,facts:{...client.performance!.facts!,campaigns}}}}/>);
- expect(html.match(/<article/g)).toHaveLength(8);
+ expect(html.slice(html.indexOf('aria-label="Campaign results"'),html.indexOf('Daily performance trends')).match(/<article/g)).toHaveLength(8);
  for(const campaign of campaigns) expect(html.slice(html.indexOf('aria-label="Campaign results"'),html.indexOf('Daily performance trends')).split(campaign.name)).toHaveLength(2);
  expect(html).not.toContain('Recent performance gains');
 });
@@ -72,7 +72,7 @@ it('explains an empty current-period campaign list without restoring the summary
  const html=renderToStaticMarkup(<MetaPerformanceDashboard client={{...client,performance:{...client.performance!,facts:{...client.performance!.facts!,campaigns}}}}/>);
  expect(html).toContain('No campaigns had spend in the selected period.');
  expect(html).toContain('Account totals');expect(html).not.toContain('Comparison summary');
- expect(html).not.toContain('<article');
+ expect(html.slice(html.indexOf('aria-label="Campaign results"'),html.indexOf('Daily performance trends'))).not.toContain('<article');
 });
 it('orders account totals, campaigns by spend, daily trends and optional explorers last',()=>{
  const source=client.performance!.facts!,base=source.campaigns[0];
@@ -101,12 +101,12 @@ it('combines campaigns and dates under one Show performance action', async()=>{
 
  expect(html).not.toContain('Rolling ranges update automatically about hourly');
 });
-it('shows every campaign objective highlight without a collapsed More insights section',()=>{
+it('shows every objective in the decision panel without duplicating campaign highlight paragraphs',()=>{
  const base=client.performance!.facts!.campaigns[0];
  const campaigns=[{...base,name:'Form campaign',objective:'META FORM LEADS',costLabel:'Cost per meta form lead'},{...base,id:'traffic',name:'Traffic campaign',objective:'LINK CLICKS',costLabel:'Cost per link click'}];
  const html=renderToStaticMarkup(<MetaPerformanceDashboard client={{...client,performance:{...client.performance!,facts:{...client.performance!.facts!,campaigns}}}}/>);
- const highlights=html.slice(html.indexOf('aria-label="Campaign highlights"'),html.indexOf('aria-label="Campaign results"'));
- expect(highlights).toContain('Campaign · meta form leads');expect(highlights).toContain('Campaign · link clicks');
- expect(highlights).not.toContain('More performance insights');expect(highlights).not.toContain('<details');
- expect(highlights).toContain('ad impressions');
+ const decisions=html.slice(html.indexOf('What to investigate next'),html.indexOf('aria-label="Account metrics"'));
+ expect(decisions).toContain('META FORM LEADS');expect(decisions).toContain('LINK CLICKS');
+ expect(decisions.match(/<article/g)).toHaveLength(2);
+ expect(html).not.toContain('Campaign highlights');
 });

@@ -212,3 +212,8 @@ html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shel
 
 /* Social primary links keep white labels under workspace link overrides. */
 html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-social-page :is(a,button).nre-social-primary { color:#fff; background:#1769d2; }
+
+/* Decision controls retain contrast under workspace button overrides. */
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-decision-panel button.nre-decision-filter[aria-pressed="true"] { background:#1769d2; border-color:#1769d2; color:#fff; }
+.nre-decision-panel { border-top:2px solid #1769d2; }
+.nre-decision-panel :is(a,button,summary):focus-visible { outline:2px solid #1769d2; outline-offset:3px; }
