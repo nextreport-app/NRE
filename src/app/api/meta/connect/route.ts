@@ -1,3 +1,4 @@
+import {leadsEnabled} from "@/lib/meta-leads/config";
 import { bindProviderOAuth } from "@/lib/client-provider-oauth";
 import { META_OAUTH_RETURN_COOKIE, safeMetaOAuthReturnTo } from "@/lib/meta-oauth-return";
 import { randomBytes } from "node:crypto";
@@ -16,9 +17,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(new URL("/account?meta_ads_error=not_configured", req.url));
   }
 
+  const leads=req.nextUrl.searchParams.get("feature")==="leads";
+  if(leads&&!leadsEnabled())return NextResponse.redirect(new URL("/account?meta_ads_error=leads_not_available",req.url));
   const state = randomBytes(24).toString("hex");
   const redirectUri = new URL("/api/meta/callback", req.url).toString();
-  const authUrl = buildMetaConnectUrl(redirectUri, state);
+  const authUrl = buildMetaConnectUrl(redirectUri, state, leads);
 
   const res = NextResponse.redirect(authUrl);
   res.cookies.set(META_OAUTH_STATE_COOKIE, state, {
