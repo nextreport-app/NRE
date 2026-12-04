@@ -13,6 +13,7 @@ datasource db {
 // ─────────────────────────── AUTH (Auth.js v5) ────────────────────────────
 
 model User {
+  performanceExperiments PerformanceExperiment[]
   socialConnections SocialConnection[]
   sharedMetaProfiles SharedMetaProfile[]
   templateConversionRequests TemplateConversionRequest[]
@@ -301,6 +302,7 @@ enum Platform {
 }
 
 model Client {
+  performanceExperiments PerformanceExperiment[]
   templateConversionRequests TemplateConversionRequest[]
   // Defaults are inherited unless this client explicitly chooses its own destinations.
   reportNotificationsOverride Boolean @default(false)
@@ -907,6 +909,7 @@ model SocialConnection {
  @@index([externalUserId])
 }
 model SocialProperty {
+ performanceExperiments PerformanceExperiment[]
  id String @id @default(cuid())
  connectionId String
  connection SocialConnection @relation(fields:[connectionId],references:[id],onDelete:Cascade)
@@ -965,4 +968,26 @@ model SocialAudienceObservation {
  followers Int
  observedAt DateTime @default(now())
  @@unique([propertyId,platform,day])
+}
+
+// Immutable plans after launch; aggregates only, no individual lead records.
+model PerformanceExperiment {
+ id String @id
+ userId String
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ clientId String?
+ client Client? @relation(fields:[clientId],references:[id],onDelete:Cascade)
+ propertyId String?
+ property SocialProperty? @relation(fields:[propertyId],references:[id],onDelete:Cascade)
+ provider String
+ sourceKey String
+ status String @default("planned")
+ version Int @default(1)
+ planJson String @db.Text
+ outcomeJson String? @db.Text
+ notes String? @db.Text
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@index([userId, clientId, provider, sourceKey, createdAt], map: "PerformanceExperiment_client_source_idx")
+ @@index([userId, propertyId, sourceKey, createdAt], map: "PerformanceExperiment_social_source_idx")
 }

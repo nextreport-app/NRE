@@ -1,5 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
+import {
+  ExperimentWorkspace,
+  type ExperimentSeed,
+} from "./experiment-workspace";
+import type { ExperimentScope } from "@/lib/experiments/model";
 import type { PerformanceDecision } from "@/lib/performance-decisions/model";
 export function PerformanceDecisionPanel(props: {
   decisions: PerformanceDecision[];
@@ -11,6 +16,8 @@ export function PerformanceDecisionPanel(props: {
   guide?: boolean;
   checkedAt?: string;
   maxAgeMs?: number;
+  experimentScope?: ExperimentScope;
+  experimentCurrency?: string;
 }) {
   return <DecisionPanel key={props.contextKey} {...props} />;
 }
@@ -24,6 +31,8 @@ function DecisionPanel({
   guide,
   checkedAt,
   maxAgeMs = 26 * 3600000,
+  experimentScope,
+  experimentCurrency,
 }: {
   decisions: PerformanceDecision[];
   contextKey: string;
@@ -34,7 +43,10 @@ function DecisionPanel({
   guide?: boolean;
   checkedAt?: string;
   maxAgeMs?: number;
+  experimentScope?: ExperimentScope;
+  experimentCurrency?: string;
 }) {
+  const [seed, setSeed] = useState<ExperimentSeed | null>(null);
   const [clock, setClock] = useState(0);
   useEffect(() => {
     const tick = () => setClock(Date.now());
@@ -273,6 +285,17 @@ function DecisionPanel({
                   </div>
                 </details>
                 <div className="mt-4 flex flex-wrap gap-2">
+                  {experimentScope && (
+                    <button
+                      type="button"
+                      className="nre-experiment-primary min-h-10 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white"
+                      onClick={() =>
+                        setSeed({ decision: d, source, current, previous })
+                      }
+                    >
+                      Plan an experiment
+                    </button>
+                  )}
                   <button
                     type="button"
                     disabled={!ready}
@@ -313,6 +336,14 @@ function DecisionPanel({
             caused a later change.
           </p>
         </>
+      )}
+      {experimentScope && (
+        <ExperimentWorkspace
+          scope={experimentScope}
+          seed={seed}
+          currency={experimentCurrency}
+          onCancel={() => setSeed(null)}
+        />
       )}
       {notice && (
         <p role="status" className="mt-3 text-sm text-dash-accent">
