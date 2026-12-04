@@ -209,3 +209,6 @@ html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shel
 html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-website-performance :is(button.nre-website-period[aria-pressed="true"],button.nre-website-refresh) { background:#1769d2; border-color:#1769d2; color:#fff; }
 html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-website-performance .nre-search-trend { --nre-search-focus:#1769d2; border-top:2px solid #1769d2; }
 html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-website-performance .nre-ga4-trend-chart { color:#1769d2; }
+
+/* Social primary links keep white labels under workspace link overrides. */
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-social-page :is(a,button).nre-social-primary { color:#fff; background:#1769d2; }

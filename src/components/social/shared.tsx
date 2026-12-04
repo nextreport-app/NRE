@@ -4,7 +4,7 @@ import { socialChange, type SocialPeriod } from "@/lib/social/model";
 export const socialButton =
   "nre-social-action inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dash-border bg-dash-card px-3 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50";
 export const socialPrimary =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50";
+  "nre-social-primary inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50";
 export const socialInput =
   "mt-2 w-full rounded-lg border border-dash-border bg-dash-card px-3 py-2 text-sm";
 export const number = (value: number | null | undefined) =>
