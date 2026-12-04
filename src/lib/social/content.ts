@@ -126,7 +126,7 @@ export async function fetchSocialContentList(
   } catch (error) {
     // Optional engagement edges must not hide otherwise accessible Page posts.
     if (platform !== "facebook" || stories || !(error instanceof SocialGraphError) || !["permission", "unsupported"].includes(error.kind)) throw error;
-    data = await socialGraph(path, { ...params, fields: "id,message,created_time,permalink_url,full_picture,status_type" }, token);
+    data = await socialGraph(path, { ...params, fields: "id,message,created_time,permalink_url,full_picture,status_type,attachments{media_type,type,media},shares" }, token);
     restrictedFields = true;
   }
   if (!Array.isArray(data.data)) throw new SocialGraphError("network");
