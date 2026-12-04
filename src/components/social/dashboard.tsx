@@ -76,6 +76,15 @@ export function SocialPerformanceDashboard({
     [dateError, setDateError] = useState(""),
     [revision, setRevision] = useState(0),
     [removing, setRemoving] = useState("");
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const dirty = url.searchParams.has("social_connected") || url.searchParams.has("social_error") || url.hash === "#_=_";
+    if (!dirty) return;
+    url.searchParams.delete("social_connected");
+    url.searchParams.delete("social_error");
+    if (url.hash === "#_=_") url.hash = "";
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }, []);
   const preferenceKey = `nextreport-social:${viewerId}`;
   useEffect(() => {
     let active = true;

@@ -37,6 +37,7 @@ export function SocialContentExplorer({
     [next, setNext] = useState<string | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
+    [accessDenied, setAccessDenied] = useState(false),
     [partial, setPartial] = useState(false),
     [loadedKey, setLoadedKey] = useState("");
   const state = useRef({
@@ -54,6 +55,7 @@ export function SocialContentExplorer({
       current.controller = controller;
       setBusy(true);
       setError("");
+      setAccessDenied(false);
       try {
         const response = await fetch(
             `/api/social/properties/${encodeURIComponent(propertyId)}/content`,
@@ -69,7 +71,10 @@ export function SocialContentExplorer({
             },
           ),
           data = await response.json();
-        if (!response.ok) throw Error(data.error ?? "Content could not load.");
+        if (!response.ok) {
+          if (current.active && sequence === current.sequence) setAccessDenied(response.status === 401 || response.status === 403);
+          throw Error(data.error ?? "Content could not load.");
+        }
         if (
           !Array.isArray(data.items) ||
           data.items.some(
@@ -266,13 +271,13 @@ export function SocialContentExplorer({
             {error && (
               <div role="alert" className="mt-4 text-sm text-red-500">
                 {error}{" "}
-                <button
-                  type="button"
-                  className={socialButton}
-                  onClick={() => void load()}
-                >
-                  Retry content
-                </button>
+                {accessDenied ? (
+                  <a className={socialButton} href="/api/social/meta/connect">Reconnect Facebook &amp; Instagram</a>
+                ) : (
+                  <button type="button" className={socialButton} disabled={busy} onClick={() => void load()}>
+                    {busy ? "Retrying…" : "Retry content"}
+                  </button>
+                )}
               </div>
             )}
             {loadedKey === key && next && (

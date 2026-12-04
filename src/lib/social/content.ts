@@ -112,22 +112,27 @@ export async function fetchSocialContentList(
       : platform === "facebook"
         ? "id,message,created_time,permalink_url,full_picture,status_type,attachments{media_type,type,media},shares,reactions.limit(0).summary(total_count),comments.limit(0).summary(total_count)"
         : "id,caption,media_type,media_product_type,timestamp,permalink,thumbnail_url,media_url,like_count,comments_count";
-  const data = await socialGraph(
-    path,
-    {
+  const params = {
       fields,
       limit: "8",
       ...(after ? { after } : {}),
       ...(stories && platform === "facebook"
         ? { status: JSON.stringify(["PUBLISHED"]) }
         : {}),
-    },
-    token,
-  );
+    };
+  let data: Record<string, unknown>, restrictedFields = false;
+  try {
+    data = await socialGraph(path, params, token);
+  } catch (error) {
+    // Optional engagement edges must not hide otherwise accessible Page posts.
+    if (platform !== "facebook" || stories || !(error instanceof SocialGraphError) || !["permission", "unsupported"].includes(error.kind)) throw error;
+    data = await socialGraph(path, { ...params, fields: "id,message,created_time,permalink_url,full_picture,status_type" }, token);
+    restrictedFields = true;
+  }
   if (!Array.isArray(data.data)) throw new SocialGraphError("network");
   const items: SocialContent[] = [],
     seen = new Set<string>();
-  let partial = false;
+  let partial = restrictedFields;
   for (const value of data.data) {
     try {
       const item = normalizeSocialContent(object(value), platform, stories);
