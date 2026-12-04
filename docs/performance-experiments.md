@@ -11,7 +11,8 @@ business outcomes from platform conversions.
 2. Define the acquisition cohort, qualification and revenue rules, attribution,
    ledger/CRM source, currency and outcome maturation. Enter verified baseline
    aggregates, leaving unknown values blank. Purchase cohorts can supply customers
-   without inventing leads.
+   without inventing leads. A [cohort CSV import](cohort-outcome-import.md) can
+   prepare these aggregates locally before review and saving.
 3. Save a plan. Dates use UTC calendar days: the baseline is complete, windows are
    equal and non-overlapping, and each window is at most 366 days.
 4. Revise while planned; mark started on the planned start date. Starting locks the
