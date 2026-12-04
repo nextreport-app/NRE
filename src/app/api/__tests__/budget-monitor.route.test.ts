@@ -29,3 +29,15 @@ it("validates and saves an explicit variance without changing the approved budge
  m.update.mockClear();expect((await POST(req({action:"settings",enabled:true,emailEnabled:true,tolerance:800}),ctx)).status).toBe(400);expect(m.update).not.toHaveBeenCalled();
  expect((await POST(req({action:"settings",enabled:true,emailEnabled:true,tolerance:-1}),ctx)).status).toBe(400);
 });
+it("enables Meta-based monitoring without requiring a manual monthly target",async()=>{
+ m.find.mockResolvedValue({id:"c",userId:"owner",monthlyBudget:null,metaAdAccountId:"123",currency:"USD",timezone:"UTC",budgetMonitorSnapshot:null});
+ expect((await POST(req({action:"settings",enabled:true,emailEnabled:true}),ctx)).status).toBe(200);
+});
+it("switches to Meta budgets explicitly without retaining a manual variance or stale snapshot",async()=>{
+ expect((await POST(req({action:"settings",enabled:true,emailEnabled:true,useMetaBudgets:true}),ctx)).status).toBe(200);
+ expect(m.update).toHaveBeenCalledWith({where:{id:"c"},data:{monthlyBudget:null,budgetMonitorTolerance:null,budgetMonitorSnapshot:null,budgetMonitorEnabled:true,budgetMonitorEmailEnabled:true}});
+});
+it("offers a no-email preview without enabling monitoring",async()=>{
+ m.find.mockResolvedValue({id:"c",userId:"owner",monthlyBudget:null,metaAdAccountId:"123",budgetMonitorEnabled:false});
+ expect((await POST(req({action:"check"}),ctx)).status).toBe(200);expect(m.check).toHaveBeenCalledWith("c","owner",expect.any(Date),true);expect(m.update).not.toHaveBeenCalled();
+});

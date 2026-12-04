@@ -2,12 +2,14 @@
 import { SettingsSectionIcon } from "./settings-section-icon";
 import { useCallback, useEffect, useState } from "react";
 import {
-  budgetAlertPresentation,
+  budgetSourcePresentation,
   budgetWindow,
   type BudgetSnapshot,
 } from "@/lib/budget-monitor-facts";
 interface BudgetView {
   budget: number | null;
+  approvedBudget?: number | null;
+  source?: "meta" | "approved";
   currency: string;
   timezone: string;
   enabled: boolean;
@@ -19,7 +21,12 @@ interface BudgetView {
 }
 const button =
   "rounded-xl border border-dash-border px-4 py-2 text-sm font-medium disabled:opacity-50";
-export function MetaBudgetPanel({
+export function MetaBudgetPanel(
+  props: Parameters<typeof MetaBudgetPanelView>[0],
+) {
+  return <MetaBudgetPanelView key={props.clientId} {...props} />;
+}
+function MetaBudgetPanelView({
   clientId,
   revision,
   onActivity,
@@ -110,7 +117,7 @@ export function MetaBudgetPanel({
       setNotice(
         "action" in body && body.action === "check"
           ? "Spend check updated."
-          : "Budget settings saved.",
+          : "Budget settings saved. Sync budgets & spend to load current Meta settings.",
       );
     } catch (e) {
       if (settingsChange) setView(await load().catch(() => previousView));
@@ -137,11 +144,13 @@ export function MetaBudgetPanel({
   );
   const alert =
     facts && view?.budget
-      ? budgetAlertPresentation(
+      ? budgetSourcePresentation(
           facts,
           view.budget,
           view.currency,
           windowNow.days - windowNow.completedDays,
+          view.source === "meta",
+          snapshot?.metaBudget?.alertReady ?? true,
         )
       : null;
   const fresh = !!snapshot && !snapshot.error && !stale;
@@ -155,10 +164,12 @@ export function MetaBudgetPanel({
       className="mt-6 scroll-mt-6 rounded-2xl border border-dash-border bg-dash-bg p-4 sm:p-5"
     >
       <h3 className="flex items-center gap-3 text-lg font-semibold text-dash-ink">
-        <SettingsSectionIcon kind="budget"/>Meta Ads budget &amp; alerts
+        <SettingsSectionIcon kind="budget" />
+        Budget &amp; pacing
       </h3>
       <p className="mt-1 text-sm text-dash-ink-secondary">
-        Set this client’s monthly limit. Tracks spend only—doesn’t change your Meta campaign budgets.
+        Whole linked Meta ad account. Sync budgets automatically, or set an
+        approved monthly target. Monitoring never changes your Meta settings.
       </p>
       {!view && !error && (
         <p role="status" className="mt-3 text-sm">
@@ -167,11 +178,125 @@ export function MetaBudgetPanel({
       )}
       {view && (
         <>
+          <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+            <span className="rounded-full bg-blue-100 px-3 py-1 font-semibold text-blue-800">
+              {view.source === "meta"
+                ? "Using Meta budgets"
+                : "Using approved monthly target"}
+            </span>
+            {view.source !== "meta" && (
+              <button
+                type="button"
+                className={button}
+                disabled={blocked}
+                onClick={() =>
+                  void save({
+                    action: "settings",
+                    enabled: view.enabled,
+                    emailEnabled: view.emailEnabled,
+                    useMetaBudgets: true,
+                  })
+                }
+              >
+                Remove approved target & use Meta budgets
+              </button>
+            )}
+          </div>
+          <p className="mt-2 text-xs text-dash-ink-secondary">
+            Daily background checks while monitoring is enabled. Sync now for
+            current settings. Meta daily budgets can vary in delivery; these are
+            planning estimates.
+          </p>
+          {snapshot?.metaBudgetError && (
+            <p role="status" className="mt-2 text-sm">
+              {snapshot.metaBudgetError}
+            </p>
+          )}
+          {snapshot?.metaBudget && (
+            <div className="mt-3 rounded-xl border border-dash-border bg-dash-card p-3 text-sm">
+              <p className="font-semibold">
+                Meta budget settings · {money(snapshot.metaBudget.daily)}/day
+              </p>
+              {snapshot.monthSpend !== undefined && (
+                <p className="mt-1">
+                  Spent this month: {money(snapshot.monthSpend)}
+                </p>
+              )}
+              <p className="mt-1">
+                Monthly plan:{" "}
+                {snapshot.metaBudget.target === null
+                  ? "Needs an approved target"
+                  : money(snapshot.metaBudget.target)}{" "}
+                · Estimate, not a spending cap.
+              </p>
+              <p className="mt-1 text-xs">
+                Observed since {snapshot.metaBudget.observedFrom}. Earlier days
+                use actual spend; future days assume these settings continue.
+                Scheduled start/end days are counted as whole days.
+              </p>
+              {!!snapshot.metaBudget.lifetime && (
+                <p className="mt-1">
+                  Lifetime budgets: {money(snapshot.metaBudget.lifetime)}. Set
+                  an approved monthly target for reliable monthly alerts.
+                </p>
+              )}
+              {snapshot.metaBudget.warnings.map((w) => (
+                <p key={w} className="mt-1">
+                  {w}
+                </p>
+              ))}
+              {view.source === "meta" && !snapshot.metaBudget.alertReady && (
+                <p className="mt-1">
+                  Automatic alerts are learning: at least three stable completed
+                  days and consecutive observations are needed.
+                </p>
+              )}
+              {snapshot.metaBudget.target !== null && (
+                <p className="mt-2">
+                  Expected spend through yesterday:{" "}
+                  {money(
+                    snapshot.metaBudget.baselineSpend +
+                      Object.entries(snapshot.metaBudget.allocations)
+                        .filter(([day]) => day < windowNow.today)
+                        .reduce((sum, [, amount]) => sum + amount, 0),
+                  )}
+                  . Needed per remaining day:{" "}
+                  {money(
+                    Math.max(
+                      0,
+                      snapshot.metaBudget.target - (snapshot.monthSpend ?? 0),
+                    ) /
+                      (windowNow.days - windowNow.completedDays),
+                  )}
+                  .
+                </p>
+              )}
+              <details className="mt-2">
+                <summary className="cursor-pointer">
+                  Budget sources ({snapshot.metaBudget.rows.length})
+                </summary>
+                <ul className="mt-2 space-y-1">
+                  {snapshot.metaBudget.rows.map((row) => (
+                    <li key={row.id}>
+                      {row.name} · {row.level} ·{" "}
+                      {row.daily
+                        ? `${money(row.daily)}/day`
+                        : `${money(row.lifetime)} lifetime`}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </div>
+          )}
           <form
             className="mt-4 flex scroll-mt-24 flex-wrap items-end gap-3"
             onSubmit={(e) => {
               e.preventDefault();
-              const amount = Number(budgetDraft ?? view.budget);
+              const amount = Number(
+                budgetDraft ??
+                  view.approvedBudget ??
+                  (view.source === "meta" ? null : view.budget),
+              );
               if (!Number.isFinite(amount) || amount <= 0) {
                 setError("Enter a positive monthly budget.");
                 return;
@@ -180,7 +305,7 @@ export function MetaBudgetPanel({
             }}
           >
             <label className="text-sm">
-              Approved monthly ad spend ({view.currency})
+              Optional approved monthly target ({view.currency})
               <input
                 id="client-monthly-budget-input"
                 aria-label="Approved monthly budget"
@@ -191,7 +316,10 @@ export function MetaBudgetPanel({
                 disabled={blocked}
                 value={
                   budgetDraft ??
-                  (view.budget == null ? "" : String(view.budget))
+                  ((view.approvedBudget ??
+                    (view.source === "meta" ? null : view.budget)) == null
+                    ? ""
+                    : String(view.approvedBudget ?? view.budget))
                 }
                 onChange={(e) => setBudgetDraft(e.target.value)}
                 className="nre-budget-amount mt-2 block w-full rounded-xl border border-dash-border bg-dash-bg px-3 py-2 sm:w-56"
@@ -201,7 +329,7 @@ export function MetaBudgetPanel({
               className={button}
               disabled={blocked || budgetDraft === null}
             >
-              Save budget
+              Save approved target
             </button>
           </form>
           <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
@@ -209,11 +337,16 @@ export function MetaBudgetPanel({
               <input
                 type="checkbox"
                 className="h-4 w-4 accent-dash-accent"
-                disabled={
-                  blocked || (!view.enabled && (!view.linked || !view.budget))
+                disabled={blocked || (!view.enabled && !view.linked)}
+                ref={(node) => {
+                  if (node)
+                    node.indeterminate = view.enabled && !view.emailEnabled;
+                }}
+                title={
+                  view.enabled && !view.emailEnabled
+                    ? "Tracking is active; warning emails are off. Click to enable all budget alerts."
+                    : undefined
                 }
-                ref={node => { if(node) node.indeterminate = view.enabled && !view.emailEnabled; }}
-                title={view.enabled && !view.emailEnabled ? "Tracking is active; warning emails are off. Click to enable all budget alerts." : undefined}
                 checked={view.enabled && view.emailEnabled}
                 onChange={(e) =>
                   void save({
@@ -225,21 +358,24 @@ export function MetaBudgetPanel({
               />
               Budget tracking &amp; email alerts (warnings and overspend)
             </label>
-
           </div>
-          {(!view.budget || !view.linked) && <p className="mt-2 text-xs text-dash-ink-secondary">{!view.budget ? "Save a budget to enable alerts." : "Connect Meta Ads to enable alerts."}</p>}
+          {!view.linked && (
+            <p className="mt-2 text-xs text-dash-ink-secondary">
+              {"Connect Meta Ads to enable alerts."}
+            </p>
+          )}
           {campaignAlerts}
           <div className="mt-3">
-            {view.enabled && (
+            {
               <button
                 type="button"
                 className={button}
-                disabled={blocked || !view.budget || !view.linked}
+                disabled={blocked || !view.linked}
                 onClick={() => void save({ action: "check" })}
               >
-                {busy ? "Updating…" : "Check spend"}
+                {busy ? "Updating…" : "Sync budgets & spend"}
               </button>
-            )}
+            }
           </div>
           {!!view.budget && (
             <details className="mt-4 border-t border-dash-border pt-3">
@@ -319,7 +455,9 @@ export function MetaBudgetPanel({
                     ? "Refresh to review current spend"
                     : facts
                       ? alert?.title
-                      : "Check spend to load the first budget comparison"}
+                      : snapshot?.metaBudget
+                        ? "An approved target is needed for monthly pacing"
+                        : "Sync budgets & spend to load your plan"}
               </p>
               {alert && (
                 <p
@@ -346,14 +484,14 @@ export function MetaBudgetPanel({
                   </div>
                   <div
                     role="progressbar"
-                    aria-label="Approved budget used"
+                    aria-label="Monthly target used"
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={Math.min(
                       100,
                       Math.max(0, facts.usedPercent),
                     )}
-                    aria-valuetext={`${facts.usedPercent.toFixed(1)}% of approved budget used`}
+                    aria-valuetext={`${facts.usedPercent.toFixed(1)}% of monthly target used`}
                     className="h-2 overflow-hidden rounded-full bg-dash-card"
                   >
                     <div
@@ -368,7 +506,12 @@ export function MetaBudgetPanel({
               {facts && (
                 <dl className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
                   {[
-                    ["Approved budget", money(view.budget!)],
+                    [
+                      view.source === "meta"
+                        ? "Meta-based plan"
+                        : "Approved budget",
+                      money(view.budget!),
+                    ],
                     ["Spent this month", money(facts.spent)],
                     ["Remaining", money(facts.remaining)],
                     [

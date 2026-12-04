@@ -1,9 +1,9 @@
 import { beforeEach,afterEach,describe,it,expect,vi } from "vitest";
 import { budgetWindow,budgetFacts,readBudgetSnapshot,effectiveBudgetTolerance } from "../budget-monitor-facts";
 import { budgetAlertKey } from "../budget-alert-key";
-const mocks=vi.hoisted(()=>({find:vi.fn(),update:vi.fn(),current:vi.fn(),spend:vi.fn(),metadata:vi.fn(),queue:vi.fn(),deliver:vi.fn()}));
+const mocks=vi.hoisted(()=>({find:vi.fn(),update:vi.fn(),current:vi.fn(),settings:vi.fn(),spend:vi.fn(),metadata:vi.fn(),queue:vi.fn(),deliver:vi.fn()}));
 vi.mock("../prisma",()=>({prisma:{client:{findUnique:mocks.find,updateMany:mocks.update,findFirst:mocks.current},user:{update:vi.fn()}}}));
-vi.mock("../meta-api",()=>({fetchMetaAccountSpend:mocks.spend,fetchMetaAdAccountMetadata:mocks.metadata,ensureFreshMetaAccessToken:vi.fn(async()=>({accessToken:"test-token",refreshed:false}))}));
+vi.mock("../meta-api",()=>({fetchMetaBudgetSettings:mocks.settings,fetchMetaAccountSpend:mocks.spend,fetchMetaAdAccountMetadata:mocks.metadata,ensureFreshMetaAccessToken:vi.fn(async()=>({accessToken:"test-token",refreshed:false}))}));
 vi.mock("../meta-token-storage",()=>({decryptMetaToken:()=>"test-token",encryptMetaToken:()=>"encrypted"}));
 vi.mock("../subscription",()=>({getSubscriptionStatus:()=>({isBlocked:false})}));
 vi.mock("../email-delivery",()=>({queueEmail:mocks.queue,deliverQueuedEmail:mocks.deliver}));
@@ -131,4 +131,24 @@ it("checks monthly budget when Meta and client use equivalent IANA names", async
  const snapshot=await checkClientBudget("c","owner",now);
  expect(snapshot.error).toBeUndefined();
  expect(mocks.spend).toHaveBeenCalled();
+});
+
+it("syncs Meta settings for an automatic target without sending learning-period emails",async()=>{
+ mocks.find.mockResolvedValue({...client,monthlyBudget:null});
+ mocks.settings.mockResolvedValue({campaigns:[{id:"1",name:"C",effective_status:"ACTIVE",daily_budget:"2000"}],adsets:[]});
+ const s=await checkClientBudget("c","owner",now);
+ expect(s.error).toBeUndefined();expect(s.metaBudget).toMatchObject({daily:20,target:670,baselineSpend:490,alertReady:false});
+ expect(s.facts?.alertable).toBe(false);expect(mocks.queue).not.toHaveBeenCalled();
+});
+it("refuses automatic alerts when Meta settings fail, but preserves approved-budget monitoring",async()=>{
+ mocks.find.mockResolvedValue({...client,monthlyBudget:null});mocks.settings.mockRejectedValue(new Error("denied"));
+ const s=await checkClientBudget("c","owner",now);expect(s.error).toBeTruthy();expect(s.facts).toBeUndefined();expect(mocks.queue).not.toHaveBeenCalled();
+});
+it("keeps automatic and approved email identities distinct for the same numeric target",()=>{
+ expect(budgetAlertKey("c","2026-11",{...config,budgetSource:"meta"},"underspend")).not.toBe(budgetAlertKey("c","2026-11",config,"underspend"));
+});
+it("can preview Meta budgets while monitoring is off without queuing emails",async()=>{
+ mocks.find.mockResolvedValue({...client,monthlyBudget:null,budgetMonitorEnabled:false});
+ mocks.settings.mockResolvedValue({campaigns:[{id:"1",name:"C",effective_status:"ACTIVE",daily_budget:"2000"}],adsets:[]});
+ const s=await checkClientBudget("c","owner",now,true);expect(s.error).toBeUndefined();expect(s.metaBudget?.daily).toBe(20);expect(mocks.queue).not.toHaveBeenCalled();
 });
