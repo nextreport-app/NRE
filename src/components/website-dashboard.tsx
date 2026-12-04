@@ -1,4 +1,6 @@
 "use client";
+import { PerformanceDecisionPanel } from "./performance-decision-panel";
+import { websiteDecisions } from "@/lib/performance-decisions/model";
 import { RefreshIcon } from "./refresh-icon";
 
 import { isWebsiteRangeFailure } from "@/lib/website-dashboard/refresh-messages";
@@ -739,6 +741,7 @@ function WebsiteDashboardView({
                       </h2>
                     </div>
                   </div>
+                  <PerformanceDecisionPanel decisions={websiteDecisions(data)} contextKey={`ga4:${clientId}:${data.property.propertyId}:${data.currentPeriod.startIso}:${data.currentPeriod.endIso}`} fresh={!!entry?.fresh&&!entry?.error&&!error} checkedAt={data.checkedAt} current={`${data.currentPeriod.startIso} – ${data.currentPeriod.endIso}`} previous={`${data.previousPeriod.startIso} – ${data.previousPeriod.endIso}`} source="GA4" />
                   <section
                     aria-label="Website summary"
                     className="nre-ga4-summary mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5"
