@@ -1,7 +1,5 @@
 "use client";
 import { RefreshIcon } from "./refresh-icon";
-import { PerformanceDecisionPanel } from "./performance-decision-panel";
-import { searchDecisions } from "@/lib/performance-decisions/model";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -739,7 +737,6 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
               acting.
             </p>
           )}
-          <PerformanceDecisionPanel experimentScope={{provider:'gsc',clientId:initialClientId,sourceKey:data.siteUrl}} decisions={searchDecisions(data)} contextKey={`gsc:${initialClientId}:${data.siteUrl}:${data.currentPeriod.startIso}:${data.currentPeriod.endIso}`} fresh={!!entry?.fresh&&!entry?.error&&!error} checkedAt={data.checkedAt} current={`${data.currentPeriod.startIso} – ${data.currentPeriod.endIso}`} previous={`${data.previousPeriod.startIso} – ${data.previousPeriod.endIso}`} source="Search Console" />
           <section
             aria-label="Search Console summary"
             className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4"

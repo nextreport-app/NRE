@@ -1,7 +1,5 @@
 "use client";
-import { PerformanceDecisionPanel } from "./performance-decision-panel";
-import { MetaFunnelPlaybook } from "./meta-funnel-playbook";
-import { metaDecisions } from "@/lib/performance-decisions/model";
+import { CampaignPerformanceSummary } from "./campaign-performance-summary";
 import { searchDateRange } from "@/lib/search-console/presentation";
 import { hasComparisonActivity } from "@/lib/performance-monitor/campaign-activity";
 import type { OverviewRow } from "@/lib/agency-overview";
@@ -66,7 +64,6 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
   const budgetCritical = budgetAlert?.tone === "critical";
   return (
     <div className="mt-4 space-y-4">
-      <PerformanceDecisionPanel experimentScope={c.adsManagerUrl?{provider:'meta',clientId:c.id,sourceKey:new URL(c.adsManagerUrl).searchParams.get('act')!}:undefined} experimentCurrency={c.currency} decisions={metaDecisions(facts,c.currency)} contextKey={`meta:${c.id}:${c.adsManagerUrl}:${facts.periodA.startIso}:${facts.periodA.endIso}:${campaigns.map(row=>row.id??row.name).sort().join(',')}`} fresh={fresh} checkedAt={sourceCheckedAt} current={searchDateRange(facts.periodA)} previous={searchDateRange(facts.periodB)} source="Meta Ads · selected campaigns · all available metrics" guide />
 
       <details
         key={c.id}
@@ -176,13 +173,13 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
                 fresh={fresh}
               />
 
+              <CampaignPerformanceSummary facts={facts} campaign={campaign} currency={c.currency} fresh={fresh} checkedAt={sourceCheckedAt}/>
               {campaign.id&&renderCampaignDetails?.(campaign.id)}
             </article>
           );
         })}
       </section>
       <MetaPerformanceInsights clientId={c.id} currency={c.currency} timezone={c.timezone} checkedAt={sourceCheckedAt} campaignIds={scope==="Account totals"?null:sourceFacts.campaigns.map(row=>row.id!).filter(Boolean)} metricKeys={metricKeys} sourceCurrent={sourceCheckedAt===c.performance?.checkedAt} period={facts.periodA} kinds={["trends","placements","creatives"]} campaigns={campaigns.flatMap(row=>row.id&&/^\d+$/.test(row.id)?[{id:row.id,name:row.name}]:[])}/>
-      <MetaFunnelPlaybook />
     </div>
   );
 }
