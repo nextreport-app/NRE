@@ -419,7 +419,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
       </button>
     ) : null;
   return (
-    <div className="nre-performance-page nre-search-console mx-auto w-full min-w-0 max-w-5xl text-dash-ink">
+    <div className="nre-performance-page nre-search-console mx-auto w-full min-w-0 text-dash-ink">
       {initialClientId && <PerformanceBackLink view="seo" />}
       <h1 className="nre-performance-page-title">SEO performance</h1>
       <p className="mt-2 text-sm text-dash-ink-secondary">
