@@ -10,6 +10,7 @@ vi.mock("@/lib/usage-rate-limit", () => ({
 import { prisma } from "@/lib/prisma";
 import { GET, POST, PATCH } from "@/app/api/performance-experiments/route";
 import { plan, baseline } from "./fixture";
+import { crmMapping } from "./crm-fixture";
 const identity = { id: `experiment_${randomUUID()}` },
   url = process.env.EXPERIMENT_TEST_DATABASE_URL;
 const scope = {
@@ -109,6 +110,67 @@ describe.skipIf(!url)("persistent experiments on PostgreSQL", () => {
       ).status,
     ).toBe(409);
     await prisma.client.delete({ where: { id: scope.clientId } });
+    expect(await prisma.performanceExperiment.count({ where: { id } })).toBe(0);
+  });
+  it("persists CRM contracts with aggregate outcomes and restores them through the authenticated route", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-15T12:00Z"));
+    const clientId = `client_${randomUUID()}`,
+      id = randomUUID(),
+      selected = { ...scope, clientId };
+    await prisma.client.create({
+      data: {
+        id: clientId,
+        userId: identity.id,
+        accountName: "CRM disposable",
+        metaAdAccountId: "123",
+      },
+    });
+    expect(
+      (await POST(req({ id, scope: selected, plan: { ...plan, crmMapping } })))
+        .status,
+    ).toBe(200);
+    expect(
+      (
+        await PATCH(
+          req({ id, scope: selected, version: 1, action: "start" }, "PATCH"),
+        )
+      ).status,
+    ).toBe(200);
+    vi.setSystemTime(new Date("2026-11-29T12:00Z"));
+    const completed = await PATCH(
+      req(
+        {
+          id,
+          scope: selected,
+          version: 2,
+          action: "complete",
+          outcome: baseline,
+          crmMapping,
+          notes: "Verified CRM milestone cohorts.",
+          outcomesFinal: true,
+        },
+        "PATCH",
+      ),
+    );
+    expect(completed.status).toBe(200);
+    const saved = await prisma.performanceExperiment.findUniqueOrThrow({
+      where: { id },
+    });
+    expect(JSON.parse(saved.outcomeJson!)).toMatchObject({
+      schemaVersion: 2,
+      values: baseline,
+      crmMapping: { campaignId: "123" },
+    });
+    const list = await GET(
+      new Request("https://test/api?" + new URLSearchParams(selected)),
+    );
+    expect((await list.json()).experiments[0]).toMatchObject({
+      outcome: baseline,
+      outcomeCrmMapping: { campaignId: "123" },
+      plan: { crmMapping: { provider: "hubspot" } },
+    });
+    await prisma.client.delete({ where: { id: clientId } });
     expect(await prisma.performanceExperiment.count({ where: { id } })).toBe(0);
   });
   it("enforces the client-or-social relationship at the database boundary", async () => {

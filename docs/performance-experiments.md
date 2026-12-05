@@ -12,7 +12,9 @@ business outcomes from platform conversions.
    ledger/CRM source, currency and outcome maturation. Enter verified baseline
    aggregates, leaving unknown values blank. Purchase cohorts can supply customers
    without inventing leads. A [cohort CSV import](cohort-outcome-import.md) can
-   prepare these aggregates locally before review and saving.
+   prepare these aggregates locally before review and saving. A
+   [CRM export mapper](crm-export-mapping.md) also supports row-level exports with
+   explicit campaign IDs and first lifecycle milestone dates.
 3. Save a plan. Dates use UTC calendar days: the baseline is complete, windows are
    equal and non-overlapping, and each window is at most 366 days.
 4. Revise while planned; mark started on the planned start date. Starting locks the

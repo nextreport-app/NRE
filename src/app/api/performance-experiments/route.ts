@@ -10,12 +10,16 @@ import {
   patchSchema,
   scopeSchema,
   planSchema,
-  outcomesSchema,
+  readOutcomeRecord,
   earliestReview,
   metricValue,
   type ExperimentScope,
   type Experiment,
 } from "@/lib/experiments/model";
+import {
+  sameCrmMapping,
+  crmCountUnitMatches,
+} from "@/lib/experiments/crm-mapping";
 import type { PerformanceExperiment } from "@/generated/prisma/client";
 const headers = { "Cache-Control": "private, no-store" };
 const today = () => new Date().toISOString().slice(0, 10);
@@ -80,9 +84,7 @@ function record(row: PerformanceExperiment): Experiment {
     version: row.version,
     status: row.status as Experiment["status"],
     plan: planSchema.parse(JSON.parse(row.planJson)),
-    outcome: row.outcomeJson
-      ? outcomesSchema.parse(JSON.parse(row.outcomeJson))
-      : null,
+    ...readOutcomeRecord(row.outcomeJson),
     notes: row.notes,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -274,7 +276,33 @@ export async function PATCH(req: Request) {
           "Enter the counts or amounts required for the primary metric; its denominator must exceed zero.",
         );
       data.status = "completed";
-      data.outcomeJson = JSON.stringify(value.outcome);
+      if (value.crmMapping) {
+        if (!crmCountUnitMatches(value.crmMapping, value.outcome))
+          throw new ServiceError(
+            "Outcome counts differ from the CRM acquisition record unit.",
+          );
+        if (value.crmMapping.currency !== saved.plan.currency)
+          throw new ServiceError(
+            "CRM mapping currency differs from the experiment.",
+          );
+        if (
+          saved.plan.crmMapping &&
+          !sameCrmMapping(saved.plan.crmMapping, value.crmMapping)
+        )
+          throw new ServiceError(
+            "Use the baseline CRM mapping for comparable outcomes, or enter independently verified aggregates manually.",
+            409,
+          );
+      }
+      data.outcomeJson = JSON.stringify(
+        value.crmMapping
+          ? {
+              schemaVersion: 2,
+              values: value.outcome,
+              crmMapping: value.crmMapping,
+            }
+          : value.outcome,
+      );
       data.notes = value.notes;
     }
     const result = await prisma.performanceExperiment.updateMany({
@@ -294,6 +322,9 @@ export async function PATCH(req: Request) {
           status: (data.status ?? saved.status) as Experiment["status"],
           plan: value.action === "revise" ? value.plan : saved.plan,
           outcome: value.action === "complete" ? value.outcome : saved.outcome,
+          ...(value.action === "complete" && value.crmMapping
+            ? { outcomeCrmMapping: value.crmMapping }
+            : {}),
           notes: data.notes ?? saved.notes,
           updatedAt: new Date().toISOString(),
         },
