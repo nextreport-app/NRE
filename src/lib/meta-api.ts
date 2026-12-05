@@ -1,3 +1,4 @@
+import {META_LEAD_SCOPES} from "./meta-leads/config";
 import { forEachConcurrent } from "./for-each-concurrent";
 /**
  * Meta Marketing API client — read-only OAuth + Graph API helpers.
@@ -41,12 +42,13 @@ function requireMetaAppSecret(): string {
   return secret;
 }
 
-export function buildMetaConnectUrl(redirectUri: string, state: string): string {
+export function buildMetaConnectUrl(redirectUri: string, state: string, leads = false): string {
   const url = new URL(`https://www.facebook.com/${metaApiVersion()}/dialog/oauth`);
   url.searchParams.set("client_id", requireMetaAppId());
   url.searchParams.set("redirect_uri", redirectUri);
   url.searchParams.set("response_type", "code");
-  url.searchParams.set("scope", META_ADS_SCOPES.join(","));
+  url.searchParams.set("scope", (leads?META_LEAD_SCOPES:META_ADS_SCOPES).join(","));
+  if(leads)url.searchParams.set("auth_type","rerequest");
   url.searchParams.set("state", state);
   return url.toString();
 }

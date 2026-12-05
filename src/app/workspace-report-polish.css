@@ -220,3 +220,7 @@ html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shel
 
 /* Experiment actions share the dashboard's blue primary-action contrast. */
 html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-decision-panel button.nre-experiment-primary { background:#1769d2; border-color:#1769d2; color:#fff; }
+
+/* Lead retrieval is an explicit action with the shared blue primary treatment. */
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-meta-leads button.nre-leads-primary { background:#1769d2; border-color:#1769d2; color:#fff; }
+.nre-meta-leads :is(a,button,summary,input,select):focus-visible { outline:2px solid #1769d2; outline-offset:3px; }

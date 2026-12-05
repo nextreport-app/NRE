@@ -202,3 +202,29 @@ it.each(cases)(
     expect(m.upsert).not.toHaveBeenCalled();
   },
 );
+
+it("returns an explicit lead connection to the same client dashboard using signed intent, without changing normal provider returns", async () => {
+  const start = await bindProviderOAuth(
+    new NextRequest(
+      "https://app.test/api/meta/connect?clientId=client-a&feature=leads",
+    ),
+    NextResponse.next(),
+    "meta",
+    "owner",
+    "state-leads",
+  );
+  const request = new NextRequest(
+    "https://app.test/api/meta/callback?state=state-leads&code=c",
+    {
+      headers: {
+        cookie: `meta-state=state-leads; ${providerScopeCookie("meta")}=${start.cookies.get(providerScopeCookie("meta"))!.value}`,
+      },
+    },
+  );
+  const response = await meta(request),
+    location = new URL(response.headers.get("Location")!);
+  expect(location.pathname).toBe("/performance/meta-ads");
+  expect(location.searchParams.get("client")).toBe("client-a");
+  expect(location.searchParams.get("meta_ads_connected")).toBe("1");
+  expect(location.hash).toBe("#instant-form-leads");
+});

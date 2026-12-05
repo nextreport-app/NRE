@@ -3,7 +3,10 @@ import {
   safeMetaOAuthReturnTo,
 } from "./meta-oauth-return";
 import { type NextRequest, NextResponse } from "next/server";
-import {saveSharedMetaProfile,chooseClientMetaProfile} from "./shared-meta-profiles";
+import {
+  saveSharedMetaProfile,
+  chooseClientMetaProfile,
+} from "./shared-meta-profiles";
 import { prisma } from "./prisma";
 import { encryptMetaToken, decryptMetaToken } from "./meta-token-storage";
 import {
@@ -31,7 +34,17 @@ export async function bindProviderOAuth(
   }
   res.cookies.set(
     providerScopeCookie(provider),
-    encryptMetaToken(JSON.stringify({ userId, state, clientId })),
+    encryptMetaToken(
+      JSON.stringify({
+        userId,
+        state,
+        clientId,
+        ...(provider === "meta" &&
+        req.nextUrl.searchParams.get("feature") === "leads"
+          ? { purpose: "leads" }
+          : {}),
+      }),
+    ),
     {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
@@ -46,7 +59,12 @@ export function providerOAuthContext(
   req: NextRequest,
   provider: ClientProvider,
   userId?: string,
-): { userId: string; state: string; clientId: string | null } {
+): {
+  userId: string;
+  state: string;
+  clientId: string | null;
+  purpose?: "leads";
+} {
   try {
     const value = JSON.parse(
       decryptMetaToken(
@@ -57,6 +75,7 @@ export function providerOAuthContext(
       !value.userId ||
       !value.state ||
       (value.clientId !== null && typeof value.clientId !== "string") ||
+      (value.purpose !== undefined && value.purpose !== "leads") ||
       (userId && value.userId !== userId) ||
       value.state !== req.nextUrl.searchParams.get("state")
     )
@@ -74,9 +93,13 @@ export function providerOAuthReturn(
   provider: ClientProvider,
   query: string,
 ) {
-  let clientId: string | null = null;
+  let clientId: string | null = null,
+    leadReturn = false;
   try {
-    clientId = providerOAuthContext(req, provider).clientId;
+    const context = providerOAuthContext(req, provider);
+    clientId = context.clientId;
+    leadReturn =
+      provider === "meta" && context.purpose === "leads" && !!clientId;
   } catch {
     /* Invalid context returns only to account settings. */
   }
@@ -88,22 +111,26 @@ export function providerOAuthReturn(
     metaReturn &&
     (!clientId || metaReturn === `/clients/${clientId}/reports/new`);
   const url = new URL(
-    returnToWizard
-      ? metaReturn
-      : clientId
-        ? `/clients/${encodeURIComponent(clientId)}`
-        : "/account",
+    leadReturn
+      ? "/performance/meta-ads"
+      : returnToWizard
+        ? metaReturn
+        : clientId
+          ? `/clients/${encodeURIComponent(clientId)}`
+          : "/account",
     req.url,
   );
   const q = new URL(query, "https://nextreport.local");
   url.search = q.search;
-  url.hash =
-    clientId && !returnToWizard
+  if (leadReturn) url.searchParams.set("client", clientId!);
+  url.hash = leadReturn
+    ? "instant-form-leads"
+    : clientId && !returnToWizard
       ? provider === "gsc"
         ? "search-console"
         : provider === "ga4"
-        ? "website-analytics"
-        : "provider-connections"
+          ? "website-analytics"
+          : "provider-connections"
       : q.hash;
   return url;
 }
