@@ -302,6 +302,7 @@ enum Platform {
 }
 
 model Client {
+  crmSource CrmSource?
   performanceExperiments PerformanceExperiment[]
   templateConversionRequests TemplateConversionRequest[]
   // Defaults are inherited unless this client explicitly chooses its own destinations.
@@ -990,4 +991,26 @@ model PerformanceExperiment {
  updatedAt DateTime @updatedAt
  @@index([userId, clientId, provider, sourceKey, createdAt], map: "PerformanceExperiment_client_source_idx")
  @@index([userId, propertyId, sourceKey, createdAt], map: "PerformanceExperiment_social_source_idx")
+}
+
+model CrmSource {
+  id            String   @id @default(cuid())
+  clientId      String   @unique
+  client        Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  provider      String
+  credentials   String   @db.Text
+  catalogJson   String   @db.Text
+  configJson    String?  @db.Text
+  version       Int      @default(1)
+  autoSync      Boolean  @default(false)
+  snapshotJson  String?  @db.Text
+  lastSyncedAt  DateTime?
+  lastAttemptAt DateTime?
+  lastError     String?  @db.Text
+  leaseToken    String?
+  leaseUntil    DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([autoSync, lastAttemptAt], map: "CrmSource_auto_scan_idx")
 }

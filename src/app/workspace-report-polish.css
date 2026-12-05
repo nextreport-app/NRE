@@ -224,3 +224,7 @@ html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shel
 /* Lead retrieval is an explicit action with the shared blue primary treatment. */
 html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-meta-leads button.nre-leads-primary { background:#1769d2; border-color:#1769d2; color:#fff; }
 .nre-meta-leads :is(a,button,summary,input,select):focus-visible { outline:2px solid #1769d2; outline-offset:3px; }
+
+/* Business outcome actions retain the shared blue contrast in both themes. */
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-revenue-dashboard button.nre-revenue-primary { background:#1769d2; color:#fff; border-color:#1769d2; }
+.nre-revenue-dashboard :is(input,select,button,summary):focus-visible { outline:2px solid #1769d2; outline-offset:3px; }
