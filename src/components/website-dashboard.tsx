@@ -314,7 +314,7 @@ function WebsiteDashboardView({
           ? formatWebsiteMetric(key, value)
           : num(value);
   return (
-    <div className="nre-performance-page nre-website-performance mx-auto w-full min-w-0 max-w-5xl text-dash-ink">
+    <div className="nre-performance-page nre-website-performance mx-auto w-full min-w-0 text-dash-ink">
       {clientId && <PerformanceBackLink view="website" />}
       <h1 className="nre-performance-page-title">
         Website performance{" "}

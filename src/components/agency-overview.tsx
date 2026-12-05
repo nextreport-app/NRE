@@ -159,7 +159,7 @@ export function AgencyOverview({
     }).format(new Date(s));
 
   return (
-    <div className="nre-performance-page nre-meta-performance mx-auto w-full min-w-0 max-w-5xl text-dash-ink">
+    <div className="nre-performance-page nre-meta-performance mx-auto w-full min-w-0 text-dash-ink">
       {expanded && <PerformanceBackLink view="meta" />}
       <h1 className="nre-performance-page-title">
         Meta Ads Performance Comparisons

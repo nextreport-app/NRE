@@ -1469,21 +1469,6 @@ html[data-site-area="workspace"][data-site-theme="light"] .nre-account-page .tex
 .nre-performance-card-header { min-height: 2rem; }
 .nre-performance-card-header > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .nre-performance-page table { font-variant-numeric: tabular-nums; }
-html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-page .nre-dashboard-entry {
-  border-color: #9ac0e8;
-  background: #edf5fe;
-  color: #1255af;
-  box-shadow: none;
-  border-radius: .75rem;
-  font-weight: 500;
-}
-html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-page .nre-dashboard-entry[aria-current="page"] {
-  border-color: #1769d2;
-  background: #1769d2;
-  color: #ffffff;
-  box-shadow: 0 2px 4px #1769d21a;
-}
-html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-page .nre-dashboard-entry:hover { border-color: #1769d2; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-page :is(section, article).bg-dash-card.border { box-shadow: 0 2px 5px #142d4e08; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-page table thead th {
   position: sticky;
@@ -1520,9 +1505,6 @@ html[data-site-area="workspace"][data-site-theme="light"] .nre-client-card .nre-
 html[data-site-area="workspace"][data-site-theme="light"] .nre-client-activity { color: #31465f; font-weight: 500; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-client-activity dd { color: #142d4e; font-weight: 600; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-client-reminder .text-dash-ink-secondary { color: #223b56; }
-html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-page .nre-dashboard-entry .nre-platform-icon { color: inherit; }
-html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-page .nre-dashboard-entry:hover { background: #dbeeff; color: #1255af; }
-html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-page .nre-dashboard-entry[aria-current="page"]:hover { background: #1255af; border-color: #1255af; color: #ffffff; }
 
 /* Azure/navy details share the approved light workspace palette. */
 html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-account-name { color: var(--nre-dash-accent); }
