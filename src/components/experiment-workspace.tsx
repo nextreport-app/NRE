@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { CrmOutcomeImport } from "./crm-outcome-import";
+import type { CrmMapping } from "@/lib/experiments/crm-mapping";
 import { CohortOutcomeImport } from "./cohort-outcome-import";
 import type { CohortImportContext } from "@/lib/experiments/cohort-import";
 import {
@@ -228,10 +230,16 @@ function OutcomesFields({
   prefix,
   defaults = emptyOutcomes,
   importContext,
+  crmMapping,
+  lockedMapping,
+  onCrmMapping,
 }: {
   prefix: string;
   defaults?: Outcomes;
   importContext: (element: HTMLElement) => CohortImportContext;
+  crmMapping?: CrmMapping;
+  lockedMapping?: CrmMapping;
+  onCrmMapping?: (mapping: CrmMapping | undefined) => void;
 }) {
   const [values, setValues] = useState(() =>
     Object.fromEntries(
@@ -241,11 +249,48 @@ function OutcomesFields({
       ]),
     ),
   );
+  const [csvKey, setCsvKey] = useState(0),
+    [crmKey, setCrmKey] = useState(0);
   return (
     <>
-      <CohortOutcomeImport
+      <CrmOutcomeImport
+        key={`crm:${crmKey}`}
         context={importContext}
-        onApply={(outcomes) =>
+        initialMapping={crmMapping}
+        lockedMapping={lockedMapping}
+        onApply={(outcomes, mapping) => {
+          setValues((old) => ({
+            ...old,
+            ...Object.fromEntries(
+              Object.entries(outcomes)
+                .filter(([key]) => key !== "spend")
+                .map(([key, value]) => [
+                  key,
+                  value === null ? "" : String(value),
+                ]),
+            ),
+          }));
+          onCrmMapping?.(mapping);
+          setCsvKey((n) => n + 1);
+        }}
+        onClear={() => {
+          setValues((old) => ({
+            ...old,
+            leads: "",
+            qualified: "",
+            customers: "",
+            revenue: "",
+          }));
+          onCrmMapping?.(undefined);
+          setCsvKey((n) => n + 1);
+        }}
+      />
+      <CohortOutcomeImport
+        key={`csv:${csvKey}`}
+        context={importContext}
+        onApply={(outcomes) => {
+          onCrmMapping?.(undefined);
+          setCrmKey((n) => n + 1);
           setValues(
             Object.fromEntries(
               Object.entries(outcomes).map(([key, value]) => [
@@ -253,8 +298,8 @@ function OutcomesFields({
                 value === null ? "" : String(value),
               ]),
             ),
-          )
-        }
+          );
+        }}
       />
       <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2">
         {Object.entries({
@@ -316,6 +361,9 @@ function PlanForm({
     [error, setError] = useState(""),
     id = useRef(""),
     p = existing?.plan;
+  const [crmMapping, setCrmMapping] = useState<CrmMapping | undefined>(
+    p?.crmMapping,
+  );
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget),
@@ -333,6 +381,7 @@ function PlanForm({
       baselinePeriod: { start: get("baselineStart"), end: get("baselineEnd") },
       testPeriod: { start: get("testStart"), end: get("testEnd") },
       baseline: readOutcomes(data, "baseline"),
+      ...(crmMapping ? { crmMapping } : {}),
       brief: p?.brief ?? {
         observation: seed!.decision.observation,
         suggestion: seed!.decision.experiment,
@@ -522,6 +571,8 @@ function PlanForm({
       <OutcomesFields
         prefix="baseline"
         defaults={p?.baseline}
+        crmMapping={crmMapping}
+        onCrmMapping={setCrmMapping}
         importContext={(element) => {
           const data = new FormData(element.closest("form")!);
           return {
@@ -573,7 +624,10 @@ function ExperimentCard({
 }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [mode, setMode] = useState<"view" | "edit" | "complete" | "stop">("view");
+    [mode, setMode] = useState<"view" | "edit" | "complete" | "stop">("view"),
+    [outcomeCrmMapping, setOutcomeCrmMapping] = useState<
+      CrmMapping | undefined
+    >();
   async function action(payload: unknown) {
     const parsed = patchSchema.safeParse(payload);
     if (!parsed.success) {
@@ -621,6 +675,14 @@ function ExperimentCard({
         <strong>Outcome source:</strong> {p.dataSource} · user-entered ·{" "}
         {p.currency}.
       </p>
+      {(p.crmMapping?.columns.revenue ||
+        row.outcomeCrmMapping?.columns.revenue) && (
+        <p className="mt-3 text-xs">
+          CRM values here are amounts recorded at the first-won milestone. They
+          may be booked value rather than realized cash revenue; reconcile
+          refunds and later changes separately.
+        </p>
+      )}
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-left text-sm">
           <caption className="mb-2 text-left font-semibold">
@@ -689,6 +751,43 @@ function ExperimentCard({
           <strong>Learning / context:</strong> {row.notes}
         </p>
       )}
+      {(p.crmMapping || row.outcomeCrmMapping) && (
+        <details className="mt-3 text-xs">
+          <summary className="cursor-pointer">CRM mapping contract</summary>
+          {(
+            [
+              ["Baseline", p.crmMapping],
+              ["Test outcome", row.outcomeCrmMapping],
+            ] as const
+          ).map(
+            ([label, mapping]) =>
+              mapping && (
+                <div key={label} className="mt-2 break-words">
+                  <p>
+                    {label}: {mapping.provider} · {mapping.unit} records ·
+                    source ID {mapping.campaignId} · {mapping.currency}
+                  </p>
+                  <p>
+                    Acquisition ID: {mapping.columns.id}; created:{" "}
+                    {mapping.columns.acquired}; qualification:{" "}
+                    {mapping.columns.qualified ?? "not mapped"}; won:{" "}
+                    {mapping.columns.won}.
+                  </p>
+                  <p>
+                    Stages:{" "}
+                    {Object.entries(mapping.stages)
+                      .map(([name, kind]) => `${name}: ${kind}`)
+                      .join("; ")}
+                  </p>
+                  <p>
+                    Only mapping definitions and aggregates are saved. A mapping
+                    is not proof of source accuracy or causal impact.
+                  </p>
+                </div>
+              ),
+          )}
+        </details>
+      )}
       <details className="mt-3 text-xs">
         <summary className="cursor-pointer">
           Original recommendation context
@@ -722,6 +821,9 @@ function ExperimentCard({
               ...(mode === "complete"
                 ? {
                     outcome: readOutcomes(d, "outcome"),
+                    ...(outcomeCrmMapping
+                      ? { crmMapping: outcomeCrmMapping }
+                      : {}),
                     outcomesFinal: d.get("final") === "on",
                   }
                 : {}),
@@ -735,6 +837,9 @@ function ExperimentCard({
               </p>
               <OutcomesFields
                 prefix="outcome"
+                crmMapping={outcomeCrmMapping}
+                lockedMapping={p.crmMapping}
+                onCrmMapping={setOutcomeCrmMapping}
                 importContext={() => ({
                   period: p.testPeriod,
                   scope: p.scopeDescription,
@@ -830,7 +935,10 @@ function ExperimentCard({
                 type="button"
                 disabled={utcToday < earliestReview(p)}
                 className={primaryClass}
-                onClick={() => setMode("complete")}
+                onClick={() => {
+                  setOutcomeCrmMapping(undefined);
+                  setMode("complete");
+                }}
               >
                 Record final outcomes
               </button>

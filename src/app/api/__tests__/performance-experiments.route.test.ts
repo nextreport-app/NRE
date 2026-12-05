@@ -341,3 +341,118 @@ it("limits writes without persisting a plan when the quota is exhausted", async 
   expect((await POST(req({ id, scope, plan }))).status).toBe(429);
   expect(m.create).not.toHaveBeenCalled();
 });
+
+it("persists a CRM mapping contract alongside final aggregates without raw CRM rows", async () => {
+  const { crmMapping } =
+    await import("@/lib/experiments/__tests__/crm-fixture");
+  m.find.mockResolvedValue({
+    ...row,
+    status: "running",
+    planJson: JSON.stringify({ ...plan, crmMapping }),
+  });
+  vi.setSystemTime(new Date("2026-11-29"));
+  const response = await patch("complete", {
+    outcome: baseline,
+    notes: "Verified milestone cohorts.",
+    outcomesFinal: true,
+    crmMapping,
+  });
+  expect(response.status).toBe(200);
+  const saved = JSON.parse(m.update.mock.calls[0][0].data.outcomeJson);
+  expect(saved).toMatchObject({
+    schemaVersion: 2,
+    values: baseline,
+    crmMapping: { campaignId: "123" },
+  });
+  expect(saved).not.toHaveProperty("rows");
+  expect((await response.json()).experiment).toMatchObject({
+    outcome: baseline,
+    outcomeCrmMapping: { campaignId: "123" },
+  });
+});
+it("rejects a different final campaign, stage definition or currency when the baseline mapping is locked", async () => {
+  const { crmMapping } =
+    await import("@/lib/experiments/__tests__/crm-fixture");
+  m.find.mockResolvedValue({
+    ...row,
+    status: "running",
+    planJson: JSON.stringify({ ...plan, crmMapping }),
+  });
+  vi.setSystemTime(new Date("2026-11-29"));
+  for (const mapping of [
+    { ...crmMapping, campaignId: "999" },
+    { ...crmMapping, stages: { ...crmMapping.stages, New: "qualified" } },
+  ])
+    expect(
+      (
+        await patch("complete", {
+          outcome: baseline,
+          notes: "Verified",
+          outcomesFinal: true,
+          crmMapping: mapping,
+        })
+      ).status,
+    ).toBe(409);
+  expect(
+    (
+      await patch("complete", {
+        outcome: baseline,
+        notes: "Verified",
+        outcomesFinal: true,
+        crmMapping: { ...crmMapping, currency: "INR" },
+      })
+    ).status,
+  ).toBe(400);
+  expect(m.update).not.toHaveBeenCalled();
+});
+it("reads imported mapping envelopes and rejects raw contact payloads or inconsistent record units", async () => {
+  const { crmMapping } =
+    await import("@/lib/experiments/__tests__/crm-fixture");
+  m.list.mockResolvedValue([
+    {
+      ...row,
+      outcomeJson: JSON.stringify({
+        schemaVersion: 2,
+        values: baseline,
+        crmMapping,
+      }),
+    },
+  ]);
+  const value = await (
+    await GET(
+      new Request("https://test/api?provider=meta&clientId=c&sourceKey=123"),
+    )
+  ).json();
+  expect(value.experiments[0]).toMatchObject({
+    outcome: baseline,
+    outcomeCrmMapping: { provider: "hubspot" },
+  });
+  expect(
+    (
+      await POST(
+        req({
+          id,
+          scope,
+          plan: {
+            ...plan,
+            crmMapping: {
+              ...crmMapping,
+              rawRows: [{ email: "ignored@example.test" }],
+            },
+          },
+        }),
+      )
+    ).status,
+  ).toBe(400);
+  expect(
+    (
+      await POST(
+        req({
+          id,
+          scope,
+          plan: { ...plan, crmMapping: { ...crmMapping, unit: "purchase" } },
+        }),
+      )
+    ).status,
+  ).toBe(400);
+});

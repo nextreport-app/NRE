@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  crmMappingSchema,
+  crmCountUnitMatches,
+  type CrmMapping,
+} from "./crm-mapping";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 export const dateSchema = z
@@ -107,6 +112,7 @@ export const planSchema = z
     testPeriod: periodSchema,
     baseline: outcomesSchema,
     maturityDays: z.number().int().min(0).max(365),
+    crmMapping: crmMappingSchema.optional(),
     brief: z
       .object({
         observation: text(3000),
@@ -119,6 +125,16 @@ export const planSchema = z
   })
   .strict()
   .superRefine((p, ctx) => {
+    if (p.crmMapping && p.crmMapping.currency !== p.currency)
+      ctx.addIssue({
+        code: "custom",
+        message: "CRM mapping currency must match the plan currency.",
+      });
+    if (p.crmMapping && !crmCountUnitMatches(p.crmMapping, p.baseline))
+      ctx.addIssue({
+        code: "custom",
+        message: "Baseline counts differ from the CRM acquisition record unit.",
+      });
     if (p.baselinePeriod.end >= p.testPeriod.start)
       ctx.addIssue({
         code: "custom",
@@ -155,6 +171,7 @@ export interface Experiment {
   plan: Plan;
   outcome: Outcomes | null;
   notes: string | null;
+  outcomeCrmMapping?: CrmMapping;
   createdAt: string;
   updatedAt: string;
 }
@@ -269,6 +286,7 @@ export const patchSchema = z.discriminatedUnion("action", [
       outcome: outcomesSchema,
       notes: text(2000),
       outcomesFinal: z.literal(true),
+      crmMapping: crmMappingSchema.optional(),
     })
     .strict(),
 ]);
@@ -296,4 +314,25 @@ export function outcomeWarnings(plan: Plan, outcome: Outcomes): string[] {
       "These periods start on different weekdays. Their weekday mix may differ; inspect daily results before drawing a conclusion.",
     );
   return warnings;
+}
+
+// Legacy manually entered outcomes remain flat; CRM imports carry an explicit contract.
+export function readOutcomeRecord(json: string | null): {
+  outcome: Outcomes | null;
+  outcomeCrmMapping?: CrmMapping;
+} {
+  if (!json) return { outcome: null };
+  const value = JSON.parse(json);
+  if (value?.schemaVersion === 2) {
+    const parsed = z
+      .object({
+        schemaVersion: z.literal(2),
+        values: outcomesSchema,
+        crmMapping: crmMappingSchema,
+      })
+      .strict()
+      .parse(value);
+    return { outcome: parsed.values, outcomeCrmMapping: parsed.crmMapping };
+  }
+  return { outcome: outcomesSchema.parse(value) };
 }
