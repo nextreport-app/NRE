@@ -63,7 +63,6 @@ export function SocialPerformanceDashboard({
     [reload, setReload] = useState(0),
     [propertyId, setPropertyId] = useState(""),
     [platform, setPlatform] = useState<SocialPlatform>("facebook"),
-    [goal, setGoal] = useState<SocialGoal>("discovery"),
     [mode, setMode] = useState<SocialMode>("all"),
     [period, setPeriod] = useState<{
       days: 7 | 30;
@@ -78,13 +77,21 @@ export function SocialPerformanceDashboard({
     [removing, setRemoving] = useState("");
   useEffect(() => {
     const url = new URL(window.location.href);
-    const dirty = url.searchParams.has("social_connected") || url.searchParams.has("social_error") || url.hash === "#_=_";
+    const dirty =
+      url.searchParams.has("social_connected") ||
+      url.searchParams.has("social_error") ||
+      url.hash === "#_=_";
     if (!dirty) return;
     url.searchParams.delete("social_connected");
     url.searchParams.delete("social_error");
     if (url.hash === "#_=_") url.hash = "";
-    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    window.history.replaceState(
+      window.history.state,
+      "",
+      url.pathname + url.search + url.hash,
+    );
   }, []);
+  const goal: SocialGoal = "engagement";
   const preferenceKey = `nextreport-social:${viewerId}`;
   useEffect(() => {
     let active = true;
@@ -119,8 +126,6 @@ export function SocialPerformanceDashboard({
               ""),
         );
         if (saved.platform === "instagram") setPlatform("instagram");
-        if (["discovery", "engagement", "enquiries"].includes(saved.goal ?? ""))
-          setGoal(saved.goal as SocialGoal);
       } catch (error) {
         if (active)
           setError(
@@ -151,10 +156,10 @@ export function SocialPerformanceDashboard({
       try {
         localStorage.setItem(
           preferenceKey,
-          JSON.stringify({ propertyId, platform: activePlatform, goal }),
+          JSON.stringify({ propertyId, platform: activePlatform }),
         );
       } catch {}
-  }, [propertyId, activePlatform, goal, preferenceKey]);
+  }, [propertyId, activePlatform, preferenceKey]);
   function dates(days: 7 | 30) {
     setPeriod({ days });
     setCustom(false);
@@ -273,8 +278,8 @@ export function SocialPerformanceDashboard({
               ],
               [
                 "2",
-                "Choose a focus",
-                "Discovery, engagement or interest in your business.",
+                "Choose your Page",
+                "See Facebook and linked Instagram accounts together.",
               ],
               [
                 "3",
@@ -325,7 +330,7 @@ export function SocialPerformanceDashboard({
             aria-label="Social dashboard filters"
             className="nre-social-hero rounded-2xl border border-dash-border p-4 sm:p-5"
           >
-            <div className="grid items-end gap-4 sm:grid-cols-2">
+            <div className="max-w-2xl">
               <label className="text-sm font-semibold">
                 Business / Page
                 <select
@@ -346,20 +351,6 @@ export function SocialPerformanceDashboard({
                       ))}
                     </optgroup>
                   ))}
-                </select>
-              </label>
-              <label className="text-sm font-semibold">
-                My focus
-                <select
-                  className={socialInput}
-                  value={goal}
-                  onChange={(event) =>
-                    setGoal(event.target.value as SocialGoal)
-                  }
-                >
-                  <option value="discovery">Get discovered</option>
-                  <option value="engagement">Build engagement</option>
-                  <option value="enquiries">Drive enquiries</option>
                 </select>
               </label>
             </div>
@@ -387,7 +378,7 @@ export function SocialPerformanceDashboard({
                   }}
                 >
                   {value === "facebook"
-                    ? "Facebook"
+                    ? `Facebook · ${selected.name}`
                     : selected.instagramUsername
                       ? `Instagram · @${selected.instagramUsername}`
                       : "Instagram"}
@@ -601,8 +592,7 @@ function SocialView({
           disabled={state.busy}
           onClick={onRefresh}
         >
-          <RefreshIcon spinning={state.busy} />{" "}
-          Refresh insights
+          <RefreshIcon spinning={state.busy} /> Refresh insights
         </button>
       </div>
       {state.data?.availableModes.length === 1 && (
@@ -637,12 +627,17 @@ function SocialView({
             mode={effectiveMode}
             goal={goal}
           />
-          <SocialAudiencePanel data={state.data} />
-          {platform === "instagram" && (
-            <section className="rounded-xl border border-dash-border bg-dash-card p-4">
-              <SocialAudienceBreakdown propertyId={propertyId} />
-            </section>
-          )}
+          <SocialAudiencePanel
+            data={state.data}
+            breakdown={
+              platform === "instagram" ? (
+                <SocialAudienceBreakdown
+                  propertyId={propertyId}
+                  revision={revision}
+                />
+              ) : undefined
+            }
+          />
         </>
       )}
       <SocialContentExplorer

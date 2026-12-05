@@ -2,7 +2,6 @@
 /* eslint-disable @next/next/no-img-element -- Owned Meta CDN thumbnails are displayed directly without server image optimization. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  contentScore,
   interactionRate,
   socialRecommendations,
   type SocialContent,
@@ -32,7 +31,7 @@ export function SocialContentExplorer({
   revision: number;
 }) {
   const [format, setFormat] = useState("all"),
-    [sort, setSort] = useState("goal"),
+    [sort, setSort] = useState("interactions"),
     [items, setItems] = useState<SocialContent[]>([]),
     [next, setNext] = useState<string | null>(null),
     [busy, setBusy] = useState(false),
@@ -72,7 +71,8 @@ export function SocialContentExplorer({
           ),
           data = await response.json();
         if (!response.ok) {
-          if (current.active && sequence === current.sequence) setAccessDenied(response.status === 401 || response.status === 403);
+          if (current.active && sequence === current.sequence)
+            setAccessDenied(response.status === 401 || response.status === 403);
           throw Error(data.error ?? "Content could not load.");
         }
         if (
@@ -146,7 +146,7 @@ export function SocialContentExplorer({
             ? item.metrics.shares
             : sort === "saves"
               ? item.metrics.saves
-              : contentScore(item, goal);
+              : item.metrics.interactions;
     return (
       (value(b) ?? -1) - (value(a) ?? -1) ||
       Date.parse(b.publishedAt) - Date.parse(a.publishedAt)
@@ -211,7 +211,7 @@ export function SocialContentExplorer({
         <p className="mt-3 text-sm text-dash-ink-secondary">
           {format === "stories"
             ? "Active stories available now. Story history is not backfilled."
-            : "Content published in the selected dates. Counts below are lifetime totals observed at refresh, not engagement earned only during those dates."}
+            : "Published in the selected dates · metrics are lifetime totals at last refresh."}
         </p>
         {mode !== "all" ? (
           <p className="mt-4 rounded-lg border border-dash-border p-3 text-sm">
@@ -233,7 +233,7 @@ export function SocialContentExplorer({
                   value={sort}
                   onChange={(event) => setSort(event.target.value)}
                 >
-                  <option value="goal">For my goal</option>
+                  <option value="interactions">Most interactions</option>
                   <option value="newest">Newest</option>
                   <option value="views">Most viewed</option>
                   <option value="shares">Most shared</option>
@@ -272,9 +272,16 @@ export function SocialContentExplorer({
               <div role="alert" className="mt-4 text-sm text-red-500">
                 {error}{" "}
                 {accessDenied ? (
-                  <a className={socialButton} href="/api/social/meta/connect">Reconnect Facebook &amp; Instagram</a>
+                  <a className={socialButton} href="/api/social/meta/connect">
+                    Reconnect Facebook &amp; Instagram
+                  </a>
                 ) : (
-                  <button type="button" className={socialButton} disabled={busy} onClick={() => void load()}>
+                  <button
+                    type="button"
+                    className={socialButton}
+                    disabled={busy}
+                    onClick={() => void load()}
+                  >
                     {busy ? "Retrying…" : "Retry content"}
                   </button>
                 )}
@@ -293,67 +300,69 @@ export function SocialContentExplorer({
           </>
         )}
       </section>
-      <section className="nre-social-section rounded-2xl border border-dash-border bg-dash-card p-4 sm:p-5">
-        <div className="flex items-center gap-3">
-          <SocialSectionIcon kind="ideas" />
-          <h2 className="text-xl font-bold">What to try next</h2>
-        </div>
-        {mode !== "all" ? (
-          <p className="mt-3 text-sm text-dash-ink-secondary">
-            Content recommendations need the combined content counters. Switch
-            to All activity.
-          </p>
-        ) : suggestions.length ? (
-          <div className="mt-4 space-y-3">
-            {suggestions.map((suggestion) => (
-              <article
-                key={suggestion.title}
-                className="rounded-xl border border-dash-border bg-dash-bg p-4"
-              >
-                <h3 className="font-semibold">{suggestion.title}</h3>
-                <p className="mt-2 text-sm">{suggestion.observation}</p>
-                <p className="mt-2 text-sm text-dash-ink-secondary">
-                  {suggestion.suggestion}
-                </p>
-              </article>
-            ))}
+      {(suggestions.length > 0 || changes.length > 0) && (
+        <section className="nre-social-section rounded-2xl border border-dash-border bg-dash-card p-4 sm:p-5">
+          <div className="flex items-center gap-3">
+            <SocialSectionIcon kind="ideas" />
+            <h2 className="text-xl font-bold">What to try next</h2>
           </div>
-        ) : (
-          <p className="mt-3 text-sm text-dash-ink-secondary">
-            Add themes such as “Tips”, “Offers” or “Customer stories” to your
-            posts. Recommendations appear once there are at least three measured
-            posts per theme with comparable formats and ages. No strong pattern
-            is established yet.
-          </p>
-        )}
-        {mode === "all" && changes.length > 0 && (
-          <div className="mt-4 border-t border-dash-border pt-4">
-            <h3 className="font-semibold">Activity since your last check</h3>
-            <p className="mt-1 text-xs text-dash-ink-secondary">
-              Observed counter increases between content refreshes, separate
-              from the selected date comparison.
+          {mode !== "all" ? (
+            <p className="mt-3 text-sm text-dash-ink-secondary">
+              Content recommendations need the combined content counters. Switch
+              to All activity.
             </p>
-            {changes.map(({ item, field, delta }) => (
-              <div
-                key={item.id}
-                className="mt-3 rounded-lg border border-dash-border p-3"
-              >
-                <p className="line-clamp-2 text-sm font-medium">
-                  {item.caption || `${item.format.toLowerCase()} content`}
-                </p>
-                <p className="mt-2 text-sm text-emerald-600">
-                  +{number(delta)}{" "}
-                  {field === "clicks" ? "post clicks (all types)" : field}
-                </p>
-                <p className="mt-1 text-xs text-dash-ink-secondary">
-                  {new Date(item.previous!.observedAt).toLocaleString()} →{" "}
-                  {new Date(item.observedAt).toLocaleString()}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
+          ) : suggestions.length ? (
+            <div className="mt-4 space-y-3">
+              {suggestions.map((suggestion) => (
+                <article
+                  key={suggestion.title}
+                  className="rounded-xl border border-dash-border bg-dash-bg p-4"
+                >
+                  <h3 className="font-semibold">{suggestion.title}</h3>
+                  <p className="mt-2 text-sm">{suggestion.observation}</p>
+                  <p className="mt-2 text-sm text-dash-ink-secondary">
+                    {suggestion.suggestion}
+                  </p>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-3 text-sm text-dash-ink-secondary">
+              Add themes such as “Tips”, “Offers” or “Customer stories” to your
+              posts. Recommendations appear once there are at least three
+              measured posts per theme with comparable formats and ages. No
+              strong pattern is established yet.
+            </p>
+          )}
+          {mode === "all" && changes.length > 0 && (
+            <div className="mt-4 border-t border-dash-border pt-4">
+              <h3 className="font-semibold">Activity since your last check</h3>
+              <p className="mt-1 text-xs text-dash-ink-secondary">
+                Observed counter increases between content refreshes, separate
+                from the selected date comparison.
+              </p>
+              {changes.map(({ item, field, delta }) => (
+                <div
+                  key={item.id}
+                  className="mt-3 rounded-lg border border-dash-border p-3"
+                >
+                  <p className="line-clamp-2 text-sm font-medium">
+                    {item.caption || `${item.format.toLowerCase()} content`}
+                  </p>
+                  <p className="mt-2 text-sm text-emerald-600">
+                    +{number(delta)}{" "}
+                    {field === "clicks" ? "post clicks (all types)" : field}
+                  </p>
+                  <p className="mt-1 text-xs text-dash-ink-secondary">
+                    {new Date(item.previous!.observedAt).toLocaleString()} →{" "}
+                    {new Date(item.observedAt).toLocaleString()}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
     </>
   );
 }
@@ -399,6 +408,7 @@ function ContentCard({
   }
   const rate = interactionRate(item),
     metrics = [
+      ["Interactions", item.metrics.interactions],
       ["Views", item.metrics.views],
       [item.platform === "facebook" ? "Viewers" : "Reach", item.metrics.reach],
       [
@@ -421,7 +431,7 @@ function ContentCard({
             height={88}
             loading="lazy"
             referrerPolicy="no-referrer"
-            className="h-[88px] w-[88px] shrink-0 rounded-lg border border-dash-border object-cover"
+            className="h-[88px] w-[88px] shrink-0 rounded-lg border border-dash-border object-contain bg-dash-card"
           />
         ) : (
           <div className="nre-social-icon flex h-20 w-20 shrink-0 items-center justify-center rounded-lg text-xs">
@@ -485,8 +495,8 @@ function ContentCard({
           </p>
         )}
       </details>
-      <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-2">
-        {metrics.slice(0, 4).map(([label, value]) => (
+      <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {metrics.map(([label, value]) => (
           <div
             key={label}
             className="min-w-0 rounded-lg border border-dash-border bg-dash-card p-3"
@@ -498,24 +508,6 @@ function ContentCard({
           </div>
         ))}
       </dl>
-      <details className="mt-3 text-sm">
-        <summary className="cursor-pointer font-medium">
-          More content metrics
-        </summary>
-        <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-2">
-          {metrics.slice(4).map(([label, value]) => (
-            <div
-              key={label}
-              className="min-w-0 rounded-lg border border-dash-border bg-dash-card p-3"
-            >
-              <dt className="text-xs text-dash-ink-secondary">{label}</dt>
-              <dd className="mt-1 break-words text-lg font-semibold tabular-nums">
-                {number(value)}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </details>
       <p className="mt-3 text-sm text-dash-ink-secondary">
         Interaction rate:{" "}
         <strong>{rate == null ? "Not available" : `${number(rate)}%`}</strong>

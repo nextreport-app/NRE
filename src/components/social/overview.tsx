@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { MetaDailyTrend } from "../meta-daily-trend";
 import type {
   AnalysisResponse,
@@ -18,11 +18,6 @@ import {
   range,
   date,
 } from "./shared";
-const priorities: Record<SocialGoal, string[]> = {
-  discovery: ["views", "reach", "viewers", "interactions"],
-  engagement: ["interactions", "shares", "saves", "newLikes", "views"],
-  enquiries: ["visits", "actions", "interactions", "views"],
-};
 export function SocialOverviewPanel({
   data,
   mode,
@@ -34,7 +29,19 @@ export function SocialOverviewPanel({
 }) {
   const [metricKey, setMetricKey] = useState("views"),
     ordered = [...data.metrics].sort((a, b) => {
-      const keys = priorities[goal],
+      const keys = [
+          "views",
+          "reach",
+          "viewers",
+          "interactions",
+          "likes",
+          "comments",
+          "shares",
+          "saves",
+          "visits",
+          "actions",
+          "newLikes",
+        ],
         index = (key: string) => (keys.includes(key) ? keys.indexOf(key) : 100);
       return index(a.key) - index(b.key);
     }),
@@ -115,28 +122,30 @@ export function SocialOverviewPanel({
           enquiries or sales.
         </p>
       )}
-      <div className="grid gap-3 min-[380px]:grid-cols-2 lg:grid-cols-3">
+      <div
+        className={`nre-social-metrics grid gap-3 min-[380px]:grid-cols-2 ${ordered.length === 5 ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}
+      >
         {ordered.map((metric) => {
           const current = metric.current[mode],
             previous = metric.previous[mode];
           return (
             <article
               key={metric.key}
-              className="min-w-0 rounded-xl border border-dash-border bg-dash-bg p-4"
+              className="min-w-0 rounded-xl border border-dash-border bg-dash-bg p-3 sm:p-4"
             >
               <p title={metric.definition} className="text-sm font-medium">
                 {metric.label}
               </p>
-              <strong className="mt-2 block break-words text-2xl tabular-nums sm:text-3xl">
+              <strong className="mt-2 block break-words text-2xl tabular-nums">
                 {number(current?.value)}
               </strong>
-              <div className="mt-3">
+              <div className="mt-2">
                 <SocialChangeBadge
                   current={current?.value}
                   previous={previous?.value}
                 />
               </div>
-              <p className="mt-2 text-sm text-dash-ink-secondary">
+              <p className="mt-1 text-xs text-dash-ink-secondary">
                 Previous {number(previous?.value)}
               </p>
               {current?.value == null && (
@@ -159,10 +168,10 @@ export function SocialOverviewPanel({
       {chart && chartMetric && (
         <div className="mt-5 border-t border-dash-border pt-4">
           <h3 className="text-lg font-semibold">Daily activity</h3>
-          <label className="mt-3 block text-sm">
+          <label className="mt-3 flex flex-col gap-2 text-sm sm:flex-row sm:items-center">
             Trend metric
             <select
-              className="mt-2 w-full rounded-lg border border-dash-border bg-dash-card px-3 py-2 sm:max-w-sm"
+              className="w-full rounded-lg border border-dash-border bg-dash-card px-3 py-2 sm:max-w-sm"
               value={metric.key}
               onChange={(event) => setMetricKey(event.target.value)}
             >
@@ -173,7 +182,13 @@ export function SocialOverviewPanel({
               ))}
             </select>
           </label>
-          <MetaDailyTrend data={chart} metric={chartMetric} currency="USD" />
+          <MetaDailyTrend
+            data={chart}
+            metric={chartMetric}
+            currency="USD"
+            compact
+            shade
+          />
         </div>
       )}
       {!graphs.length && (
@@ -187,6 +202,7 @@ export function SocialOverviewPanel({
         {new Intl.DateTimeFormat("en-GB", {
           dateStyle: "medium",
           timeStyle: "short",
+          timeZone: "America/Los_Angeles",
         }).format(new Date(data.fetchedAt))}
         .
       </p>
@@ -198,64 +214,85 @@ export function SocialOverviewPanel({
     </section>
   );
 }
-export function SocialAudiencePanel({ data }: { data: SocialOverview }) {
+export function SocialAudiencePanel({
+  data,
+  breakdown,
+}: {
+  data: SocialOverview;
+  breakdown?: ReactNode;
+}) {
   const history = data.audienceHistory,
     first = history[0],
     last = history.at(-1);
+  const observed = first && last && first.day !== last.day;
   return (
     <section className="nre-social-section rounded-2xl border border-dash-border bg-dash-card p-4 sm:p-5">
       <div className="flex items-center gap-3">
         <SocialSectionIcon kind="audience" />
         <h2 className="text-xl font-bold">Audience snapshot</h2>
       </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <p className="mt-2 text-sm text-dash-ink-secondary">
+        Current audience size and growth recorded since connection.
+      </p>
+      <div
+        className={`mt-4 grid gap-3 sm:grid-cols-2 ${data.platform === "facebook" ? "lg:grid-cols-3" : ""}`}
+      >
         <div className="rounded-xl border border-dash-border bg-dash-bg p-4">
           <p className="text-sm text-dash-ink-secondary">Followers now</p>
-          <strong className="mt-2 block text-3xl">
+          <strong className="mt-2 block text-3xl tabular-nums">
             {number(data.followers)}
           </strong>
           <p className="mt-2 text-xs text-dash-ink-secondary">
-            A current total, separate from the date comparison.
+            Current total, not the selected date range.
           </p>
         </div>
         {data.platform === "facebook" && (
           <div className="rounded-xl border border-dash-border bg-dash-bg p-4">
             <p className="text-sm text-dash-ink-secondary">Page likes now</p>
-            <strong className="mt-2 block text-3xl">
+            <strong className="mt-2 block text-3xl tabular-nums">
               {number(data.pageLikes)}
             </strong>
             <p className="mt-2 text-xs text-dash-ink-secondary">
-              Page likes and followers are different measures.
+              Page likes are separate from followers.
             </p>
           </div>
         )}
-      </div>
-      <h3 className="mt-4 text-base font-semibold">
-        Follower tracking history
-      </h3>
-      {first && last && first.day !== last.day ? (
-        <div className="mt-3 rounded-lg border border-dash-border p-3">
-          <p className="text-sm">
-            {date(first.day)}: <strong>{number(first.followers)}</strong> →{" "}
-            {date(last.day)}: <strong>{number(last.followers)}</strong>
+        <div className="rounded-xl border border-dash-border bg-dash-bg p-4">
+          <p className="text-sm text-dash-ink-secondary">
+            Observed follower growth
           </p>
-          <div className="mt-2">
-            <SocialChangeBadge
-              current={last.followers}
-              previous={first.followers}
-            />
-          </div>
+          {observed ? (
+            <>
+              <strong className="mt-2 block text-3xl tabular-nums">
+                {last.followers - first.followers >= 0 ? "+" : ""}
+                {number(last.followers - first.followers)}
+              </strong>
+              <p className="mt-2 text-xs text-dash-ink-secondary">
+                {date(first.day)} – {date(last.day)}
+              </p>
+              <div className="mt-2">
+                <SocialChangeBadge
+                  current={last.followers}
+                  previous={first.followers}
+                />
+              </div>
+            </>
+          ) : (
+            <>
+              <strong className="mt-2 block text-base">Tracking started</strong>
+              <p className="mt-2 text-xs text-dash-ink-secondary">
+                History starts when you connect and refresh. Check again on
+                another day to see growth.
+              </p>
+            </>
+          )}
         </div>
-      ) : (
-        <p className="mt-2 text-sm text-dash-ink-secondary">
-          History starts when you connect and refresh. Come back on another day
-          to compare observed follower totals.
-        </p>
-      )}
+      </div>
       <p className="mt-3 text-xs text-dash-ink-secondary">
-        Tracking history is not a backfilled follower count for the selected
-        dates.
+        Growth uses recorded observations, not backfilled totals for the
+        selected dates.
       </p>
+      {breakdown}
     </section>
   );
 }
