@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import {MetaLeadsPanel} from "./meta-leads-panel";
 import { ExternalDashboardLink } from "./performance-presentation";
 import {
   loadMetaOverview,
@@ -359,7 +358,6 @@ export function AgencyOverview({
                   }}
                 />
             ) : undefined} />
-            {c.adsManagerUrl&&<MetaLeadsPanel key={`${c.id}:${c.adsManagerUrl}`} clientId={c.id} accountId={new URL(c.adsManagerUrl).searchParams.get("act")!}/>}
             {c.adsManagerUrl && <ExternalDashboardLink href={c.adsManagerUrl}>Open this account in Ads Manager</ExternalDashboardLink>}
           </section>
         ))}

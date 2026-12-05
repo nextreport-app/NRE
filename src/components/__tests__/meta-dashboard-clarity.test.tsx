@@ -101,12 +101,19 @@ it('combines campaigns and dates under one Show performance action', async()=>{
 
  expect(html).not.toContain('Rolling ranges update automatically about hourly');
 });
-it('shows every objective in the decision panel without duplicating campaign highlight paragraphs',()=>{
+it('keeps one concise summary in each objective campaign card',()=>{
  const base=client.performance!.facts!.campaigns[0];
  const campaigns=[{...base,name:'Form campaign',objective:'META FORM LEADS',costLabel:'Cost per meta form lead'},{...base,id:'traffic',name:'Traffic campaign',objective:'LINK CLICKS',costLabel:'Cost per link click'}];
  const html=renderToStaticMarkup(<MetaPerformanceDashboard client={{...client,performance:{...client.performance!,facts:{...client.performance!.facts!,campaigns}}}}/>);
- const decisions=html.slice(html.indexOf('What to investigate next'),html.indexOf('aria-label="Account metrics"'));
- expect(decisions).toContain('META FORM LEADS');expect(decisions).toContain('LINK CLICKS');
- expect(decisions.match(/<article/g)).toHaveLength(2);
+ const comparisons=html.slice(html.indexOf('aria-label="Campaign results"'));
+ expect(comparisons).toContain('meta form leads');expect(comparisons).toContain('link clicks');
+ expect(comparisons.match(/Campaign summary/g)).toHaveLength(2);
  expect(html).not.toContain('Campaign highlights');
+});
+
+it('keeps insight paragraphs inside campaign cards and removes the retired sections',()=>{
+ const html=renderToStaticMarkup(<MetaPerformanceDashboard client={client}/>);
+ expect(html).toContain('Campaign summary');
+ expect(html.indexOf('Campaign summary')).toBeGreaterThan(html.indexOf('aria-label="Campaign results"'));
+ for(const text of ['Performance insights','Experiments &amp; business outcomes','Funnel playbook','Instant Form Leads'])expect(html).not.toContain(text);
 });

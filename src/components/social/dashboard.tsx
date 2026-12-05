@@ -1,6 +1,4 @@
 "use client";
-import { PerformanceDecisionPanel } from "../performance-decision-panel";
-import { socialDecisions } from "@/lib/performance-decisions/model";
 import { RefreshIcon } from "../refresh-icon";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -634,7 +632,6 @@ function SocialView({
       )}
       {state.data && (
         <>
-          <PerformanceDecisionPanel experimentScope={{provider:'social',propertyId,sourceKey:`${platform}:${effectiveMode}`}} decisions={socialDecisions(state.data,effectiveMode)} contextKey={`social:${propertyId}:${platform}:${effectiveMode}:${state.data.range.current.start}:${state.data.range.current.end}`} fresh={!state.error&&!state.busy} checkedAt={state.data.fetchedAt} maxAgeMs={2*3600000} current={`${state.data.range.current.start} – ${state.data.range.current.end}`} previous={`${state.data.range.previous.start} – ${state.data.range.previous.end}`} source={`Social Performance · ${platform} · ${effectiveMode}`} />
           <SocialOverviewPanel
             data={state.data}
             mode={effectiveMode}
