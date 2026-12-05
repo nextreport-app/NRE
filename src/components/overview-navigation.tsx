@@ -16,12 +16,17 @@ const platforms = [
     href: "/performance/search-console",
     label: "Google Search Console",
   },
+  {
+    key: "revenue",
+    href: "/performance/revenue",
+    label: "Campaign-to-revenue",
+  },
 ] as const;
 
 function PlatformIcon({
   platform,
 }: {
-  platform: "meta" | "website" | "seo" | "social";
+  platform: "meta" | "website" | "seo" | "social" | "revenue";
 }) {
   return (
     <svg
@@ -32,7 +37,12 @@ function PlatformIcon({
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      {platform === "social" ? (
+      {platform === "revenue" ? (
+        <>
+          <path d="M4 5h16M7 5v6l5 5 5-5V5M12 16v5" />
+          <path d="m9 19 3 2 3-2" />
+        </>
+      ) : platform === "social" ? (
         <>
           <circle cx="12" cy="8" r="4" />
           <path d="M4 21v-2a8 8 0 0 1 16 0v2M3 4l2 2m16-2-2 2" />
@@ -61,7 +71,7 @@ export function OverviewNavigation({
   current,
   clientId,
 }: {
-  current: "meta" | "website" | "seo" | "social";
+  current: "meta" | "website" | "seo" | "social" | "revenue";
   clientId?: string;
 }) {
   return (
