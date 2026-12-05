@@ -160,3 +160,37 @@ describe("native social insights", () => {
     );
   });
 });
+
+it("reads native Instagram likes/comments totals without substituting missing values with zero", async () => {
+  for (const key of ["likes", "comments"]) {
+    const spec = socialMetricCatalog("instagram").find(
+      (metric) => metric.key === key,
+    )!;
+    vi.mocked(socialGraph).mockResolvedValueOnce({
+      data: [{ name: key, total_value: { value: 0 } }],
+    });
+    expect(
+      (
+        await fetchSocialMetric(
+          "instagram-id",
+          "test-token",
+          "instagram",
+          spec,
+          period,
+        )
+      ).all?.value,
+    ).toBe(0);
+    vi.mocked(socialGraph).mockResolvedValueOnce({ data: [] });
+    expect(
+      (
+        await fetchSocialMetric(
+          "instagram-id",
+          "test-token",
+          "instagram",
+          spec,
+          period,
+        )
+      ).all?.value,
+    ).toBeNull();
+  }
+});

@@ -99,6 +99,15 @@ export function socialMetricCatalog(
           period: "day",
           metricType: "total_value",
         },
+        ...["likes", "comments"].map((key) => ({
+          key,
+          label: key === "likes" ? "Likes" : "Comments",
+          definition: `${key === "likes" ? "Likes" : "Comments"} reported by Instagram across the selected range.`,
+          apiMetric: key,
+          additive: true,
+          period: "day" as const,
+          metricType: "total_value" as const,
+        })),
         {
           key: "shares",
           label: "Shares",

@@ -232,3 +232,10 @@ html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shel
 /* Keep the budget's main action clear in both workspace themes. */
 html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-budget-panel button.nre-budget-sync { background:#1769d2; border-color:#1769d2; color:#fff; }
 .nre-budget-panel :is(button,input,summary):focus-visible { outline:2px solid #1769d2; outline-offset:3px; }
+
+/* Social controls keep readable text in selected, hover and keyboard states. */
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-social-page :is(a,button):is(.nre-social-selected,.nre-social-primary) { background:#1769d2; border-color:#1769d2; color:#fff; }
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-social-page :is(a,button):is(.nre-social-selected,.nre-social-primary):is(:hover,:focus-visible) { background:#1255af; border-color:#1255af; color:#fff; }
+.nre-social-page .nre-social-metrics article { box-shadow:0 2px 8px #142d4e05; }
+.nre-social-page .nre-social-section { border-top:3px solid #3984d6; }
+.nre-social-page .nre-social-action:focus-visible { outline:2px solid #1769d2; outline-offset:3px; }
