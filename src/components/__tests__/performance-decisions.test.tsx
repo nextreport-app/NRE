@@ -46,10 +46,11 @@ it("shows evidence, uncertainty and evaluation before offering a test", () => {
   );
   expect(html).toContain("$50");
   expect(html).toContain("$25");
-  expect(html).toContain("Check first");
+  expect(html).toContain("Next check");
   expect(html).toContain("How to evaluate");
   expect(html).toContain("not a statistical significance test");
-  expect(html).toContain("only in this browser");
+  expect(html).not.toContain("Decision filters");
+  expect(html).not.toContain("Save to my test list");
 });
 it("does not report missing evidence as good performance", () => {
   const html = renderToStaticMarkup(
@@ -83,7 +84,7 @@ it("keeps one decision for every distinct objective open while limiting duplicat
   );
   expect(html.match(/<article/g)).toHaveLength(3);
   expect(html).toContain("Leads");
-  expect(html).toContain("Show remaining");
+  expect(html).toContain("more insights");
 });
 it("presents the supplied funnel framework as optional hypotheses, not detected gaps", () => {
   const html = renderToStaticMarkup(<MetaFunnelPlaybook />);
@@ -118,4 +119,36 @@ it("offers persistent experiments only from usable recommendations while keeping
   );
   expect(stale).not.toContain("Plan an experiment");
   expect(stale).toContain("Experiments &amp; business outcomes");
+});
+
+it("removes routine baseline cards while keeping useful measurement checks available", () => {
+  const routine = {
+    ...decision,
+    id: "routine",
+    kind: "measurement" as const,
+    title: "No strong change warrants a broad reset",
+    observation: "Routine unchanged campaign",
+  };
+  const missing = {
+    ...decision,
+    id: "missing",
+    kind: "measurement" as const,
+    title: "Build a dependable baseline",
+    observation: "Tracking needs validation",
+  };
+  const html = renderToStaticMarkup(
+    <PerformanceDecisionPanel
+      decisions={[decision, routine, missing]}
+      contextKey="test"
+      fresh
+      current="Current"
+      previous="Previous"
+      source="Meta"
+    />,
+  );
+  expect(html).toContain(decision.observation);
+  expect(html).not.toContain(routine.observation);
+  expect(html).toContain("Measurement checks (1)");
+  expect(html).toContain(missing.observation);
+  expect(html).not.toContain("All decisions");
 });

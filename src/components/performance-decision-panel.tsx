@@ -23,7 +23,6 @@ export function PerformanceDecisionPanel(props: {
 }
 function DecisionPanel({
   decisions,
-  contextKey,
   fresh,
   current,
   previous,
@@ -63,40 +62,7 @@ function DecisionPanel({
       (clock >= Date.parse(checkedAt) &&
         clock - Date.parse(checkedAt) < maxAgeMs));
   const [expanded, setExpanded] = useState(false);
-  const [filter, setFilter] = useState("all"),
-    [saved, setSaved] = useState<string[]>([]),
-    [notice, setNotice] = useState(""),
-    [ready, setReady] = useState(false);
-  const storageKey = `nextreport:test-list:v1:${contextKey}`;
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      try {
-        const value = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
-        if (Array.isArray(value))
-          setSaved(
-            value
-              .filter((v): v is string => typeof v === "string")
-              .slice(0, 200),
-          );
-      } catch {}
-      setReady(true);
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [storageKey]);
-  function toggle(id: string) {
-    const next = saved.includes(id)
-      ? saved.filter((v) => v !== id)
-      : [...saved, id];
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-      setSaved(next);
-      setNotice("Test list saved in this browser for these dates.");
-    } catch {
-      setNotice(
-        "This browser could not save the test list. Your dashboard data is unchanged.",
-      );
-    }
-  }
+  const [notice, setNotice] = useState("");
   async function copy(d: PerformanceDecision) {
     const text = [
       `${source} · ${d.scope} · ${d.goal}`,
@@ -121,226 +87,189 @@ function DecisionPanel({
       );
     }
   }
-  const filtered = decisions.filter((d) =>
-    filter === "all" || filter === "saved"
-      ? filter === "all" || saved.includes(d.id)
-      : d.kind === filter,
+  const actionable = decisions
+    .filter((d) => d.kind !== "measurement")
+    .sort(
+      (a, b) =>
+        (a.kind === "attention" ? 0 : 1) - (b.kind === "attention" ? 0 : 1) ||
+        b.rank - a.rank,
+    );
+  const measurement = decisions.filter(
+    (d) =>
+      d.kind === "measurement" &&
+      d.title !== "No strong change warrants a broad reset",
   );
   const firstByGoal = [
     ...new Map(
-      filtered.map((d) => [
+      actionable.map((d) => [
         d.goal,
-        filtered.find((first) => first.goal === d.goal)!,
+        actionable.find((first) => first.goal === d.goal)!,
       ]),
     ).values(),
   ];
   const initial = [
     ...firstByGoal,
-    ...filtered.filter((d) => !firstByGoal.includes(d)),
-  ].slice(0, Math.max(3, firstByGoal.length));
-  const shown = expanded || filter === "saved" ? filtered : initial;
-  const savedCount = decisions.filter((d) => saved.includes(d.id)).length;
-  const counts = {
-    attention: decisions.filter((d) => d.kind === "attention").length,
-    opportunity: decisions.filter((d) => d.kind === "opportunity").length,
-  };
+    ...actionable.filter((d) => !firstByGoal.includes(d)),
+  ].slice(0, 3);
+  const shown = expanded ? actionable : initial;
+  function card(d: PerformanceDecision, index: number) {
+    return (
+      <article
+        key={d.id}
+        className="min-w-0 rounded-xl border border-dash-border bg-dash-bg p-4 sm:p-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="min-w-0 break-words text-xs font-medium text-dash-ink-secondary">
+            {d.scope} · {d.goal}
+          </p>
+          <span
+            className={`shrink-0 rounded-full px-2 py-1 text-xs font-semibold ${d.kind === "attention" ? "bg-amber-400/10 text-dash-ink" : "bg-blue-400/10 text-dash-ink"}`}
+          >
+            {d.kind === "attention"
+              ? "Needs attention"
+              : d.kind === "opportunity"
+                ? "Opportunity"
+                : "Check measurement"}
+          </span>
+        </div>
+        <h3 className="mt-3 text-lg font-semibold leading-snug text-dash-ink">
+          {d.observation}
+        </h3>
+        <div className="mt-3 flex items-start gap-3 rounded-lg border-l-2 border-l-blue-500 bg-dash-card p-3 text-sm leading-relaxed">
+          <span className="shrink-0 font-semibold text-dash-accent">
+            Next check
+          </span>
+          <p>{d.checks[0] ?? d.experiment}</p>
+        </div>
+        <details className="mt-3">
+          <summary className="cursor-pointer text-sm font-semibold text-dash-accent">
+            Evidence &amp; next steps
+          </summary>
+          <div className="mt-3 space-y-3 text-sm leading-relaxed">
+            <dl className="divide-y divide-dash-border">
+              {d.evidence.map((e) => (
+                <div
+                  key={e.label}
+                  className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2"
+                >
+                  <dt>{e.label}</dt>
+                  <dd className="tabular-nums">
+                    <strong>{e.current}</strong>
+                    <span className="ml-2 text-xs text-dash-ink-secondary">
+                      was {e.previous}
+                    </span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p>{d.explanation}</p>
+            {d.checks.length > 1 && (
+              <div>
+                <p className="font-semibold">Also check</p>
+                <ul className="mt-1 list-disc space-y-1 pl-5">
+                  {d.checks.slice(1).map((check) => (
+                    <li key={check}>{check}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <p>
+              <strong>Suggested test: </strong>
+              {d.experiment}
+            </p>
+            <p>
+              <strong>How to evaluate: </strong>
+              {d.measure}
+            </p>
+            <p className="text-xs text-dash-ink-secondary">
+              {d.caution} Sample checks are not a statistical significance test.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {experimentScope && (
+                <button
+                  type="button"
+                  className="nre-experiment-primary min-h-10 rounded-lg px-3 py-2 text-xs font-semibold"
+                  onClick={() =>
+                    setSeed({ decision: d, source, current, previous })
+                  }
+                >
+                  Plan an experiment
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => void copy(d)}
+                className="min-h-10 rounded-lg border border-dash-border px-3 py-2 text-xs font-semibold text-dash-accent"
+              >
+                Copy test brief
+              </button>
+            </div>
+            {guide && index === 0 && (
+              <a
+                href="#meta-funnel-playbook"
+                className="inline-block text-sm font-semibold text-dash-accent"
+              >
+                Funnel planning guide →
+              </a>
+            )}
+          </div>
+        </details>
+      </article>
+    );
+  }
   return (
     <section
       aria-label={`${source} performance decisions`}
       className="nre-decision-panel mt-5 rounded-2xl border border-dash-border bg-dash-card p-4 sm:p-5"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-dash-accent">
-            From performance to a next step
-          </p>
-          <h2 className="mt-1 text-xl font-bold text-dash-ink">
-            What to investigate next
-          </h2>
-          <p className="mt-2 max-w-3xl text-sm text-dash-ink-secondary">
-            Evidence first, possible explanations second, one focused test next.
-            These recommendations use the available metrics; they are not
-            automated changes or proof of causation.
-          </p>
-        </div>
-        {guide && (
-          <a
-            href="#meta-funnel-playbook"
-            className="text-sm font-semibold text-dash-accent"
-          >
-            Open funnel playbook →
-          </a>
-        )}
-      </div>
-      <p className="mt-3 text-xs text-dash-ink-secondary">
-        {source} · {current} compared with {previous}
+      <h2 className="text-xl font-bold text-dash-ink">Performance insights</h2>
+      <p className="mt-1 text-sm text-dash-ink-secondary">
+        What changed and what to check next.
+      </p>
+      <p className="mt-2 text-xs text-dash-ink-secondary">
+        {current} vs {previous}
       </p>
       {!usable ? (
         <p
           role="status"
           className="mt-4 rounded-xl border border-dash-border bg-dash-bg p-4 text-sm"
         >
-          This report is saved or the last refresh failed. Refresh the dashboard
-          before using recommendations; no current action is inferred from stale
-          data.
+          Refresh the dashboard to see current insights. These figures are saved
+          or the last refresh failed.
         </p>
-      ) : !decisions.length ? (
-        <div className="mt-4 rounded-xl border border-dash-border bg-dash-bg p-4">
-          <p className="font-semibold">
-            A dependable recommendation needs more evidence
-          </p>
-          <p className="mt-2 text-sm text-dash-ink-secondary">
-            The available sample, metrics or comparison does not meet the checks
-            for these patterns. This does not mean performance is good or bad.
-            Confirm tracking, use comparable completed dates and collect enough
-            outcomes before changing strategy.
-          </p>
-        </div>
       ) : (
         <>
-          <div
-            className="mt-4 flex flex-wrap gap-2"
-            role="group"
-            aria-label="Decision filters"
-          >
-            {[
-              ["all", "All decisions"],
-              ["attention", `Investigate (${counts.attention})`],
-              ["opportunity", `Test opportunities (${counts.opportunity})`],
-              ["measurement", "Baseline & measurement"],
-              ["saved", `My test list (${savedCount})`],
-            ].map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                className={`nre-decision-filter min-h-10 rounded-lg border border-dash-border px-3 py-2 text-xs font-semibold ${filter === value ? "bg-blue-600 text-white" : "text-dash-ink"}`}
-                aria-pressed={filter === value}
-                onClick={() => {
-                  setFilter(value);
-                  setExpanded(false);
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="mt-4 grid min-w-0 gap-3 lg:grid-cols-2">
-            {shown.map((d) => (
-              <article
-                key={d.id}
-                className="min-w-0 rounded-xl border border-dash-border bg-dash-bg p-4"
-              >
-                <p className="break-words text-xs font-semibold text-dash-accent">
-                  {d.scope} · {d.goal}
-                </p>
-                <h3 className="mt-2 text-lg font-bold leading-snug">
-                  {d.title}
-                </h3>
-                <p className="mt-2 text-base leading-relaxed">
-                  {d.observation}
-                </p>
-                <dl className="mt-3 space-y-2 border-y border-dash-border py-3">
-                  {d.evidence.map((e) => (
-                    <div
-                      key={e.label}
-                      className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm"
-                    >
-                      <dt>{e.label}</dt>
-                      <dd className="tabular-nums">
-                        <strong>{e.current}</strong>
-                        <span className="ml-2 text-xs text-dash-ink-secondary">
-                          previous {e.previous}
-                        </span>
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-                <p className="mt-3 text-sm leading-relaxed">
-                  <strong>What this could mean: </strong>
-                  {d.explanation}
-                </p>
-                <details className="mt-3">
-                  <summary className="cursor-pointer text-sm font-semibold text-dash-accent">
-                    Check the evidence &amp; plan a test
-                  </summary>
-                  <div className="mt-3 text-sm leading-relaxed">
-                    <p className="font-semibold">Check first</p>
-                    <ol className="mt-1 list-decimal space-y-1 pl-5">
-                      {d.checks.map((check) => (
-                        <li key={check}>{check}</li>
-                      ))}
-                    </ol>
-                    <p className="mt-3">
-                      <strong>One test: </strong>
-                      {d.experiment}
-                    </p>
-                    <p className="mt-3">
-                      <strong>How to evaluate: </strong>
-                      {d.measure}
-                    </p>
-                    <p className="mt-3 text-xs text-dash-ink-secondary">
-                      {d.caution} The sample checks are practical screening
-                      rules, not a statistical significance test.
-                    </p>
-                  </div>
-                </details>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {experimentScope && (
-                    <button
-                      type="button"
-                      className="nre-experiment-primary min-h-10 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white"
-                      onClick={() =>
-                        setSeed({ decision: d, source, current, previous })
-                      }
-                    >
-                      Plan an experiment
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    disabled={!ready}
-                    aria-pressed={saved.includes(d.id)}
-                    onClick={() => toggle(d.id)}
-                    className="min-h-10 rounded-lg border border-dash-border px-3 py-2 text-xs font-semibold text-dash-accent disabled:opacity-50"
-                  >
-                    {saved.includes(d.id)
-                      ? "Remove from my test list"
-                      : "Save to my test list"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void copy(d)}
-                    className="min-h-10 rounded-lg border border-dash-border px-3 py-2 text-xs font-semibold text-dash-accent"
-                  >
-                    Copy test brief
-                  </button>
-                </div>
-              </article>
-            ))}
-          </div>
-          {shown.length < filtered.length && (
+          {shown.length ? (
+            <div className="mt-4 space-y-3">{shown.map(card)}</div>
+          ) : (
+            <p className="mt-4 rounded-xl border border-dash-border bg-dash-bg p-4 text-sm">
+              No clear action is supported by this comparison. This does not
+              mean performance is good or bad.
+            </p>
+          )}
+          {shown.length < actionable.length && (
             <button
               type="button"
-              className="mt-4 min-h-10 rounded-lg border border-dash-border px-3 py-2 text-sm font-semibold text-dash-accent"
+              className="mt-3 min-h-10 rounded-lg border border-dash-border px-3 py-2 text-sm font-semibold text-dash-accent"
               onClick={() => setExpanded(true)}
             >
-              Show remaining {filtered.length - shown.length} decisions
+              Show {actionable.length - shown.length} more insights
             </button>
           )}
-          {!shown.length && (
-            <p className="mt-4 text-sm">No decisions in this view.</p>
+          {!!measurement.length && (
+            <details className="mt-4 border-t border-dash-border pt-3">
+              <summary className="cursor-pointer text-sm font-semibold text-dash-ink-secondary">
+                Measurement checks ({measurement.length})
+              </summary>
+              <div className="mt-3 space-y-3">{measurement.map(card)}</div>
+            </details>
           )}
-          <p className="mt-3 text-xs text-dash-ink-secondary">
-            Your test list is saved only in this browser for this account and
-            date range. Saving a test does not launch it or establish that it
-            caused a later change.
-          </p>
         </>
       )}
       {experimentScope && (
         <ExperimentWorkspace
           scope={experimentScope}
-          seed={seed}
+          seed={usable ? seed : null}
           currency={experimentCurrency}
           onCancel={() => setSeed(null)}
         />
