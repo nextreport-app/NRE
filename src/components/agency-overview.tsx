@@ -324,7 +324,7 @@ export function AgencyOverview({
             )}
 
             {(c.performanceEnabled || c.budgetEnabled) && <PortfolioRefresh automaticOnly compact clients={clients ?? []} scopeId={c.id} disabled={!!singleBusy || !!activationBusy} onActivity={setBulkRunning} onComplete={load}/>}
-            <MetaPerformanceDashboard client={c} dateControls={c.linked ? ({beforeSave,busy:selectionBusy,disabled,resetControl}) => (
+            <MetaPerformanceDashboard onRefreshComparison={load} client={c} dateControls={c.linked ? ({beforeSave,busy:selectionBusy,disabled,resetControl}) => (
                 <DecisionSettingsPanel
                   unified
                   beforeSave={async()=>{
