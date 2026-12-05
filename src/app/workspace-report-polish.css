@@ -228,3 +228,7 @@ html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shel
 /* Business outcome actions retain the shared blue contrast in both themes. */
 html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-revenue-dashboard button.nre-revenue-primary { background:#1769d2; color:#fff; border-color:#1769d2; }
 .nre-revenue-dashboard :is(input,select,button,summary):focus-visible { outline:2px solid #1769d2; outline-offset:3px; }
+
+/* Keep the budget's main action clear in both workspace themes. */
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-budget-panel button.nre-budget-sync { background:#1769d2; border-color:#1769d2; color:#fff; }
+.nre-budget-panel :is(button,input,summary):focus-visible { outline:2px solid #1769d2; outline-offset:3px; }
