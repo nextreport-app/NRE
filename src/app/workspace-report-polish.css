@@ -239,3 +239,15 @@ html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shel
 .nre-social-page .nre-social-metrics article { box-shadow:0 2px 8px #142d4e05; }
 .nre-social-page .nre-social-section { border-top:3px solid #3984d6; }
 .nre-social-page .nre-social-action:focus-visible { outline:2px solid #1769d2; outline-offset:3px; }
+
+/* Account selectors are tabs, not competing primary actions. */
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-social-page button.nre-social-platform { border:0; border-bottom:2px solid transparent; border-radius:0; background:transparent; color:var(--nre-dash-ink); box-shadow:none; }
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-social-page button.nre-social-platform-active { border-bottom-color:#1769d2; color:#1769d2; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-brand-theme .nre-app-shell .nre-social-page button.nre-social-platform:hover { background:#edf5fe; color:#1255af; }
+html[data-site-area="workspace"][data-site-theme="dark"] .nre-brand-theme .nre-app-shell .nre-social-page button.nre-social-platform { color:#c1d9f5; }
+html[data-site-area="workspace"][data-site-theme="dark"] .nre-brand-theme .nre-app-shell .nre-social-page button.nre-social-platform:hover { background:#233d5b; color:#fff; }
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-social-page button.nre-social-filter { background:var(--nre-dash-card); color:var(--nre-dash-ink); box-shadow:none; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-brand-theme .nre-app-shell .nre-social-page button.nre-social-filter-selected { background:#edf5fe; color:#1769d2; border-color:#1769d2; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-brand-theme .nre-app-shell .nre-social-page button.nre-social-filter:hover { background:#edf5fe; color:#1255af; }
+html[data-site-area="workspace"][data-site-theme="dark"] .nre-brand-theme .nre-app-shell .nre-social-page button.nre-social-filter-selected { background:#233d5b; color:#b3d5ff; border-color:#3984d6; }
+html[data-site-area="workspace"][data-site-theme="dark"] .nre-brand-theme .nre-app-shell .nre-social-page button.nre-social-filter:hover { background:#233d5b; color:#fff; }

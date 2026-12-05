@@ -199,7 +199,7 @@ export function SocialContentExplorer({
               type="button"
               key={value}
               aria-pressed={format === value}
-              className={`${socialButton} ${format === value ? "nre-social-selected" : ""}`}
+              className={`${socialButton} nre-social-filter ${format === value ? "nre-social-filter-selected" : ""}`}
               onClick={() => setFormat(value)}
             >
               {value === "all"
@@ -416,6 +416,9 @@ function ContentCard({
         item.metrics.likes,
       ],
       ["Comments", item.metrics.comments],
+      ...(item.platform === "instagram" && item.format === "STORY"
+        ? [["Replies", item.metrics.replies ?? null] as const]
+        : []),
       ["Shares", item.metrics.shares],
       ["Saves", item.metrics.saves],
       ["Post clicks (all types)", item.metrics.clicks],

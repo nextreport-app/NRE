@@ -12,7 +12,6 @@ import {
 } from "@/lib/social/model";
 import { SocialOverviewPanel, SocialAudiencePanel } from "./overview";
 import { SocialContentExplorer } from "./content-explorer";
-import { SocialAudienceBreakdown } from "./audience-breakdown";
 import {
   socialButton,
   socialPrimary,
@@ -330,7 +329,7 @@ export function SocialPerformanceDashboard({
             aria-label="Social dashboard filters"
             className="nre-social-hero rounded-2xl border border-dash-border p-4 sm:p-5"
           >
-            <div className="max-w-2xl">
+            <div className="grid items-end gap-4 sm:grid-cols-[minmax(0,1fr)_220px]">
               <label className="text-sm font-semibold">
                 Business / Page
                 <select
@@ -353,6 +352,24 @@ export function SocialPerformanceDashboard({
                   ))}
                 </select>
               </label>
+              <label className="text-sm font-semibold">
+                Reporting period
+                <select
+                  aria-label="Reporting period"
+                  className={socialInput}
+                  value={
+                    custom || period.start ? "custom" : String(period.days)
+                  }
+                  onChange={(event) => {
+                    if (event.target.value === "custom") setCustom(true);
+                    else dates(Number(event.target.value) as 7 | 30);
+                  }}
+                >
+                  <option value="7">Last 7 days</option>
+                  <option value="30">Last 30 days</option>
+                  <option value="custom">Custom dates</option>
+                </select>
+              </label>
             </div>
             <div
               role="group"
@@ -370,7 +387,7 @@ export function SocialPerformanceDashboard({
                       : undefined
                   }
                   aria-pressed={activePlatform === value}
-                  className={`${socialButton} ${activePlatform === value ? "nre-social-selected" : ""}`}
+                  className={`${socialButton} nre-social-platform ${activePlatform === value ? "nre-social-platform-active" : ""}`}
                   onClick={() => {
                     setPlatform(value);
                     setMode("all");
@@ -391,33 +408,6 @@ export function SocialPerformanceDashboard({
                 Facebook Page.
               </p>
             )}
-            <div
-              role="group"
-              aria-label="Social reporting dates"
-              className="mt-4 flex flex-wrap gap-2"
-            >
-              <button
-                type="button"
-                className={`${socialButton} ${!period.start && period.days === 7 ? "nre-social-selected" : ""}`}
-                onClick={() => dates(7)}
-              >
-                Last 7 days
-              </button>
-              <button
-                type="button"
-                className={`${socialButton} ${!period.start && period.days === 30 ? "nre-social-selected" : ""}`}
-                onClick={() => dates(30)}
-              >
-                Last 30 days
-              </button>
-              <button
-                type="button"
-                className={`${socialButton} ${custom ? "nre-social-selected" : ""}`}
-                onClick={() => setCustom((value) => !value)}
-              >
-                Custom dates
-              </button>
-            </div>
             {custom && (
               <form
                 className="mt-3 flex flex-wrap items-end gap-3"
@@ -557,50 +547,39 @@ function SocialView({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          role="group"
-          aria-label="Social activity attribution"
-          className="flex flex-wrap gap-2"
-        >
-          {(["all", "organic", "paid"] as const).map((value) => (
-            <button
-              type="button"
-              key={value}
-              aria-pressed={effectiveMode === value}
-              title={
-                value !== "all" && !state.data?.availableModes.includes(value)
-                  ? "Meta does not provide a reliable split for this view."
-                  : undefined
-              }
-              disabled={
-                state.busy || !state.data?.availableModes.includes(value)
-              }
-              className={`${socialButton} ${effectiveMode === value ? "nre-social-selected" : ""}`}
-              onClick={() => onMode(value)}
+        {state.data && state.data.availableModes.length > 1 ? (
+          <label className="flex items-center gap-2 text-sm font-medium">
+            Activity
+            <select
+              aria-label="Activity"
+              className="rounded-lg border border-dash-border bg-dash-card px-3 py-2"
+              value={effectiveMode}
+              disabled={state.busy}
+              onChange={(event) => onMode(event.target.value as SocialMode)}
             >
-              {value === "all"
-                ? "All activity"
-                : value === "organic"
-                  ? "Organic"
-                  : "Paid"}
-            </button>
-          ))}
-        </div>
+              {state.data.availableModes.map((value) => (
+                <option key={value} value={value}>
+                  {value === "all"
+                    ? "All activity"
+                    : value === "organic"
+                      ? "Organic"
+                      : "Paid"}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <span />
+        )}
         <button
           type="button"
-          className={socialButton}
+          className={socialPrimary}
           disabled={state.busy}
           onClick={onRefresh}
         >
           <RefreshIcon spinning={state.busy} /> Refresh insights
         </button>
       </div>
-      {state.data?.availableModes.length === 1 && (
-        <p className="text-xs text-dash-ink-secondary">
-          Meta provides combined totals for this view. Organic and paid filters
-          unlock only when native, reliable split data is available.
-        </p>
-      )}
       {state.busy && (
         <p role="status" className="text-sm">
           Fetching available social insights…
@@ -627,17 +606,7 @@ function SocialView({
             mode={effectiveMode}
             goal={goal}
           />
-          <SocialAudiencePanel
-            data={state.data}
-            breakdown={
-              platform === "instagram" ? (
-                <SocialAudienceBreakdown
-                  propertyId={propertyId}
-                  revision={revision}
-                />
-              ) : undefined
-            }
-          />
+          <SocialAudiencePanel data={state.data} />
         </>
       )}
       <SocialContentExplorer
