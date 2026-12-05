@@ -191,18 +191,11 @@ export function SocialOverviewPanel({
           />
         </div>
       )}
-      {!graphs.length && (
-        <p className="mt-4 text-sm text-dash-ink-secondary">
-          Meta has not returned a daily series for this view. Available range
-          totals are shown above.
-        </p>
-      )}
       <p className="mt-4 text-xs text-dash-ink-secondary">
-        Meta reporting days · Pacific Time. Reporting can be delayed. Fetched{" "}
+        Updated{" "}
         {new Intl.DateTimeFormat("en-GB", {
           dateStyle: "medium",
           timeStyle: "short",
-          timeZone: "America/Los_Angeles",
         }).format(new Date(data.fetchedAt))}
         .
       </p>
@@ -288,10 +281,6 @@ export function SocialAudiencePanel({
           )}
         </div>
       </div>
-      <p className="mt-3 text-xs text-dash-ink-secondary">
-        Growth uses recorded observations, not backfilled totals for the
-        selected dates.
-      </p>
       {breakdown}
     </section>
   );

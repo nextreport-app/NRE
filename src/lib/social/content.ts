@@ -86,6 +86,9 @@ export function normalizeSocialContent(
       shares,
       saves: null,
       clicks: null,
+      ...(platform === "instagram" && format === "STORY"
+        ? { replies: null }
+        : {}),
       interactions:
         likes !== null && comments !== null && shares !== null
           ? likes + comments + shares
@@ -113,20 +116,35 @@ export async function fetchSocialContentList(
         ? "id,message,created_time,permalink_url,full_picture,status_type,attachments{media_type,type,media},shares,reactions.limit(0).summary(total_count),comments.limit(0).summary(total_count)"
         : "id,caption,media_type,media_product_type,timestamp,permalink,thumbnail_url,media_url,like_count,comments_count";
   const params = {
-      fields,
-      limit: "8",
-      ...(after ? { after } : {}),
-      ...(stories && platform === "facebook"
-        ? { status: JSON.stringify(["PUBLISHED"]) }
-        : {}),
-    };
-  let data: Record<string, unknown>, restrictedFields = false;
+    fields,
+    limit: "8",
+    ...(after ? { after } : {}),
+    ...(stories && platform === "facebook"
+      ? { status: JSON.stringify(["PUBLISHED"]) }
+      : {}),
+  };
+  let data: Record<string, unknown>,
+    restrictedFields = false;
   try {
     data = await socialGraph(path, params, token);
   } catch (error) {
     // Optional engagement edges must not hide otherwise accessible Page posts.
-    if (platform !== "facebook" || stories || !(error instanceof SocialGraphError) || !["permission", "unsupported"].includes(error.kind)) throw error;
-    data = await socialGraph(path, { ...params, fields: "id,message,created_time,permalink_url,full_picture,status_type,attachments{media_type,type,media},shares" }, token);
+    if (
+      platform !== "facebook" ||
+      stories ||
+      !(error instanceof SocialGraphError) ||
+      !["permission", "unsupported"].includes(error.kind)
+    )
+      throw error;
+    data = await socialGraph(
+      path,
+      {
+        ...params,
+        fields:
+          "id,message,created_time,permalink_url,full_picture,status_type,attachments{media_type,type,media},shares",
+      },
+      token,
+    );
     restrictedFields = true;
   }
   if (!Array.isArray(data.data)) throw new SocialGraphError("network");
@@ -217,6 +235,9 @@ export async function enrichSocialContent(
             { key: "shares", metric: "shares" },
             { key: "saves", metric: "saved" },
             { key: "interactions", metric: "total_interactions" },
+            ...(item.format === "STORY"
+              ? [{ key: "replies" as const, metric: "replies" }]
+              : []),
           ];
   await forEachConcurrent(specs, 2, async (spec) => {
     try {

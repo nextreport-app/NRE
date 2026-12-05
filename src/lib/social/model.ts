@@ -157,6 +157,7 @@ export interface SocialContent {
     saves: number | null;
     clicks: number | null;
     interactions: number | null;
+    replies?: number | null;
   };
   previous?: { observedAt: string; metrics: SocialContent["metrics"] };
 }
