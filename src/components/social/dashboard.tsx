@@ -1,11 +1,13 @@
 "use client";
 import { useSocialConnectionRefresh } from "./use-connection-refresh";
+import { WizardDatePicker } from "../report-upload-wizard/ui/wizard-date-picker";
 import { RefreshIcon } from "../refresh-icon";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { OverviewNavigation } from "../overview-navigation";
 import {
   socialRange,
+  shiftDay,
   type SocialPlatform,
   type SocialMode,
   type SocialGoal,
@@ -175,6 +177,11 @@ export function SocialPerformanceDashboard({
     setDateError("");
     setRevision(0);
   }
+  const latestDate = socialRange({ days: 7 }).current.end;
+  const earliestDate = shiftDay(latestDate, -88);
+  const endLimit = start
+    ? [latestDate, shiftDay(start, 29)].sort()[0]
+    : latestDate;
   function applyDates() {
     try {
       socialRange({ start, end });
@@ -420,33 +427,43 @@ export function SocialPerformanceDashboard({
             )}
             {custom && (
               <form
-                className="mt-3 flex flex-wrap items-end gap-3"
+                className="nre-social-calendar mt-4 grid items-end gap-3 rounded-xl border border-dash-border bg-dash-card p-3 sm:max-w-3xl sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:p-4"
                 onSubmit={(event) => {
                   event.preventDefault();
                   applyDates();
                 }}
               >
-                <label className="text-sm">
-                  Start date
-                  <input
-                    type="date"
-                    className={socialInput}
-                    value={start}
-                    onChange={(event) => setStart(event.target.value)}
-                    required
-                  />
-                </label>
-                <label className="text-sm">
-                  End date
-                  <input
-                    type="date"
-                    className={socialInput}
-                    value={end}
-                    onChange={(event) => setEnd(event.target.value)}
-                    required
-                  />
-                </label>
-                <button type="submit" className={socialButton}>
+                <WizardDatePicker
+                  label="Start date"
+                  placeholder="Choose start date"
+                  value={start}
+                  minIso={earliestDate}
+                  maxIso={latestDate}
+                  showYear
+                  onChange={(day) => {
+                    setStart(day);
+                    setDateError("");
+                    if (end && (end < day || end > shiftDay(day, 29)))
+                      setEnd("");
+                  }}
+                />
+                <WizardDatePicker
+                  label="End date"
+                  placeholder="Choose end date"
+                  value={end}
+                  minIso={start || earliestDate}
+                  maxIso={endLimit}
+                  showYear
+                  onChange={(day) => {
+                    setEnd(day);
+                    setDateError("");
+                  }}
+                />
+                <button
+                  type="submit"
+                  className={socialPrimary}
+                  disabled={!start || !end}
+                >
                   Apply dates
                 </button>
               </form>
