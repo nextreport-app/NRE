@@ -251,3 +251,7 @@ html[data-site-area="workspace"][data-site-theme="light"] .nre-brand-theme .nre-
 html[data-site-area="workspace"][data-site-theme="light"] .nre-brand-theme .nre-app-shell .nre-social-page button.nre-social-filter:hover { background:#edf5fe; color:#1255af; }
 html[data-site-area="workspace"][data-site-theme="dark"] .nre-brand-theme .nre-app-shell .nre-social-page button.nre-social-filter-selected { background:#233d5b; color:#b3d5ff; border-color:#3984d6; }
 html[data-site-area="workspace"][data-site-theme="dark"] .nre-brand-theme .nre-app-shell .nre-social-page button.nre-social-filter:hover { background:#233d5b; color:#fff; }
+
+/* Support sits outside the reporting flow, with a softer lavender treatment. */
+.nre-social-page .nre-social-help { margin-block-start:3.5rem; padding:1.5rem; background:linear-gradient(115deg,#eee8fb,#faf7ff 85%); border-color:#d9cef0; box-shadow:0 4px 16px #65518008; }
+html[data-site-theme="dark"] .nre-social-page .nre-social-help { background:linear-gradient(115deg,#302641,#1e2334 85%); border-color:#574563; }

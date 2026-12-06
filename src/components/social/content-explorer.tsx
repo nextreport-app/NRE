@@ -3,10 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   interactionRate,
-  socialRecommendations,
   type SocialContent,
   type SocialContentPage,
-  type SocialGoal,
   type SocialMode,
   type SocialPlatform,
 } from "@/lib/social/model";
@@ -21,13 +19,11 @@ export function SocialContentExplorer({
   propertyId,
   query,
   mode,
-  goal,
   revision,
 }: {
   propertyId: string;
   query: Query;
   mode: SocialMode;
-  goal: SocialGoal;
   revision: number;
 }) {
   const [format, setFormat] = useState("all"),
@@ -152,28 +148,6 @@ export function SocialContentExplorer({
       Date.parse(b.publishedAt) - Date.parse(a.publishedAt)
     );
   });
-  const suggestions = socialRecommendations(scopedItems, goal),
-    changes = scopedItems
-      .filter(
-        (item) =>
-          item.previous &&
-          Date.parse(item.observedAt) - Date.parse(item.previous.observedAt) >=
-            3600000,
-      )
-      .flatMap((item) => {
-        const field =
-            goal === "enquiries"
-              ? "clicks"
-              : goal === "engagement"
-                ? "interactions"
-                : "views",
-          previous = item.previous!.metrics[field],
-          current = item.metrics[field];
-        return current != null && previous != null && current > previous
-          ? [{ item, field, delta: current - previous }]
-          : [];
-      })
-      .slice(0, 3);
   return (
     <>
       <section
@@ -243,18 +217,7 @@ export function SocialContentExplorer({
             </div>
             <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
               {shown.map((item) => (
-                <ContentCard
-                  key={item.id}
-                  item={item}
-                  propertyId={propertyId}
-                  onTopic={(topic) =>
-                    setItems((previous) =>
-                      previous.map((row) =>
-                        row.id === item.id ? { ...row, topic } : row,
-                      ),
-                    )
-                  }
-                />
+                <ContentCard key={item.id} item={item} />
               ))}
             </div>
             {!busy && !shown.length && !error && (
@@ -300,112 +263,10 @@ export function SocialContentExplorer({
           </>
         )}
       </section>
-      {(suggestions.length > 0 || changes.length > 0) && (
-        <section className="nre-social-section rounded-2xl border border-dash-border bg-dash-card p-4 sm:p-5">
-          <div className="flex items-center gap-3">
-            <SocialSectionIcon kind="ideas" />
-            <h2 className="text-xl font-bold">What to try next</h2>
-          </div>
-          {mode !== "all" ? (
-            <p className="mt-3 text-sm text-dash-ink-secondary">
-              Content recommendations need the combined content counters. Switch
-              to All activity.
-            </p>
-          ) : suggestions.length ? (
-            <div className="mt-4 space-y-3">
-              {suggestions.map((suggestion) => (
-                <article
-                  key={suggestion.title}
-                  className="rounded-xl border border-dash-border bg-dash-bg p-4"
-                >
-                  <h3 className="font-semibold">{suggestion.title}</h3>
-                  <p className="mt-2 text-sm">{suggestion.observation}</p>
-                  <p className="mt-2 text-sm text-dash-ink-secondary">
-                    {suggestion.suggestion}
-                  </p>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-3 text-sm text-dash-ink-secondary">
-              Add themes such as “Tips”, “Offers” or “Customer stories” to your
-              posts. Recommendations appear once there are at least three
-              measured posts per theme with comparable formats and ages. No
-              strong pattern is established yet.
-            </p>
-          )}
-          {mode === "all" && changes.length > 0 && (
-            <div className="mt-4 border-t border-dash-border pt-4">
-              <h3 className="font-semibold">Activity since your last check</h3>
-              <p className="mt-1 text-xs text-dash-ink-secondary">
-                Observed counter increases between content refreshes, separate
-                from the selected date comparison.
-              </p>
-              {changes.map(({ item, field, delta }) => (
-                <div
-                  key={item.id}
-                  className="mt-3 rounded-lg border border-dash-border p-3"
-                >
-                  <p className="line-clamp-2 text-sm font-medium">
-                    {item.caption || `${item.format.toLowerCase()} content`}
-                  </p>
-                  <p className="mt-2 text-sm text-emerald-600">
-                    +{number(delta)}{" "}
-                    {field === "clicks" ? "post clicks (all types)" : field}
-                  </p>
-                  <p className="mt-1 text-xs text-dash-ink-secondary">
-                    {new Date(item.previous!.observedAt).toLocaleString()} →{" "}
-                    {new Date(item.observedAt).toLocaleString()}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
     </>
   );
 }
-function ContentCard({
-  item,
-  propertyId,
-  onTopic,
-}: {
-  item: SocialContent;
-  propertyId: string;
-  onTopic: (topic: string) => void;
-}) {
-  const [topic, setTopic] = useState(item.topic),
-    [saving, setSaving] = useState(false),
-    [error, setError] = useState("");
-  async function save() {
-    setSaving(true);
-    setError("");
-    try {
-      const response = await fetch(
-          `/api/social/properties/${encodeURIComponent(propertyId)}/topic`,
-          {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              platform: item.platform,
-              contentId: item.id,
-              topic,
-            }),
-          },
-        ),
-        data = await response.json();
-      if (!response.ok) throw Error(data.error ?? "Theme could not save.");
-      setTopic(data.topic);
-      onTopic(data.topic);
-    } catch (error) {
-      setError(
-        error instanceof Error ? error.message : "Theme could not save.",
-      );
-    } finally {
-      setSaving(false);
-    }
-  }
+function ContentCard({ item }: { item: SocialContent }) {
   const rate = interactionRate(item),
     metrics = [
       ["Interactions", item.metrics.interactions],
@@ -465,38 +326,10 @@ function ContentCard({
         </div>
       </div>
       <details className="mt-3 text-sm">
-        <summary className="cursor-pointer font-medium">
-          Caption & theme{item.topic ? ` · ${item.topic}` : ""}
-        </summary>
+        <summary className="cursor-pointer font-medium">Full caption</summary>
         <p className="mt-2 whitespace-pre-wrap break-words text-dash-ink-secondary">
           {item.caption || "No caption available"}
         </p>
-        <form
-          className="mt-3 flex flex-wrap items-end gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void save();
-          }}
-        >
-          <label className="min-w-0 flex-1 text-sm">
-            Content theme
-            <input
-              className={socialInput}
-              maxLength={64}
-              placeholder="e.g. Tips, Offers, Customer stories"
-              value={topic}
-              onChange={(event) => setTopic(event.target.value)}
-            />
-          </label>
-          <button type="submit" className={socialButton} disabled={saving}>
-            {saving ? "Saving…" : "Save theme"}
-          </button>
-        </form>
-        {error && (
-          <p role="alert" className="mt-2 text-sm text-red-500">
-            {error}
-          </p>
-        )}
       </details>
       <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {metrics.map(([label, value]) => (
@@ -511,18 +344,14 @@ function ContentCard({
           </div>
         ))}
       </dl>
-      <p className="mt-3 text-sm text-dash-ink-secondary">
-        Interaction rate:{" "}
-        <strong>{rate == null ? "Not available" : `${number(rate)}%`}</strong>
-        <span className="block text-xs">
-          Actions divided by reported reach/viewers; one person can take
-          multiple actions.
-        </span>
-      </p>
-      <p className="mt-2 text-xs text-dash-ink-secondary">
-        Lifetime counters observed {new Date(item.observedAt).toLocaleString()}.
-        Missing values are not estimated.
-      </p>
+      {rate !== null && (
+        <p
+          className="mt-3 text-sm text-dash-ink-secondary"
+          title="Interactions divided by reported reach/viewers; one person can take multiple actions."
+        >
+          Interaction rate: <strong>{number(rate)}%</strong>
+        </p>
+      )}
     </article>
   );
 }
