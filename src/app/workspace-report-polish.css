@@ -255,3 +255,14 @@ html[data-site-area="workspace"][data-site-theme="dark"] .nre-brand-theme .nre-a
 /* Support sits outside the reporting flow, with a softer lavender treatment. */
 .nre-social-page .nre-social-help { margin-block-start:3.5rem; padding:1.5rem; background:linear-gradient(115deg,#eee8fb,#faf7ff 85%); border-color:#d9cef0; box-shadow:0 4px 16px #65518008; }
 html[data-site-theme="dark"] .nre-social-page .nre-social-help { background:linear-gradient(115deg,#302641,#1e2334 85%); border-color:#574563; }
+
+/* Social custom dates share the app calendar, with compact modern popovers. */
+.nre-social-calendar [role="dialog"] { width:min(20rem,calc(100vw - 4rem)); padding:1rem; border-radius:1rem; background:var(--nre-dash-card); box-shadow:0 16px 42px #142d4e26; }
+.nre-social-calendar [role="dialog"] > div:first-child { padding:.25rem; border-radius:.75rem; background:linear-gradient(115deg,#edf5ff,#f2edff); }
+html[data-site-theme="dark"] .nre-social-calendar [role="dialog"] > div:first-child { background:linear-gradient(115deg,#243b54,#302641); }
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-social-calendar button[aria-haspopup="dialog"] { min-height:2.75rem; border-radius:.75rem; color:var(--nre-dash-ink); background:var(--nre-dash-bg); }
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-social-calendar button[aria-haspopup="dialog"]:hover { border-color:#1769d2; color:var(--nre-dash-ink); background:var(--nre-dash-card); }
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-social-calendar [role="dialog"] button { border:0; border-radius:.625rem; color:var(--nre-dash-ink); background:transparent; box-shadow:none; }
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-social-calendar [role="dialog"] button:not(:disabled):hover { color:#1769d2; background:#e6f0ff; }
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-social-calendar [role="dialog"] button[data-date][aria-pressed="true"] { background:#1769d2; color:#fff; }
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-social-calendar [role="dialog"] button[data-date][aria-pressed="true"]:hover { background:#1255af; color:#fff; }
