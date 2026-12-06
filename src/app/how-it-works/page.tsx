@@ -38,23 +38,32 @@ const SETUP_STEPS = [
 const REPORT_TYPES = [
   {
     title: "Weekly",
+    icon: "reportWeekly",
     body: "A weekly overview with month-to-date totals and a 30-day chart.",
   },
-  { title: "Monthly", body: "Performance for your selected calendar month." },
+  {
+    title: "Monthly",
+    icon: "reportMonthly",
+    body: "Performance for your selected calendar month.",
+  },
   {
     title: "Compare",
+    icon: "reportCompare",
     body: "Compare the last 7 days with the previous 7 days, or choose two custom ranges.",
   },
   {
     title: "Daily",
+    icon: "reportDaily",
     body: "Day-by-day performance across your selected dates.",
   },
   {
     title: "Breakdown",
+    icon: "reportBreakdown",
     body: "Campaign performance by age, placement, location or platform, from the matching CSV or Meta API.",
   },
   {
     title: "Creative · Beta",
+    icon: "reportCreative",
     body: "Creative performance reporting is in Beta while we refine the workflow.",
   },
 ];
@@ -108,10 +117,21 @@ const OUTPUTS = [
   },
 ] as const;
 
-function ReportTypeRow({ title, body }: { title: string; body: string }) {
+function ReportTypeRow({
+  title,
+  body,
+  icon,
+}: {
+  title: string;
+  body: string;
+  icon: string;
+}) {
   return (
     <li className="rounded-lg border border-navy-border bg-navy p-4 sm:p-5">
-      <p className="text-sm font-semibold text-white">{title}</p>
+      <div className="nre-report-type-heading flex items-center gap-3">
+        <MarketingPageIcon name={icon} />
+        <h3 className="text-sm font-semibold text-white">{title}</h3>
+      </div>
       <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{body}</p>
     </li>
   );
