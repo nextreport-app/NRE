@@ -103,3 +103,31 @@ html[data-site-theme] .nre-marketing-detail a.nre-guide-primary:hover { color:#f
 .nre-report-type-heading .nre-detail-icon { width:2.25rem; height:2.25rem; margin-bottom:0; border-radius:.75rem; background:linear-gradient(125deg,#edf5ff,#f1edff); box-shadow:none; }
 html[data-site-theme="dark"] .nre-report-type-heading .nre-detail-icon { background:linear-gradient(125deg,#243b54,#302641); }
 .nre-report-type-heading .nre-detail-icon svg { width:1.2rem; height:1.2rem; }
+
+/* CSV guide presentation only; all original copy and section order are retained. */
+.nre-detail-download .nre-csv-video { padding:2rem; border:1px solid var(--detail-line); border-radius:1.25rem; background:var(--nre-site-panel); box-shadow:0 8px 28px #123d7908; }
+.nre-detail-download .nre-csv-video #video-walkthrough > div:first-child { max-width:46rem; margin-inline:auto; }
+.nre-detail-download .nre-csv-video #video-walkthrough > div:last-child:not(:first-child) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.nre-detail-download .nre-csv-video #video-walkthrough > div:last-child:not(:first-child) > div { margin-top:0; padding:1.25rem; border:1px solid var(--detail-line); border-radius:1rem; background:var(--nre-site-canvas); }
+.nre-detail-download #meta-ads { padding:2rem; border-radius:1.25rem; }
+.nre-detail-download #meta-ads > h2 { display:flex; align-items:center; gap:.75rem; font-size:1.5rem; }
+.nre-detail-download #meta-ads > h2::before { content:""; width:.35rem; height:1.5rem; border-radius:1rem; background:var(--detail-blue); }
+.nre-detail-download #meta-ads > p { display:flex; align-items:center; flex-wrap:wrap; gap:.75rem; }
+html[data-site-theme] .nre-detail-download .nre-help-amber-callout { padding:1.5rem; border:1px solid var(--detail-line); border-radius:1rem; background:linear-gradient(125deg,#f0f6ff,#f5f0ff); }
+html[data-site-theme="dark"] .nre-detail-download .nre-help-amber-callout { background:linear-gradient(125deg,#1b2d42,#2b243c); }
+html[data-site-theme] .nre-detail-download .nre-help-amber-callout :is(.text-amber-100,.text-amber-100\/90,.text-amber-50\/95) { color:var(--detail-body); }
+html[data-site-theme] .nre-detail-download .nre-help-amber-callout > p:first-child { color:var(--detail-ink); font-size:1.125rem; }
+html[data-site-theme] .nre-detail-download .nre-help-amber-callout hr { border-color:var(--detail-line); }
+.nre-detail-download .nre-csv-export-steps { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; margin-top:.75rem; font-size:.9375rem; color:var(--detail-body); }
+.nre-detail-download .nre-csv-export-steps li { padding:1rem 1.1rem; border:1px solid var(--detail-line); border-left:3px solid var(--detail-blue); border-radius:.75rem; background:var(--nre-site-panel); }
+.nre-detail-download .nre-csv-base-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.65rem; margin-top:1rem; }
+.nre-detail-download .nre-csv-base-metrics li { padding:.75rem; border:1px solid var(--detail-line); border-radius:.75rem; font-size:.875rem; background:var(--nre-site-panel); color:var(--detail-body); }
+.nre-detail-download .nre-csv-help-card { padding:1.5rem; border-radius:1rem; background:var(--nre-site-canvas); }
+.nre-detail-download .nre-csv-help-card h3 { font-size:1rem; }
+.nre-detail-download .nre-csv-objective-metrics { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:1rem; }
+.nre-detail-download .nre-csv-objective-metrics li { padding:.45rem .85rem; border:1px solid var(--detail-line); border-radius:999px; font-size:.875rem; color:var(--detail-body); background:var(--nre-site-panel); }
+.nre-detail-download .nre-csv-history { margin-top:1rem; font-size:.9375rem; color:var(--detail-body); }
+.nre-detail-download .nre-csv-history li { position:relative; padding-left:1.25rem; }
+.nre-detail-download .nre-csv-history li + li { margin-top:.65rem; }
+.nre-detail-download .nre-csv-history li::before { content:""; position:absolute; top:.65rem; left:0; width:.35rem; height:.35rem; border-radius:50%; background:var(--detail-blue); }
+@media(max-width:639px) { .nre-detail-download :is(.nre-csv-video,#meta-ads) { padding:1.25rem; } html[data-site-theme] .nre-detail-download .nre-help-amber-callout,.nre-detail-download .nre-csv-help-card { padding:1rem; } .nre-detail-download .nre-csv-export-steps,.nre-detail-download .nre-csv-video #video-walkthrough > div:last-child:not(:first-child) { grid-template-columns:minmax(0,1fr); } .nre-detail-download .nre-csv-base-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }

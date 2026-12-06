@@ -41,7 +41,7 @@ function VerticalMetricList({
 
 function HelpBlock({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="rounded-lg border border-navy-border bg-navy/30 px-4 py-4">
+    <div className="nre-csv-help-card rounded-lg border border-navy-border bg-navy/30 px-4 py-4">
       <h3 className="text-[16px] font-semibold text-white">{title}</h3>
       <div className="mt-2">{children}</div>
     </div>
@@ -67,8 +67,8 @@ export default async function DownloadGuidePage() {
           </div>
         </section>
 
-        <div className="mx-auto max-w-3xl space-y-10 px-6 py-12">
-          <div className="space-y-4">
+        <div className="nre-csv-layout mx-auto max-w-5xl space-y-8 px-6 py-12">
+          <div className="nre-csv-video space-y-4">
             <div>
               <h2 className="text-xl font-semibold text-white">Video walkthrough</h2>
               <p className="mt-2 text-[15px] leading-relaxed text-ink-secondary">
@@ -81,7 +81,7 @@ export default async function DownloadGuidePage() {
           <section id="meta-ads" className="space-y-6 rounded-lg border border-navy-border bg-navy-panel p-6">
             <h2 className="text-xl font-semibold text-accent-orange">Meta Ads</h2>
             <p className="text-[15px] leading-relaxed text-ink-secondary">
-              <MetaAdsReportingLink variant="button" className="mr-2">
+              <MetaAdsReportingLink variant="button" className="mr-2 nre-guide-primary">
                 Meta Ads Reporting Section →
               </MetaAdsReportingLink>
               Jump straight to the reporting section in Ads Manager (same place you export the day-wise CSV).
@@ -92,7 +92,7 @@ export default async function DownloadGuidePage() {
 
               <div>
                 <p className="text-[14px] font-medium text-amber-100/90">Steps</p>
-                <VerticalMetricList metrics={META_CSV_EXPORT_PATH.exportSteps} />
+                <VerticalMetricList metrics={META_CSV_EXPORT_PATH.exportSteps} className="nre-csv-export-steps" />
               </div>
 
               <p className="text-[15px] leading-relaxed text-amber-100/90">{META_CSV_EXPORT_PATH.dayBreakdownImportant}</p>
@@ -103,7 +103,7 @@ export default async function DownloadGuidePage() {
                 <p className="text-[15px] leading-relaxed text-ink-secondary">{META_CSV_EXPORT_PATH.baseColumnsIntro}</p>
                 <VerticalMetricList
                   metrics={META_CSV_EXPORT_PATH.baseColumnsInExport}
-                  className="mt-2 space-y-1.5 border-l-2 border-amber-500/40 pl-4 text-[15px] leading-relaxed text-amber-50/95"
+                  className="nre-csv-base-metrics"
                 />
                 <p className="mt-2 text-[15px] text-ink-secondary">{META_CSV_EXPORT_PATH.baseColumnsOutro}</p>
               </div>
@@ -113,12 +113,12 @@ export default async function DownloadGuidePage() {
 
             <div id="meta-metrics" className="space-y-4">
               <HelpBlock title={META_CSV_HELP_BY_OBJECTIVE.title}>
-                <VerticalMetricList metrics={META_CSV_HELP_BY_OBJECTIVE.metrics} />
+                <VerticalMetricList metrics={META_CSV_HELP_BY_OBJECTIVE.metrics} className="nre-csv-objective-metrics" />
               </HelpBlock>
             </div>
 
             <HelpBlock title={META_CSV_HELP_PREVIOUS_MONTH.title}>
-              <VerticalMetricList metrics={META_CSV_HELP_PREVIOUS_MONTH.bullets} />
+              <VerticalMetricList metrics={META_CSV_HELP_PREVIOUS_MONTH.bullets} className="nre-csv-history" />
             </HelpBlock>
           </section>
 
