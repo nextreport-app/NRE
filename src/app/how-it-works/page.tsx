@@ -27,56 +27,59 @@ export const metadata: Metadata = pageMetadata({
 const SETUP_STEPS = [
   {
     title: "Create your free trial account",
-    body: "Sign up in under a minute — no credit card. You get 7 days to run the full Meta report wizard.",
+    body: "Start a 7-day trial. No credit card required.",
   },
   {
     title: "Add a client workspace",
-    body: "From My Clients, set the client name, currency, timezone, and logo. Every slide uses that branding automatically.",
+    body: "Add the client’s name, currency, timezone and logo. Reuse their workspace for future reports.",
   },
 ] as const;
 
-const QUICK_LINKS_LOGGED_IN = [
-  { href: "/clients/new", label: "Add a client", hint: "Name, currency, logo" },
-  { href: "/help/download", label: "CSV export guide", hint: "Day-wise Meta export" },
-  { href: "/account", label: "Account settings", hint: "Agency branding" },
-  { href: "/clients", label: "My Clients", hint: "Open a report wizard" },
-] as const;
-
 const REPORT_TYPES = [
-  { title: "Weekly", body: "A weekly overview with month-to-date totals and a 30-day chart." },
+  {
+    title: "Weekly",
+    body: "A weekly overview with month-to-date totals and a 30-day chart.",
+  },
   { title: "Monthly", body: "Performance for your selected calendar month." },
-  { title: "Compare", body: "Compare the last 7 days with the previous 7 days, or choose two custom ranges." },
-  { title: "Daily", body: "Day-by-day performance across your selected dates." },
-  { title: "Breakdown", body: "Campaign performance by age, placement, location or platform, from the matching CSV or Meta API." },
-  { title: "Creative · Beta", body: "Creative performance reporting is in Beta while we refine the workflow." },
+  {
+    title: "Compare",
+    body: "Compare the last 7 days with the previous 7 days, or choose two custom ranges.",
+  },
+  {
+    title: "Daily",
+    body: "Day-by-day performance across your selected dates.",
+  },
+  {
+    title: "Breakdown",
+    body: "Campaign performance by age, placement, location or platform, from the matching CSV or Meta API.",
+  },
+  {
+    title: "Creative · Beta",
+    body: "Creative performance reporting is in Beta while we refine the workflow.",
+  },
 ];
 
 interface Step {
   title: string;
   body: string;
-  detail?: string;
 }
 
 const WIZARD_STEPS: Step[] = [
   {
     title: "Import",
-    body: "Choose your report type, then sync Meta through read-only API access or upload the matching day-wise CSV. The wizard shows the required dates and breakdown columns.",
-    detail: "Wizard step: Import",
+    body: "Choose your report type, then sync Meta through read-only API access or upload a CSV. The wizard shows the dates and columns you need.",
   },
   {
     title: "Campaigns & objectives",
     body: "Select campaigns for this deck and confirm each campaign’s primary result objective (leads, purchases, traffic, reach, and more).",
-    detail: "Wizard step: Campaigns",
   },
   {
     title: "Review metrics",
     body: "Preview KPI chips on each campaign slide. Remove metrics you do not need or add extras from columns in your export.",
-    detail: "Wizard step: Metrics",
   },
   {
     title: "Generate report",
     body: "Confirm dates and report type, then generate. Download .pptx (PowerPoint or Google Slides), share a live link, save to Google Drive, or send via WhatsApp or email.",
-    detail: "Wizard step: Generate",
   },
 ];
 
@@ -84,12 +87,14 @@ const OUTPUTS = [
   {
     icon: "download",
     title: "Download as PowerPoint (.pptx)",
-    description: "Editable slides with your branding, objective-based metrics and report summaries.",
+    description:
+      "Editable slides with your branding, objective-based metrics and report summaries.",
   },
   {
     icon: "link",
     title: "Share a live browser link",
-    description: "Clients open the report on any device. No PowerPoint install required.",
+    description:
+      "Clients open the report on any device. No PowerPoint install required.",
   },
   {
     icon: "cloud",
@@ -123,8 +128,9 @@ function StepRow({ number, step }: { number: number; step: Step }) {
       </div>
       <div className="min-w-0">
         <h3 className="text-base font-semibold text-white">{step.title}</h3>
-        {step.detail ? <p className="mt-0.5 text-xs font-medium uppercase tracking-wide text-ink-muted">{step.detail}</p> : null}
-        <p className="mt-2 text-sm leading-relaxed text-ink-secondary">{step.body}</p>
+        <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
+          {step.body}
+        </p>
       </div>
     </div>
   );
@@ -162,10 +168,13 @@ export default async function HowItWorksPage() {
             <p className="inline-block rounded-full border border-navy-border bg-navy-panel px-3 py-1 text-xs font-semibold uppercase tracking-wide text-accent-orange">
               {META_LAUNCH_HERO_BADGE}
             </p>
-            <h1 className="mt-5 text-3xl font-bold tracking-tight text-white sm:text-4xl">How NextReport works</h1>
+            <h1 className="mt-5 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              How NextReport works
+            </h1>
             <p className="mt-4 text-lg leading-relaxed text-ink-secondary">
-              Set up a client, connect Meta or upload a CSV, then review and share a branded report.
-              Between reports, check account priorities, budget pacing and GA4 website traffic.
+              Set up a client, connect Meta or upload a CSV, then review and
+              share a branded report. Keep track of performance across
+              advertising, website traffic, search and social.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link
@@ -175,108 +184,83 @@ export default async function HowItWorksPage() {
                 {loggedIn ? "Add a client" : "Start free trial"}
               </Link>
               <Link
-                href="/help/download"
+                href="#report-workflow"
                 className="inline-flex rounded-md border border-navy-border px-6 py-2.5 text-sm font-semibold text-white hover:bg-navy-panel"
               >
-                CSV export guide
+                See the steps ↓
               </Link>
             </div>
           </div>
         </section>
 
-        {loggedIn ? (
-          <section className="border-b border-navy-border bg-navy-panel/60 px-6 py-10">
-            <div className="mx-auto max-w-4xl">
-              <h2 className="text-center text-sm font-semibold uppercase tracking-wide text-ink-muted">Jump to</h2>
-              <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-                {QUICK_LINKS_LOGGED_IN.map((item) => (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      className="flex flex-col rounded-lg border border-navy-border bg-navy px-4 py-3 transition-colors hover:border-accent-orange/40 hover:bg-navy-panel"
-                    >
-                      <span className="text-sm font-semibold text-white">{item.label}</span>
-                      <span className="mt-0.5 text-xs text-ink-muted">{item.hint}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </section>
-        ) : null}
-
-        <section className="border-b border-navy-border px-6 py-14">
-          <div className="mx-auto max-w-5xl">
-            <div className="mx-auto max-w-2xl text-center">
-              <h2 className="text-2xl font-semibold text-white">Full walkthrough (video)</h2>
-              <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
-                Meta Ads Reporting → day-wise CSV export → upload and run the four-step NextReport wizard through generate
-                and share.
-              </p>
-            </div>
-            <div className="mx-auto mt-10 max-w-3xl lg:max-w-5xl">
-              <MetaWalkthroughVideo showChapters />
-            </div>
-            <p className="mx-auto mt-6 max-w-xl text-center text-xs text-ink-muted">
-              Want a live walkthrough with your accounts?{" "}
-              <Link href="/book-demo" className="font-medium text-accent-orange hover:underline">
-                Book a demo
-              </Link>
-            </p>
-          </div>
-        </section>
-
-        <div className="mx-auto max-w-5xl space-y-16 px-6 py-16">
+        <div className="nre-guide-content mx-auto max-w-5xl space-y-12 px-6 py-12">
           <section className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
             <div>
-              <h2 className="text-2xl font-semibold text-white">Before your first report</h2>
+              <h2 className="text-2xl font-semibold text-white">
+                Before your first report
+              </h2>
               <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
-                Two one-time steps — then every report reuses the same client and branding.
+                Two one-time steps — then every report reuses the same client
+                and branding.
               </p>
             </div>
             <ol className="space-y-3">
               {SETUP_STEPS.map((step, i) => (
-                <li key={step.title} className="flex gap-4 rounded-lg border border-navy-border bg-navy-panel p-5">
+                <li
+                  key={step.title}
+                  className="flex gap-4 rounded-lg border border-navy-border bg-navy-panel p-5"
+                >
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-navy text-sm font-bold text-accent-orange">
                     {i + 1}
                   </span>
                   <div>
-                    <h3 className="text-base font-semibold text-white">{step.title}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-ink-secondary">{step.body}</p>
+                    <h3 className="text-base font-semibold text-white">
+                      {step.title}
+                    </h3>
+                    <p className="mt-1 text-sm leading-relaxed text-ink-secondary">
+                      {step.body}
+                    </p>
                   </div>
                 </li>
               ))}
             </ol>
           </section>
 
-          <section className="rounded-xl border border-navy-border bg-navy-panel p-6 sm:p-8">
-            <h2 className="text-2xl font-semibold text-white">Getting data in (Meta API or CSV)</h2>
-            <p className="mt-3 max-w-3xl text-sm leading-relaxed text-ink-secondary">
-              On <strong className="font-medium text-ink-muted">Import</strong>, choose your report type first. Each type
-              shows the required dates and columns. API sync fetches the data; CSV imports need a <strong className="font-medium text-ink-muted">day-wise</strong> breakdown
-              from <strong className="font-medium text-ink-muted">Meta Ads Manager</strong>. For breakdown reports,
-              export at Campaign level with Day and the matching segment columns. Follow the wizard’s CSV instructions for your report type.
-            </p>
-            <p className="mt-4 text-sm text-ink-muted">
-              Step-by-step export:{" "}
-              <Link href="/help/download" className="font-medium text-accent-orange hover:underline">
-                CSV Export Guide →
-              </Link>
-            </p>
+          <section id="data-sources" className="nre-guide-section">
+            <p className="nre-guide-eyebrow">Choose your data source</p>
+            <h2>Connect Meta or bring your own CSV</h2>
+            <div className="nre-guide-grid mt-6">
+              <article className="nre-guide-card">
+                <MarketingPageIcon name="cloud" />
+                <h3>Sync from Meta</h3>
+                <p>
+                  Connect a Facebook profile, choose the client’s ad account and
+                  fetch the selected reporting period through read-only API
+                  access.
+                </p>
+              </article>
+              <article className="nre-guide-card">
+                <MarketingPageIcon name="download" />
+                <h3>Upload a CSV</h3>
+                <p>
+                  Export from Ads Manager using the dates and columns shown in
+                  the wizard. Monthly reports also accept validated campaign
+                  totals.
+                </p>
+                <Link href="/help/download" className="nre-guide-text-link">
+                  Follow the CSV export guide →
+                </Link>
+              </article>
+            </div>
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold text-white">Optional: Previous Month CSV (weekly decks)</h2>
-            <p className="mt-3 max-w-3xl text-sm leading-relaxed text-ink-secondary">
-              For weekly reports, attach a second file with the last full calendar month (day-wise). It powers the
-              previous-month row on the Monthly Overview slide — not a month-over-month comparison deck.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-semibold text-white">Report types in the wizard</h2>
+            <h2 className="text-2xl font-semibold text-white">
+              Report types in the wizard
+            </h2>
             <p className="mt-3 max-w-3xl text-sm text-ink-secondary">
-              Choose the format that matches your client’s question. Creative reporting remains Beta.
+              Choose the format that matches your client’s question. Creative
+              reporting remains Beta.
             </p>
             <ul className="mt-6 grid gap-3 sm:grid-cols-2">
               {REPORT_TYPES.map((type) => (
@@ -285,47 +269,98 @@ export default async function HowItWorksPage() {
             </ul>
           </section>
 
-          <section>
-            <h2 className="text-2xl font-semibold text-white">The reporting workflow</h2>
-            <p className="mt-3 max-w-3xl text-sm text-ink-secondary">Select campaigns, check the relevant metrics and review before generating. Breakdown and creative flows use fewer steps.</p>
-            <div className="mt-6 space-y-3">
+          <section id="report-workflow" className="nre-guide-section">
+            <p className="nre-guide-eyebrow">
+              From data to a client-ready report
+            </p>
+            <h2 className="text-2xl font-semibold text-white">
+              The reporting workflow
+            </h2>
+            <p className="mt-3 max-w-3xl text-sm text-ink-secondary">
+              Select campaigns, check the relevant metrics and review before
+              generating. Breakdown and creative flows use fewer steps.
+            </p>
+            <div className="nre-guide-grid mt-6">
               {WIZARD_STEPS.map((step, i) => (
                 <StepRow key={step.title} number={i + 1} step={step} />
               ))}
             </div>
           </section>
 
-          <section className="rounded-xl border border-navy-border bg-navy-panel p-6 sm:p-8">
-            <h2 className="text-2xl font-semibold text-white">Between reports: know where to look next</h2>
-            <ul className="mt-4 space-y-3 text-sm leading-relaxed text-ink-secondary">
-              <li><strong className="text-white">Meta overview:</strong> connect client accounts, enable monitoring and compare campaign outcomes. See critical changes, issues to review and improvements with freshness and data coverage shown.</li>
-              <li><strong className="text-white">Budget pacing:</strong> enter the approved monthly ad spend, excluding tax. Check projected over- or underspend and opt in to owner warning emails. Make campaign changes in Ads Manager.</li>
-              <li><strong className="text-white">Website overview:</strong> connect GA4, link each client’s property and manually refresh 7- or 30-day website comparisons. Meta attribution and website channel metrics stay separate.</li>
-              <li><strong className="text-white">Scheduled drafts:</strong> choose a daily, weekly, fortnightly or monthly Meta schedule and recipients. Review the private draft in Reports, approve the content, then explicitly send it.</li>
-              <li><strong className="text-white">Agency designs · Beta:</strong> restyle a compatible starter, upload it, review a sample and approve it before assigning it to a client. Existing decks may need adaptation.</li>
-            </ul>
-          </section>
-
           <section>
-            <h2 className="text-2xl font-semibold text-white">What you get after Generate</h2>
+            <h2 className="text-2xl font-semibold text-white">
+              What you get after Generate
+            </h2>
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               {OUTPUTS.map((output) => (
-                <div key={output.title} className="flex gap-4 rounded-lg border border-navy-border bg-navy-panel p-5">
+                <div
+                  key={output.title}
+                  className="flex gap-4 rounded-lg border border-navy-border bg-navy-panel p-5"
+                >
                   <MarketingPageIcon name={output.icon} />
                   <div>
-                    <h3 className="text-sm font-semibold text-white">{output.title}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-ink-muted">{output.description}</p>
+                    <h3 className="text-sm font-semibold text-white">
+                      {output.title}
+                    </h3>
+                    <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+                      {output.description}
+                    </p>
                   </div>
                 </div>
               ))}
             </div>
           </section>
+          <section className="nre-guide-section">
+            <p className="nre-guide-eyebrow">Between reports</p>
+            <h2>Keep an eye on the whole picture</h2>
+            <div className="nre-guide-grid mt-6">
+              {[
+                [
+                  "Ads & budgets",
+                  "Compare campaign results and costs. Fetch Meta budgets and track monthly spending with optional email alerts.",
+                ],
+                [
+                  "Website & search",
+                  "Connect GA4 and Search Console to understand visitor activity, search clicks and visibility.",
+                ],
+                [
+                  "Social performance",
+                  "See Facebook Page and Instagram content performance, engagement and available audience metrics.",
+                ],
+                [
+                  "Reporting on a schedule",
+                  "Prepare recurring Meta report drafts. Review and approve each draft before sending it to clients.",
+                ],
+              ].map(([title, body]) => (
+                <article className="nre-guide-card" key={title}>
+                  <h3>{title}</h3>
+                  <p>{body}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+          <section className="nre-guide-section nre-guide-video">
+            <div>
+              <p className="nre-guide-eyebrow">Prefer a walkthrough?</p>
+              <h2>Watch the CSV-to-report workflow</h2>
+              <p className="mt-3 text-sm text-ink-secondary">
+                Follow an export from Ads Manager through to generating and
+                sharing a report.
+              </p>
+            </div>
+            <div className="mt-6">
+              <MetaWalkthroughVideo showChapters={false} showStepGuide />
+            </div>
+          </section>
         </div>
 
         <section className="border-t border-navy-border bg-navy-panel px-6 py-16 text-center">
-          <h2 className="text-2xl font-semibold text-white sm:text-3xl">{MARKETING_TRY_CTA_HEADLINE}</h2>
+          <h2 className="text-2xl font-semibold text-white sm:text-3xl">
+            {MARKETING_TRY_CTA_HEADLINE}
+          </h2>
           <p className="mx-auto mt-3 max-w-lg text-sm text-ink-secondary">
-            Start a free 7-day trial — or book a demo if you want us to walk through your Meta workflow first.
+            Start a free 7-day trial — or book a demo if you want us to walk
+            through your Meta workflow first.
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link

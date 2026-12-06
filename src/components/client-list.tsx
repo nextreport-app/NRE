@@ -221,7 +221,7 @@ function ClientCard({ client, scheduling = false }: { client: ClientListItem; sc
         <Link href={scheduling ? `/clients/${client.id}/schedules` : `/clients/${client.id}/reports/new`} aria-label={`${scheduling ? automationLabel : "Generate report"} for ${client.accountName}`} className="col-span-2 inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-dash-accent px-4 py-3 text-center text-[13px] font-semibold text-[#102033] shadow-sm transition hover:bg-dash-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent">{scheduling ? automationLabel : "Generate report"} <span aria-hidden="true">→</span></Link>
         <nav aria-label={`Quick links for ${client.accountName}`} className="col-span-2 grid grid-cols-2 gap-2">
           {[
-            {href: `/performance/meta-ads?client=${encodeURIComponent(client.id)}`, label: "Meta performance", icon: "performance" as const},
+            {href: `/performance/meta-ads?client=${encodeURIComponent(client.id)}`, label: "View performance", icon: "performance" as const},
             {href: `/clients/${client.id}/${scheduling ? "reports/new" : "schedules"}`, label: scheduling ? "Generate report" : automationLabel, icon: "calendar" as const},
           ].map(action => <Link key={action.label} href={action.href} className="nre-client-quick-action inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-lg border border-dash-border bg-dash-card px-3 py-2 text-center text-xs font-semibold text-dash-accent hover:bg-dash-accent/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent"><ActionIcon kind={action.icon}/>{action.label}</Link>)}
         </nav>
