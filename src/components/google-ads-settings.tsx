@@ -1,4 +1,5 @@
 "use client";
+import { announceConnectionChange } from "./connection-workflow";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -27,7 +28,10 @@ interface CustomerRow {
  * Account settings — Connect Google Ads (read-only adwords scope).
  * Reviewers can verify API access via ListAccessibleCustomers.
  */
-export function GoogleAdsSettings({
+export function GoogleAdsSettings(props: Parameters<typeof GoogleAdsSettingsContent>[0]) {
+ return <GoogleAdsSettingsContent key={JSON.stringify([props.initialConnected, props.initialConnectedEmail])} {...props}/>;
+}
+function GoogleAdsSettingsContent({
   initialConnectedEmail,
   initialConnected,
   justConnected,
@@ -70,6 +74,7 @@ export function GoogleAdsSettings({
       });
       if (!response.ok)
         throw Error("Could not disconnect Google Ads. Please try again.");
+      announceConnectionChange();
       setConnected(false);
       setConnectedEmail(null);
       setCustomers(null);
@@ -157,7 +162,7 @@ export function GoogleAdsSettings({
             <a
               href="/api/google-ads/connect"
               className="inline-flex min-h-11 items-center justify-center rounded-md nre-account-primary bg-dash-accent px-3 py-1.5 text-[13px] font-medium hover:bg-dash-accent-hover"
-            >
+             target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
               Connect Google Ads
             </a>
           ) : null}

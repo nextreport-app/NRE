@@ -79,8 +79,8 @@ export function AgencyOverview({
   useEffect(() => {
     const refresh = () => void load().catch((e) => setError(e.message));
     refresh();
-    window.addEventListener("focus", refresh);
-    return () => window.removeEventListener("focus", refresh);
+    window.addEventListener("nextreport:connections-changed", refresh);
+    return () => window.removeEventListener("nextreport:connections-changed", refresh);
   }, [load]);
   async function action(
     id: string,

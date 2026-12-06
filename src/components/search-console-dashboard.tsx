@@ -297,11 +297,12 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
     }
   }, [initialClientId]);
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void load().catch((e) => setError(e.message));
-    }, 0);
+    const refresh = () => { void load().catch((e) => setError(e.message)); };
+    const timer = window.setTimeout(refresh, 0);
+    window.addEventListener("nextreport:connections-changed", refresh);
     return () => {
       window.clearTimeout(timer);
+      window.removeEventListener("nextreport:connections-changed", refresh);
       invalidate();
     };
   }, [load, invalidate]);

@@ -252,7 +252,7 @@ export function MetaLeadsPanel({
             <a
               className={button}
               href={`/api/meta/connect?clientId=${encodeURIComponent(clientId)}&feature=leads`}
-            >
+             target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
               Connect / renew lead access
             </a>
           </div>

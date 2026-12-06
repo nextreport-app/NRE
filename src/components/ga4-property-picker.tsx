@@ -1,4 +1,5 @@
 "use client";
+import { announceConnectionChange } from "./connection-workflow";
 
 import { useCallback, useState } from "react";
 import Link from "next/link";
@@ -14,7 +15,8 @@ interface Ga4PropertyOption {
 /**
  * Client Manage page — link one GA4 property for Website Traffic reports.
  */
-export function Ga4PropertyPicker({
+export function Ga4PropertyPicker(props: Parameters<typeof Ga4PropertyPickerContent>[0]) { return <Ga4PropertyPickerContent key={JSON.stringify([props.clientId, props.initialPropertyId, props.connectedEmail, props.ga4Connected])} {...props}/>; }
+function Ga4PropertyPickerContent({
   clientId,
   initialPropertyId,
   initialPropertyName,
@@ -81,6 +83,7 @@ export function Ga4PropertyPicker({
       if (!res.ok) throw new Error(data.error ?? "Could not save property");
       setSavedProperty({ id: data.propertyId ?? propertyId, name: data.propertyName ?? name });
       showToast("GA4 property linked");
+      announceConnectionChange();
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save property");
@@ -101,6 +104,7 @@ export function Ga4PropertyPicker({
       setPropertyId("");
       setSavedProperty({ id: "", name: "" });
       showToast("GA4 property unlinked");
+      announceConnectionChange();
       router.refresh();
     } catch (error) {
       setError(
@@ -122,7 +126,7 @@ export function Ga4PropertyPicker({
         <Link
           href={`/api/ga4/connect?clientId=${encodeURIComponent(clientId)}`}
           className="inline-flex rounded-md nre-account-primary bg-dash-accent px-4 py-2 text-[13px] font-semibold hover:bg-dash-accent-hover"
-        >
+         target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
           Connect Google Analytics
         </Link>
       </div>
@@ -201,7 +205,7 @@ export function Ga4PropertyPicker({
         {!embedded && <Link
           href={`/api/ga4/connect?clientId=${encodeURIComponent(clientId)}`}
           className="self-center text-[12px] text-dash-ink-secondary underline"
-        >
+         target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
           Choose different login
         </Link>}
       </div>

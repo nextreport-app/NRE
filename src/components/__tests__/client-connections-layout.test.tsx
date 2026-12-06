@@ -51,3 +51,13 @@ it.each([true, false])("places Drive above ad accounts and hides TikTok only for
   expect(drive.slice(0,drive.indexOf(">"))).toContain("sm:col-span-2");
   if (restricted) expect(html).not.toContain("TikTok");
 });
+
+it.each(["meta", "ga4", "gsc", "google-drive", "google-ads", "tiktok"] as const)("opens %s authorization separately without exposing the original window", provider => {
+  const html = renderToStaticMarkup(<ClientProviderSettings clientId="client-a" connections={[{provider, scoped: true, connected: false, label: null, configured: true}]}/>);
+  const links = [...html.matchAll(/<a\b[^>]*>/g)].map(match => match[0]).filter(tag => tag.includes("/connect"));
+  expect(links.length).toBeGreaterThan(0);
+  for (const link of links) {
+    expect(link).toContain('target="_blank"');
+    expect(link).toContain('rel="noopener noreferrer"');
+  }
+});

@@ -983,12 +983,14 @@ export function useReportUploadWizard({
         .catch(() => undefined);
     };
 
+    window.addEventListener("nextreport:connections-changed", refreshAccountBranding);
     window.addEventListener("focus", refreshAccountBranding);
     const onVisibility = () => {
       if (document.visibilityState === "visible") refreshAccountBranding();
     };
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      window.removeEventListener("nextreport:connections-changed", refreshAccountBranding);
       window.removeEventListener("focus", refreshAccountBranding);
       document.removeEventListener("visibilitychange", onVisibility);
     };

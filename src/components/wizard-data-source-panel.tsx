@@ -318,12 +318,12 @@ export function WizardDataSourcePanel({
   useEffect(() => {
     const controller = new AbortController();
     const reload = () => void loadAccounts(controller.signal);
-    window.addEventListener("focus", reload);
+    window.addEventListener("nextreport:connections-changed", reload);
     void Promise.resolve().then(() => {
       if (!controller.signal.aborted) return loadAccounts(controller.signal);
     });
     return () => {
-      window.removeEventListener("focus", reload);
+      window.removeEventListener("nextreport:connections-changed", reload);
       controller.abort();
     };
   }, [loadAccounts]);
@@ -547,7 +547,7 @@ export function WizardDataSourcePanel({
               <a
                 href={`/api/meta/connect?clientId=${encodeURIComponent(clientId)}&returnTo=${encodeURIComponent(`/clients/${clientId}/reports/new`)}`}
                 className="mt-3 inline-flex rounded-md bg-dash-accent px-4 py-2 text-[13px] font-semibold text-[#0d1b2e] hover:bg-dash-accent-hover"
-              >
+               target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
                 Connect Meta Ads
               </a>
             </>

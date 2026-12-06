@@ -238,7 +238,7 @@ export function SocialContentExplorer({
               <div role="alert" className="mt-4 text-sm text-red-500">
                 {error}{" "}
                 {accessDenied ? (
-                  <a className={socialButton} href="/api/social/meta/connect">
+                  <a className={socialButton} href="/api/social/meta/connect" target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
                     Reconnect Facebook &amp; Instagram
                   </a>
                 ) : (

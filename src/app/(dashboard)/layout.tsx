@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 import { EmailVerificationBanner } from "@/components/email-verification-banner";
+import { ConnectionWorkflow } from "@/components/connection-workflow";
 import { Nav } from "@/components/nav";
 import { TrialBanner } from "@/components/trial-banner";
 import { ToastProvider } from "@/components/toast";
@@ -20,6 +21,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const status = user ? getSubscriptionStatus(user) : null;
   return (
     <ToastProvider>
+      <ConnectionWorkflow viewerId={session.user.id} />
       <div className={`${APP_SHELL_CLASS} flex min-h-screen flex-1 flex-col`}>
         <Nav admin={isVerifiedAdminAccount(user,session.user.email)} />
         {user && !user.emailVerified && <EmailVerificationBanner />}

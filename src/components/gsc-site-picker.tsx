@@ -1,7 +1,9 @@
 "use client";
+import { announceConnectionChange } from "./connection-workflow";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-export function GscSitePicker({
+export function GscSitePicker(props: Parameters<typeof GscSitePickerContent>[0]) { return <GscSitePickerContent key={JSON.stringify([props.clientId, props.initialSiteUrl, props.connected])} {...props}/>; }
+function GscSitePickerContent({
   clientId,
   initialSiteUrl,
   connected,
@@ -44,7 +46,8 @@ export function GscSitePicker({
       } else {
         setSaved(method === "DELETE" ? "" : data.siteUrl);
         setSelected(method === "DELETE" ? "" : data.siteUrl);
-        router.refresh();
+        announceConnectionChange();
+      router.refresh();
       }
     } catch (e) {
       setError(

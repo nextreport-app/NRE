@@ -1,4 +1,5 @@
 "use client";
+import { announceConnectionChange } from "./connection-workflow";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -26,7 +27,10 @@ interface Ga4PropertyRow {
 /**
  * Account settings — Connect Google Analytics 4 (analytics.readonly scope).
  */
-export function Ga4Settings({
+export function Ga4Settings(props: Parameters<typeof Ga4SettingsContent>[0]) {
+ return <Ga4SettingsContent key={JSON.stringify([props.initialConnected, props.initialConnectedEmail])} {...props}/>;
+}
+function Ga4SettingsContent({
   initialConnectedEmail,
   initialConnected,
   justConnected,
@@ -65,6 +69,7 @@ export function Ga4Settings({
       const data = await response.json();
       if (!response.ok)
         throw Error(data.error ?? "Could not disconnect Google Analytics.");
+      announceConnectionChange();
       setConnected(false);
       setConnectedEmail(null);
       setProperties(null);
@@ -204,7 +209,7 @@ export function Ga4Settings({
               : "cursor-not-allowed bg-dash-border text-dash-ink-muted"
           }`}
           aria-disabled={!ga4Configured}
-        >
+         target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
           Connect Google Analytics
         </a>
       )}

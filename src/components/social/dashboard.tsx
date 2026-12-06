@@ -363,7 +363,7 @@ function SocialDashboardContent({
             ))}
           </ol>
           {properties.configured ? (
-            <a className={socialPrimary} href="/api/social/meta/connect">
+            <a className={socialPrimary} href="/api/social/meta/connect" target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
               Connect Facebook & Instagram
             </a>
           ) : (
@@ -526,7 +526,7 @@ function SocialDashboardContent({
                 <a
                   className="nre-social-action font-semibold"
                   href="/api/social/meta/connect"
-                >
+                 target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
                   Reconnect Facebook & Instagram →
                 </a>
               </p>
@@ -678,7 +678,7 @@ function SocialView({
           <button type="button" className={socialButton} onClick={onRefresh}>
             Retry insights
           </button>
-          <a className={`${socialButton} ml-2`} href="/api/social/meta/connect">
+          <a className={`${socialButton} ml-2`} href="/api/social/meta/connect" target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
             Reconnect
           </a>
         </div>
