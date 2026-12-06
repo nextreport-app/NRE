@@ -1,0 +1,46 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { clearSocialCache, socialFetch } from "../social/session-cache";
+afterEach(() => {
+  vi.unstubAllGlobals();
+  clearSocialCache("a");
+  clearSocialCache("b");
+});
+it("reuses reads for the same viewer and query, isolates viewers, and refreshes after invalidation", async () => {
+  const fetcher = vi.fn(async () => Response.json({ value: 12 }));
+  vi.stubGlobal("fetch", fetcher);
+  const options = {
+    method: "POST",
+    body: JSON.stringify({ platform: "facebook", days: 30, force: false }),
+  };
+  await socialFetch("a", "/insights", options);
+  await socialFetch("a", "/insights", options);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  await socialFetch("b", "/insights", options);
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  clearSocialCache("a", true);
+  await socialFetch("a", "/insights", options);
+  expect(fetcher).toHaveBeenCalledTimes(3);
+});
+it("does not cache a failed request or repopulate invalidated data from an older request", async () => {
+  let resolve!: (response: Response) => void;
+  const fetcher = vi
+    .fn()
+    .mockImplementationOnce(
+      () =>
+        new Promise<Response>((done) => {
+          resolve = done;
+        }),
+    )
+    .mockResolvedValueOnce(Response.json({ error: "expired" }, { status: 401 }))
+    .mockResolvedValue(Response.json({ value: 2 }));
+  vi.stubGlobal("fetch", fetcher);
+  const pending = socialFetch("a", "/insights");
+  clearSocialCache("a");
+  resolve(Response.json({ value: 1 }));
+  await pending;
+  expect((await socialFetch("a", "/insights")).status).toBe(401);
+  expect(await (await socialFetch("a", "/insights")).json()).toEqual({
+    value: 2,
+  });
+  expect(fetcher).toHaveBeenCalledTimes(3);
+});

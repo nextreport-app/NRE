@@ -1,4 +1,12 @@
 "use client";
+import {
+  SocialCacheScope,
+  socialFetch,
+  clearSocialCache,
+  readSocialCache,
+  writeSocialCache,
+  socialRequestKey,
+} from "./session-cache";
 import { useSocialConnectionRefresh } from "./use-connection-refresh";
 import { RefreshIcon } from "../refresh-icon";
 import Link from "next/link";
@@ -48,7 +56,18 @@ const connectionErrors: Record<string, string> = {
   connection_failed:
     "The social connection could not complete. Check your Page permissions and try again.",
 };
-export function SocialPerformanceDashboard({
+export function SocialPerformanceDashboard(props: {
+  viewerId: string;
+  connectionError?: string;
+  connected?: boolean;
+}) {
+  return (
+    <SocialCacheScope value={props.viewerId}>
+      <SocialDashboardContent key={props.viewerId} {...props} />
+    </SocialCacheScope>
+  );
+}
+function SocialDashboardContent({
   viewerId,
   connectionError,
   connected,
@@ -57,28 +76,47 @@ export function SocialPerformanceDashboard({
   connectionError?: string;
   connected?: boolean;
 }) {
-  const [properties, setProperties] = useState<Properties | null>(null),
-    [loading, setLoading] = useState(true),
+  const savedView = readSocialCache<{
+    period: { days: 7 | 30; start?: string; end?: string };
+    start: string;
+    end: string;
+    custom: boolean;
+    mode: SocialMode;
+  }>(viewerId, "view");
+  const cachedProperties = connected
+    ? undefined
+    : readSocialCache<Properties>(
+        viewerId,
+        socialRequestKey("/api/social/properties"),
+      );
+  const [properties, setProperties] = useState<Properties | null>(
+      cachedProperties ?? null,
+    ),
+    [loading, setLoading] = useState(!cachedProperties),
     [error, setError] = useState(""),
     [reload, setReload] = useState(0),
     [propertyId, setPropertyId] = useState(""),
     [platform, setPlatform] = useState<SocialPlatform>("facebook"),
-    [mode, setMode] = useState<SocialMode>("all"),
+    [mode, setMode] = useState<SocialMode>(savedView?.mode ?? "all"),
     [period, setPeriod] = useState<{
       days: 7 | 30;
       start?: string;
       end?: string;
-    }>({ days: 30 }),
-    [start, setStart] = useState(""),
-    [end, setEnd] = useState(""),
-    [custom, setCustom] = useState(false),
+    }>(savedView?.period ?? { days: 30 }),
+    [start, setStart] = useState(savedView?.start ?? ""),
+    [end, setEnd] = useState(savedView?.end ?? ""),
+    [custom, setCustom] = useState(savedView?.custom ?? false),
     [dateError, setDateError] = useState(""),
     [revision, setRevision] = useState(0),
     [removing, setRemoving] = useState("");
+  useEffect(() => {
+    writeSocialCache(viewerId, "view", { period, start, end, custom, mode });
+  }, [viewerId, period, start, end, custom, mode]);
   const refreshConnections = useCallback(() => {
+    clearSocialCache(viewerId);
     setReload((value) => value + 1);
     setRevision((value) => value + 1);
-  }, []);
+  }, [viewerId]);
   const beginConnection = useSocialConnectionRefresh(
     viewerId,
     !!connected,
@@ -105,10 +143,16 @@ export function SocialPerformanceDashboard({
   useEffect(() => {
     let active = true;
     async function load() {
-      setLoading(true);
+      if (connected || reload > 0) clearSocialCache(viewerId);
+      setLoading(
+        !readSocialCache(
+          viewerId,
+          socialRequestKey("/api/social/properties"),
+        ) && !properties,
+      );
       setError("");
       try {
-        const response = await fetch("/api/social/properties", {
+        const response = await socialFetch(viewerId, "/api/social/properties", {
             cache: "no-store",
           }),
           data = await response.json();
@@ -150,6 +194,8 @@ export function SocialPerformanceDashboard({
     return () => {
       active = false;
     };
+    // Properties only reload on mount or an explicit connection change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preferenceKey, reload]);
   const all =
       properties?.connections.flatMap((connection) =>
@@ -205,6 +251,7 @@ export function SocialPerformanceDashboard({
       const data = await response.json();
       if (!response.ok)
         throw Error(data.error ?? "Connection could not be removed.");
+      clearSocialCache(viewerId);
       setReload((value) => value + 1);
     } catch (error) {
       setError(
@@ -477,7 +524,10 @@ export function SocialPerformanceDashboard({
             mode={mode}
             onMode={setMode}
             revision={revision}
-            onRefresh={() => setRevision((value) => value + 1)}
+            onRefresh={() => {
+              clearSocialCache(viewerId, true);
+              setRevision((value) => value + 1);
+            }}
           />
         </>
       )}

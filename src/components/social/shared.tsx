@@ -1,4 +1,10 @@
 "use client";
+import {
+  socialFetch,
+  useSocialCacheScope,
+  readSocialCache,
+  socialRequestKey,
+} from "./session-cache";
 import { useEffect, useState } from "react";
 import { socialChange, type SocialPeriod } from "@/lib/social/model";
 export const socialButton =
@@ -87,20 +93,38 @@ export function useSocialData<T>(
   body: Record<string, unknown>,
   revision = 0,
 ) {
+  const owner = useSocialCacheScope();
+  const cached = readSocialCache<T>(
+    owner,
+    socialRequestKey(url, { body: JSON.stringify(body) }),
+  );
   const key = JSON.stringify(body),
     [state, setState] = useState<{
       key: string;
       data: T | null;
       error: string;
       busy: boolean;
-    }>({ key: "", data: null, error: "", busy: true });
+    }>({ key, data: cached ?? null, error: "", busy: !cached });
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
     async function load() {
-      setState({ key, data: null, error: "", busy: true });
+      const saved = readSocialCache<T>(
+        owner,
+        socialRequestKey(url, { body: key }),
+      );
+      if (saved) {
+        setState({ key, data: saved, error: "", busy: false });
+        return;
+      }
+      setState((previous) => ({
+        key,
+        data: previous.key === key ? previous.data : null,
+        error: "",
+        busy: true,
+      }));
       try {
-        const response = await fetch(url, {
+        const response = await socialFetch(owner, url, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -131,6 +155,6 @@ export function useSocialData<T>(
       active = false;
       controller.abort();
     };
-  }, [url, key, revision]);
+  }, [owner, url, key, revision]);
   return state.key === key ? state : { key, data: null, error: "", busy: true };
 }
