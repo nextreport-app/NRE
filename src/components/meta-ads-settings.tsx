@@ -1,4 +1,5 @@
 "use client";
+import { announceConnectionChange } from "./connection-workflow";
 import { useCallback, useEffect, useState } from "react";
 import { MetaAdsBrandIcon } from "./platform-brand-icons";
 type Profile = {
@@ -51,8 +52,8 @@ export function MetaAdsSettings({
         .catch((e) => setError(e.message))
         .finally(() => setProfilesLoading(false));
     refresh();
-    window.addEventListener("focus", refresh);
-    return () => window.removeEventListener("focus", refresh);
+    window.addEventListener("nextreport:connections-changed", refresh);
+    return () => window.removeEventListener("nextreport:connections-changed", refresh);
   }, [load]);
   async function action(profile: Profile, disconnect = false) {
     setBusy(`${disconnect ? "disconnect" : "load"}:${profile.id}`);
@@ -73,6 +74,7 @@ export function MetaAdsSettings({
       const data = await res.json();
       if (!res.ok) throw Error(data.error ?? "Could not update this profile.");
       if (disconnect) {
+        announceConnectionChange();
         setAccounts((old) => {
           const next = { ...old };
           delete next[profile.id];
@@ -169,7 +171,7 @@ export function MetaAdsSettings({
                     </button>
                   </>
                 ) : (
-                  <a className={profileAction} href="/api/meta/connect">
+                  <a className={profileAction} href="/api/meta/connect" target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
                     Reconnect profile
                   </a>
                 )}
@@ -194,7 +196,7 @@ export function MetaAdsSettings({
       <div className="nre-account-actions space-y-2 border-t border-dash-border pt-4">
         {metaConfigured ? (
           <>
-            <a href="/api/meta/connect" className={primary}>
+            <a href="/api/meta/connect" className={primary} target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
               <span aria-hidden="true" className="mr-1.5">
                 ＋
               </span>

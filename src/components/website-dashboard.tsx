@@ -167,12 +167,12 @@ function WebsiteDashboardView({
         if (active) setError(e.message);
       });
     const timer = window.setTimeout(refresh, 0);
-    window.addEventListener("focus", refresh);
+    window.addEventListener("nextreport:connections-changed", refresh);
     return () => {
       active = false;
       window.clearTimeout(timer);
       invalidate();
-      window.removeEventListener("focus", refresh);
+      window.removeEventListener("nextreport:connections-changed", refresh);
     };
   }, [load, invalidate]);
   const selected = view?.clients.find((c) => !!clientId && c.id === clientId),

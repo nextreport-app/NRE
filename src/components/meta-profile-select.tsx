@@ -1,4 +1,5 @@
 "use client";
+import { announceConnectionChange } from "./connection-workflow";
 import { useCallback, useEffect, useRef, useState } from "react";
 export type MetaProfileChoice = {
   id: string | null;
@@ -71,11 +72,11 @@ export function MetaProfileSelect({
         });
     };
     refresh();
-    window.addEventListener("focus", refresh);
+    window.addEventListener("nextreport:connections-changed", refresh);
     window.addEventListener("meta-profiles-changed", refresh);
     return () => {
       active = false;
-      window.removeEventListener("focus", refresh);
+      window.removeEventListener("nextreport:connections-changed", refresh);
       window.removeEventListener("meta-profiles-changed", refresh);
     };
   }, [load]);
@@ -94,6 +95,7 @@ export function MetaProfileSelect({
       const data = await res.json();
       if (!res.ok)
         throw Error(data.error ?? "Could not choose Facebook profile.");
+      announceConnectionChange();
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not choose profile.");

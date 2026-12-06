@@ -1,4 +1,5 @@
 "use client";
+import { announceConnectionChange } from "./connection-workflow";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -72,6 +73,7 @@ export function MetaClientAccountSelector({
       const data = await r.json();
       if (!r.ok)
         throw Error(data.error ?? "The ad account could not be assigned.");
+      announceConnectionChange();
       try {
         await onLinked();
       } catch {

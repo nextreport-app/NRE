@@ -1,4 +1,5 @@
 "use client";
+import { announceConnectionChange } from "./connection-workflow";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -22,7 +23,10 @@ const CONNECT_ERROR_MESSAGES: Record<string, string> = {
  * gets saved is chosen per report, on the download screen's "Save to Google
  * Drive" button (see report-upload-wizard.tsx).
  */
-export function GoogleDriveSettings({
+export function GoogleDriveSettings(props: Parameters<typeof GoogleDriveSettingsContent>[0]) {
+ return <GoogleDriveSettingsContent key={JSON.stringify([props.initialConnectedEmail])} {...props}/>;
+}
+function GoogleDriveSettingsContent({
   initialConnectedEmail,
   justConnected,
   connectError,
@@ -58,6 +62,7 @@ export function GoogleDriveSettings({
       });
       if (!response.ok)
         throw Error("Could not disconnect Google Drive. Please try again.");
+      announceConnectionChange();
       setConnectedEmail(null);
     } catch (e) {
       setError(
@@ -95,7 +100,7 @@ export function GoogleDriveSettings({
           <a
             href="/api/google-drive/connect"
             className="inline-flex min-h-11 items-center justify-center text-center rounded-md nre-account-primary bg-dash-accent px-3 py-1.5 text-[13px] font-medium hover:bg-dash-accent-hover"
-          >
+           target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
             Connect Google Drive
           </a>
         </div>

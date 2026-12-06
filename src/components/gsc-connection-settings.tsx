@@ -1,4 +1,5 @@
 "use client";
+import { announceConnectionChange } from "./connection-workflow";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 export function GscConnectionSettings({
@@ -24,6 +25,7 @@ export function GscConnectionSettings({
       const response = await fetch("/api/gsc/disconnect", { method: "POST" });
       if (!response.ok)
         throw Error("Search Console could not be disconnected. Retry.");
+      announceConnectionChange();
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Request failed.");
@@ -57,7 +59,7 @@ export function GscConnectionSettings({
           <a
             href="/api/gsc/connect"
             className="inline-flex min-h-11 items-center rounded-lg border border-dash-border px-3 text-sm font-semibold hover:border-dash-accent"
-          >
+           target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
             {connected ? "Choose different login" : "Connect Search Console"}
           </a>
         ) : (

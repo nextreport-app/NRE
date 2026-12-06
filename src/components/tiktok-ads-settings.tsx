@@ -1,4 +1,5 @@
 "use client";
+import { announceConnectionChange } from "./connection-workflow";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -25,7 +26,10 @@ interface AdvertiserRow {
  * Account settings section for connecting a TikTok Ads account (read-only
  * Marketing API reporting). USD-only — built for US and global accounts.
  */
-export function TikTokAdsSettings({
+export function TikTokAdsSettings(props: Parameters<typeof TikTokAdsSettingsContent>[0]) {
+ return <TikTokAdsSettingsContent key={JSON.stringify([props.initialConnected, props.initialConnectedName])} {...props}/>;
+}
+function TikTokAdsSettingsContent({
   initialConnectedName,
   initialConnected,
   justConnected,
@@ -69,6 +73,7 @@ export function TikTokAdsSettings({
       });
       if (!response.ok)
         throw Error("Could not disconnect TikTok Ads. Please try again.");
+      announceConnectionChange();
       setConnected(false);
       setConnectedName(null);
       setAdvertisers(null);
@@ -194,7 +199,7 @@ export function TikTokAdsSettings({
               : "cursor-not-allowed bg-dash-border text-dash-ink-muted"
           }`}
           aria-disabled={!tiktokConfigured}
-        >
+         target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
           Connect TikTok Ads
         </a>
       ) : null}
