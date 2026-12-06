@@ -1,4 +1,5 @@
 "use client";
+import { PerformanceEmptyState } from "./performance-empty-state";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Papa from "papaparse";
 import { OverviewNavigation } from "./overview-navigation";
@@ -48,32 +49,35 @@ export function RevenueDashboard({
   );
   const client = clients.find((c) => c.id === selected);
   return (
-    <div className="nre-revenue-dashboard">
-      <OverviewNavigation current="revenue" clientId={selected} />
-      <h1 className="mt-6 text-2xl font-bold">Campaign-to-revenue</h1>
+    <div className="nre-performance-page nre-revenue-dashboard">
+      <h1 className="nre-performance-page-title">Campaign-to-revenue</h1>
       <p className="mt-2 text-sm text-dash-ink-secondary">
-        Follow acquisition cohorts from CRM records to qualification, won
-        customers and recorded won value. Exact campaign IDs connect matching
-        Meta spend; unmatched outcomes stay separate.
+        See which campaigns bring qualified leads, customers and revenue.
       </p>
-      <label className="mt-4 block max-w-xl text-sm">
-        Client
-        <select
-          aria-label="Revenue client"
-          className={input}
-          value={selected}
-          onChange={(e) => setSelected(e.target.value)}
-        >
-          <option value="">Choose a client</option>
-          {clients.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.accountName}
-            </option>
-          ))}
-        </select>
-      </label>
+      <OverviewNavigation current="revenue" clientId={selected} />
+      {!!clients.length && (
+        <label className="mt-4 block max-w-xl text-sm">
+          Client
+          <select
+            aria-label="Revenue client"
+            className={input}
+            value={selected}
+            onChange={(e) => setSelected(e.target.value)}
+          >
+            <option value="">Choose a client</option>
+            {clients.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.accountName}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {!clients.length && (
-        <p className="mt-4 text-sm">Add a client before connecting a CRM.</p>
+        <PerformanceEmptyState
+          title="Connect campaign results to sales"
+          description="Add a client, then connect their CRM to follow leads through to customers and revenue."
+        />
       )}
       {client && <RevenueClient key={client.id} client={client} />}
     </div>

@@ -1,4 +1,5 @@
 "use client";
+import { PerformanceEmptyState } from "./performance-empty-state";
 import { RefreshIcon } from "./refresh-icon";
 
 import { isWebsiteRangeFailure } from "@/lib/website-dashboard/refresh-messages";
@@ -327,7 +328,7 @@ function WebsiteDashboardView({
         Analytics.
       </p>
       <OverviewNavigation current="website" clientId={clientId || undefined} />
-      {view && !clientId && (
+      {view && !clientId && !!view.clients.length && (
         <section aria-label="All website clients" className="mt-5">
           <div className="rounded-2xl border border-dash-border bg-dash-card p-5">
             <h2 className="text-lg font-semibold">Across your websites</h2>
@@ -657,12 +658,10 @@ function WebsiteDashboardView({
         </section>
       )}
       {view && !view.clients.length && (
-        <p className="mt-5 text-sm">
-          Add a client for your website first.{" "}
-          <Link href="/clients/new" className="text-dash-accent">
-            Add client →
-          </Link>
-        </p>
+        <PerformanceEmptyState
+          title="Understand your website visitors"
+          description="Add a client, then link their GA4 property to track traffic, engagement and key events."
+        />
       )}
       {selected && connected && !selected.propertyId && (
         <section className="mt-5 rounded-xl border border-dash-border p-5">

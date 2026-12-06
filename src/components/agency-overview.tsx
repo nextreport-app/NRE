@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { PerformanceEmptyState } from "./performance-empty-state";
 import { ExternalDashboardLink } from "./performance-presentation";
 import {
   loadMetaOverview,
@@ -240,7 +240,7 @@ export function AgencyOverview({
             </nav>
           </section>
         )}
-      {!expanded && (
+      {!expanded && !!clients?.length && (
         <div className="mt-5 flex flex-wrap gap-3">
           <input
             aria-label="Search clients"
@@ -274,15 +274,10 @@ export function AgencyOverview({
       )}
       {!clients && !error && <p className="mt-5">Loading accounts…</p>}
       {clients?.length === 0 && (
-        <div className="mt-6 rounded-xl border border-dash-border p-5">
-          <p>Add a client to begin.</p>
-          <Link
-            className="mt-3 inline-block text-dash-accent"
-            href="/clients/new"
-          >
-            Add client →
-          </Link>
-        </div>
+        <PerformanceEmptyState
+          title="See how your ad campaigns are performing"
+          description="Add a client, then link their Meta ad account to compare results, costs and spending."
+        />
       )}
       {clients && clients.length > 0 && visible?.length === 0 && (
         <p className="mt-5 text-sm">No clients match this view.</p>
