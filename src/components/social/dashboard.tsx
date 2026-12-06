@@ -1,7 +1,8 @@
 "use client";
+import { useSocialConnectionRefresh } from "./use-connection-refresh";
 import { RefreshIcon } from "../refresh-icon";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { OverviewNavigation } from "../overview-navigation";
 import {
   socialRange,
@@ -74,6 +75,15 @@ export function SocialPerformanceDashboard({
     [dateError, setDateError] = useState(""),
     [revision, setRevision] = useState(0),
     [removing, setRemoving] = useState("");
+  const refreshConnections = useCallback(() => {
+    setReload((value) => value + 1);
+    setRevision((value) => value + 1);
+  }, []);
+  const beginConnection = useSocialConnectionRefresh(
+    viewerId,
+    !!connected,
+    refreshConnections,
+  );
   useEffect(() => {
     const url = new URL(window.location.href);
     const dirty =
@@ -500,6 +510,10 @@ export function SocialPerformanceDashboard({
           {properties.configured && (
             <a
               href="/api/social/meta/connect"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={beginConnection}
+              onAuxClick={beginConnection}
               className={`${socialButton} mt-3`}
             >
               Connect another Facebook profile
@@ -507,14 +521,17 @@ export function SocialPerformanceDashboard({
           )}
         </details>
       )}
-      <div className="nre-social-help flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dash-border p-4">
+      <aside
+        aria-label="Social dashboard support"
+        className="nre-social-help flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dash-border p-4"
+      >
         <p className="text-sm font-semibold">
           Need help with your social insights?
         </p>
         <Link className={socialButton} href="/support">
           Get support
         </Link>
-      </div>
+      </aside>
     </div>
   );
 }
@@ -613,7 +630,6 @@ function SocialView({
         propertyId={propertyId}
         query={query}
         mode={effectiveMode}
-        goal={goal}
         revision={revision}
       />
     </>
