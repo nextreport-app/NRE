@@ -1,5 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Owned Meta CDN thumbnails are displayed directly without server image optimization. */
+import { socialFetch, useSocialCacheScope } from "./session-cache";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   interactionRate,
@@ -26,6 +27,7 @@ export function SocialContentExplorer({
   mode: SocialMode;
   revision: number;
 }) {
+  const owner = useSocialCacheScope();
   const [format, setFormat] = useState("all"),
     [sort, setSort] = useState("interactions"),
     [items, setItems] = useState<SocialContent[]>([]),
@@ -52,7 +54,8 @@ export function SocialContentExplorer({
       setError("");
       setAccessDenied(false);
       try {
-        const response = await fetch(
+        const response = await socialFetch(
+            owner,
             `/api/social/properties/${encodeURIComponent(propertyId)}/content`,
             {
               method: "POST",
@@ -102,7 +105,7 @@ export function SocialContentExplorer({
         if (current.active && sequence === current.sequence) setBusy(false);
       }
     },
-    [propertyId, key, query.platform, revision],
+    [owner, propertyId, key, query.platform, revision],
   );
   useEffect(() => {
     const current = state.current;
