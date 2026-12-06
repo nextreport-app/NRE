@@ -1,4 +1,5 @@
 "use client";
+import { PerformanceEmptyState } from "./performance-empty-state";
 import { RefreshIcon } from "./refresh-icon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -433,7 +434,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
       {!view && !error && (
         <p className="mt-5 text-sm">Loading Search Console…</p>
       )}
-      {view && !initialClientId && (
+      {view && !initialClientId && !!view.clients.length && (
         <section aria-label="All Search Console clients" className="mt-5">
           <div className="rounded-2xl border border-dash-border bg-dash-card p-3 sm:p-5">
             <h2 className="text-lg font-semibold">
@@ -510,21 +511,19 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
                 </article>
               ))}
           </div>
-          {!view.clients.length ? (
-            <Link
-              href="/clients/new?task=search-console"
-              className={`${button} mt-4`}
-            >
-              Add your first client
-            </Link>
-          ) : (
-            !view.clients.some((c) =>
-              c.name
-                .toLocaleLowerCase()
-                .includes(search.trim().toLocaleLowerCase()),
-            ) && <p className="mt-4 text-sm">No clients match your search.</p>
-          )}
+          {!view.clients.some((c) =>
+            c.name
+              .toLocaleLowerCase()
+              .includes(search.trim().toLocaleLowerCase()),
+          ) && <p className="mt-4 text-sm">No clients match your search.</p>}
         </section>
+      )}
+      {view && !view.clients.length && (
+        <PerformanceEmptyState
+          title="See how your website performs in Google Search"
+          description="Add a client, then link their Search Console site to track search clicks, visibility and rankings."
+          href="/clients/new?task=search-console"
+        />
       )}
       {selected && (
         <>
@@ -568,7 +567,9 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
                       Custom dates
                     </button>
                   </div>
-                  {days !== "custom" && <div className="ml-auto">{refreshControl}</div>}
+                  {days !== "custom" && (
+                    <div className="ml-auto">{refreshControl}</div>
+                  )}
                 </div>
               )}
             </div>
@@ -604,7 +605,9 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
                 />
               </div>
             )}
-            {days === "custom" && <div className="mt-3 flex justify-end">{refreshControl}</div>}
+            {days === "custom" && (
+              <div className="mt-3 flex justify-end">{refreshControl}</div>
+            )}
             {selected.connected && selected.siteUrl && (
               <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-dash-border pt-3 text-xs text-dash-ink-secondary">
                 <span className="break-all">

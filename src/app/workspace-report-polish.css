@@ -266,3 +266,11 @@ html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shel
 html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-social-calendar [role="dialog"] button:not(:disabled):hover { color:#1769d2; background:#e6f0ff; }
 html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-social-calendar [role="dialog"] button[data-date][aria-pressed="true"] { background:#1769d2; color:#fff; }
 html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-social-calendar [role="dialog"] button[data-date][aria-pressed="true"]:hover { background:#1255af; color:#fff; }
+
+/* One clear first-client action across every performance dashboard. */
+.nre-performance-empty { box-shadow:0 4px 20px #142d4e05; }
+.nre-performance-empty-icon { color:#1769d2; background:linear-gradient(125deg,#e7f1ff,#f0eaff); }
+html[data-site-theme="dark"] .nre-performance-empty-icon { color:#b9d7ff; background:linear-gradient(125deg,#243b54,#302641); }
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-performance-empty-cta { background:#1769d2; border:1px solid #1769d2; color:#fff; text-decoration:none; }
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-performance-empty-cta:hover { background:#1255af; border-color:#1255af; color:#fff; }
+.nre-performance-empty-cta:focus-visible { outline:2px solid #1769d2; outline-offset:4px; }
