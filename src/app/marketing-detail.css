@@ -99,3 +99,7 @@ html[data-site-theme] .nre-marketing-detail a.nre-guide-primary:hover { color:#f
 .nre-guide-secondary { display:inline-flex; align-items:center; justify-content:center; min-height:3rem; border:1px solid var(--detail-blue); border-radius:999px; padding:.75rem 1.35rem; color:var(--detail-blue); font-size:.9375rem; font-weight:650; }
 .nre-guide-secondary:hover { background:var(--nre-site-panel); }
 @media(max-width:639px) { .nre-guide-section { padding:1.25rem; } .nre-guide-grid { grid-template-columns:minmax(0,1fr); } .nre-guide-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .nre-guide-metrics li { padding:.65rem; } }
+
+.nre-report-type-heading .nre-detail-icon { width:2.25rem; height:2.25rem; margin-bottom:0; border-radius:.75rem; background:linear-gradient(125deg,#edf5ff,#f1edff); box-shadow:none; }
+html[data-site-theme="dark"] .nre-report-type-heading .nre-detail-icon { background:linear-gradient(125deg,#243b54,#302641); }
+.nre-report-type-heading .nre-detail-icon svg { width:1.2rem; height:1.2rem; }
