@@ -44,6 +44,7 @@ it("uses the same owner/client-bound OAuth state with an explicit lead permissio
     new Set([
       "ads_read",
       "ads_management",
+      "business_management",
       "pages_manage_ads",
       "pages_show_list",
       "pages_read_engagement",
