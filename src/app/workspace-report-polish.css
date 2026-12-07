@@ -295,3 +295,6 @@ html[data-site-theme="dark"] .nre-social-post-rank { color:#b9d7ff; background:#
 html[data-site-theme="dark"] .nre-social-change-positive { color:#6ee7b7; background:#123c31; border-color:#28604e; }
 html[data-site-theme="dark"] .nre-social-change-negative { color:#fca5a5; background:#431f27; border-color:#783740; }
 .nre-social-follower-change .nre-social-change { border-radius:.75rem; padding:.5rem .75rem; font-size:1.125rem; }
+
+html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-meta-leads button.nre-leads-primary:hover:not(:disabled) { background:#1259b5; color:#fff; border-color:#1259b5; }
+.nre-meta-leads :is(button,select,input,a):focus-visible { outline:2px solid #1769d2; outline-offset:3px; }
