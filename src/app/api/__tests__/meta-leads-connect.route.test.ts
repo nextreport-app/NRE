@@ -40,7 +40,17 @@ it("uses the same owner/client-bound OAuth state with an explicit lead permissio
   );
   const url = new URL(res.headers.get("Location")!);
   expect(url.searchParams.get("scope")).toContain("leads_retrieval");
-  expect(url.searchParams.get("scope")).not.toContain("ads_management");
+  expect(new Set(url.searchParams.get("scope")!.split(","))).toEqual(
+    new Set([
+      "ads_read",
+      "ads_management",
+      "pages_manage_ads",
+      "pages_show_list",
+      "pages_read_engagement",
+      "leads_retrieval",
+    ]),
+  );
+  expect(url.searchParams.get("scope")).not.toContain("pages_manage_metadata");
   expect(url.searchParams.get("auth_type")).toBe("rerequest");
   expect(m.bind.mock.calls[0][2]).toBe("meta");
   expect(m.bind.mock.calls[0][3]).toBe("owner");
