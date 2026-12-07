@@ -104,3 +104,20 @@ retry queue (including the daily trial-lifecycle recovery job). Activation/autho
 alone never sends a payment alert. Provider acceptance is shown separately from inbox
 delivery; “Sent to email provider” does not prove Gmail delivery. The email links to the
 private payment-history page. No historical alert batch is sent on deployment.
+
+### Customer subscription and trial directory
+
+The same owner-only page includes a paginated, searchable **Customer accounts**
+list. Filter by active paid access, active trials, trials ending in the next 72
+hours, expired/cancelled access or current plan. Plan headings above the list
+link to the corresponding paid-access accounts. Owner and configured staff
+identities are excluded case-insensitively.
+
+Rows show name/email, verification, plan/access status, account creation (trial
+start for standard signups), trial end, subscription date, paid-through date,
+recurring subscription linkage, recorded payment count, last login and client/
+report activity. Access can exist without a captured payment in this ledger;
+such rows explicitly say **No confirmed payment recorded**, rather than treating
+an assigned or historical plan as proof of a purchase. Trial dates remain visible
+for paid accounts as historical context. Refresh overview updates both directory
+and payment history. No entitlements, trial dates or email notifications change.

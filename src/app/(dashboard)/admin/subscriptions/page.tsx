@@ -1,4 +1,8 @@
 import Link from "next/link";
+import {
+  AdminSubscriptionAccounts,
+  type AccountQuery,
+} from "@/components/admin-subscription-accounts";
 import { AdminBillingRefresh } from "@/components/admin-billing-refresh";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
@@ -25,7 +29,7 @@ const date = (value: Date) =>
 export default async function AdminSubscriptionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<AccountQuery>;
 }) {
   const session = await auth();
   if (!session?.user?.email) redirect("/admin/login");
@@ -39,6 +43,15 @@ export default async function AdminSubscriptionsPage({
       />
     );
   const query = await searchParams;
+  const historyHref = (number: number) => {
+    const params = new URLSearchParams({ page: String(number) });
+    for (const key of ["accounts", "q", "plan", "accountPage"] as const) {
+      const value = query[key];
+      if (typeof value === "string" && value)
+        params.set(key, value.slice(0, 120));
+    }
+    return `/admin/subscriptions?${params}#payment-history`;
+  };
   const page = Math.max(
     1,
     Math.min(10000, Math.floor(Number(query.page) || 1)),
@@ -115,7 +128,11 @@ export default async function AdminSubscriptionsPage({
             className="rounded-2xl border border-dash-border bg-dash-card p-5"
           >
             <h2 className="text-sm font-semibold">
-              {getPlanDisplayName(plan)}
+              <Link
+                href={`/admin/subscriptions?accounts=paid&plan=${plan}#account-list`}
+              >
+                {getPlanDisplayName(plan)} →
+              </Link>
             </h2>
             <div className="mt-2 text-3xl font-bold">
               {paid.filter((user) => user.planId === plan).length}
@@ -139,7 +156,11 @@ export default async function AdminSubscriptionsPage({
           </p>
         )}
       </aside>
-      <section className="mt-6 rounded-2xl border border-dash-border bg-dash-card p-4 sm:p-5">
+      {await AdminSubscriptionAccounts({ query })}
+      <section
+        id="payment-history"
+        className="mt-6 scroll-mt-6 rounded-2xl border border-dash-border bg-dash-card p-4 sm:p-5"
+      >
         <h2 className="text-lg font-semibold">
           Payment history{" "}
           <span className="text-sm font-normal text-dash-ink-secondary">
@@ -237,10 +258,7 @@ export default async function AdminSubscriptionsPage({
           className="mt-5 flex flex-wrap items-center justify-between gap-3"
         >
           {page > 1 ? (
-            <Link
-              className={button}
-              href={`/admin/subscriptions?page=${page - 1}`}
-            >
+            <Link className={button} href={historyHref(page - 1)}>
               Previous
             </Link>
           ) : (
@@ -250,10 +268,7 @@ export default async function AdminSubscriptionsPage({
             Page {page} of {Math.max(1, Math.ceil(total / 25))}
           </span>
           {page * 25 < total ? (
-            <Link
-              className={button}
-              href={`/admin/subscriptions?page=${page + 1}`}
-            >
+            <Link className={button} href={historyHref(page + 1)}>
               Next
             </Link>
           ) : (

@@ -9,6 +9,7 @@ export function AdminSectionNav() {
         ["/admin", "Overview"],
         ["/admin/templates", "Template requests"],
         ["/admin/support", "Support tickets"],
+        ["/admin/subscriptions", "Subscriptions & payments"],
         ["/admin/metrics", "Product metrics"],
       ].map(([href, label]) => (
         <Link
