@@ -99,6 +99,16 @@ export function socialMetricCatalog(
           period: "day",
           metricType: "total_value",
         },
+        {
+          key: "linkClicks",
+          label: "Profile link taps",
+          definition:
+            "Taps on links in the Instagram profile reported by Meta; not clicks on caption URLs.",
+          apiMetric: "profile_links_taps",
+          additive: true,
+          period: "day",
+          metricType: "total_value",
+        },
         ...["likes", "comments"].map((key) => ({
           key,
           label: key === "likes" ? "Likes" : "Comments",

@@ -47,7 +47,7 @@ export async function ownedSocialProperty(
 }
 type Property = Awaited<ReturnType<typeof ownedSocialProperty>>;
 export const socialVersion = (property: Property) =>
-  `${property.updatedAt.toISOString()}:${property.connection.updatedAt.toISOString()}`;
+  `metrics-v2:${property.updatedAt.toISOString()}:${property.connection.updatedAt.toISOString()}`;
 export async function confirmSocialProperty(property: Property) {
   const latest = await prisma.socialProperty.findFirst({
     where: {

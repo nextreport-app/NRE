@@ -158,6 +158,9 @@ export interface SocialContent {
     clicks: number | null;
     interactions: number | null;
     replies?: number | null;
+    linkClicks?: number | null;
+    follows?: number | null;
+    profileVisits?: number | null;
   };
   previous?: { observedAt: string; metrics: SocialContent["metrics"] };
 }

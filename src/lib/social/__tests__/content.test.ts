@@ -222,3 +222,24 @@ it("loads optional Instagram Story replies as native lifetime counts, never mess
     (await enrichSocialContent(story, "test-token")).metrics.replies,
   ).toBeNull();
 });
+
+it("extracts only named native link clicks and preserves a reported zero", async () => {
+  const { nativeLinkClicks } = await import("../content");
+  const raw = (value: unknown) => ({ data: [{ name: "post_clicks_by_type", period: "lifetime", values: [{ value }] }] });
+  expect(nativeLinkClicks(raw({ "link clicks": 0, "photo view": 12 }))).toBe(0);
+  expect(nativeLinkClicks(raw({ "photo view": 12 }))).toBeNull();
+  expect(nativeLinkClicks(raw({ link_clicks: 3 }))).toBe(3);
+  expect(nativeLinkClicks({ data: [{ name: "post_clicks", period: "lifetime", values: [{ value: 12 }] }] })).toBeNull();
+});
+it("uses native Instagram per-post follows without deriving them from other engagement", async () => {
+  vi.mocked(socialGraph).mockImplementation(async (_path, params) => {
+    if (params.metric === "follows") return { data: [{ name: "follows", period: "lifetime", values: [{ value: 2 }] }] };
+    if (params.metric === "profile_visits") throw new SocialGraphError("unsupported");
+    return { data: [] };
+  });
+  const item = normalizeSocialContent({ id: "123", timestamp: "2026-12-01T12:00Z", media_type: "IMAGE", like_count: 20, comments_count: 5 }, "instagram");
+  const result = await enrichSocialContent(item, "token");
+  expect(result.metrics.follows).toBe(2);
+  expect(result.metrics.profileVisits).toBeUndefined();
+  expect(result.metrics.linkClicks).toBeUndefined();
+});
