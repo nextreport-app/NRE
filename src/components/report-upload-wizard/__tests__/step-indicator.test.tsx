@@ -23,3 +23,18 @@ it("keeps upcoming steps disabled even when their data is ready", () => {
  const html=renderToStaticMarkup(<StepIndicator step={2} visitedSteps={new Set([1,2])} onNavigate={()=>{}} canNavigate={()=>true} flow="full"/>);
  expect(html.match(/disabled=""/g)).toHaveLength(2);
 });
+
+it("preserves navigation requirements in the Blue Studio rail", () => {
+ const html=renderToStaticMarkup(<StepIndicator variant="rail" step={2} visitedSteps={new Set([1,2])} onNavigate={()=>{}} canNavigate={()=>true} flow="full"/>);
+ expect(html.match(/<button/g)).toHaveLength(4);
+ expect(html.match(/disabled=""/g)).toHaveLength(2);
+ expect(html.match(/data-state="complete"/g)).toHaveLength(1);
+ expect(html.match(/aria-current="step"/g)).toHaveLength(1);
+});
+it("shows a three-step content rail and a read-only completed summary", () => {
+ const html=renderToStaticMarkup(<StepIndicator variant="rail" complete step={4} visitedSteps={new Set([1,2,4])} onNavigate={()=>{}} canNavigate={()=>true} flow="full" contentReport/>);
+ expect(html.match(/<button/g)).toHaveLength(3);
+ expect(html.match(/disabled=""/g)).toHaveLength(3);
+ expect(html.match(/data-state="complete"/g)).toHaveLength(3);
+ expect(html).not.toContain(">Metrics<");
+});
