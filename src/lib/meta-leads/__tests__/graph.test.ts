@@ -344,6 +344,7 @@ it("identifies missing, declined and expired scopes without blaming Page access"
       data: [
         { permission: "ads_read", status: "granted" },
         { permission: "ads_management", status: "granted" },
+        { permission: "business_management", status: "granted" },
         { permission: "pages_manage_ads", status: "granted" },
         { permission: "pages_show_list", status: "granted" },
         { permission: "pages_read_engagement", status: "granted" },
@@ -363,6 +364,7 @@ it("identifies missing, declined and expired scopes without blaming Page access"
       data: [
         { permission: "ads_read", status: "granted" },
         { permission: "ads_management", status: "granted" },
+        { permission: "business_management", status: "granted" },
         { permission: "pages_manage_ads", status: "granted" },
         { permission: "pages_show_list", status: "expired" },
         { permission: "pages_read_engagement", status: "granted" },
@@ -380,6 +382,7 @@ it("allows all granted lead permissions to proceed", async () => {
       data: [
         "ads_read",
         "ads_management",
+        "business_management",
         "pages_manage_ads",
         "pages_show_list",
         "pages_read_engagement",
@@ -404,6 +407,31 @@ it("rejects a reporting/lead token missing the documented management scopes", as
     }),
   );
   await expect(requireLeadPermissions(token, deadline())).rejects.toMatchObject(
-    { status: 403, missingPermissions: ["ads_management", "pages_manage_ads"] },
+    {
+      status: 403,
+      missingPermissions: [
+        "ads_management",
+        "business_management",
+        "pages_manage_ads",
+      ],
+    },
+  );
+});
+
+it("names the business_management dependency when it alone is missing", async () => {
+  fetcher.mockResolvedValue(
+    response({
+      data: [
+        "ads_read",
+        "ads_management",
+        "pages_manage_ads",
+        "pages_show_list",
+        "pages_read_engagement",
+        "leads_retrieval",
+      ].map((permission) => ({ permission, status: "granted" })),
+    }),
+  );
+  await expect(requireLeadPermissions(token, deadline())).rejects.toMatchObject(
+    { status: 403, missingPermissions: ["business_management"] },
   );
 });

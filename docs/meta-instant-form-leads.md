@@ -22,7 +22,7 @@ The feature defaults off. Set `META_LEADS_ENABLED=true` only after configuring t
 Meta app for the required lead retrieval permissions and validating the integration
 with assigned Page lead access. Existing reporting OAuth continues to request only
 `ads_read`. The explicit lead-access connection additionally requests
-`ads_management`, `pages_manage_ads`, `pages_show_list`, `pages_read_engagement`
+`ads_management`, `business_management`, `pages_manage_ads`, `pages_show_list`, `pages_read_engagement`
 and `leads_retrieval`, while retaining `ads_read` for reporting, with rerequest for
 previously declined scopes. Callback/token encryption uses the existing selected
 client/shared Meta profile flow; no Social app credentials are used or overwritten. A signed lead
@@ -139,3 +139,18 @@ An Invalid Scopes: leads_retrieval consent failure remains an app configuration
 issue to resolve in Meta. Adding the other documented scopes in NextReport cannot
 make an unavailable permission valid. Enable the feature only after a successful
 real authorized retrieval and suitable app access for the intended users.
+
+## Support-confirmed prerequisites and review
+
+Meta Support additionally specifies business_management and Ads Management
+Standard Access. The former is requested and checked by the lead OAuth flow; the
+latter is an app-level entitlement to verify in the Meta App Dashboard, not a
+string to add to OAuth scopes. Marketing API tier labels shown elsewhere should
+not be assumed to establish this entitlement or leads_retrieval approval.
+
+Complete the prerequisite setup, submit leads_retrieval for App Review with an
+accurate explanation and screencast, and request user consent once approved for
+the intended users. Page/ad account permissions and any customized Leads Access
+assignments still apply. Do not represent NextReport as a CRM, claim approval or
+promise exports before testing. See meta-leads-app-review-draft.md for submission
+text and the existing workflow to demonstrate. Nothing is submitted automatically.
