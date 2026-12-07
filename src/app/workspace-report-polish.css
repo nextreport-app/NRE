@@ -363,3 +363,12 @@ html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-re
 /* Keep ordinary section fills flat; the report-ready header is celebratory. */
 html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step] .nre-wizard-success-body { background: #fff; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step] .nre-report-share :is(.nre-share-whatsapp,.nre-share-email,.nre-share-copy,.nre-share-slack,.nre-share-telegram,.nre-share-teams) { --share-bg: #f0f5ff; }
+
+/* Campaign cards have their own wrappers, outside the shared import styling. */
+html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step="2"] section:is([aria-labelledby="wizard-campaigns-section-heading"],[aria-labelledby="wizard-objectives-section-heading"]) {
+  background: #f5f8ff;
+  border-color: #dce6f5;
+}
+html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step="2"] section:is([aria-labelledby="wizard-campaigns-section-heading"],[aria-labelledby="wizard-objectives-section-heading"]) ul {
+  background: #fff;
+}
