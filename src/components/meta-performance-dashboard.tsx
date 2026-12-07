@@ -125,6 +125,7 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
 
 
       <section
+        id="instant-form-leads"
         aria-label="Campaign results"
         className="nre-meta-section rounded-2xl border border-dash-border bg-dash-bg p-3 sm:p-4"
       >
@@ -176,11 +177,11 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
 
               <CampaignPerformanceSummary facts={facts} campaign={campaign} currency={c.currency} fresh={fresh} checkedAt={sourceCheckedAt}/>
               {campaign.id&&renderCampaignDetails?.(campaign.id)}
+              {campaign.id && /^\d+$/.test(campaign.id) && /lead/i.test(`${campaign.objective} ${campaign.resultAction ?? ""}`) && c.adsManagerUrl && <MetaLeadsPanel key={`${c.id}:${campaign.id}:${c.adsManagerUrl}`} clientId={c.id} accountId={new URL(c.adsManagerUrl).searchParams.get("act") ?? ""} campaign={{id: campaign.id, name: campaign.name}} />}
             </article>
           );
         })}
       </section>
-      {sourceFacts.campaigns.some(campaign => /lead/i.test(`${campaign.objective} ${campaign.resultAction ?? ""}`)) && c.adsManagerUrl && <MetaLeadsPanel key={`${c.id}:${c.adsManagerUrl}`} clientId={c.id} accountId={new URL(c.adsManagerUrl).searchParams.get("act") ?? ""} />}
       <MetaPerformanceInsights onRefreshComparison={onRefreshComparison} clientId={c.id} currency={c.currency} timezone={c.timezone} checkedAt={sourceCheckedAt} campaignIds={scope==="Account totals"?null:sourceFacts.campaigns.map(row=>row.id!).filter(Boolean)} metricKeys={metricKeys} sourceCurrent={sourceCheckedAt===c.performance?.checkedAt} period={facts.periodA} kinds={["trends","placements","creatives"]} campaigns={campaigns.flatMap(row=>row.id&&/^\d+$/.test(row.id)?[{id:row.id,name:row.name}]:[])}/>
     </div>
   );

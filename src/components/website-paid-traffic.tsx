@@ -1,3 +1,4 @@
+import { DashboardMetricHeading } from "./dashboard-metric-heading";
 import type { WebsiteSnapshot } from "@/lib/website-dashboard/model";
 const paidGroups = new Set([
   "Paid Social",
@@ -22,9 +23,13 @@ export function WebsitePaidTraffic({ data }: { data: WebsiteSnapshot }) {
           {paid.map((row) => (
             <div
               key={row.name}
-              className="nre-ga4-metric-card relative overflow-hidden rounded-lg border border-dash-border px-3 py-2"
+              className="nre-ga4-metric-card relative rounded-lg border border-dash-border px-3 py-2"
             >
-              <p className="text-xs text-dash-ink-secondary">{row.name}</p>
+              <DashboardMetricHeading
+                metric="sessions"
+                label={row.name}
+                description={`Visits attributed by GA4 to the ${row.name} channel. A visitor can have more than one session.`}
+              />
               <p className="mt-1 text-lg font-semibold">
                 {row.sessions == null ? "—" : row.sessions.toLocaleString("en")}{" "}
                 <span className="text-xs font-normal text-dash-ink-secondary">

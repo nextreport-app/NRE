@@ -1,13 +1,16 @@
 # Meta Instant Form Leads
 
-The Meta Ads dashboard shows **Download form leads** when its campaign comparison
-contains a lead campaign. Select Find lead campaigns, a campaign and an accessible
-Page form, then download existing submissions as CSV (Excel compatible). The date
-selector defaults to the last 30 days, with 7/90-day presets and custom dates.
-Dates and export timestamps use UTC. Switching campaigns loads available forms;
-a single available form is selected automatically. No contact preview or website
-form integration is exposed. Returning after an explicit lead connection refreshes
-the campaign picker, without refreshing the dashboard on ordinary tab switches.
+The Meta Ads dashboard shows **Download form leads** inside each lead campaign's
+comparison card, immediately below its performance details. The campaign is fixed
+by the surrounding card; select Find available forms and choose an accessible Page
+form, then download existing submissions as CSV (Excel compatible). A single form
+is selected automatically. Dates default to the last 30 days, with 7/90-day presets
+and custom dates. Export timestamps and filtering use UTC. Returning after an
+explicit lead connection refreshes that campaign's forms; ordinary tab switches
+do not refresh the dashboard. No contact preview or website integration is exposed.
+
+The disabled message reports only that the NextReport feature switch is off; it
+does not claim that Meta permissions or Page access have been checked or rejected.
 
 Campaign-to-revenue is removed from performance navigation. Its former route
 redirects to Meta Ads, retaining the selected client. Existing CRM storage is
