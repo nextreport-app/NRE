@@ -13,7 +13,7 @@ export function AdminBillingRefresh() {
       className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-dash-border bg-dash-card px-4 py-2 text-sm font-semibold text-dash-accent disabled:opacity-50"
     >
       <RefreshIcon spinning={pending} />
-      {pending ? "Refreshing…" : "Refresh payments"}
+      {pending ? "Refreshing…" : "Refresh overview"}
     </button>
   );
 }
