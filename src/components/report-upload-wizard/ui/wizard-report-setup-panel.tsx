@@ -155,7 +155,7 @@ export function WizardReportSetupPanel({
     CREATIVE: "text-amber-400",
   };
   return (
-    <section className="rounded-xl border border-dash-border bg-dash-bg/30 p-4 sm:p-5">
+    <section className="nre-studio-report-setup rounded-xl border border-dash-border bg-dash-bg/30 p-4 sm:p-5">
       <fieldset>
         <legend className="text-sm font-semibold text-dash-ink">
           Report type
