@@ -206,6 +206,20 @@ function lifetime(raw: Record<string, unknown>, metric: string): number | null {
     return null;
   return count(item.values[0]?.value);
 }
+/** Link clicks are a named native breakdown, never all post clicks. */
+export function nativeLinkClicks(raw: Record<string, unknown>): number | null {
+  if (!Array.isArray(raw.data)) return null;
+  const rows = raw.data.filter((row) => row?.name === "post_clicks_by_type");
+  if (
+    rows.length !== 1 ||
+    rows[0].period !== "lifetime" ||
+    !Array.isArray(rows[0].values) ||
+    rows[0].values.length !== 1
+  )
+    return null;
+  const value = object(rows[0].values[0]?.value);
+  return count(value["link clicks"] ?? value.link_clicks);
+}
 export async function enrichSocialContent(
   item: SocialContent,
   token: string,
@@ -227,7 +241,10 @@ export async function enrichSocialContent(
             },
             ...(item.format === "STORY"
               ? []
-              : [{ key: "clicks" as const, metric: "post_clicks" }]),
+              : [
+                  { key: "clicks" as const, metric: "post_clicks" },
+                  { key: "linkClicks" as const, metric: "post_clicks_by_type" },
+                ]),
           ]
         : [
             { key: "views", metric: "views" },
@@ -237,7 +254,10 @@ export async function enrichSocialContent(
             { key: "interactions", metric: "total_interactions" },
             ...(item.format === "STORY"
               ? [{ key: "replies" as const, metric: "replies" }]
-              : []),
+              : [
+                  { key: "follows" as const, metric: "follows" },
+                  { key: "profileVisits" as const, metric: "profile_visits" },
+                ]),
           ];
   await forEachConcurrent(specs, 2, async (spec) => {
     try {
@@ -246,7 +266,10 @@ export async function enrichSocialContent(
         { metric: spec.metric, period: "lifetime" },
         token,
       );
-      result.metrics[spec.key] = lifetime(raw, spec.metric);
+      result.metrics[spec.key] =
+        spec.key === "linkClicks"
+          ? nativeLinkClicks(raw)
+          : lifetime(raw, spec.metric);
     } catch (error) {
       if (error instanceof ServiceError && error.status === 503) throw error;
       if (

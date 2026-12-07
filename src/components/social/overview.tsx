@@ -1,4 +1,9 @@
 "use client";
+import {
+  visibleSocialMetrics,
+  metricStage,
+  socialBrief,
+} from "@/lib/social/presentation";
 import { useState, type ReactNode } from "react";
 import { MetaDailyTrend } from "../meta-daily-trend";
 import type {
@@ -13,6 +18,7 @@ import {
 } from "@/lib/social/model";
 import {
   SocialSectionIcon,
+  SocialMetricIcon,
   SocialChangeBadge,
   number,
   range,
@@ -28,27 +34,12 @@ export function SocialOverviewPanel({
   goal: SocialGoal;
 }) {
   const [metricKey, setMetricKey] = useState("views"),
-    ordered = [...data.metrics].sort((a, b) => {
-      const keys = [
-          "views",
-          "reach",
-          "viewers",
-          "interactions",
-          "likes",
-          "comments",
-          "shares",
-          "saves",
-          "visits",
-          "actions",
-          "newLikes",
-        ],
-        index = (key: string) => (keys.includes(key) ? keys.indexOf(key) : 100);
-      return index(a.key) - index(b.key);
-    }),
+    ordered = visibleSocialMetrics(data.metrics, mode),
     graphs = data.metrics.filter((metric) =>
       metric.current[mode]?.series.some((point) => point.value !== null),
     ),
     metric = graphs.find((metric) => metric.key === metricKey) ?? graphs[0];
+  const brief = socialBrief(data, mode);
   let chart: AnalysisResponse | undefined,
     chartMetric: AnalysisMetric | undefined;
   if (metric) {
@@ -97,8 +88,8 @@ export function SocialOverviewPanel({
           <h2 className="text-xl font-bold">Performance overview</h2>
           <p className="mt-1 text-sm text-dash-ink-secondary">
             {mode === "all"
-              ? "Combined activity"
-              : `${mode === "paid" ? "Paid" : "Organic"} activity where provided by Meta`}
+              ? "All activity"
+              : `${mode === "paid" ? "Paid" : "Organic"} activity`}
           </p>
         </div>
       </div>
@@ -116,16 +107,26 @@ export function SocialOverviewPanel({
           </strong>
         </p>
       </div>
+      {brief && (
+        <div className="nre-social-brief mb-4 rounded-xl p-4">
+          <p className="font-semibold">{brief.title}</p>
+          <p className="mt-1 text-sm text-dash-ink-secondary">{brief.action}</p>
+          <a
+            href="#social-content"
+            className="mt-2 inline-flex min-h-8 items-center text-sm font-semibold text-dash-accent"
+          >
+            Explore posts →
+          </a>
+        </div>
+      )}
       {goal === "enquiries" && (
         <p className="mb-3 text-sm text-dash-ink-secondary">
           Page actions and visits can show interest; they are not verified
           enquiries or sales.
         </p>
       )}
-      <div
-        className={`nre-social-metrics grid gap-3 min-[380px]:grid-cols-2 ${ordered.length === 5 ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}
-      >
-        {ordered.map((metric) => {
+      <div className="nre-social-metrics grid gap-3 min-[380px]:grid-cols-2 lg:grid-cols-4">
+        {ordered.slice(0, 4).map((metric) => {
           const current = metric.current[mode],
             previous = metric.previous[mode];
           return (
@@ -133,10 +134,38 @@ export function SocialOverviewPanel({
               key={metric.key}
               className="min-w-0 rounded-xl border border-dash-border bg-dash-bg p-3 sm:p-4"
             >
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <SocialMetricIcon kind={metricStage(metric.key)} />
+                <span className="nre-social-stage text-xs font-semibold">
+                  {metricStage(metric.key)}
+                </span>
+              </div>
               <p title={metric.definition} className="text-sm font-medium">
-                {metric.label}
+                {graphs.some((item) => item.key === metric.key) ? (
+                  <button
+                    type="button"
+                    className="nre-social-metric-trigger"
+                    aria-pressed={metricKey === metric.key}
+                    onClick={() => setMetricKey(metric.key)}
+                  >
+                    {metric.label}{" "}
+                    <svg
+                      aria-hidden="true"
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                    >
+                      <path d="M4 19V5m0 14h16M8 15l4-5 3 2 5-7" />
+                    </svg>
+                  </button>
+                ) : (
+                  metric.label
+                )}
               </p>
-              <strong className="mt-2 block break-words text-2xl tabular-nums">
+              <strong className="mt-2 block break-words text-3xl tabular-nums">
                 {number(current?.value)}
               </strong>
               <div className="mt-2">
@@ -148,23 +177,38 @@ export function SocialOverviewPanel({
               <p className="mt-1 text-xs text-dash-ink-secondary">
                 Previous {number(previous?.value)}
               </p>
-              {current?.value == null && (
-                <p
-                  title={
-                    current?.reason ??
-                    "Meta does not provide this split for this metric."
-                  }
-                  className="mt-2 text-xs text-dash-ink-secondary"
-                >
-                  {mode === "all"
-                    ? "Not available"
-                    : "Not available for this activity filter"}
-                </p>
-              )}
             </article>
           );
         })}
       </div>
+      {!ordered.length && (
+        <p className="py-4 text-sm text-dash-ink-secondary">
+          No page metrics returned for this period.
+        </p>
+      )}
+      {ordered.length > 4 && (
+        <dl className="nre-social-supporting mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {ordered.slice(4).map((metric) => (
+            <div
+              key={metric.key}
+              className="rounded-xl border border-dash-border p-3"
+            >
+              <dt className="text-sm text-dash-ink-secondary">
+                {metric.label}
+              </dt>
+              <dd className="mt-1 flex flex-wrap items-center gap-2">
+                <strong className="text-xl">
+                  {number(metric.current[mode]?.value)}
+                </strong>
+                <SocialChangeBadge
+                  current={metric.current[mode]?.value}
+                  previous={metric.previous[mode]?.value}
+                />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
       {chart && chartMetric && (
         <div className="mt-5 border-t border-dash-border pt-4">
           <h3 className="text-lg font-semibold">Daily activity</h3>
@@ -199,7 +243,7 @@ export function SocialOverviewPanel({
         }).format(new Date(data.fetchedAt))}
         .
       </p>
-      {data.warnings.map((warning) => (
+      {data.warnings.slice(0, 1).map((warning) => (
         <p key={warning} className="mt-3 text-sm text-dash-ink-secondary">
           {warning}
         </p>
@@ -214,10 +258,21 @@ export function SocialAudiencePanel({
   data: SocialOverview;
   breakdown?: ReactNode;
 }) {
-  const history = data.audienceHistory,
+  const history = data.audienceHistory.filter(
+      (point) =>
+        point.day >= data.range.current.start &&
+        point.day <= data.range.current.end,
+    ),
     first = history[0],
     last = history.at(-1);
   const observed = first && last && first.day !== last.day;
+  if (
+    data.followers === null &&
+    data.pageLikes === null &&
+    !observed &&
+    !breakdown
+  )
+    return null;
   return (
     <section className="nre-social-section rounded-2xl border border-dash-border bg-dash-card p-4 sm:p-5">
       <div className="flex items-center gap-3">
@@ -225,21 +280,23 @@ export function SocialAudiencePanel({
         <h2 className="text-xl font-bold">Audience snapshot</h2>
       </div>
       <p className="mt-2 text-sm text-dash-ink-secondary">
-        Current audience size and growth recorded since connection.
+        Current followers and available growth observations.
       </p>
       <div
-        className={`mt-4 grid gap-3 sm:grid-cols-2 ${data.platform === "facebook" ? "lg:grid-cols-3" : ""}`}
+        className={`mt-4 grid gap-3 sm:grid-cols-2 ${data.platform === "facebook" && observed ? "lg:grid-cols-3" : ""}`}
       >
-        <div className="rounded-xl border border-dash-border bg-dash-bg p-4">
-          <p className="text-sm text-dash-ink-secondary">Followers now</p>
-          <strong className="mt-2 block text-3xl tabular-nums">
-            {number(data.followers)}
-          </strong>
-          <p className="mt-2 text-xs text-dash-ink-secondary">
-            Current total, not the selected date range.
-          </p>
-        </div>
-        {data.platform === "facebook" && (
+        {data.followers !== null && (
+          <div className="rounded-xl border border-dash-border bg-dash-bg p-4">
+            <p className="text-sm text-dash-ink-secondary">Followers now</p>
+            <strong className="mt-2 block text-3xl tabular-nums">
+              {number(data.followers)}
+            </strong>
+            <p className="mt-2 text-xs text-dash-ink-secondary">
+              Current total, not the selected date range.
+            </p>
+          </div>
+        )}
+        {data.platform === "facebook" && data.pageLikes !== null && (
           <div className="rounded-xl border border-dash-border bg-dash-bg p-4">
             <p className="text-sm text-dash-ink-secondary">Page likes now</p>
             <strong className="mt-2 block text-3xl tabular-nums">
@@ -250,11 +307,11 @@ export function SocialAudiencePanel({
             </p>
           </div>
         )}
-        <div className="rounded-xl border border-dash-border bg-dash-bg p-4">
-          <p className="text-sm text-dash-ink-secondary">
-            Observed follower growth
-          </p>
-          {observed ? (
+        {observed && (
+          <div className="rounded-xl border border-dash-border bg-dash-bg p-4">
+            <p className="text-sm text-dash-ink-secondary">
+              Observed follower growth
+            </p>
             <>
               <strong className="mt-2 block text-3xl tabular-nums">
                 {last.followers - first.followers >= 0 ? "+" : ""}
@@ -270,16 +327,8 @@ export function SocialAudiencePanel({
                 />
               </div>
             </>
-          ) : (
-            <>
-              <strong className="mt-2 block text-base">Tracking started</strong>
-              <p className="mt-2 text-xs text-dash-ink-secondary">
-                History starts when you connect and refresh. Check again on
-                another day to see growth.
-              </p>
-            </>
-          )}
-        </div>
+          </div>
+        )}
       </div>
       {breakdown}
     </section>

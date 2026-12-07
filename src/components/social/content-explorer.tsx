@@ -121,6 +121,29 @@ export function SocialContentExplorer({
     };
   }, [load]);
   const scopedItems = loadedKey === key ? items : [];
+  const sortOptions = [
+    ["interactions", "Most interactions"],
+    ["reach", "Most reached"],
+    ["views", "Most viewed"],
+    ["shares", "Most shared"],
+    ["saves", "Most saved"],
+    ["linkClicks", "Most link clicks"],
+    ["follows", "Most follows"],
+    ["newest", "Newest"],
+  ].filter(
+    ([key]) =>
+      key === "newest" ||
+      scopedItems.some(
+        (item) => item.metrics[key as keyof SocialContent["metrics"]] != null,
+      ),
+  );
+  const effectiveSort = sortOptions.some(([key]) => key === sort)
+    ? sort
+    : "newest";
+  const rankedValue = (item: SocialContent) =>
+    effectiveSort === "newest"
+      ? Date.parse(item.publishedAt)
+      : item.metrics[effectiveSort as keyof SocialContent["metrics"]];
   const shown = (
     format === "all"
       ? [...scopedItems]
@@ -136,18 +159,8 @@ export function SocialContentExplorer({
               )[format],
         )
   ).sort((a, b) => {
-    const value = (item: SocialContent) =>
-      sort === "newest"
-        ? Date.parse(item.publishedAt)
-        : sort === "views"
-          ? item.metrics.views
-          : sort === "shares"
-            ? item.metrics.shares
-            : sort === "saves"
-              ? item.metrics.saves
-              : item.metrics.interactions;
     return (
-      (value(b) ?? -1) - (value(a) ?? -1) ||
+      (rankedValue(b) ?? -1) - (rankedValue(a) ?? -1) ||
       Date.parse(b.publishedAt) - Date.parse(a.publishedAt)
     );
   });
@@ -156,13 +169,14 @@ export function SocialContentExplorer({
       <section
         className="nre-social-section rounded-2xl border border-dash-border bg-dash-card p-4 sm:p-5"
         aria-label="Social content explorer"
+        id="social-content"
       >
         <div className="flex items-center gap-3">
           <SocialSectionIcon kind="content" />
           <div>
             <h2 className="text-xl font-bold">Content explorer</h2>
             <p className="mt-1 text-sm text-dash-ink-secondary">
-              Find posts worth learning from.
+              See which posts earn attention and action.
             </p>
           </div>
         </div>
@@ -192,8 +206,8 @@ export function SocialContentExplorer({
         </p>
         {mode !== "all" ? (
           <p className="mt-4 rounded-lg border border-dash-border p-3 text-sm">
-            Meta does not provide a reliable organic/paid split for these
-            content counters. Switch to All activity to compare content.
+            Post metrics are combined totals. Switch to All activity to compare
+            posts.
           </p>
         ) : (
           <>
@@ -207,20 +221,30 @@ export function SocialContentExplorer({
                 Sort loaded content
                 <select
                   className={socialInput}
-                  value={sort}
+                  value={effectiveSort}
                   onChange={(event) => setSort(event.target.value)}
                 >
-                  <option value="interactions">Most interactions</option>
-                  <option value="newest">Newest</option>
-                  <option value="views">Most viewed</option>
-                  <option value="shares">Most shared</option>
-                  <option value="saves">Most saved</option>
+                  {sortOptions.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
                 </select>
               </label>
             </div>
             <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
-              {shown.map((item) => (
-                <ContentCard key={item.id} item={item} />
+              {shown.map((item, index) => (
+                <ContentCard
+                  key={item.id}
+                  item={item}
+                  highlight={
+                    index === 0 &&
+                    effectiveSort !== "newest" &&
+                    (rankedValue(item) ?? 0) > 0
+                      ? `${sortOptions.find(([key]) => key === effectiveSort)?.[1]} · loaded posts`
+                      : undefined
+                  }
+                />
               ))}
             </div>
             {!busy && !shown.length && !error && (
@@ -238,7 +262,13 @@ export function SocialContentExplorer({
               <div role="alert" className="mt-4 text-sm text-red-500">
                 {error}{" "}
                 {accessDenied ? (
-                  <a className={socialButton} href="/api/social/meta/connect" target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
+                  <a
+                    className={socialButton}
+                    href="/api/social/meta/connect"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Opens in a new tab"
+                  >
                     Reconnect Facebook &amp; Instagram
                   </a>
                 ) : (
@@ -269,7 +299,13 @@ export function SocialContentExplorer({
     </>
   );
 }
-function ContentCard({ item }: { item: SocialContent }) {
+function ContentCard({
+  item,
+  highlight,
+}: {
+  item: SocialContent;
+  highlight?: string;
+}) {
   const rate = interactionRate(item),
     metrics = [
       ["Interactions", item.metrics.interactions],
@@ -285,10 +321,25 @@ function ContentCard({ item }: { item: SocialContent }) {
         : []),
       ["Shares", item.metrics.shares],
       ["Saves", item.metrics.saves],
-      ["Post clicks (all types)", item.metrics.clicks],
-    ] as const;
+      ["Link clicks", item.metrics.linkClicks],
+      ["Follows from this post", item.metrics.follows],
+      ["Profile visits", item.metrics.profileVisits],
+      ...(item.metrics.linkClicks == null
+        ? [["Post clicks (all types)", item.metrics.clicks] as const]
+        : []),
+    ].filter(([, value]) => value != null) as readonly (readonly [
+      string,
+      number,
+    ])[];
   return (
-    <article className="rounded-xl border border-dash-border bg-dash-bg p-3 sm:p-4">
+    <article
+      className={`nre-social-post rounded-xl border border-dash-border bg-dash-bg p-3 sm:p-4 ${highlight ? "nre-social-post-highlight" : ""}`}
+    >
+      {highlight && (
+        <p className="nre-social-post-rank mb-3 text-xs font-semibold">
+          ★ {highlight}
+        </p>
+      )}
       <div className="flex items-start gap-3">
         {item.thumbnail ? (
           <img

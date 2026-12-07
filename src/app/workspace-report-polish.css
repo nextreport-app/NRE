@@ -274,3 +274,17 @@ html[data-site-theme="dark"] .nre-performance-empty-icon { color:#b9d7ff; backgr
 html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-performance-empty-cta { background:#1769d2; border:1px solid #1769d2; color:#fff; text-decoration:none; }
 html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-performance-empty-cta:hover { background:#1255af; border-color:#1255af; color:#fff; }
 .nre-performance-empty-cta:focus-visible { outline:2px solid #1769d2; outline-offset:4px; }
+
+/* Social: a small set of decision metrics, then post-level evidence. */
+.nre-social-brief { border:1px solid #c9dafa; background:linear-gradient(115deg,#eaf3ff,#f1edff); }
+html[data-site-theme="dark"] .nre-social-brief { border-color:#3e506e; background:linear-gradient(115deg,#1d334b,#2e2542); }
+.nre-social-metric-icon { display:inline-flex; align-items:center; justify-content:center; width:2.25rem; height:2.25rem; border-radius:.75rem; color:#1769d2; background:#e7f0ff; }
+.nre-social-metric-icon svg { width:1.2rem; height:1.2rem; }
+html[data-site-theme="dark"] .nre-social-metric-icon { color:#a9d0ff; background:#23374f; }
+.nre-social-stage { color:var(--nre-dash-ink-secondary); letter-spacing:.03em; }
+.nre-social-metric-trigger { display:inline-flex; align-items:center; gap:.5rem; text-align:left; }
+.nre-social-metric-trigger:hover { text-decoration:underline; }
+.nre-social-metrics article { background:var(--nre-dash-card); box-shadow:0 3px 16px #142d4e05; }
+.nre-social-post-highlight { border-color:#1769d2; box-shadow:0 0 0 1px #1769d21a; }
+.nre-social-post-rank { color:#1255af; border-radius:.6rem; background:#e7f0ff; padding:.6rem .75rem; }
+html[data-site-theme="dark"] .nre-social-post-rank { color:#b9d7ff; background:#23374f; }

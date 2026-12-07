@@ -46,8 +46,8 @@ describe("social dashboard presentation", () => {
     expect(html).toContain("3 Nov 2026");
     expect(html).toContain("4 Oct 2026");
     expect(html).toContain("−100%");
-    expect(html).toContain("Not available");
-    expect(html).toContain("No comparison");
+    expect(html).not.toContain("Not available");
+    expect(html).not.toContain(">Viewers<");
     expect(html).not.toContain("Download");
   });
   it("never labels interest metrics as verified enquiries", () => {
@@ -61,7 +61,7 @@ describe("social dashboard presentation", () => {
     const html = renderToStaticMarkup(<SocialAudiencePanel data={data} />);
     expect(html).toContain("Followers now");
     expect(html).toContain("Page likes now");
-    expect(html).toContain("History starts when you connect and refresh");
+    expect(html).not.toContain("Observed follower growth");
     expect(html).not.toContain("+100%");
   });
   it("keeps social navigation outside client-specific reporting scope", () => {
@@ -72,4 +72,10 @@ describe("social dashboard presentation", () => {
     expect(html).not.toContain("/performance/social?");
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
   });
+});
+
+it("does not use follower observations outside the chosen window as period growth", () => {
+ const html = renderToStaticMarkup(<SocialAudiencePanel data={{...data, audienceHistory:[{day:"2026-09-01",followers:10},{day:"2026-11-15",followers:90}]}}/>);
+ expect(html).not.toContain("Observed follower growth");
+ expect(html).not.toContain("+80");
 });

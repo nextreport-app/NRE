@@ -158,3 +158,37 @@ export function useSocialData<T>(
   }, [owner, url, key, revision]);
   return state.key === key ? state : { key, data: null, error: "", busy: true };
 }
+
+export function SocialMetricIcon({ kind }: { kind: string }) {
+  return (
+    <span className="nre-social-metric-icon" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {kind === "Discovery" ? (
+          <>
+            <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
+            <circle cx="12" cy="12" r="3" />
+          </>
+        ) : kind === "Actions" ? (
+          <>
+            <path d="m5 3 14 8-6 2-2 6-6-16Z" />
+            <path d="m14 15 5 5" />
+          </>
+        ) : kind === "Audience" ? (
+          <>
+            <circle cx="9" cy="8" r="3" />
+            <path d="M3 21v-3a6 6 0 0 1 12 0v3m4-14v6m-3-3h6" />
+          </>
+        ) : (
+          <path d="M20 5c-3-3-6 0-8 2-2-2-5-5-8-2-5 5 2 10 8 15 6-5 13-10 8-15Z" />
+        )}
+      </svg>
+    </span>
+  );
+}
