@@ -78,3 +78,29 @@ For rollback, restore the prior application deployment **and** prior environment
 - 52 SEO/currency/timezone/analytics readiness tests passed.
 - Production build and scoped lint passed. Browser checks covered homepage/pricing at 320/390/768/1440px, light/dark, INR/USD, monthly/annual; no document overflow or page errors.
 - Razorpay Test/Live Mode account configuration, actual payment delivery and production deployment remain owner actions.
+
+## Owner payment notifications and history
+
+The verified owner can open **Admin → Subscriptions & payments** (`/admin/subscriptions`).
+The screen lists confirmed purchases and renewals with customer name/email, purchased
+plan, amount/currency, monthly or annual billing, recorded time (IST), paid-through
+date and owner-email delivery state. Active paid-access counts exclude admin overrides.
+Use **Refresh payments** for the latest records. Amounts are historical checkout totals,
+not monthly recurring revenue; annual charges are shown as annual. Older payments
+without the new alert intent show “Not tracked (earlier payment)”. This page reads the
+existing ledger and requires no migration or backfill.
+
+New confirmed payment notifications go directly to `nextreport.in@gmail.com` by default.
+Optionally override `SUBSCRIPTION_NOTIFY_EMAILS` with comma-separated recipients. This
+is separate from legacy `BILLING_NOTIFY_EMAILS`. Existing `RESEND_API_KEY`, verified
+sending domain and Razorpay webhook configuration must work in the deployed environment.
+No real email or charge is sent by local tests.
+
+Both verified checkout callbacks and signed captured-payment webhooks queue the same
+`admin-payment:<payment ID>` email intent. Callback/webhook replay reuses the key;
+a webhook queue-write failure returns an error so the signed webhook can retry without
+applying payment twice. Owner-alert failures never change successful browser checkout verification into an error. Once queued, provider failures use the existing email-delivery
+retry queue (including the daily trial-lifecycle recovery job). Activation/authorization
+alone never sends a payment alert. Provider acceptance is shown separately from inbox
+delivery; “Sent to email provider” does not prove Gmail delivery. The email links to the
+private payment-history page. No historical alert batch is sent on deployment.

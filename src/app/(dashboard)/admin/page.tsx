@@ -20,6 +20,7 @@ export default async function AdminPage() {
       />
     );
   const areas = [
+    { title: "Subscriptions & payments", text: "See confirmed purchases, paid plans and payment email status.", href: "/admin/subscriptions", action: "View subscription payments" },
     {
       title: "Template requests",
       text: "Review uploads from all users, manage conversions and approve report templates.",
