@@ -1,3 +1,4 @@
+import { DashboardMetricHeading } from "./dashboard-metric-heading";
 import { metricChange } from "@/lib/performance-monitor/metric-change";
 import type { DashboardMetric } from "@/lib/performance-monitor/dashboard-metrics";
 export function formatted(
@@ -182,14 +183,16 @@ export function MetricHighlights({
   if (!metrics.length) return null;
   return (
     <dl
-      className={`grid grid-cols-2 gap-3 ${metrics.length % 3 === 0 ? "lg:grid-cols-3" : "lg:grid-cols-4"}`}
+      className={`grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 ${metrics.length % 3 === 0 ? "lg:grid-cols-3" : "lg:grid-cols-4"}`}
     >
       {metrics.map((metric) => (
         <div
           key={metric.key}
-          className="nre-ga4-metric-card relative min-w-0 overflow-hidden rounded-xl border border-dash-border bg-dash-card p-4"
+          className="nre-ga4-metric-card relative min-w-0 rounded-xl border border-dash-border bg-dash-card p-4"
         >
-          <dt className="text-sm text-dash-ink-secondary">{metric.label}</dt>
+          <dt>
+            <DashboardMetricHeading metric={metric.key} label={metric.label} />
+          </dt>
           <dd className="mt-2 break-words text-2xl font-semibold tabular-nums">
             {formatted(metric.current, metric.unit, currency)}
           </dd>

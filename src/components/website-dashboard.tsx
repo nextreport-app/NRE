@@ -1,4 +1,5 @@
 "use client";
+import { DashboardMetricHeading } from "./dashboard-metric-heading";
 import { PerformanceEmptyState } from "./performance-empty-state";
 import { RefreshIcon } from "./refresh-icon";
 
@@ -740,16 +741,17 @@ function WebsiteDashboardView({
                   </div>
                   <section
                     aria-label="Website summary"
-                    className="nre-ga4-summary mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5"
+                    className="nre-ga4-summary mt-5 grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-5"
                   >
                     {primaryMetrics.map((key) => (
                       <div
                         key={key}
-                        className="nre-ga4-summary-card nre-ga4-metric-card relative min-w-0 overflow-hidden rounded-2xl border border-dash-border bg-dash-card p-4 shadow-sm"
+                        className="nre-ga4-summary-card nre-ga4-metric-card relative min-w-0 rounded-2xl border border-dash-border bg-dash-card p-4 shadow-sm"
                       >
-                        <p className="text-xs font-medium text-dash-ink-secondary">
-                          {labels[key]}
-                        </p>
+                        <DashboardMetricHeading
+                          metric={key}
+                          label={labels[key]}
+                        />
                         <p className="mt-2 break-words text-2xl font-bold tabular-nums tracking-tight sm:text-3xl">
                           {metric(key, data.current[key])}
                         </p>

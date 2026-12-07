@@ -1,4 +1,5 @@
 "use client";
+import { DashboardMetricHeading } from "./dashboard-metric-heading";
 import { PerformanceEmptyState } from "./performance-empty-state";
 import { RefreshIcon } from "./refresh-icon";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -297,7 +298,9 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
     }
   }, [initialClientId]);
   useEffect(() => {
-    const refresh = () => { void load().catch((e) => setError(e.message)); };
+    const refresh = () => {
+      void load().catch((e) => setError(e.message));
+    };
     const timer = window.setTimeout(refresh, 0);
     window.addEventListener("nextreport:connections-changed", refresh);
     return () => {
@@ -743,15 +746,18 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
           )}
           <section
             aria-label="Search Console summary"
-            className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4"
+            className="mt-5 grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 lg:grid-cols-4"
           >
             {metrics.map((key) => (
               <article
                 key={key}
-                className="nre-ga4-metric-card relative overflow-hidden rounded-2xl border border-dash-border bg-dash-card p-3 sm:p-5"
+                className="nre-ga4-metric-card relative rounded-2xl border border-dash-border bg-dash-card p-3 sm:p-5"
               >
-                <h2 className="text-xs font-medium text-dash-ink-secondary">
-                  {GSC_LABELS[key]}
+                <h2>
+                  <DashboardMetricHeading
+                    metric={`gsc:${key}`}
+                    label={GSC_LABELS[key]}
+                  />
                 </h2>
                 <p className="mt-2 break-words text-2xl font-bold tabular-nums sm:text-3xl">
                   {formatGscMetric(key, data.current[key])}

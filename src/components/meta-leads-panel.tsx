@@ -21,14 +21,16 @@ function dates(days: number) {
 export function MetaLeadsPanel({
   clientId,
   accountId,
+  campaign,
 }: {
   clientId: string;
   accountId: string;
+  campaign?: LeadCampaign;
 }) {
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [campaigns, setCampaigns] = useState<LeadCampaign[]>([]);
   const [forms, setForms] = useState<LeadForm[]>([]);
-  const [campaignId, setCampaignId] = useState("");
+  const [campaignId, setCampaignId] = useState(campaign?.id ?? "");
   const [formKey, setFormKey] = useState("");
   const [range, setRange] = useState(() => dates(30));
   const [preset, setPreset] = useState("30");
@@ -39,7 +41,7 @@ export function MetaLeadsPanel({
   const abort = useRef<AbortController | null>(null);
   const connectionPending = useRef(false);
   const refreshAfterConnection = useEffectEvent(() => {
-    void request("campaigns");
+    void request(campaign ? "forms" : "campaigns");
   });
   useEffect(() => {
     const focus = () => {
@@ -153,14 +155,20 @@ export function MetaLeadsPanel({
 
   return (
     <section
-      id="instant-form-leads"
+      id={campaign ? `instant-form-leads-${campaign.id}` : "instant-form-leads"}
       className="nre-meta-leads mt-5 rounded-2xl border border-dash-border bg-dash-bg p-5 sm:p-6"
-      aria-labelledby="meta-leads-heading"
+      aria-labelledby={
+        campaign ? `meta-leads-heading-${campaign.id}` : "meta-leads-heading"
+      }
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h3
-            id="meta-leads-heading"
+            id={
+              campaign
+                ? `meta-leads-heading-${campaign.id}`
+                : "meta-leads-heading"
+            }
             className="flex items-center gap-3 text-xl font-bold"
           >
             <span aria-hidden="true" className="nre-meta-section-icon">
@@ -187,13 +195,19 @@ export function MetaLeadsPanel({
             type="button"
             className={button}
             disabled={!!busy}
-            onClick={() => void request("campaigns")}
+            onClick={() => void request(campaign ? "forms" : "campaigns")}
           >
-            {busy === "campaigns"
-              ? "Loading campaigns…"
-              : campaigns.length
-                ? "Reload campaigns"
-                : "Find lead campaigns"}
+            {campaign
+              ? busy === "forms"
+                ? "Loading forms…"
+                : forms.length
+                  ? "Reload forms"
+                  : "Find available forms"
+              : busy === "campaigns"
+                ? "Loading campaigns…"
+                : campaigns.length
+                  ? "Reload campaigns"
+                  : "Find lead campaigns"}
           </button>
         )}
       </div>
@@ -202,38 +216,41 @@ export function MetaLeadsPanel({
       )}
       {enabled === false && (
         <p className="mt-4 rounded-xl border border-dash-border p-4 text-sm">
-          Lead downloads are not enabled yet. Meta lead-retrieval approval and
-          Page lead access are required.
+          Lead downloads are disabled in NextReport. The administrator must
+          enable this feature after verifying Meta lead-retrieval permissions.
+          Your Page access has not been checked yet.
         </p>
       )}
       {enabled && (
         <>
-          {campaigns.length > 0 && (
+          {(campaign || campaigns.length > 0) && (
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <label className="min-w-0 text-sm font-semibold">
-                Campaign
-                <select
-                  className={field}
-                  value={campaignId}
-                  disabled={!!busy}
-                  onChange={(e) => {
-                    const id = e.target.value;
-                    setCampaignId(id);
-                    setForms([]);
-                    setFormKey("");
-                    setNotice("");
-                    setError("");
-                    if (id) void request("forms", id);
-                  }}
-                >
-                  <option value="">Choose a lead campaign</option>
-                  {campaigns.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              {!campaign && (
+                <label className="min-w-0 text-sm font-semibold">
+                  Campaign
+                  <select
+                    className={field}
+                    value={campaignId}
+                    disabled={!!busy}
+                    onChange={(e) => {
+                      const id = e.target.value;
+                      setCampaignId(id);
+                      setForms([]);
+                      setFormKey("");
+                      setNotice("");
+                      setError("");
+                      if (id) void request("forms", id);
+                    }}
+                  >
+                    <option value="">Choose a lead campaign</option>
+                    {campaigns.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <label className="min-w-0 text-sm font-semibold">
                 Instant Form
                 <select

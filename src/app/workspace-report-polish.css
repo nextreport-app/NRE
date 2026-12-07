@@ -298,3 +298,12 @@ html[data-site-theme="dark"] .nre-social-change-negative { color:#fca5a5; backgr
 
 html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-meta-leads button.nre-leads-primary:hover:not(:disabled) { background:#1259b5; color:#fff; border-color:#1259b5; }
 .nre-meta-leads :is(button,select,input,a):focus-visible { outline:2px solid #1769d2; outline-offset:3px; }
+
+/* Shared metric cards: match Social Performance while retaining each source's comparisons. */
+.nre-ga4-metric-card { box-shadow:0 3px 16px #142d4e05; }
+.nre-metric-help { display:inline-flex; }
+.nre-metric-help-trigger { width:2rem; height:2rem; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; color:var(--nre-dash-ink-secondary); cursor:help; }
+.nre-metric-help-trigger:focus-visible { outline:2px solid #1769d2; outline-offset:2px; }
+.nre-metric-tooltip { display:none; position:absolute; right:.5rem; left:.5rem; top:3.75rem; width:auto; padding:.75rem; border:1px solid var(--nre-dash-border); border-radius:.75rem; background:var(--nre-dash-card); color:var(--nre-dash-ink); font-size:.8125rem; font-weight:400; line-height:1.5; box-shadow:0 8px 24px #142d4e22; z-index:30; }
+.nre-metric-help:hover .nre-metric-tooltip,.nre-metric-help:focus-within .nre-metric-tooltip { display:block; }
+.nre-ga4-metric-card:focus-within,.nre-ga4-metric-card:has(.nre-metric-help:hover) { z-index:31; }
