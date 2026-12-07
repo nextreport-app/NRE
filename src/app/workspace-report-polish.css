@@ -386,3 +386,15 @@ html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-re
 html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard .nre-wizard-generate-success .nre-wizard-success-secondary > :is(a,button) {
   color: #2459aa;
 }
+
+/* The three report-access methods share primary emphasis. */
+html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step] .nre-wizard-generate-success .nre-report-access-action {
+  background: #2265de;
+  border-color: #2265de;
+  color: #fff;
+}
+html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step] .nre-wizard-generate-success .nre-report-access-action:hover {
+  background: #1b53bc;
+  border-color: #1b53bc;
+  color: #fff;
+}
