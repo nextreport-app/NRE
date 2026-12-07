@@ -1,5 +1,10 @@
 # Meta Instant Form Leads
 
+**Status: deferred.** Lead downloads have been removed from the Meta Ads dashboard
+at the product owner’s request. The implementation below is retained for a later
+release; it is not currently exposed in dashboard navigation or campaign cards.
+The following workflow documents the deferred implementation.
+
 The Meta Ads dashboard shows **Download form leads** inside each lead campaign's
 comparison card, immediately below its performance details. The campaign is fixed
 by the surrounding card; select Find available forms and choose an accessible Page
