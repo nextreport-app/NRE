@@ -3,6 +3,7 @@ import { metaApiVersion } from "../meta-api";
 import { ServiceError } from "../service-error";
 import type { LeadCampaign, LeadForm, LeadPage, LeadRecord } from "./model";
 import { MAX_EXPORT_LEADS } from "./model";
+import { MissingLeadPermissionsError } from "./access";
 import { META_LEAD_SCOPES } from "./config";
 export class LeadGraphError extends ServiceError {
   constructor(kind: "permission" | "expired" | "rate" | "unavailable") {
@@ -174,8 +175,8 @@ export async function requireLeadPermissions(token: string, deadline: number) {
     granted = new Set(
       rows.filter((r) => r.status === "granted").map((r) => r.permission),
     );
-  if (META_LEAD_SCOPES.some((s) => !granted.has(s)))
-    throw new LeadGraphError("permission");
+  const missing = META_LEAD_SCOPES.filter((scope) => !granted.has(scope));
+  if (missing.length) throw new MissingLeadPermissionsError(missing);
 }
 export async function leadCampaigns(
   accountId: string,

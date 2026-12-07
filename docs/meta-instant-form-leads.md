@@ -98,3 +98,20 @@ personal information should be shared only with authorized recipients.
 
 No ads, campaigns, forms or lead data are modified. No webhook subscription or
 outbound lead notification is created. No database migration is needed.
+
+## Troubleshooting access
+
+The feature switch only enables the API; it does not grant Meta access. Before
+reading campaign/Page/form data, NextReport checks the connected token's actual
+`me/permissions` grants. Missing, declined and expired grants return
+`META_LEAD_PERMISSIONS_MISSING` with the exact allowlisted scope names. No Page
+access diagnosis is shown for that case: reconnect using the lead-specific link,
+approve the requested scopes and retry. If scopes are unavailable in Meta consent,
+the app administrator must check app configuration/Advanced Access/App Review.
+A successful OAuth redirect alone does not prove those scopes were granted.
+
+If grants are present but Meta rejects a Page/form request, verify the person and
+integration's access to the specific Page in Meta Business Settings / Leads Access.
+The generic Meta permission error is retained for provider rejections because it
+cannot prove which business assignment or app entitlement is missing. Ads Insights
+access and the ability to see lead counts do not grant access to contact details.
