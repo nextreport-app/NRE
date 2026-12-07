@@ -1,9 +1,17 @@
 # Meta Instant Form Leads
 
-The selected Meta Ads account dashboard has a collapsed **Instant Form Leads &
-downloads** section. Users explicitly load campaigns, select a campaign and a form,
-choose UTC dates, then view submissions or download a CSV. Website form submissions
-are not available from Meta conversion counts; they need a form/CRM integration.
+The Meta Ads dashboard shows **Download form leads** when its campaign comparison
+contains a lead campaign. Select Find lead campaigns, a campaign and an accessible
+Page form, then download existing submissions as CSV (Excel compatible). The date
+selector defaults to the last 30 days, with 7/90-day presets and custom dates.
+Dates and export timestamps use UTC. Switching campaigns loads available forms;
+a single available form is selected automatically. No contact preview or website
+form integration is exposed. Returning after an explicit lead connection refreshes
+the campaign picker, without refreshing the dashboard on ordinary tab switches.
+
+Campaign-to-revenue is removed from performance navigation. Its former route
+redirects to Meta Ads, retaining the selected client. Existing CRM storage is
+preserved; this change neither deletes connections nor enables CRM sync.
 
 ## Enablement
 
@@ -57,7 +65,7 @@ to experiment business outcomes or CRM qualification.
 
 ## Data handling and exports
 
-Contacts are fetched only on explicit view/export, never on dashboard mount,
+Contacts are fetched only on explicit export, never on dashboard mount,
 background refresh or metadata loading. No lead table, disk file, server blob,
 localStorage or cached snapshot is created. Closing the panel, changing filters or
 switching accounts clears displayed contacts and cancels obsolete requests. The

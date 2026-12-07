@@ -16,11 +16,6 @@ const platforms = [
     href: "/performance/search-console",
     label: "Google Search Console",
   },
-  {
-    key: "revenue",
-    href: "/performance/revenue",
-    label: "Campaign-to-revenue",
-  },
 ] as const;
 
 function PlatformIcon({
