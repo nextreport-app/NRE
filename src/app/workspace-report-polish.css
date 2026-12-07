@@ -372,3 +372,17 @@ html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-re
 html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step="2"] section:is([aria-labelledby="wizard-campaigns-section-heading"],[aria-labelledby="wizard-objectives-section-heading"]) ul {
   background: #fff;
 }
+
+/* Quiet, consistent secondary actions on the report-ready screen. */
+html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard .nre-wizard-generate-success :is(.nre-wizard-success-secondary,.nre-success-next .nre-next-action) {
+  background: #eaf2ff;
+  border-color: #b9cef0;
+  color: #2459aa;
+}
+html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard .nre-wizard-generate-success :is(.nre-wizard-success-secondary,.nre-success-next .nre-next-action):hover {
+  background: #deebff;
+  border-color: #8aafe9;
+}
+html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard .nre-wizard-generate-success .nre-wizard-success-secondary > :is(a,button) {
+  color: #2459aa;
+}
