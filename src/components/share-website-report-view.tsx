@@ -97,7 +97,7 @@ export function ShareWebsiteReportView({
   return (
     <div
       id={isPrint ? "share-report-print" : "share-report-page"}
-      className="min-h-screen bg-[#0b1220] text-slate-100"
+      className="nre-client-report min-h-screen bg-[#0b1220] text-slate-100"
     >
       <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
         <section className="print-slide mb-8 break-inside-avoid rounded-xl border border-slate-700/60 bg-[#0f172a] p-8">
