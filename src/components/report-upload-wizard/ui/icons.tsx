@@ -87,12 +87,12 @@ export function PptxDownloadIcon() {
   );
 }
 
-export function GoogleDriveIcon() {
+export function GoogleDriveIcon({ monochrome = false }: { monochrome?: boolean }) {
   return (
     <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path fill="#4285F4" d="M8.4 3 2 14.25h6.4L14.8 3H8.4z" />
-      <path fill="#0F9D58" d="M2 14.25 5.2 20h13.6L22 14.25H2z" />
-      <path fill="#FFBA00" d="M14.8 3 22 14.25h-7.2L8.4 3h6.4z" />
+      <path fill={monochrome ? "currentColor" : "#4285F4"} d="M8.4 3 2 14.25h6.4L14.8 3H8.4z" />
+      <path fill={monochrome ? "currentColor" : "#0F9D58"} d="M2 14.25 5.2 20h13.6L22 14.25H2z" />
+      <path fill={monochrome ? "currentColor" : "#FFBA00"} d="M14.8 3 22 14.25h-7.2L8.4 3h6.4z" />
     </svg>
   );
 }
