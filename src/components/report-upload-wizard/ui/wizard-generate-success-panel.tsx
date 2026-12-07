@@ -424,17 +424,22 @@ export function WizardGenerateSuccessPanel({
             What’s next?
           </h3>
           <p className="mt-1 break-words text-sm text-dash-ink-secondary">
-            Continue working with {clientName}.
+            Choose your next step for {clientName}.
           </p>
-          <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-3">
+          <div className="nre-success-next-actions mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <button
               type="button"
               onClick={handleGenerateAnother}
-              className={`${chipClass} nre-next-action nre-next-action-generate min-h-[48px] gap-2 rounded-xl`}
+              aria-label={`Create another report for ${clientName}`}
+              className={`${chipClass} nre-next-action nre-next-action-generate min-h-[48px] gap-2 whitespace-nowrap rounded-xl`}
             >
               <svg aria-hidden="true" className="shrink-0" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
-              New report for this client
+              Create another report
             </button>
+            <Link href="/clients" target="_blank" rel="noopener noreferrer" onClick={persistSnapshotIfReady} className={`${chipClass} nre-next-action nre-next-action-clients min-h-[48px] gap-2 whitespace-nowrap rounded-xl`}>
+              <svg aria-hidden="true" className="shrink-0" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3m3-13v6m-3-3h6"/></svg>
+              Choose another client
+            </Link>
             {clientCardActions(clientId).filter(action => action.icon === "performance" || action.icon === "schedule").map(action => (
               <Link
                 key={action.href}
@@ -442,7 +447,7 @@ export function WizardGenerateSuccessPanel({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={persistSnapshotIfReady}
-                className={`${chipClass} nre-next-action nre-next-action-${action.icon} min-h-[48px] gap-2 rounded-xl`}
+                className={`${chipClass} nre-next-action nre-next-action-${action.icon} min-h-[48px] gap-2 whitespace-nowrap rounded-xl`}
               >
                 <ClientTaskIcon type={action.icon} />
                 {action.icon === "performance" ? "View performance" : "Automate reporting"}
