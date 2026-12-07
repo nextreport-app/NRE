@@ -320,3 +320,9 @@ html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-report-s
 .nre-share-slack,.nre-share-teams { --share-bg:#f4edff; --share-ink:#65408a; --share-border:#d8c3ec; }
 html[data-site-theme="dark"] .nre-report-share :is(.nre-share-whatsapp,.nre-share-email,.nre-share-copy,.nre-share-slack,.nre-share-telegram,.nre-share-teams) { --share-bg:#243448; --share-ink:#daebff; --share-border:#4a6282; }
 .nre-report-share :is(a,button):hover { filter:brightness(.96); }
+
+/* Keep next steps quiet and scannable; the report download remains the main CTA. */
+.nre-report-wizard .nre-success-next-actions .nre-next-action { white-space:nowrap; min-width:0; font-size:.875rem; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard .nre-success-next { background:#f8faff; border-color:#d5e0f1; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard .nre-success-next :is(a,button).nre-next-action-generate { background:#eaf2ff; border-color:#aac7ef; color:#155bb2; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard .nre-success-next :is(a,button).nre-next-action-generate:hover { background:#deebff; border-color:#1769d2; }
