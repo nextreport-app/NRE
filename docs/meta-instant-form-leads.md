@@ -22,7 +22,8 @@ The feature defaults off. Set `META_LEADS_ENABLED=true` only after configuring t
 Meta app for the required lead retrieval permissions and validating the integration
 with assigned Page lead access. Existing reporting OAuth continues to request only
 `ads_read`. The explicit lead-access connection additionally requests
-`pages_show_list`, `pages_read_engagement` and `leads_retrieval`, with rerequest for
+`ads_management`, `pages_manage_ads`, `pages_show_list`, `pages_read_engagement`
+and `leads_retrieval`, while retaining `ads_read` for reporting, with rerequest for
 previously declined scopes. Callback/token encryption uses the existing selected
 client/shared Meta profile flow; no Social app credentials are used or overwritten. A signed lead
 connection intent returns to the same client’s Leads section after consent,
@@ -115,3 +116,26 @@ integration's access to the specific Page in Meta Business Settings / Leads Acce
 The generic Meta permission error is retained for provider rejections because it
 cannot prove which business assignment or app entitlement is missing. Ads Insights
 access and the ability to see lead counts do not grant access to contact details.
+
+## Guide reconciliation (May 21, 2026 revision)
+
+The supplied Meta Retrieving Leads guide explicitly requires ads_management,
+leads_retrieval, pages_show_list, pages_read_engagement and pages_manage_ads for
+full lead and ad-level data, using a Page/User token requested by a person who can
+advertise on the ad account and Page. The lead-only OAuth flow now requests and
+checks this complete set; ordinary reporting consent stays ads_read only. Our
+Graph helper continues to perform GET requests only; requesting a required
+management scope does not introduce campaign-writing operations.
+
+NextReport uses Graph Bulk Read on FORM_ID/leads and builds its own CSV. No webhook
+is needed for on-demand downloads, so pages_manage_metadata is not requested. The
+guide's facebook.com/ads/lead_gen/export_csv URL is a separate export mechanism;
+it is not substituted for authenticated Graph retrieval or treated as a permission
+bypass. Form reuse requires checking each submission's campaign/ad ownership, as
+the existing exporter does. Custom field_data answers are exported; optional
+custom-disclaimer checkbox responses are not included in this release.
+
+An Invalid Scopes: leads_retrieval consent failure remains an app configuration
+issue to resolve in Meta. Adding the other documented scopes in NextReport cannot
+make an unavailable permission valid. Enable the feature only after a successful
+real authorized retrieval and suitable app access for the intended users.

@@ -16,7 +16,9 @@ it("requests lead scopes only through the optional lead connection", () => {
   expect(regular.searchParams.get("scope")).toBe("ads_read");
   expect(leads.searchParams.get("scope")).toContain("leads_retrieval");
   expect(leads.searchParams.get("auth_type")).toBe("rerequest");
-  expect(leads.searchParams.get("scope")).not.toContain("ads_management");
+  expect(leads.searchParams.get("scope")).toContain("ads_management");
+  expect(leads.searchParams.get("scope")).toContain("pages_manage_ads");
+  expect(leads.searchParams.get("scope")).not.toContain("pages_manage_metadata");
 });
 it("bounds date ranges to recent real UTC days without future dates", () => {
   const now = new Date("2026-12-05T12:00Z");

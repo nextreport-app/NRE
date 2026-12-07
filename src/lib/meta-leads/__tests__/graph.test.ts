@@ -343,6 +343,8 @@ it("identifies missing, declined and expired scopes without blaming Page access"
     response({
       data: [
         { permission: "ads_read", status: "granted" },
+        { permission: "ads_management", status: "granted" },
+        { permission: "pages_manage_ads", status: "granted" },
         { permission: "pages_show_list", status: "granted" },
         { permission: "pages_read_engagement", status: "granted" },
         { permission: "leads_retrieval", status: "declined" },
@@ -360,6 +362,8 @@ it("identifies missing, declined and expired scopes without blaming Page access"
     response({
       data: [
         { permission: "ads_read", status: "granted" },
+        { permission: "ads_management", status: "granted" },
+        { permission: "pages_manage_ads", status: "granted" },
         { permission: "pages_show_list", status: "expired" },
         { permission: "pages_read_engagement", status: "granted" },
         { permission: "leads_retrieval", status: "granted" },
@@ -375,6 +379,8 @@ it("allows all granted lead permissions to proceed", async () => {
     response({
       data: [
         "ads_read",
+        "ads_management",
+        "pages_manage_ads",
         "pages_show_list",
         "pages_read_engagement",
         "leads_retrieval",
@@ -384,4 +390,20 @@ it("allows all granted lead permissions to proceed", async () => {
   await expect(
     requireLeadPermissions(token, deadline()),
   ).resolves.toBeUndefined();
+});
+
+it("rejects a reporting/lead token missing the documented management scopes", async () => {
+  fetcher.mockResolvedValue(
+    response({
+      data: [
+        "ads_read",
+        "pages_show_list",
+        "pages_read_engagement",
+        "leads_retrieval",
+      ].map((permission) => ({ permission, status: "granted" })),
+    }),
+  );
+  await expect(requireLeadPermissions(token, deadline())).rejects.toMatchObject(
+    { status: 403, missingPermissions: ["ads_management", "pages_manage_ads"] },
+  );
 });
