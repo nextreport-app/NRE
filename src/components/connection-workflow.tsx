@@ -6,6 +6,11 @@ export const CONNECTIONS_CHANGED = "nextreport:connections-changed";
 export function announceConnectionChange() {
   window.dispatchEvent(new Event("nextreport:connection-saved"));
 }
+/** Stateful screens may consume this update without replacing their React tree. */
+export function refreshAfterConnection(refreshRoute: () => void) {
+  const event = new Event(CONNECTIONS_CHANGED, { cancelable: true });
+  if (window.dispatchEvent(event)) refreshRoute();
+}
 const completionParams = [
   "meta_ads_connected",
   "ga4_connected",
@@ -29,8 +34,7 @@ export function ConnectionWorkflow({ viewerId }: { viewerId: string }) {
     let channel: BroadcastChannel | null = null;
     const refresh = () => {
       pendingUntil = 0;
-      window.dispatchEvent(new Event(CONNECTIONS_CHANGED));
-      router.refresh();
+      refreshAfterConnection(() => router.refresh());
     };
     const receive = (token: unknown) => {
       if (

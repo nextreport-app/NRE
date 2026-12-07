@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+vi.mock("../pptx/google-slides-compatibility", () => ({ preparePptxForGoogleSlides: vi.fn(async (buffer: Buffer) => buffer) }));
 import {
   buildGoogleDriveConnectUrl,
   DEFAULT_DRIVE_FOLDER_NAME,

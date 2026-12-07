@@ -226,7 +226,8 @@ export function WizardGenerateStep() {
                   className="mt-1 w-full rounded-md border border-dash-border bg-dash-bg px-3 py-2 text-[14px] text-dash-ink outline-none focus:border-dash-accent"
                 />
                 <p className="mt-1 text-[14px] text-dash-ink-secondary">
-                  Open Google Drive → navigate to your folder → right-click → Get link → Copy link → paste it here
+                  Open Google Drive → navigate to your folder → right-click → Share → Copy link → paste it here
+                  <span className="mt-1 block">Restricted folders work if your connected Google account can add files.</span>
                 </p>
                 {driveLinkFormatError ? <p className="mt-1 text-[14px] text-red-400">{driveLinkFormatError}</p> : null}
               </div>

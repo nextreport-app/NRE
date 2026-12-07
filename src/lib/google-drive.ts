@@ -25,6 +25,7 @@
  * calls, zero extra scope, zero verification requirement.
  */
 
+import { preparePptxForGoogleSlides } from "./pptx/google-slides-compatibility";
 import { randomUUID } from "node:crypto";
 
 export const GOOGLE_DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
@@ -154,7 +155,8 @@ export async function uploadPptxAsGoogleSlides(
     mimeType: GOOGLE_SLIDES_MIME_TYPE,
   };
   if (parentId) metadata.parents = [parentId];
-  const body = buildMultipartBody(metadata, pptxBuffer, boundary);
+  const conversionCopy = await preparePptxForGoogleSlides(pptxBuffer);
+  const body = buildMultipartBody(metadata, conversionCopy, boundary);
 
   const res = await fetch(
     `${GOOGLE_DRIVE_UPLOAD_URL}?uploadType=multipart&fields=id,webViewLink&supportsAllDrives=true`,

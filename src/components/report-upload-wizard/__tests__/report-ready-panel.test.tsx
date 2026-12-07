@@ -16,6 +16,9 @@ describe("concise generated-report panel",()=>{
     expect(html.indexOf("Edit browser report")).toBeGreaterThan(html.indexOf("success-share-heading"));
     expect(html).not.toContain("Changes stay within each version.");
     expect(html).toContain("Connect Google Drive"); expect(html).toContain("Google Slides");
+    expect(html).toContain("/api/google-drive/connect?clientId=client");
+    expect(html).toContain('target="_blank"');
+    for (const channel of ["whatsapp","email","copy","slack","telegram","teams"]) expect(html).toContain(`nre-share-${channel}`);
   });
   it("includes report-aware help and a client-specific restart with one client-switch location",()=>{
     const html=renderToStaticMarkup(<WizardGenerateSuccessPanel {...props}/>);

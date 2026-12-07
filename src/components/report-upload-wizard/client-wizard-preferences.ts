@@ -74,3 +74,8 @@ export function rememberCompletedImportMethod(userId: string | undefined, mode: 
   try { localStorage.setItem(`nre.recentImportMethod.${userId}`, mode); }
   catch { /* Storage can be unavailable in private browsing. */ }
 }
+
+/** A fresh wizard uses API only when this client has a usable Meta binding. */
+export function defaultWizardImportMethod({ apiAvailable, metaConfigured, metaConnected, adAccountId }: { apiAvailable: boolean; metaConfigured: boolean; metaConnected: boolean; adAccountId?: string | null }): "api" | "csv" {
+  return apiAvailable && metaConfigured && metaConnected && /^(act_)?\d+$/.test(adAccountId ?? "") ? "api" : "csv";
+}
