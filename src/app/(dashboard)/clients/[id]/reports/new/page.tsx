@@ -130,7 +130,7 @@ export default async function NewReportPage({
   }
 
   return (
-    <div className="nre-report-wizard-page mx-auto w-full max-w-3xl">
+    <div className="mx-auto max-w-3xl">
       {automationCadence && (
         <Link
           href={`/clients/${id}/schedules`}

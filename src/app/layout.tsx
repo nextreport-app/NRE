@@ -3,7 +3,6 @@ import { GTM_CONSENT_BOOT_SCRIPT } from "@/lib/analytics";
 import { Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
 import "./workspace-report-polish.css";
-import "./wizard-blue-studio.css";
 import { Providers } from "@/components/providers";
 import { SITE_THEME_BOOT_SCRIPT } from "@/lib/site-theme";
 import { SiteChromeFooter } from "@/components/site-chrome-footer";
