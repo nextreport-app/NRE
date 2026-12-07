@@ -347,15 +347,19 @@ html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-re
   border-color: #dce6f5;
 }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step] :is(.text-dash-ink-muted,.text-slate-200) { color: #586b83; }
-html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step] :is(.nre-wizard-client-bar,.nre-wizard-stage-heading) { background: linear-gradient(115deg,#edf4ff,#fafcff); border-color: #dce6f5; border-left-color: #2265de; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step] :is(.nre-wizard-client-bar,.nre-wizard-stage-heading) { background: #f0f5ff; border-color: #dce6f5; border-left-color: #2265de; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step] .nre-wizard-progress { background: #f0f5ff; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step] .nre-wizard-progress button.nre-wizard-step-current { background: #2265de; border-color: #2265de; color: #fff; }
-html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step] .nre-wizard-step-content { background: linear-gradient(135deg,#f5f8ff,#ffffff 45%); border-color: #dce6f5; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step] .nre-wizard-step-content { background: #f5f8ff; border-color: #dce6f5; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step] .nre-wizard-metrics { background: transparent; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step] :is(.nre-wizard-cover-budget,.nre-wizard-branding,.nre-wizard-review-stage,.nre-success-next) { background: #f5f8ff; border-color: #dce6f5; }
-html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step] .nre-campaign-metric-header { background: linear-gradient(110deg,#edf4ff,#fafcff); border-color: #dce6f5; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step] .nre-campaign-metric-header { background: #f0f5ff; border-color: #dce6f5; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step] .nre-wizard-generate-success__header { background: linear-gradient(115deg,#eaf2ff,#f0f9f6); }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step] .nre-report-share { background: #f8faff; border-color: #dce6f5; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step] :is(button[class~="bg-dash-accent"],.nre-wizard-success-primary) { background-color: #2265de; border-color: #2265de; color: #fff; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step] :is(button[class~="bg-dash-accent"],.nre-wizard-success-primary):hover { background-color: #1b53bc; border-color: #1b53bc; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step] button[class~="bg-dash-accent"]:disabled { background-color: #64748b; border-color: #64748b; }
+
+/* Keep ordinary section fills flat; the report-ready header is celebratory. */
+html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step] .nre-wizard-success-body { background: #fff; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step] .nre-report-share :is(.nre-share-whatsapp,.nre-share-email,.nre-share-copy,.nre-share-slack,.nre-share-telegram,.nre-share-teams) { --share-bg: #f0f5ff; }
