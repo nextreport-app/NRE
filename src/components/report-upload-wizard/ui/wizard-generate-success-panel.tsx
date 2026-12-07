@@ -154,8 +154,6 @@ export function WizardGenerateSuccessPanel({
     }
   }
 
-  const shareViewCopySplitClass =
-    "nre-wizard-success-secondary inline-flex min-h-[44px] shrink-0 overflow-hidden rounded-lg border border-dash-border bg-dash-sidebar/60";
 
   return (
     <>
@@ -240,11 +238,11 @@ export function WizardGenerateSuccessPanel({
             </ReportDownloadLink>
             {hasGoogleDriveConnected ? (driveSaveUrl && !driveSaving ? (
               <a href={driveSaveUrl} target="_blank" rel="noopener noreferrer" className={`${secondaryExportClass} nre-report-access-action`}>
-                <GoogleDriveIcon />
+                <GoogleDriveIcon monochrome />
                 Open in Drive
               </a>
             ) : <button type="button" onClick={handleSaveButtonClick} disabled={driveSaving} aria-busy={driveSaving || undefined} className={`${secondaryExportClass} nre-report-access-action`}>
-                {driveSaving ? <OperationProgressRing progress={driveProgress} label="Saving report to Drive" /> : <GoogleDriveIcon />}
+                {driveSaving ? <OperationProgressRing progress={driveProgress} label="Saving report to Drive" /> : <GoogleDriveIcon monochrome />}
                 {driveSaving ? "Saving…" : "Save to Drive"}
               </button>
             ) : <Link href={`/api/google-drive/connect?clientId=${encodeURIComponent(clientId)}`} target="_blank" rel="noopener noreferrer" onClick={persistSnapshotIfReady} className={secondaryExportClass}><GoogleDriveIcon />Connect Google Drive ↗</Link>}
@@ -267,38 +265,17 @@ export function WizardGenerateSuccessPanel({
               Live report URL
             </label>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
-              <div
-                id="wizard-live-report-url"
-                className="min-w-0 flex-1 break-all rounded-lg border border-dash-border bg-dash-sidebar px-3 py-2.5 font-mono text-[12px] text-dash-ink-secondary sm:text-[13px]"
-              >
-                {reportUrl.replace(/^https?:\/\//, "")}
+              <div id="wizard-live-report-url" className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-dash-border bg-dash-sidebar px-3 py-1.5">
+                <span className="min-w-0 flex-1 break-all font-mono text-[12px] text-dash-accent sm:text-[13px]">{reportUrl.replace(/^https?:\/\//, "")}</span>
+                <button type="button" onClick={() => void onCopyShareLink()} title={shareLinkCopied ? "Link copied" : "Copy link"} aria-label={shareLinkCopied ? "Link copied" : "Copy link"} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-dash-accent transition-colors hover:bg-dash-border/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent">
+                  {shareLinkCopied ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg> : <LinkIcon />}
+                  <span className="sr-only" role="status">{shareLinkCopied ? "Link copied" : ""}</span>
+                </button>
               </div>
-              <div className="flex w-full shrink-0 flex-col gap-1 sm:w-auto">
-                <div className={shareViewCopySplitClass}>
-                  <a
-                    href={reportUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="View report (opens in a new tab)"
-                    title="Open report in a new tab"
-                    className="nre-report-access-action flex min-w-0 flex-1 items-center justify-center gap-1.5 px-4 py-2.5 text-[14px] font-semibold text-dash-ink transition-colors hover:bg-dash-border/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-dash-accent"
-                  >
-                    View
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3h7v7m0-7L10 14"/><path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/></svg>
-                  </a>
-                  <div className="w-px self-stretch bg-dash-border" role="separator" aria-hidden />
-                  <button
-                    type="button"
-                    onClick={() => void onCopyShareLink()}
-                    className="flex shrink-0 items-center justify-center gap-2 px-3.5 py-2.5 text-sm text-dash-ink-secondary transition-colors hover:bg-dash-border/80 hover:text-dash-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-dash-accent"
-                    aria-label={shareLinkCopied ? "Link copied" : "Copy link"}
-                  >
-                    <LinkIcon />
-                    <span aria-live="polite">{shareLinkCopied ? "Copied" : "Copy link"}</span>
-                  </button>
-                </div>
-
-              </div>
+              <a href={reportUrl} target="_blank" rel="noopener noreferrer" aria-label="View report (opens in a new tab)" title="Open report in a new tab" className="nre-report-access-action inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-dash-accent px-5 py-2.5 text-[14px] font-semibold text-dash-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent">
+                View
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3h7v7m0-7L10 14"/><path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/></svg>
+              </a>
             </div>
             <div className="flex flex-wrap gap-2">
               <a

@@ -42,7 +42,7 @@ describe("concise generated-report panel",()=>{
     expect(html).toContain("Folder editor");expect(html).toContain("Save to Drive");
     expect(html).not.toContain("Connect Google Drive");
     const saved=renderToStaticMarkup(<WizardGenerateSuccessPanel {...props} hasGoogleDriveConnected driveSaveUrl="https://drive.google.com/file/d/example"/>);
-    expect(saved).toContain('Open in Drive');expect(saved).not.toContain('role="progressbar"');expect(saved).toContain('fill="#4285F4"');
+    expect(saved).toContain('Open in Drive');expect(saved).not.toContain('role="progressbar"');expect(saved).toContain('fill="currentColor"');expect(saved).not.toContain('fill="#4285F4"');
     const saving=renderToStaticMarkup(<WizardGenerateSuccessPanel {...props} hasGoogleDriveConnected driveSaving/>);
     expect(saving).toContain('aria-label="Saving report to Drive"');expect(saving).toContain('aria-busy="true"');
   });
@@ -51,4 +51,18 @@ describe("concise generated-report panel",()=>{
     expect(html.match(/Download PPTX/g)).toHaveLength(1);
     expect(html).toContain("Live link is still preparing");
   });
+});
+
+it("places the copy control inside the URL field and gives View its own rounded link", () => {
+ const html=renderToStaticMarkup(<WizardGenerateSuccessPanel {...props}/>);
+ const urlStart=html.indexOf('id="wizard-live-report-url"');
+ const copyStart=html.indexOf('title="Copy link"',urlStart);
+ const viewStart=html.indexOf('aria-label="View report (opens in a new tab)"',urlStart);
+ expect(copyStart).toBeGreaterThan(urlStart);
+ expect(viewStart).toBeGreaterThan(copyStart);
+ expect(html).not.toContain('role="separator"');
+ expect(html.slice(viewStart,viewStart+600)).toContain('rounded-lg');
+ const copied=renderToStaticMarkup(<WizardGenerateSuccessPanel {...props} shareLinkCopied/>);
+ expect(copied).toContain('title="Link copied"');
+ expect(copied).toContain('role="status">Link copied');
 });
