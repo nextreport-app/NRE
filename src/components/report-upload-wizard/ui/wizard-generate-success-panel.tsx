@@ -239,11 +239,11 @@ export function WizardGenerateSuccessPanel({
               Download PPTX
             </ReportDownloadLink>
             {hasGoogleDriveConnected ? (driveSaveUrl && !driveSaving ? (
-              <a href={driveSaveUrl} target="_blank" rel="noopener noreferrer" className={secondaryExportClass}>
+              <a href={driveSaveUrl} target="_blank" rel="noopener noreferrer" className={`${secondaryExportClass} nre-report-access-action`}>
                 <GoogleDriveIcon />
                 Open in Drive
               </a>
-            ) : <button type="button" onClick={handleSaveButtonClick} disabled={driveSaving} aria-busy={driveSaving || undefined} className={secondaryExportClass}>
+            ) : <button type="button" onClick={handleSaveButtonClick} disabled={driveSaving} aria-busy={driveSaving || undefined} className={`${secondaryExportClass} nre-report-access-action`}>
                 {driveSaving ? <OperationProgressRing progress={driveProgress} label="Saving report to Drive" /> : <GoogleDriveIcon />}
                 {driveSaving ? "Saving…" : "Save to Drive"}
               </button>
@@ -281,7 +281,7 @@ export function WizardGenerateSuccessPanel({
                     rel="noopener noreferrer"
                     aria-label="View report (opens in a new tab)"
                     title="Open report in a new tab"
-                    className="flex min-w-0 flex-1 items-center justify-center gap-1.5 px-4 py-2.5 text-[14px] font-semibold text-dash-ink transition-colors hover:bg-dash-border/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-dash-accent"
+                    className="nre-report-access-action flex min-w-0 flex-1 items-center justify-center gap-1.5 px-4 py-2.5 text-[14px] font-semibold text-dash-ink transition-colors hover:bg-dash-border/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-dash-accent"
                   >
                     View
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3h7v7m0-7L10 14"/><path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/></svg>
