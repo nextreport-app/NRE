@@ -125,7 +125,7 @@ describe("CSV-first reporting cutoff", () => {
   });
   it("shows the amber cutoff note only when the CSV ends before yesterday", () => {
     const html=renderToStaticMarkup(<CsvReportingDateNote bounds={bounds} timezone={timezone} now={now}/>);
-    expect(html).toContain("October 31, 2026");expect(html).toContain("November 1, 2026");expect(html).toContain("Review the reporting dates shown or continue anyway.");
+    expect(html).toContain("October 31, 2026");expect(html).not.toContain("November 1, 2026");expect(html).toContain("Review the reporting dates shown or continue anyway.");
     expect(renderToStaticMarkup(<CsvReportingDateNote bounds={{...bounds,maxIso:"2026-11-01"}} timezone={timezone} now={now}/>)).toBe("");
   });
 });
@@ -144,7 +144,7 @@ describe("cutoff notice respects selected report scope and source", () => {
   expect(renderToStaticMarkup(<CsvReportingDateNote bounds={oldBounds} timezone="UTC" now={clock} dateMode="custom"/>)).toBe("");
  });
  it("retains the warning for automatic weekly presets on stale CSV data", () => {
-  expect(renderToStaticMarkup(<CsvReportingDateNote bounds={oldBounds} timezone="UTC" now={clock}/>)).toContain("does not include yesterday");
+  expect(renderToStaticMarkup(<CsvReportingDateNote bounds={oldBounds} timezone="UTC" now={clock}/>)).toContain("Review the reporting dates shown or continue anyway.");
  });
 });
 
@@ -152,6 +152,6 @@ describe("cutoff notice respects selected report scope and source", () => {
 it("retains stale-data guidance for automatic comparison and daily presets", () => {
  const bounds={minIso:"2026-10-01",maxIso:"2026-10-31"};
  for(const reportType of ["COMPARISON","DAY_BREAKDOWN"]){
-  expect(renderToStaticMarkup(<CsvReportingDateNote bounds={bounds} timezone="UTC" now={new Date("2026-11-14T12:00:00Z")} reportType={reportType} automaticPreset/>)).toContain("does not include yesterday");
+  expect(renderToStaticMarkup(<CsvReportingDateNote bounds={bounds} timezone="UTC" now={new Date("2026-11-14T12:00:00Z")} reportType={reportType} automaticPreset/>)).toContain("Review the reporting dates shown or continue anyway.");
  }
 });

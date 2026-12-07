@@ -51,3 +51,13 @@ describe("recent successful import method across clients", () => {
     expect(() => rememberCompletedImportMethod("user", "api")).not.toThrow();
   });
 });
+
+it("defaults fresh connected clients to API and incomplete/offline connections to CSV", async () => {
+  const { defaultWizardImportMethod }=await import("../client-wizard-preferences");
+  const ready={apiAvailable:true,metaConfigured:true,metaConnected:true,adAccountId:"act_123"};
+  expect(defaultWizardImportMethod(ready)).toBe("api");
+  expect(defaultWizardImportMethod({...ready,metaConnected:false})).toBe("csv");
+  expect(defaultWizardImportMethod({...ready,adAccountId:null})).toBe("csv");
+  expect(defaultWizardImportMethod({...ready,apiAvailable:false})).toBe("csv");
+  expect(defaultWizardImportMethod({...ready,metaConfigured:false})).toBe("csv");
+});

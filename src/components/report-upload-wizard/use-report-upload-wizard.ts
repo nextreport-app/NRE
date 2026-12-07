@@ -104,7 +104,7 @@ import {
   readStoredWizardPlatform,
   saveWizardPlatformChoice,
 } from "./platform-storage";
-import { readRecentImportMethod, rememberCompletedImportMethod, readClientWizardPreferences, saveClientWizardPreferences } from "./client-wizard-preferences";
+import { defaultWizardImportMethod, readRecentImportMethod, rememberCompletedImportMethod, readClientWizardPreferences, saveClientWizardPreferences } from "./client-wizard-preferences";
 import { useWizardReportDesign } from "./use-wizard-report-design";
 import type { ReportDesignSelection } from "@/lib/nre/report-design-selection";
 import { clearWizardDraft } from "@/lib/nre/wizard-draft";
@@ -293,7 +293,7 @@ export function useReportUploadWizard({
   // ultimately sent to the server). A mismatch between the two pauses on
   // step 1 with an inline warning instead of dispatching forward — see
   // handleAnalyze/handleMismatchContinueAnyway/handleMismatchGoBack.
-  const [dataSourceMode, setDataSourceMode] = useState<WizardDataSource>(automationCadence ? "api" : "csv");
+  const [dataSourceMode, setDataSourceMode] = useState<WizardDataSource>(automationCadence ? "api" : defaultWizardImportMethod({apiAvailable:apiSyncEnabled,metaConfigured,metaConnected,adAccountId:initialLinkedMetaAdAccountId}));
   const [hasSavedImportSource, setHasSavedImportSource] = useState(false);
   const [mtdFile, setMtdFile] = useState<File | null>(null);
   /** Parsed CSV cache from /analyze — metrics, preview, and generate reuse this instead of re-uploading. */
@@ -588,7 +588,7 @@ export function useReportUploadWizard({
     }
     // Recent completed usage takes precedence over a different client's old choice.
     const recentMode = readRecentImportMethod(userId, apiSyncEnabled);
-    const source = recentMode ?? (prefs?.dataSourceMode === "api" && !apiSyncEnabled ? "csv" : prefs?.dataSourceMode) ?? "csv";
+    const source = recentMode ?? (prefs?.dataSourceMode === "api" && !apiSyncEnabled ? "csv" : prefs?.dataSourceMode) ?? defaultWizardImportMethod({apiAvailable:apiSyncEnabled,metaConfigured,metaConnected,adAccountId:initialLinkedMetaAdAccountId});
     setDataSourceMode(source);
     setHasSavedImportSource(recentMode !== null || !!prefs?.dataSourceMode);
     // Do not persist the initial defaults before restored state has committed.
@@ -596,7 +596,7 @@ export function useReportUploadWizard({
     let cancelled = false;
     queueMicrotask(() => { if (!cancelled) clientPrefsHydratedRef.current = true; });
     return () => { cancelled = true; clientPrefsHydratedRef.current = false; };
-  }, [clientId, userId, apiSyncEnabled, automationCadence]);
+  }, [clientId, userId, apiSyncEnabled, automationCadence, metaConfigured, metaConnected, initialLinkedMetaAdAccountId]);
 
   useEffect(() => {
     if (!clientPrefsHydratedRef.current) return;
@@ -956,11 +956,16 @@ export function useReportUploadWizard({
   );
 
   useEffect(() => {
-    const refreshAccountBranding = () => {
-      void fetch(`/api/account?clientId=${encodeURIComponent(clientId)}`)
+    let active = true;
+    let revision = 0;
+    const refreshAccountBranding = (event: Event) => {
+      const requestRevision = ++revision;
+      // Handle connection updates in place: route refresh can remount an active wizard.
+      if (event.type === "nextreport:connections-changed") event.preventDefault();
+      void fetch(`/api/account?clientId=${encodeURIComponent(clientId)}`, { cache: "no-store" })
         .then((res) => (res.ok ? res.json() : null))
         .then((json) => {
-          if (!json) return;
+          if (!json || !active || requestRevision !== revision) return;
           setHasGoogleDriveConnected(json.googleDriveEnabled === true);
           if(json.providerStatus) setProviderStatus(json.providerStatus);
           const name = typeof json.agencyName === "string" ? json.agencyName.trim() : "";
@@ -986,10 +991,12 @@ export function useReportUploadWizard({
     window.addEventListener("nextreport:connections-changed", refreshAccountBranding);
     window.addEventListener("focus", refreshAccountBranding);
     const onVisibility = () => {
-      if (document.visibilityState === "visible") refreshAccountBranding();
+      if (document.visibilityState === "visible") refreshAccountBranding(new Event("visibilitychange"));
     };
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      active = false;
+      revision++;
       window.removeEventListener("nextreport:connections-changed", refreshAccountBranding);
       window.removeEventListener("focus", refreshAccountBranding);
       document.removeEventListener("visibilitychange", onVisibility);
@@ -2690,7 +2697,7 @@ export function useReportUploadWizard({
     setMismatchWarning(false);
     setDetectedPlatform(null);
     setPlatform("META");
-    setDataSourceMode(automationCadence ? "api" : readRecentImportMethod(userId, apiSyncEnabled) ?? "csv");
+    setDataSourceMode(automationCadence ? "api" : readRecentImportMethod(userId, apiSyncEnabled) ?? defaultWizardImportMethod({apiAvailable:apiSyncEnabled,metaConfigured,metaConnected:providerStatus.metaConnected,adAccountId:linkedMetaAdAccountId}));
     setApiSyncStatus("idle");
     setApiSyncError(null);
     setApiSyncHybridImport(false);

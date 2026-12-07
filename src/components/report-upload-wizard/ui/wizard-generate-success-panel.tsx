@@ -247,7 +247,7 @@ export function WizardGenerateSuccessPanel({
                 {driveSaving ? <OperationProgressRing progress={driveProgress} label="Saving report to Drive" /> : <GoogleDriveIcon />}
                 {driveSaving ? "Saving…" : "Save to Drive"}
               </button>
-            ) : <Link href={`/clients/${clientId}#provider-connections`} target="_blank" rel="noopener noreferrer" onClick={persistSnapshotIfReady} className={secondaryExportClass}>Connect Google Drive</Link>}
+            ) : <Link href={`/api/google-drive/connect?clientId=${encodeURIComponent(clientId)}`} target="_blank" rel="noopener noreferrer" onClick={persistSnapshotIfReady} className={secondaryExportClass}><GoogleDriveIcon />Connect Google Drive ↗</Link>}
           </div>
           <p className="mt-3 text-xs leading-relaxed text-dash-ink-secondary">Edit your downloaded PPTX in PowerPoint or your saved Google Slides copy in Slides.</p>
         </section>
@@ -255,9 +255,9 @@ export function WizardGenerateSuccessPanel({
         {publishedAt && <p className="text-sm text-dash-ink-secondary">Published edits are live.</p>}
         {/* Section C — share with client */}
         {shareToken && reportUrl && shareInput ? (
-          <section aria-labelledby="success-share-heading" className="space-y-3 rounded-lg border border-dash-border bg-dash-bg/30 p-4">
+          <section aria-labelledby="success-share-heading" className="nre-report-share space-y-3 rounded-lg border border-dash-border bg-dash-bg/30 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 id="success-share-heading" className="text-sm font-semibold text-dash-ink">Share browser report</h3>
+              <h3 id="success-share-heading" className="text-sm font-semibold text-dash-ink"><span aria-hidden="true" className="mr-2 inline-flex align-middle text-dash-accent"><LinkIcon /></span>Share browser report</h3>
               {previewHref ? <Link href={previewHref} className="text-sm font-medium text-dash-accent hover:underline" onClick={() => {
                 persistGenerateSnapshot({ reportId: reportId!, downloadUrl, shareToken });
               }}>{reportType === "COMPARISON" ? "Review browser report" : "Edit browser report"}</Link> : null}
@@ -302,19 +302,19 @@ export function WizardGenerateSuccessPanel({
                 href={buildClientReportWhatsAppShareUrl(shareInput)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={chipClass}
+                className={`${chipClass} nre-share-whatsapp`}
               >
                 <WhatsAppBrandIcon />
                 WhatsApp
               </a>
-              <a href={buildClientReportMailtoShareUrl(shareInput)} className={chipClass}>
+              <a href={buildClientReportMailtoShareUrl(shareInput)} className={`${chipClass} nre-share-email`}>
                 <MailIcon />
                 Email
               </a>
               <button
                 type="button"
                 onClick={() => void onCopyClientShareMessage()}
-                className={chipClass}
+                className={`${chipClass} nre-share-copy`}
                 aria-live="polite"
               >
                 <CopyIcon />
@@ -336,12 +336,12 @@ export function WizardGenerateSuccessPanel({
                     href={buildClientReportSlackShareUrl(shareInput)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={chipClass}
+                    className={`${chipClass} nre-share-slack`}
                   >
                     <SlackBrandIcon />
                     Slack
                   </a>
-                  <a href={buildTelegramShareUrl(reportUrl)} target="_blank" rel="noopener noreferrer" className={chipClass}>
+                  <a href={buildTelegramShareUrl(reportUrl)} target="_blank" rel="noopener noreferrer" className={`${chipClass} nre-share-telegram`}>
                     <TelegramBrandIcon />
                     Telegram
                   </a>
@@ -349,13 +349,13 @@ export function WizardGenerateSuccessPanel({
                     href={buildClientReportTeamsShareUrl(shareInput)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={chipClass}
+                    className={`${chipClass} nre-share-teams`}
                   >
                     <TeamsBrandIcon />
                     Teams
                   </a>
                   {driveSaveUrl ? (
-                    <button type="button" onClick={handleCopyLink} className={chipClass}>
+                    <button type="button" onClick={handleCopyLink} className={`${chipClass} nre-share-copy`}>
                       <CopyIcon />
                       {copied ? "Copied!" : "Copy Drive link"}
                     </button>
@@ -410,7 +410,7 @@ export function WizardGenerateSuccessPanel({
             <div className="rounded-lg border border-dash-border bg-dash-bg/30 px-4 py-3">
               <h3 id="success-drive-heading" className="text-sm font-semibold text-dash-ink">Google Slides</h3>
               <p className="mt-2 text-sm leading-relaxed text-dash-ink-secondary">Connect Google Drive to save an editable Google Slides copy and choose its destination folder.</p>
-              <Link href={`/clients/${clientId}#provider-connections`} target="_blank" rel="noopener noreferrer" onClick={persistSnapshotIfReady} className="mt-3 inline-block text-sm font-medium text-dash-accent hover:underline">Connect Google Drive ↗</Link>
+              <Link href={`/api/google-drive/connect?clientId=${encodeURIComponent(clientId)}`} target="_blank" rel="noopener noreferrer" onClick={persistSnapshotIfReady} className="mt-3 inline-block text-sm font-medium text-dash-accent hover:underline">Connect Google Drive ↗</Link>
             </div>
           )}
         </section>

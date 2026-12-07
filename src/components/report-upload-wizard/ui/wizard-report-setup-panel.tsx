@@ -268,7 +268,7 @@ export function WizardReportSetupPanel({
       )}
       <dl className="mt-4 space-y-3 text-sm">
         <div>
-          <dt className="font-medium text-dash-ink">What you get</dt>
+          <dt className="font-medium text-dash-accent">What you get</dt>
           <dd className="mt-0.5 text-dash-ink-secondary">
             {reportSelection
               ? reportSelection.kind === "CREATIVE"
@@ -280,7 +280,7 @@ export function WizardReportSetupPanel({
           </dd>
         </div>
         <div>
-          <dt className="font-medium text-dash-ink">
+          <dt className="font-medium text-dash-accent">
             {source === "api" ? "Data needed" : "CSV needed"}
           </dt>
           <dd className="mt-0.5 text-dash-ink-secondary">
