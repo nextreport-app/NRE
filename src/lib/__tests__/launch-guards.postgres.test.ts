@@ -6,7 +6,7 @@ const provider = vi.hoisted(() => ({ plans: { fetch: vi.fn() }, customers: { cre
 vi.mock("@/lib/razorpay", async original => ({ ...await original<typeof import("../razorpay")>(), razorpayClient: () => provider }));
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/billing-user-emails", () => ({ sendSubscriptionConfirmedEmail: vi.fn().mockResolvedValue({ accepted: true }) }));
-vi.mock("@/lib/inbound-notifications", () => ({ notifyBillingNewSubscription: vi.fn() }));
+vi.mock("@/lib/admin-billing-alerts", () => ({ sendAdminPaymentAlert: vi.fn().mockResolvedValue({ accepted: true }) }));
 import { prisma } from "../prisma";
 import { createClientWithinCapacity } from "../atomic-client-create";
 import { createReportWithinCapacity, claimReportGeneration, failReportGeneration } from "../report-capacity";

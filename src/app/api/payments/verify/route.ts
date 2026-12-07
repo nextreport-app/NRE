@@ -5,7 +5,7 @@ import { applyCapturedPayment } from "@/lib/billing-entitlements";
 import { isPlanId, verifyPaymentSignature, verifySubscriptionPaymentSignature } from "@/lib/razorpay";
 import { apiErrorResponse } from "@/lib/api-error";
 import { sendSubscriptionConfirmedEmail } from "@/lib/billing-user-emails";
-import { notifyBillingNewSubscription } from "@/lib/inbound-notifications";
+import { sendAdminPaymentAlert } from "@/lib/admin-billing-alerts";
 
 /**
  * The only place a user's plan actually changes. The frontend reporting a
@@ -71,19 +71,15 @@ export async function POST(req: Request) {
   try {
     const entitlement = await applyCapturedPayment(razorpay_payment_id,
       isSubscriptionFlow ? razorpay_subscription_id : razorpay_order_id, session.user.id);
-    if (!entitlement.newlyApplied) return NextResponse.json({ success: true });
 
     const email = session.user.email ?? "unknown";
-    notifyBillingNewSubscription({
-      email,
-      name: session.user.name,
-      planId: entitlement.planId,
-      paymentId: razorpay_payment_id,
-    });
-    if (email !== "unknown") {
+    if (entitlement.newlyApplied && email !== "unknown") {
       await sendSubscriptionConfirmedEmail({ userId: session.user.id, paymentId: razorpay_payment_id, to: email, name: session.user.name, planId: entitlement.planId }).catch(err => console.error("[billing:confirmation-queue]", err));
     }
 
+    // Owner notification failures must not turn a verified purchase into a checkout error.
+    // The signed webhook remains retryable and uses the same persisted payment key.
+    await sendAdminPaymentAlert(razorpay_payment_id).catch(err => console.error("[billing:admin-alert-queue]", err));
     return NextResponse.json({ success: true });
   } catch (err) {
     return apiErrorResponse(err, "payments:verify");

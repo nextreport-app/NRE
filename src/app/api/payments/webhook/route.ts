@@ -1,4 +1,4 @@
-import { notifyBillingNewSubscription } from "@/lib/inbound-notifications";
+import { sendAdminPaymentAlert } from "@/lib/admin-billing-alerts";
 import { sendSubscriptionConfirmedEmail } from "@/lib/billing-user-emails";
 import { ServiceError } from "@/lib/service-error";
 import { NextResponse } from "next/server";
@@ -33,10 +33,10 @@ export async function POST(req: Request) {
         if (entitlement.newlyApplied) {
           const user = await prisma.user.findUnique({ where: { id: checkout.userId }, select: { email: true, name: true } });
           if (user) {
-            notifyBillingNewSubscription({ email: user.email, name: user.name, planId: entitlement.planId, paymentId });
             await sendSubscriptionConfirmedEmail({ userId: checkout.userId, paymentId, to: user.email, name: user.name, planId: entitlement.planId }).catch(err => console.error("[billing:confirmation-queue]", err));
           }
         }
+        await sendAdminPaymentAlert(paymentId);
       }
       else throw new ServiceError("Checkout metadata is not available yet; retry or reconcile this payment.", 503);
     }
