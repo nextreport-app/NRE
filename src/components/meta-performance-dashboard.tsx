@@ -1,5 +1,4 @@
 "use client";
-import { MetaLeadsPanel } from "./meta-leads-panel";
 import { CampaignPerformanceSummary } from "./campaign-performance-summary";
 import { searchDateRange } from "@/lib/search-console/presentation";
 import { hasComparisonActivity } from "@/lib/performance-monitor/campaign-activity";
@@ -125,7 +124,6 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
 
 
       <section
-        id="instant-form-leads"
         aria-label="Campaign results"
         className="nre-meta-section rounded-2xl border border-dash-border bg-dash-bg p-3 sm:p-4"
       >
@@ -177,7 +175,6 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
 
               <CampaignPerformanceSummary facts={facts} campaign={campaign} currency={c.currency} fresh={fresh} checkedAt={sourceCheckedAt}/>
               {campaign.id&&renderCampaignDetails?.(campaign.id)}
-              {campaign.id && /^\d+$/.test(campaign.id) && /lead/i.test(`${campaign.objective} ${campaign.resultAction ?? ""}`) && c.adsManagerUrl && <MetaLeadsPanel key={`${c.id}:${campaign.id}:${c.adsManagerUrl}`} clientId={c.id} accountId={new URL(c.adsManagerUrl).searchParams.get("act") ?? ""} campaign={{id: campaign.id, name: campaign.name}} />}
             </article>
           );
         })}
