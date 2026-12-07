@@ -314,11 +314,8 @@ html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-rep
 .nre-report-share { background:linear-gradient(125deg,var(--nre-dash-card),var(--nre-dash-bg)); border-color:#a5bde5; }
 .nre-report-share #wizard-live-report-url { color:var(--nre-dash-accent); background:var(--nre-dash-card); border-color:#a5bde5; }
 html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-report-share :is(.nre-share-whatsapp,.nre-share-email,.nre-share-copy,.nre-share-slack,.nre-share-telegram,.nre-share-teams) { background:var(--share-bg); color:var(--share-ink); border-color:var(--share-border); }
-.nre-share-whatsapp { --share-bg:#e9f9ef; --share-ink:#126b3b; --share-border:#a6ddbd; }
-.nre-share-email,.nre-share-telegram { --share-bg:#eaf4ff; --share-ink:#165c9c; --share-border:#b1d2f0; }
-.nre-share-copy { --share-bg:#eef1ff; --share-ink:#414d8a; --share-border:#c5cdef; }
-.nre-share-slack,.nre-share-teams { --share-bg:#f4edff; --share-ink:#65408a; --share-border:#d8c3ec; }
-html[data-site-theme="dark"] .nre-report-share :is(.nre-share-whatsapp,.nre-share-email,.nre-share-copy,.nre-share-slack,.nre-share-telegram,.nre-share-teams) { --share-bg:#243448; --share-ink:#daebff; --share-border:#4a6282; }
+.nre-report-share :is(.nre-share-whatsapp,.nre-share-email,.nre-share-copy,.nre-share-slack,.nre-share-telegram,.nre-share-teams) { --share-bg:linear-gradient(135deg,#f9fbff,#edf3fc); --share-ink:#24517f; --share-border:#c3d3e8; }
+html[data-site-theme="dark"] .nre-report-share :is(.nre-share-whatsapp,.nre-share-email,.nre-share-copy,.nre-share-slack,.nre-share-telegram,.nre-share-teams) { --share-bg:linear-gradient(135deg,#243348,#1e2a3b); --share-ink:#dce9fa; --share-border:#50647e; }
 .nre-report-share :is(a,button):hover { filter:brightness(.96); }
 
 /* Keep next steps quiet and scannable; the report download remains the main CTA. */

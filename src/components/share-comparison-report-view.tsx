@@ -131,7 +131,7 @@ export function ShareComparisonReportView({
   return (
     <div
       id={isPrint ? "share-report-print" : "share-report-page"}
-      className={isPrint ? "bg-navy" : "nre-client-report min-h-screen"}
+      className={isPrint ? "nre-client-report bg-navy" : "nre-client-report min-h-screen"}
       style={{
         fontFamily: "var(--font-inter), sans-serif",
         backgroundColor: isPrint ? "#0d1b2e" : undefined,

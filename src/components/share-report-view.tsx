@@ -767,7 +767,7 @@ export function ShareReportView({
   return (
     <div
       id={isPrint ? "share-report-print" : "share-report-page"}
-      className={isPrint ? "bg-navy" : isPreview ? "nre-client-report" : "nre-client-report min-h-screen"}
+      className={isPrint ? "nre-client-report bg-navy" : isPreview ? "nre-client-report" : "nre-client-report min-h-screen"}
       style={
         isPrint
           ? {

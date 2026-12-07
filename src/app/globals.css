@@ -326,14 +326,14 @@ html[data-site-theme="light"] .site-footer .text-accent,
 html[data-site-theme="light"] .site-footer a,
 html[data-site-theme="light"] .public-site-header a:not([class*="bg-ink"]),
 html[data-site-theme="light"] .public-site-header button,
-html[data-site-theme="light"] main .text-accent-orange,
-html[data-site-theme="light"] main .text-accent,
-html[data-site-theme="light"] main .text-red-400 {
+html[data-site-theme="light"] main .text-accent-orange:not(:where(.nre-client-report *, .nre-keep-dark-surface *)),
+html[data-site-theme="light"] main .text-accent:not(:where(.nre-client-report *, .nre-keep-dark-surface *)),
+html[data-site-theme="light"] main .text-red-400:not(:where(.nre-client-report *, .nre-keep-dark-surface *)) {
   color: #000000;
 }
 
 html[data-site-theme="light"] main .nre-marketing-accent-phrase,
-html[data-site-theme="light"] main h2.text-accent-orange {
+html[data-site-theme="light"] main h2.text-accent-orange:not(:where(.nre-client-report *, .nre-keep-dark-surface *)) {
   color: #925b12;
 }
 
@@ -1124,6 +1124,12 @@ html[data-site-theme="light"] .nre-app-shell .nre-wizard-success-share {
 /* Client-facing reports have a stable graphite presentation regardless of the viewer's site theme. */
 .nre-client-report {
   color-scheme: dark;
+  --nre-site-accent: #f5b45a;
+  --nre-site-accent-hover: #e9a447;
+  --color-accent: #f5b45a;
+  --color-accent-hover: #e9a447;
+  --color-accent-orange: #f5b45a;
+  --color-accent-orange-hover: #e9a447;
   --nre-site-canvas: #101217;
   --nre-site-panel: #1d2028;
   --nre-site-border: #383e4c;
