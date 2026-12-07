@@ -288,3 +288,10 @@ html[data-site-theme="dark"] .nre-social-metric-icon { color:#a9d0ff; background
 .nre-social-post-highlight { border-color:#1769d2; box-shadow:0 0 0 1px #1769d21a; }
 .nre-social-post-rank { color:#1255af; border-radius:.6rem; background:#e7f0ff; padding:.6rem .75rem; }
 html[data-site-theme="dark"] .nre-social-post-rank { color:#b9d7ff; background:#23374f; }
+
+.nre-social-change-positive { color:#047857; background:#ecfdf5; border-color:#a7f3d0; }
+.nre-social-change-negative { color:#b91c1c; background:#fef2f2; border-color:#fecaca; }
+.nre-social-change-neutral { color:var(--nre-dash-ink-secondary); background:var(--nre-dash-bg); border-color:var(--nre-dash-border); }
+html[data-site-theme="dark"] .nre-social-change-positive { color:#6ee7b7; background:#123c31; border-color:#28604e; }
+html[data-site-theme="dark"] .nre-social-change-negative { color:#fca5a5; background:#431f27; border-color:#783740; }
+.nre-social-follower-change .nre-social-change { border-radius:.75rem; padding:.5rem .75rem; font-size:1.125rem; }

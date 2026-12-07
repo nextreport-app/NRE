@@ -35,15 +35,39 @@ export function SocialChangeBadge({
   current: number | null | undefined;
   previous: number | null | undefined;
 }) {
+  const valid =
+    current != null &&
+    previous != null &&
+    Number.isFinite(current) &&
+    Number.isFinite(previous);
+  const delta = valid ? current! - previous! : 0;
+  const direction =
+    !valid || delta === 0 ? "neutral" : delta > 0 ? "positive" : "negative";
   const change = socialChange(current, previous);
+  const signed = `${delta > 0 ? "+" : "−"}${number(Math.abs(delta))}`;
+  const percent =
+    change.label === "0%" && delta !== 0
+      ? `${delta > 0 ? "+" : "−"}<0.1%`
+      : change.label;
+  const label = !valid
+    ? "No comparison"
+    : delta === 0
+      ? "No change"
+      : previous === 0
+        ? `${signed} · previously 0`
+        : `${signed} (${percent})`;
   return (
     <span
-      className={`inline-flex rounded-full border px-2 py-1 text-sm font-semibold ${change.tone === "positive" ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-600" : change.tone === "negative" ? "border-red-400/30 bg-red-400/10 text-red-500" : "border-dash-border text-dash-ink-secondary"}`}
+      className={`nre-social-change nre-social-change-${direction} inline-flex max-w-full flex-wrap items-center gap-1 rounded-full border px-2 py-1 text-sm font-semibold tabular-nums`}
     >
-      {change.label}
+      {direction !== "neutral" && (
+        <span aria-hidden="true">{direction === "positive" ? "↑" : "↓"}</span>
+      )}
+      <span>{label}</span>
     </span>
   );
 }
+
 export function SocialSectionIcon({
   kind,
 }: {

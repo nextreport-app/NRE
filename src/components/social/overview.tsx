@@ -313,19 +313,15 @@ export function SocialAudiencePanel({
               Observed follower growth
             </p>
             <>
-              <strong className="mt-2 block text-3xl tabular-nums">
-                {last.followers - first.followers >= 0 ? "+" : ""}
-                {number(last.followers - first.followers)}
-              </strong>
-              <p className="mt-2 text-xs text-dash-ink-secondary">
-                {date(first.day)} – {date(last.day)}
-              </p>
-              <div className="mt-2">
+              <div className="nre-social-follower-change mt-3">
                 <SocialChangeBadge
                   current={last.followers}
                   previous={first.followers}
                 />
               </div>
+              <p className="mt-2 text-xs text-dash-ink-secondary">
+                {date(first.day)} – {date(last.day)}
+              </p>
             </>
           </div>
         )}
