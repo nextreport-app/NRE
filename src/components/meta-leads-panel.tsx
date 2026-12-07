@@ -107,7 +107,10 @@ export function MetaLeadsPanel({
       if (!response.ok) {
         const value = await response.json().catch(() => ({}));
         if (!controller.signal.aborted)
-          setPermission([401, 403].includes(response.status));
+          setPermission(
+            [401, 403].includes(response.status) &&
+              value.code !== "META_LEAD_PERMISSIONS_MISSING",
+          );
         throw Error(value.error ?? "Could not load leads. Please try again.");
       }
       if (action === "export") {

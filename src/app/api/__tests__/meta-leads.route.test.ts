@@ -33,7 +33,10 @@ vi.mock("@/lib/usage-rate-limit", () => ({ enforceRateLimit: m.limit }));
 vi.mock("@/lib/subscription", () => ({
   getSubscriptionStatus: () => ({ isBlocked: false }),
 }));
-vi.mock("@/lib/meta-leads/config", () => ({ leadsEnabled: m.enabled }));
+vi.mock("@/lib/meta-leads/config", async (original) => ({
+  ...(await original<typeof import("@/lib/meta-leads/config")>()),
+  leadsEnabled: m.enabled,
+}));
 vi.mock("@/lib/meta-leads/graph", () => ({
   requireLeadPermissions: m.permissions,
   leadCampaigns: m.campaigns,
@@ -241,4 +244,25 @@ it("rejects old/future dates before making Graph lead requests", async () => {
   });
   expect((await POST(req(), ctx)).status).toBe(400);
   expect(m.refresh).not.toHaveBeenCalled();
+});
+
+it("returns actionable missing scopes without loading campaigns or forms", async () => {
+  const { MissingLeadPermissionsError } =
+    await import("@/lib/meta-leads/access");
+  m.permissions.mockRejectedValue(
+    new MissingLeadPermissionsError(["leads_retrieval"]),
+  );
+  const response = await POST(
+    req({ action: "forms", accountId: "1", campaignId: "10" }),
+    ctx,
+  );
+  expect(response.status).toBe(403);
+  const body = await response.json();
+  expect(body.code).toBe("META_LEAD_PERMISSIONS_MISSING");
+  expect(body.missingPermissions).toEqual(["leads_retrieval"]);
+  expect(body.error).toContain("Connect or renew lead access");
+  expect(body.error).not.toContain("Page administrator");
+  expect(m.scope).not.toHaveBeenCalled();
+  expect(m.forms).not.toHaveBeenCalled();
+  expect(response.headers.get("cache-control")).toContain("no-store");
 });

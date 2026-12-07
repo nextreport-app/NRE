@@ -337,3 +337,51 @@ it("keeps custom field names such as __proto__ as plain answers without changing
   expect(Object.getPrototypeOf(result.leads[0].answers)).toBeNull();
   expect(result.leads[0].answers.__proto__).toEqual(["Example answer"]);
 });
+
+it("identifies missing, declined and expired scopes without blaming Page access", async () => {
+  fetcher.mockResolvedValue(
+    response({
+      data: [
+        { permission: "ads_read", status: "granted" },
+        { permission: "pages_show_list", status: "granted" },
+        { permission: "pages_read_engagement", status: "granted" },
+        { permission: "leads_retrieval", status: "declined" },
+      ],
+    }),
+  );
+  await expect(requireLeadPermissions(token, deadline())).rejects.toMatchObject(
+    {
+      status: 403,
+      code: "META_LEAD_PERMISSIONS_MISSING",
+      missingPermissions: ["leads_retrieval"],
+    },
+  );
+  fetcher.mockResolvedValue(
+    response({
+      data: [
+        { permission: "ads_read", status: "granted" },
+        { permission: "pages_show_list", status: "expired" },
+        { permission: "pages_read_engagement", status: "granted" },
+        { permission: "leads_retrieval", status: "granted" },
+      ],
+    }),
+  );
+  await expect(requireLeadPermissions(token, deadline())).rejects.toMatchObject(
+    { missingPermissions: ["pages_show_list"] },
+  );
+});
+it("allows all granted lead permissions to proceed", async () => {
+  fetcher.mockResolvedValue(
+    response({
+      data: [
+        "ads_read",
+        "pages_show_list",
+        "pages_read_engagement",
+        "leads_retrieval",
+      ].map((permission) => ({ permission, status: "granted" })),
+    }),
+  );
+  await expect(
+    requireLeadPermissions(token, deadline()),
+  ).resolves.toBeUndefined();
+});

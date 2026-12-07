@@ -16,6 +16,7 @@ import {
   validateLeadRange,
   leadCsv,
 } from "@/lib/meta-leads/model";
+import { MissingLeadPermissionsError } from "@/lib/meta-leads/access";
 import { leadsEnabled } from "@/lib/meta-leads/config";
 import {
   requireLeadPermissions,
@@ -206,7 +207,17 @@ export async function POST(
       },
     });
   } catch (e) {
-    const response = apiErrorResponse(e, "meta-leads:request");
+    const response =
+      e instanceof MissingLeadPermissionsError
+        ? NextResponse.json(
+            {
+              error: e.message,
+              code: e.code,
+              missingPermissions: e.missingPermissions,
+            },
+            { status: 403, headers },
+          )
+        : apiErrorResponse(e, "meta-leads:request");
     Object.entries(headers).forEach(([k, v]) => response.headers.set(k, v));
     return response;
   }
