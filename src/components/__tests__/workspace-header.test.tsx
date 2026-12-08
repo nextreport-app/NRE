@@ -1,8 +1,10 @@
-import {expect,it,vi} from 'vitest';
+import {expect,it,vi,beforeEach} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {Nav} from '../nav';
 import {dashboardCopy} from '@/lib/dashboard-i18n';
-vi.mock('next/navigation',()=>({usePathname:()=>'/clients'}));
+const route=vi.hoisted(()=>({pathname:'/clients'}));
+vi.mock('next/navigation',()=>({usePathname:()=>route.pathname}));
+beforeEach(()=>{route.pathname='/clients'});
 vi.mock('next-auth/react',()=>({useSession:()=>({data:{user:{id:'user-1',name:'Jamie Davis',email:'jamie@example.com'}}}),signOut:vi.fn()}));
 vi.mock('@/hooks/use-site-copy',()=>({useSiteCopy:()=>({dashboard:dashboardCopy('en')})}));
 it('shows primary work in the main navigation and identity/account tools separately',()=>{
@@ -20,3 +22,5 @@ it('keeps all disclosures closed and does not invent a notification count before
  expect(html).not.toContain('class="nre-header-count"');
  expect(html).toContain('Loading updates');
 });
+
+it.each(['/clients/one/reports','/clients/one/reports/report/view','/clients/one/reports/report/copy','/clients/one/schedules'])('keeps Reports active throughout its client workflow: %s',pathname=>{route.pathname=pathname;const html=renderToStaticMarkup(<Nav/>);const link=html.match(/<a[^>]*href="\/reports"[^>]*>/)?.[0];expect(link).toContain('aria-current="page"')});

@@ -42,6 +42,8 @@ const record = {
   weekStart: null,
   weekEnd: null,
   filePath: "PRIVATE_STORAGE_PATH",
+  shareToken:"browser-token",
+  slidesUrl:null,
   client: {
     id: "client",
     accountName: "Express Text",
@@ -86,12 +88,12 @@ describe("Reports workflow and client navigation", () => {
         where: expect.objectContaining({ client: { userId: "owner" } }),
       }),
     );
-    expect(html).toContain("includes one-off and scheduled reports");
-    expect(html).toContain("Reports across all clients");
-    expect(html).toContain("Your latest reports from every client, newest first.");
+    expect(html).toContain("ready to use");
+    expect(html).toContain("Report library");
+    expect(html).toContain("Completed reports, ready to view, download and share.");
     expect(html).toContain("Generated");
     expect(html).toContain(
-      'href="/clients/client/reports/report/copy?from=reports"',
+      'href="/r/browser-token"',
     );
     expect(html).toContain('href="/reports?tab=scheduled"');
     expect(html).not.toContain("PRIVATE_STORAGE_PATH");
@@ -99,16 +101,16 @@ describe("Reports workflow and client navigation", () => {
   it("opens the main Reports view across clients without inheriting a previous client", async () => {
     m.reports.mockResolvedValue([record,{...record,id:"report-other",client:{...record.client,id:"other-client",accountName:"Other client"}}]);
     const html=await renderPage();
-    expect(m.reports).toHaveBeenCalledWith(expect.objectContaining({where:{client:{userId:"owner"}},orderBy:[{createdAt:"desc"},{id:"desc"}]}));
+    expect(m.reports).toHaveBeenCalledWith(expect.objectContaining({where:expect.objectContaining({client:{userId:"owner"},status:"COMPLETE"}),orderBy:[{createdAt:"desc"},{id:"desc"}]}));
     expect(html).toContain("Other client");
-    expect(html).toContain('href="/clients/other-client/reports"');
+    expect(html).toContain('href="/clients/other-client/reports?back=%2Freports"');
   });
   it("keeps private scheduled drafts on the review/approval path", async () => {
     m.reports.mockResolvedValue([{ ...record, requiresApproval: true }]);
     const html = await renderPage();
     expect(html).toContain("Awaiting approval");
     expect(html).toContain(
-      'href="/clients/client/reports/report/copy?from=scheduled"',
+      'href="/clients/client/reports/report/view?back=%2Freports"',
     );
     expect(html).not.toContain("/r/");
     expect(html).not.toContain("/api/reports/report/download");
@@ -152,3 +154,5 @@ describe("Reports workflow and client navigation", () => {
     await expect(ReportCopyPage(props)).rejects.toThrow("NOT_FOUND");
   });
 });
+
+it('returns explicit editing to the same library search and page',async()=>{const html=renderToStaticMarkup(await ReportCopyPage({params:Promise.resolve({id:'client',reportId:'report'}),searchParams:Promise.resolve({from:'reports',back:'/reports?q=Express&page=2'})}));expect(html).toContain('Edit browser report');expect(html).toContain('href="/reports?q=Express&amp;page=2"');expect(html).toContain('Back to report library')});

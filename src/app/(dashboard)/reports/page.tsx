@@ -2,6 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { ReportLibraryActions } from "@/components/report-library-actions";
+import { INBOX_VIEWS, type InboxView } from "@/lib/report-schedules/inbox";
 import { ReportInbox } from "@/components/report-inbox";
 import { ReportAreaNavigation } from "@/components/report-area-navigation";
 import { formatReportGeneratedAt } from "@/lib/report-list-shared";
@@ -10,7 +12,12 @@ const PAGE_SIZE = 20;
 export default async function ReportsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; q?: string; page?: string }>;
+  searchParams: Promise<{
+    tab?: string;
+    q?: string;
+    page?: string;
+    view?: string;
+  }>;
 }) {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
@@ -19,6 +26,8 @@ export default async function ReportsPage({
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 100) : "";
   const where = {
     client: { userId: session.user.id },
+    status: "COMPLETE" as const,
+    AND: [{ OR: [{ requiresApproval: false }, { approvedAt: { not: null } }] }],
     ...(q
       ? {
           OR: [
@@ -57,32 +66,54 @@ export default async function ReportsPage({
           requiresApproval: true,
           approvedAt: true,
           filePath: true,
+          shareToken: true,
+          slidesUrl: true,
           client: { select: { id: true, accountName: true, timezone: true } },
         },
       });
-  const pageHref = (n: number) =>
-    `/reports?${new URLSearchParams({ ...(q ? { q } : {}), page: String(n) })}`;
+  const pageHref = (n: number) => {
+    const params = new URLSearchParams({
+      ...(q ? { q } : {}),
+      ...(n > 1 ? { page: String(n) } : {}),
+    });
+    return `/reports${params.size ? "?" + params.toString() : ""}`;
+  };
+  const returnHref = pageHref(page);
   const button =
     "inline-flex min-h-11 items-center justify-center rounded-xl border border-dash-border px-4 py-2 text-sm font-medium hover:bg-dash-card focus-visible:outline-2 focus-visible:outline-dash-accent";
   return (
     <div className="nre-reports-page mx-auto max-w-5xl text-dash-ink">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Reports across all clients</h1>
+          <h1 className="text-2xl font-bold">Reports</h1>
           <p className="mt-2 text-sm text-dash-ink-secondary">
-            {scheduled ? "Review scheduled drafts from all your clients before sending." : "Your latest reports from every client, newest first. Use Client history to see reports for one client."}
+            {scheduled
+              ? "Review, approve and send scheduled reports."
+              : "Completed reports, ready to view, download and share."}
           </p>
         </div>
-        <Link href="/clients" className={button}>
+        <Link href="/clients" className="nre-report-action-primary">
           Generate a report
         </Link>
       </div>
       <ReportAreaNavigation current={scheduled ? "scheduled" : "history"} />
       {scheduled ? (
-        <ReportInbox embedded />
+        <ReportInbox
+          embedded
+          initialView={
+            INBOX_VIEWS.includes(sp.view as InboxView)
+              ? (sp.view as InboxView)
+              : "todo"
+          }
+          initialQuery={q}
+          initialPage={requested}
+        />
       ) : (
         <>
-          <form className="mb-4 flex flex-wrap gap-2" method="get">
+          <form
+            className="nre-report-library-search mb-4 flex flex-wrap gap-2"
+            method="get"
+          >
             <label className="min-w-0 flex-1">
               <span className="sr-only">Search reports or clients</span>
               <input
@@ -103,7 +134,7 @@ export default async function ReportsPage({
             )}
           </form>
           <p className="mb-3 text-xs text-dash-ink-secondary">
-            {total} report{total === 1 ? "" : "s"} across all clients · newest first · includes one-off and scheduled reports
+            {total} report{total === 1 ? "" : "s"} ready to use · newest first
           </p>
           {reports.length ? (
             <div className="space-y-3">
@@ -112,16 +143,20 @@ export default async function ReportsPage({
                   report.status === "COMPLETE" &&
                   report.requiresApproval &&
                   !report.approvedAt;
-                const openHref = `/clients/${report.client.id}/reports/${report.id}/copy?from=${pendingApproval ? "scheduled" : "reports"}`;
+                const historyHref = `/clients/${report.client.id}/reports?back=${encodeURIComponent(returnHref)}`;
                 return (
-                  <article
-                    key={report.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dash-border bg-dash-card p-4"
-                  >
+                  <article key={report.id} className="nre-report-library-card">
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-dash-ink-secondary">
-                        Client: {report.client.accountName}
-                      </p>
+                      <div className="nre-report-library-meta">
+                        <Link
+                          href={historyHref}
+                          title={`All reports for ${report.client.accountName}`}
+                        >
+                          {report.client.accountName}{" "}
+                          <span aria-hidden="true">›</span>
+                        </Link>
+                        <span>{report.reportType.replaceAll("_", " ")}</span>
+                      </div>
                       <h2 className="mt-1 break-words text-base font-semibold">
                         {report.displayName ??
                           defaultReportDisplayName(
@@ -135,35 +170,35 @@ export default async function ReportsPage({
                           dateTime={report.createdAt.toISOString()}
                           title={report.client.timezone}
                         >
-                          Generated {formatReportGeneratedAt(
+                          Generated{" "}
+                          {formatReportGeneratedAt(
                             report.createdAt.toISOString(),
                             report.client.timezone,
                           )}
                         </time>{" "}
                         ·{" "}
-                        {pendingApproval
-                          ? "Awaiting approval"
-                          : {
-                              COMPLETE: "Complete",
-                              PENDING: "Queued",
-                              GENERATING: "Generating",
-                              FAILED: "Failed",
-                            }[report.status]}
+                        <span className="nre-report-status">
+                          {pendingApproval
+                            ? "Awaiting approval"
+                            : {
+                                COMPLETE: "Ready",
+                                PENDING: "Queued",
+                                GENERATING: "Generating",
+                                FAILED: "Failed",
+                              }[report.status]}
+                        </span>
                       </p>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      {report.status === "COMPLETE" && report.filePath && (
-                        <Link href={openHref} className={button}>
-                          {pendingApproval ? "Review draft" : "Open report"}
-                        </Link>
-                      )}
-                      <Link
-                        href={`/clients/${report.client.id}/reports`}
-                        className={button}
-                      >
-                        Client history
-                      </Link>
-                    </div>
+                    <ReportLibraryActions
+                      clientId={report.client.id}
+                      reportId={report.id}
+                      shareToken={pendingApproval ? null : report.shareToken}
+                      pending={pendingApproval}
+                      hasFile={!!report.filePath}
+                      back={returnHref}
+                      slidesUrl={report.slidesUrl}
+                      editable={report.reportType!=="COMPARISON"}
+                    />
                   </article>
                 );
               })}

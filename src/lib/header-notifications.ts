@@ -2,6 +2,7 @@ import type { OverviewRow } from "./agency-overview";
 export interface HeaderNotification {
   id: string;
   account: string;
+  accountId?:string;
   title: string;
   detail: string;
   href: string;
@@ -23,6 +24,7 @@ export function monitoringNotifications(
       items.push({
         id: `performance:${row.id}`,
         account: row.name,
+        accountId:row.id,
         title: "Critical performance alert",
         detail:
           row.priorityReason ??
@@ -36,6 +38,7 @@ export function monitoringNotifications(
       items.push({
         id: `budget:${row.id}`,
         account: row.name,
+        accountId:row.id,
         title: row.budgetLabel,
         detail: `Spent ${new Intl.NumberFormat("en", { style: "currency", currency: row.currency, maximumFractionDigits: 2 }).format(facts.spent)} this month.`,
         href,
@@ -62,11 +65,12 @@ export function reportNotification(run: {
   return {
     id: `report:${run.id}`,
     account: run.schedule.client.accountName,
+    accountId:run.schedule.client.id,
     title: labels[run.status] ?? "Report needs attention",
     detail: ["FAILED", "REVIEW"].includes(run.status)
       ? "Review this account’s scheduled report."
       : "Review and complete this report’s next step.",
-    href: `/clients/${encodeURIComponent(run.schedule.client.id)}/schedules`,
+    href: `/clients/${encodeURIComponent(run.schedule.client.id)}/schedules?back=${encodeURIComponent("/reports?tab=scheduled")}`,
     severity: ["FAILED", "REVIEW"].includes(run.status) ? "warning" : "action",
     updatedAt: run.updatedAt.toISOString(),
   };

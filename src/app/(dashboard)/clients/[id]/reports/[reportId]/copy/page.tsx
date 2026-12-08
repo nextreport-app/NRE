@@ -1,3 +1,4 @@
+import { reportReturnHref } from "@/lib/report-workflow";
 import { ShareReportView } from "@/components/share-report-view";
 import type { ShareReportData } from "@/lib/nre/share-report";
 import { auth } from "@/lib/auth";
@@ -13,12 +14,12 @@ export default async function ReportCopyPage({
   searchParams,
 }: {
   params: Promise<{ id: string; reportId: string }>;
-  searchParams: Promise<{ from?: string }>;
+  searchParams: Promise<{ from?: string; back?: string }>;
 }) {
   const session = await auth();
   if (!session?.user) redirect("/login");
   const { id, reportId } = await params;
-  const { from } = await searchParams;
+  const { from, back } = await searchParams;
   const report = await prisma.report.findUnique({
     where: { id: reportId },
     include: { client: true },
@@ -31,31 +32,35 @@ export default async function ReportCopyPage({
     notFound();
 
   const fromGenerate = from === "generate";
-  const backHref = fromGenerate
-    ? `/clients/${id}/reports/new?resumeReport=${reportId}`
-    : from === "automation-report"
-      ? `/clients/${id}/schedules${report.scheduleRunId ? `#report-run-${report.scheduleRunId}` : ""}`
-      : from === "scheduled"
-        ? "/reports?tab=scheduled"
-        : from === "reports"
-          ? "/reports"
-          : `/clients/${id}/reports`;
+  const backHref = back
+    ? reportReturnHref(back, id)
+    : fromGenerate
+      ? `/clients/${id}/reports/new?resumeReport=${reportId}`
+      : from === "automation-report"
+        ? `/clients/${id}/schedules${report.scheduleRunId ? `#report-run-${report.scheduleRunId}` : ""}`
+        : from === "scheduled"
+          ? "/reports?tab=scheduled"
+          : from === "reports"
+            ? "/reports"
+            : `/clients/${id}/reports`;
   const backLabel = fromGenerate
     ? "← Back to Generate screen"
     : from === "automation-report"
       ? "← Back to automation"
       : from === "scheduled"
-        ? "← Back to scheduled drafts"
+        ? "← Back to scheduled reports"
         : from === "reports"
-          ? "← Back to reports"
-          : "← Back to client history";
+          ? "← Back to report library"
+          : "← Back to client reports";
   const approvalNotice =
     report.requiresApproval && !report.approvedAt ? (
       <p className="rounded-lg border border-dash-accent/40 p-3 text-sm text-dash-ink">
         This report is private. After reviewing,{" "}
         <Link
           href={
-            from === "automation-report" ? backHref : "/reports?tab=scheduled"
+            from === "automation-report" || backHref.includes("tab=scheduled")
+              ? backHref
+              : "/reports?tab=scheduled"
           }
           className="font-semibold text-dash-accent underline"
         >
