@@ -1,5 +1,8 @@
 "use client";
-import {usePerformancePeriodContext,publishPerformancePeriod} from "@/hooks/use-performance-navigation";
+import {
+  usePerformancePeriodContext,
+  publishPerformancePeriod,
+} from "@/hooks/use-performance-navigation";
 import { useState, type ReactNode } from "react";
 import { WizardDatePicker } from "./report-upload-wizard/ui/wizard-date-picker";
 import { decisionPeriods } from "@/lib/performance-monitor/settings";
@@ -74,7 +77,42 @@ export function DecisionSettingsPanel({
       c.comparison.customEnd || legacyPeriod?.endIso || "",
     ),
     [notice, setNotice] = useState("");
-  usePerformancePeriodContext(legacyPeriod ? {days:"custom",start:legacyPeriod.startIso,end:legacyPeriod.endIso} : c.comparison.customStart && c.comparison.customEnd ? {days:"custom",start:c.comparison.customStart,end:c.comparison.customEnd} : {days:c.comparison.days===30?30:7},value=>{if(value.days!=="custom"&&!c.comparison.customStart&&String(value.days)===String(c.comparison.days))return;if(value.days==="custom"&&value.start===c.comparison.customStart&&value.end===c.comparison.customEnd)return;setMode(String(value.days));if(value.days === "custom"){setStart(value.start);setEnd(value.end)}setNotice("Dates carried from your previous dashboard. Apply dates to update this account’s comparison.")},{draft:true,clientId:c.id});
+  usePerformancePeriodContext(
+    legacyPeriod
+      ? {
+          days: "custom",
+          start: legacyPeriod.startIso,
+          end: legacyPeriod.endIso,
+        }
+      : c.comparison.customStart && c.comparison.customEnd
+        ? {
+            days: "custom",
+            start: c.comparison.customStart,
+            end: c.comparison.customEnd,
+          }
+        : { days: c.comparison.days === 30 ? 30 : 7 },
+    (value) => {
+      if (
+        value.days !== "custom" &&
+        !c.comparison.customStart &&
+        String(value.days) === String(c.comparison.days)
+      )
+        return;
+      if (
+        value.days === "custom" &&
+        value.start === c.comparison.customStart &&
+        value.end === c.comparison.customEnd
+      )
+        return;
+      setMode(String(value.days));
+      if (value.days === "custom") {
+        setStart(value.start);
+        setEnd(value.end);
+      }
+      setNotice("");
+    },
+    { draft: true, clientId: c.id },
+  );
   return (
     <section
       aria-label="Comparison controls"
@@ -107,7 +145,12 @@ export function DecisionSettingsPanel({
               ? { customStart: start, customEnd: end }
               : {}),
           });
-          if(saved)publishPerformancePeriod(mode === "custom" ? {days:"custom",start,end} : {days:Number(mode) as 7|30});
+          if (saved)
+            publishPerformancePeriod(
+              mode === "custom"
+                ? { days: "custom", start, end }
+                : { days: Number(mode) as 7 | 30 },
+            );
           setNotice(
             saved
               ? c.performanceEnabled
@@ -163,18 +206,20 @@ export function DecisionSettingsPanel({
         <p className="mt-2 text-xs text-dash-ink-secondary">
           Each period is compared with the preceding equal-length period.
         </p>
-        <div className={`mt-3 flex flex-wrap items-center gap-2 ${unified ? "justify-start" : "justify-end"}`}>
+        <div
+          className={`mt-3 flex flex-wrap items-center gap-2 ${unified ? "justify-start" : "justify-end"}`}
+        >
           <button
             type="submit"
             disabled={busy || selectionDisabled || !c.linked}
             className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-dash-accent px-5 py-3 text-sm font-semibold text-[#102033] shadow-sm transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >
             {busy
-              ? "Loading performance…"
+              ? "Updating performance…"
               : c.performanceEnabled
                 ? unified
-                  ? "Show performance"
-                  : "Analyze performance"
+                  ? "Update performance"
+                  : "Update performance"
                 : "Save comparison"}
           </button>
           {resetControl}

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 import { EmailVerificationBanner } from "@/components/email-verification-banner";
 import { ConnectionWorkflow } from "@/components/connection-workflow";
+import { PerformanceCacheProvider } from "@/components/performance-cache-provider";
 import { Nav } from "@/components/nav";
 import { TrialBanner } from "@/components/trial-banner";
 import { ToastProvider } from "@/components/toast";
@@ -20,7 +21,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     : null;
   const status = user ? getSubscriptionStatus(user) : null;
   return (
-    <ToastProvider>
+    <ToastProvider><PerformanceCacheProvider key={session.user.id} viewerId={session.user.id}>
       <ConnectionWorkflow viewerId={session.user.id} />
       <div className={`${APP_SHELL_CLASS} flex min-h-screen flex-1 flex-col`}>
         <Nav admin={isVerifiedAdminAccount(user,session.user.email)} />
@@ -28,6 +29,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
         {status && <TrialBanner status={status} />}
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
       </div>
-    </ToastProvider>
+    </PerformanceCacheProvider></ToastProvider>
   );
 }

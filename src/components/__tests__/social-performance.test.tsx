@@ -64,12 +64,11 @@ describe("social dashboard presentation", () => {
     expect(html).not.toContain("Observed follower growth");
     expect(html).not.toContain("+100%");
   });
-  it("keeps social navigation outside client-specific reporting scope", () => {
+  it("keeps client context in social navigation without filtering social Page data", () => {
     const html = renderToStaticMarkup(
       <OverviewNavigation current="social" clientId="other" />,
     );
-    expect(html).toContain('href="/performance/social?contextClient=other"');
-    expect(html).not.toContain("/performance/social?client=");
+    expect(html).toContain('href="/performance/social?client=other"');
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
   });
 });

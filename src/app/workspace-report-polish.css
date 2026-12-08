@@ -527,9 +527,9 @@ html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-act
 .nre-reports-page>nav[aria-label="Report area"]>a {min-width:0;justify-content:center;text-align:center;}
 
 /* Dashboard destinations need a strong, persistent selected state. */
-html[data-site-area="workspace"][data-site-theme="light"] .nre-platform-navigation.nre-performance-tabs {width:100%;padding:8px;gap:8px;border:1px solid #b5cdf5;background:#e4eeff;box-shadow:0 2px 6px #173d7010;}
-html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-tabs .nre-dashboard-entry {flex:1 1 180px;min-height:52px;background:#f7faff;border:1px solid #b5cdf5;color:#173d70;transition:background .15s,border-color .15s;}
-html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-tabs .nre-dashboard-entry-title {font-size:14px;font-weight:600;color:inherit;}
+html[data-site-area="workspace"][data-site-theme="light"] .nre-platform-navigation.nre-performance-tabs {width:fit-content;padding:6px;gap:6px;border:1px solid #b5cdf5;background:#e4eeff;box-shadow:0 2px 6px #173d7010;}
+html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-tabs .nre-dashboard-entry {flex:0 1 auto;min-height:40px;background:#f7faff;border:1px solid #b5cdf5;color:#173d70;transition:background .15s,border-color .15s;}
+html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-tabs .nre-dashboard-entry-title {font-size:13px;font-weight:600;color:inherit;}
 html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-tabs .nre-dashboard-entry:hover {background:#d5e5ff;border-color:#6596e8;}
 html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-tabs .nre-dashboard-entry[aria-current="page"] {background:#2163dc;border-color:#2163dc;color:white;box-shadow:0 2px 4px #1d4f9e26;}
 html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-tabs .nre-dashboard-entry[aria-current="page"] :is(span,svg,path) {color:inherit;}

@@ -1,0 +1,42 @@
+"use client";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
+import {
+  readPerformanceSession,
+  attemptPerformanceOnce,
+  clearPerformanceSession,
+  firstPerformanceVisit,
+  forgetPerformanceVisit,
+  peekPerformanceValue,
+  storePerformanceValue,
+  deletePerformanceValue,
+} from "@/lib/performance-session-cache";
+const Scope = createContext("");
+export function PerformanceCacheProvider({
+  viewerId,
+  children,
+}: {
+  viewerId: string;
+  children: ReactNode;
+}) {
+  return <Scope.Provider value={viewerId}>{children}</Scope.Provider>;
+}
+export function usePerformanceCache() {
+  const owner = useContext(Scope);
+  return useMemo(
+    () => ({
+      owner,
+      peek: <T,>(key: string) => peekPerformanceValue<T>(owner, key),
+      store: (key: string, value: unknown) =>
+        storePerformanceValue(owner, key, value),
+      remove: (key: string) => deletePerformanceValue(owner, key),
+      forget: (key: string) => forgetPerformanceVisit(owner, key),
+      first: (key: string) => firstPerformanceVisit(owner, key),
+      read: <T,>(url: string, force = false) =>
+        readPerformanceSession<T>(owner, url, force),
+      once: (key: string, run: () => Promise<unknown>) =>
+        attemptPerformanceOnce(owner, key, run),
+      clear: () => clearPerformanceSession(owner),
+    }),
+    [owner],
+  );
+}

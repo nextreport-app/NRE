@@ -8,7 +8,7 @@ it("preserves client and supported date context, never OAuth or provider paramet
   const query =
     "client=one%26two&period=custom&start=2026-11-01&end=2026-11-14&code=secret&social_error=oops";
   expect(performanceHref("/performance/social", query)).toBe(
-    "/performance/social?contextClient=one%26two&period=custom&start=2026-11-01&end=2026-11-14",
+    "/performance/social?client=one%26two&period=custom&start=2026-11-01&end=2026-11-14",
   );
   expect(
     performanceHref(

@@ -1,4 +1,5 @@
 "use client";
+import { usePerformanceCache } from "./performance-cache-provider";
 import { useEffect, useRef, useState } from "react";
 import type { MetaAnalysisKind } from "@/lib/meta-api";
 import type { AnalysisResponse } from "@/lib/performance-monitor/analysis";
@@ -128,6 +129,7 @@ function AnalysisPanel({
     );
   const [refreshing, setRefreshing] = useState(false);
   const cache = useRef(new Map<string, AnalysisResponse>());
+  const sessionCache = usePerformanceCache();
   const [state, setState] = useState<{
     key: string;
     data: AnalysisResponse | null;
@@ -163,7 +165,9 @@ function AnalysisPanel({
         requiresRefresh: false,
       });
       try {
-        let result = cache.current.get(body);
+        let result =
+          cache.current.get(body) ??
+          sessionCache.peek<AnalysisResponse>(`insights:${clientId}:${body}`);
         if (!result) {
           const response = await fetch(
             `/api/clients/${encodeURIComponent(clientId)}/performance-insights`,
@@ -187,6 +191,8 @@ function AnalysisPanel({
             range: JSON.parse(body).dateRange,
           });
           cache.current.set(body, result);
+          if (active)
+            sessionCache.store(`insights:${clientId}:${body}`, result);
         }
         if (active)
           setState({
@@ -213,7 +219,7 @@ function AnalysisPanel({
       active = false;
       controller.abort();
     };
-  }, [open, enabled, body, clientId, kind, checkedAt, attempt]);
+  }, [open, enabled, body, clientId, kind, checkedAt, attempt, sessionCache]);
   const catalog = (data?.metrics ?? []).filter(
       (metric) => metricKeys === null || metricKeys.includes(metric.family),
     ),
@@ -229,6 +235,7 @@ function AnalysisPanel({
     copy = names[kind];
   async function refresh() {
     cache.current.clear();
+    sessionCache.remove(`insights:${clientId}:${body}`);
     if (state.requiresRefresh) {
       if (!onRefreshComparison) {
         window.location.reload();

@@ -45,8 +45,43 @@ describe("Meta dashboard opening range", () => {
           Response.json({ error: "Unable to load" }, { status: 503 }),
         ),
     );
-    await expect(openMetaDashboard()).rejects.toThrow(
-      "Unable to load",
-    );
+    await expect(openMetaDashboard()).rejects.toThrow("Unable to load");
   });
+});
+it("starts a selected saved 30-day dashboard with seven days before loading its comparison", async () => {
+  const saved = {
+    ...client("selected", 30),
+    performanceEnabled: true,
+    performanceFresh: true,
+  };
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce([saved])
+    .mockResolvedValueOnce([{ ...saved, comparison: { days: 7 } }]);
+  const post = vi.fn(async (_url: string, _options: RequestInit) =>
+    Response.json({ ok: true }),
+  );
+  vi.stubGlobal("fetch", post);
+  await openMetaDashboard("selected", { days: 7 }, read);
+  expect(post.mock.calls.map((c) => JSON.parse(String(c[1].body)))).toEqual([
+    { action: "comparison", days: 7 },
+    { action: "check" },
+  ]);
+  expect(read).toHaveBeenLastCalledWith(true);
+});
+it("does not run provider work again when returning to the loaded seven-day dashboard", async () => {
+  const saved = {
+    ...client("selected", 7),
+    performanceEnabled: true,
+    performanceFresh: false,
+  };
+  const fetcher = vi.fn();
+  vi.stubGlobal("fetch", fetcher);
+  await openMetaDashboard(
+    "selected",
+    { days: 7 },
+    async () => [saved] as never,
+    false,
+  );
+  expect(fetcher).not.toHaveBeenCalled();
 });
