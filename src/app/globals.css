@@ -1203,7 +1203,6 @@ html[data-site-theme="light"] .nre-performance-linked-badge {
 html[data-site-theme="light"] .nre-performance-action-ready { color: #ffffff; }
 
 /* GA4 overview: a clear metric grid with subtle category accents. */
-.nre-ga4-metric-card { border-left: 4px solid #36a779; }
 
 html[data-site-theme="light"] :is(.nre-ga4-trend-chart, .nre-ga4-eyebrow) { color: #915407; }
 
