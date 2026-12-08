@@ -151,10 +151,10 @@ function AnalysisPanel({
     ...(kind === "creatives" ? { page } : {}),
   });
   const data = state.key === body ? state.data : null,
-    busy = enabled && open && (state.key !== body || state.busy),
+    busy = enabled && (state.key !== body || state.busy),
     error = state.key === body ? state.error : "";
   useEffect(() => {
-    if (!open || !enabled) return;
+    if (!enabled) return;
     const controller = new AbortController();
     let active = true;
     async function load() {
@@ -166,9 +166,12 @@ function AnalysisPanel({
         requiresRefresh: false,
       });
       try {
-        let result = forceRequest.current ? undefined : (
-          cache.current.get(body) ??
-          sessionCache.peek<AnalysisResponse>(`insights:${clientId}:${body}`));
+        let result = forceRequest.current
+          ? undefined
+          : (cache.current.get(body) ??
+            sessionCache.peek<AnalysisResponse>(
+              `insights:${clientId}:${body}`,
+            ));
         forceRequest.current = false;
         if (!result) {
           const response = await fetch(
@@ -221,7 +224,7 @@ function AnalysisPanel({
       active = false;
       controller.abort();
     };
-  }, [open, enabled, body, clientId, kind, checkedAt, attempt, sessionCache]);
+  }, [enabled, body, clientId, kind, checkedAt, attempt, sessionCache]);
   const catalog = (data?.metrics ?? []).filter(
       (metric) => metricKeys === null || metricKeys.includes(metric.family),
     ),

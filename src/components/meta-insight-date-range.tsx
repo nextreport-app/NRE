@@ -83,19 +83,6 @@ export function MetaInsightDateRange({
         >
           Custom dates
         </button>
-        {value && mode !== "30" && (
-          <button
-            type="button"
-            className="min-h-11 cursor-pointer px-2 text-sm font-medium text-dash-accent"
-            disabled={disabled}
-            onClick={() => {
-              setMode("dashboard");
-              setError("");
-            }}
-          >
-            Use dashboard dates
-          </button>
-        )}
       </div>
       <form
         className="mt-3 flex flex-wrap items-end gap-3"
@@ -146,7 +133,7 @@ export function MetaInsightDateRange({
           dirty={
             mode === "dashboard"
               ? value !== null
-              : value?.start !== start || value?.end !== end
+              : initial.start !== start || initial.end !== end
           }
           valid={!!checkedAt}
           checkedAt={checkedAt}

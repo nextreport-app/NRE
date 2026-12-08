@@ -165,12 +165,6 @@ export function AgencyOverview({
       Number(b.linked) - Number(a.linked) ||
       a.name.localeCompare(b.name),
   );
-  const date = (s: string, c: OverviewRow) =>
-    new Intl.DateTimeFormat("en", {
-      dateStyle: "medium",
-      timeStyle: "short",
-      timeZone: c.timezone,
-    }).format(new Date(s));
 
   return (
     <div className="nre-performance-page nre-meta-performance mx-auto w-full min-w-0 text-dash-ink">
@@ -326,12 +320,6 @@ export function AgencyOverview({
               onLinked={load}
               onActivity={(value) => setActivationBusy(value ? c.id : null)}
             />
-            {c.performance?.checkedAt && (
-              <p className="mt-3 text-xs text-dash-ink-secondary">
-                {c.performanceFresh ? "Last refreshed" : "Saved snapshot"}:{" "}
-                {date(c.performance.checkedAt, c)}
-              </p>
-            )}
             {c.performance?.error && (
               <p role="alert" className="mt-3 text-sm text-amber-400">
                 {c.performance.error}

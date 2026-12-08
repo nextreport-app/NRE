@@ -28,7 +28,7 @@ it('does not celebrate saved stale performance as fresh gains',()=>{
 });
 it('replaces first-load instructions once performance facts exist',()=>{
  const html=renderToStaticMarkup(<MetaMonitoringSetup client={client} busy={false} onEnable={()=>{}} onLinked={async()=>{}} onActivity={()=>{}}/>);
- expect(html).toContain('Performance data updated');expect(html).not.toContain('Load your first');expect(html).not.toContain('checkbox');
+ expect(html).not.toContain('Performance data updated');expect(html).not.toContain('Load your first');expect(html).not.toContain('checkbox');
 });
 it('retains a first-load action without email preferences before facts exist',()=>{
  const html=renderToStaticMarkup(<MetaMonitoringSetup client={{...client,performance:null,performanceEnabled:false}} busy={false} onEnable={()=>{}} onLinked={async()=>{}} onActivity={()=>{}}/>);
@@ -98,6 +98,8 @@ it('combines campaigns and dates under one Show performance action', async()=>{
  expect(html.match(/type="submit"/g)).toHaveLength(1);
  expect(html).not.toContain('Analyze performance');expect(html).not.toContain('Refresh data');
  expect(html.indexOf('Campaign selection')).toBeLessThan(html.indexOf('Comparison controls'));
+ expect(html.indexOf('Reset selections')).toBeLessThan(html.indexOf('Comparison controls'));
+ expect(html).not.toContain('Selections and dates remembered');
 
  expect(html).not.toContain('Rolling ranges update automatically about hourly');
 });

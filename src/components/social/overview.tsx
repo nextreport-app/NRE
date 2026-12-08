@@ -133,7 +133,7 @@ export function SocialOverviewPanel({
           return (
             <article
               key={metric.key}
-              className="min-w-0 rounded-xl border border-dash-border bg-dash-bg p-3 sm:p-4"
+              className="nre-ga4-metric-card relative min-w-0 rounded-xl border border-dash-border bg-dash-bg p-3 sm:p-4"
             >
               <div className="mb-3 flex items-center justify-between gap-2">
                 <SocialMetricIcon kind={metricStage(metric.key)} />
