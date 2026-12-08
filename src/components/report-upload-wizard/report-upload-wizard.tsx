@@ -110,12 +110,13 @@ function ReportUploadWizardBody() {
   useEffect(() => {
     if (!w.wizardLeaveGuardActive) return;
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (w.wizardLeaveConfirmed.current) return;
       event.preventDefault();
       event.returnValue = "";
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [w.wizardLeaveGuardActive]);
+  }, [w.wizardLeaveGuardActive, w.wizardLeaveConfirmed]);
 
   const guardedClientChange = (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (!w.wizardLeaveGuardActive) return;
