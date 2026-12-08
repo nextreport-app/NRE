@@ -1,4 +1,5 @@
 "use client";
+import {usePerformancePeriodContext,publishPerformancePeriod} from "@/hooks/use-performance-navigation";
 import { useState, type ReactNode } from "react";
 import { WizardDatePicker } from "./report-upload-wizard/ui/wizard-date-picker";
 import { decisionPeriods } from "@/lib/performance-monitor/settings";
@@ -73,6 +74,7 @@ export function DecisionSettingsPanel({
       c.comparison.customEnd || legacyPeriod?.endIso || "",
     ),
     [notice, setNotice] = useState("");
+  usePerformancePeriodContext(legacyPeriod ? {days:"custom",start:legacyPeriod.startIso,end:legacyPeriod.endIso} : c.comparison.customStart && c.comparison.customEnd ? {days:"custom",start:c.comparison.customStart,end:c.comparison.customEnd} : {days:c.comparison.days===30?30:7},value=>{if(value.days!=="custom"&&!c.comparison.customStart&&String(value.days)===String(c.comparison.days))return;if(value.days==="custom"&&value.start===c.comparison.customStart&&value.end===c.comparison.customEnd)return;setMode(String(value.days));if(value.days === "custom"){setStart(value.start);setEnd(value.end)}setNotice("Dates carried from your previous dashboard. Apply dates to update this account’s comparison.")},{draft:true,clientId:c.id});
   return (
     <section
       aria-label="Comparison controls"
@@ -105,6 +107,7 @@ export function DecisionSettingsPanel({
               ? { customStart: start, customEnd: end }
               : {}),
           });
+          if(saved)publishPerformancePeriod(mode === "custom" ? {days:"custom",start,end} : {days:Number(mode) as 7|30});
           setNotice(
             saved
               ? c.performanceEnabled

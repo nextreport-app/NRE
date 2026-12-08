@@ -68,8 +68,8 @@ describe("social dashboard presentation", () => {
     const html = renderToStaticMarkup(
       <OverviewNavigation current="social" clientId="other" />,
     );
-    expect(html).toContain('href="/performance/social"');
-    expect(html).not.toContain("/performance/social?");
+    expect(html).toContain('href="/performance/social?contextClient=other"');
+    expect(html).not.toContain("/performance/social?client=");
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
   });
 });

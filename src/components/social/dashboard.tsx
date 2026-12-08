@@ -1,4 +1,5 @@
 "use client";
+import {usePerformancePeriodContext} from "@/hooks/use-performance-navigation";
 import {
   SocialCacheScope,
   socialFetch,
@@ -111,6 +112,7 @@ function SocialDashboardContent({
     [dateError, setDateError] = useState(""),
     [revision, setRevision] = useState(0),
     [removing, setRemoving] = useState("");
+  usePerformancePeriodContext(period.start && period.end ? {days:"custom",start:period.start,end:period.end} : {days:period.days}, value=>{if(value.days === "custom"){setPeriod({days:30,start:value.start,end:value.end});setStart(value.start);setEnd(value.end);setCustom(true)}else{setPeriod({days:value.days});setCustom(false)}});
   useEffect(() => {
     writeSocialCache(viewerId, "view", { period, start, end, custom, mode });
   }, [viewerId, period, start, end, custom, mode]);

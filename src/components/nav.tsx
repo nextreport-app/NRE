@@ -1,5 +1,6 @@
 "use client";
 
+import { PerformanceMenu } from "./performance-menu";
 import { BrandWordmark } from "@/components/brand-wordmark";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -52,6 +53,7 @@ export function Nav({ admin = false }: { admin?: boolean }) {
           {LINK_HREFS.map((link) => {
             const active = isActive(pathname, link.href);
             const label = d[link.key];
+            if(link.key === "navOverview") return <PerformanceMenu key={link.href} label={label} userId={session?.user?.id}/>;
             return (
               <Link
                 key={link.href}
