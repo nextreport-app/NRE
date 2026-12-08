@@ -1,4 +1,5 @@
 "use client";
+import { PerformanceUpdateControl } from "./performance-update-control";
 import { useState } from "react";
 import { WizardDatePicker } from "./report-upload-wizard/ui/wizard-date-picker";
 import {
@@ -14,12 +15,16 @@ export function MetaInsightDateRange({
   onChange,
   defaultPeriod,
   disabled = false,
+  busy = false,
+  checkedAt,
 }: {
   timezone: string;
   value: InsightDateRange | null;
   onChange: (value: InsightDateRange | null) => void;
   defaultPeriod?: { startIso: string; endIso: string };
   disabled?: boolean;
+  busy?: boolean;
+  checkedAt?: string;
 }) {
   const [calendarRequest, setCalendarRequest] = useState(0);
   const initial =
@@ -45,7 +50,6 @@ export function MetaInsightDateRange({
     setError("");
     setStart(next.start);
     setEnd(next.end);
-    onChange(next);
   }
   return (
     <div className="my-3">
@@ -87,60 +91,67 @@ export function MetaInsightDateRange({
             onClick={() => {
               setMode("dashboard");
               setError("");
-              onChange(null);
             }}
           >
             Use dashboard dates
           </button>
         )}
       </div>
-      {mode === "custom" && (
-        <form
-          className="mt-3 flex flex-wrap items-end gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            try {
-              insightPeriods(timezone, { start, end });
-              setError("");
-              onChange({ start, end });
-            } catch (error) {
-              setError(
-                error instanceof Error ? error.message : "Choose valid dates.",
-              );
-            }
-          }}
-        >
-          <div className="w-full sm:w-48">
-            <WizardDatePicker
-              openRequest={calendarRequest}
-              label="From"
-              value={start}
-              maxIso={insightPreset(timezone, 7).end}
-              onChange={setStart}
-              disabled={disabled}
-              showYear
-            />
-          </div>
-          <div className="w-full sm:w-48">
-            <WizardDatePicker
-              label="To"
-              value={end}
-              minIso={start}
-              maxIso={insightPreset(timezone, 7).end}
-              onChange={setEnd}
-              disabled={disabled}
-              showYear
-            />
-          </div>
-          <button
-            type="submit"
-            className={`${button} bg-dash-card`}
-            disabled={disabled}
-          >
-            Apply dates
-          </button>
-        </form>
-      )}
+      <form
+        className="mt-3 flex flex-wrap items-end gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          try {
+            if (mode !== "dashboard") insightPeriods(timezone, { start, end });
+            setError("");
+            onChange(mode === "dashboard" ? null : { start, end });
+          } catch (error) {
+            setError(
+              error instanceof Error ? error.message : "Choose valid dates.",
+            );
+          }
+        }}
+      >
+        {mode === "custom" && (
+          <>
+            {" "}
+            <div className="w-full sm:w-48">
+              <WizardDatePicker
+                openRequest={calendarRequest}
+                label="From"
+                value={start}
+                maxIso={insightPreset(timezone, 7).end}
+                onChange={setStart}
+                disabled={disabled}
+                showYear
+              />
+            </div>
+            <div className="w-full sm:w-48">
+              <WizardDatePicker
+                label="To"
+                value={end}
+                minIso={start}
+                maxIso={insightPreset(timezone, 7).end}
+                onChange={setEnd}
+                disabled={disabled}
+                showYear
+              />
+            </div>
+          </>
+        )}
+        <PerformanceUpdateControl
+          type="submit"
+          busy={busy}
+          disabled={disabled}
+          dirty={
+            mode === "dashboard"
+              ? value !== null
+              : value?.start !== start || value?.end !== end
+          }
+          valid={!!checkedAt}
+          checkedAt={checkedAt}
+        />
+      </form>
       {error && (
         <p role="alert" className="mt-2 text-sm text-dash-error">
           {error}

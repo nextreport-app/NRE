@@ -1,0 +1,9 @@
+import {afterEach,beforeEach,expect,it,vi} from "vitest";
+import {renderToStaticMarkup} from "react-dom/server";
+import {PerformanceUpdateControl,performanceIsRecent} from "../performance-update-control";
+const checkedAt="2026-12-08T12:00:00Z";
+beforeEach(()=>{vi.useFakeTimers();vi.setSystemTime(new Date("2026-12-08T12:01:00Z"))});afterEach(()=>vi.useRealTimers());
+it("marks a successful recent view up to date without a blue actionable button",()=>{const html=renderToStaticMarkup(<PerformanceUpdateControl checkedAt={checkedAt} valid/>);expect(html).toContain("Up to date ✓");expect(html).toContain('disabled=""');expect(html).toContain("bg-emerald-50");expect(html).not.toContain("bg-dash-accent")});
+it("requires explicit Update for staged changes even when the displayed view is fresh",()=>{const html=renderToStaticMarkup(<PerformanceUpdateControl checkedAt={checkedAt} valid dirty/>);expect(html).toContain("Changes not applied");expect(html).toContain(">Update</button>");expect(html).not.toContain('disabled=""')});
+it("keeps errors and older results actionable and prevents a duplicate request while loading",()=>{expect(renderToStaticMarkup(<PerformanceUpdateControl checkedAt={checkedAt}/>)).toContain(">Update</button>");vi.advanceTimersByTime(5*60000);expect(renderToStaticMarkup(<PerformanceUpdateControl checkedAt={checkedAt} valid/>)).toContain(">Update</button>");const loading=renderToStaticMarkup(<PerformanceUpdateControl busy/>);expect(loading).toContain("Updating…");expect(loading).toContain('disabled=""')});
+it("does not treat missing or future timestamps as a completed fresh result",()=>{expect(performanceIsRecent(null)).toBe(false);expect(performanceIsRecent("2026-12-09T00:00:00Z")).toBe(false);expect(performanceIsRecent(checkedAt)).toBe(true)});

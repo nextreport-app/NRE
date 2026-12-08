@@ -129,6 +129,7 @@ function AnalysisPanel({
     );
   const [refreshing, setRefreshing] = useState(false);
   const cache = useRef(new Map<string, AnalysisResponse>());
+  const forceRequest = useRef(false);
   const sessionCache = usePerformanceCache();
   const [state, setState] = useState<{
     key: string;
@@ -165,9 +166,10 @@ function AnalysisPanel({
         requiresRefresh: false,
       });
       try {
-        let result =
+        let result = forceRequest.current ? undefined : (
           cache.current.get(body) ??
-          sessionCache.peek<AnalysisResponse>(`insights:${clientId}:${body}`);
+          sessionCache.peek<AnalysisResponse>(`insights:${clientId}:${body}`));
+        forceRequest.current = false;
         if (!result) {
           const response = await fetch(
             `/api/clients/${encodeURIComponent(clientId)}/performance-insights`,
@@ -234,6 +236,7 @@ function AnalysisPanel({
       catalog[0],
     copy = names[kind];
   async function refresh() {
+    forceRequest.current = true;
     cache.current.clear();
     sessionCache.remove(`insights:${clientId}:${body}`);
     if (state.requiresRefresh) {
@@ -314,11 +317,18 @@ function AnalysisPanel({
             </label>
           )}
           <MetaInsightDateRange
+            busy={busy}
+            checkedAt={data?.fetchedAt}
             timezone={timezone}
             value={dateRange}
             defaultPeriod={defaultPeriod}
             disabled={!enabled}
             onChange={(range) => {
+              forceRequest.current = true;
+              if (JSON.stringify(range) === JSON.stringify(dateRange)) {
+                void refresh();
+                return;
+              }
               setPage(0);
               setDateRange(range);
             }}
