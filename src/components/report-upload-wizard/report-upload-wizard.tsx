@@ -121,7 +121,7 @@ function ReportUploadWizardBody() {
   const guardedClientChange = (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (!w.wizardLeaveGuardActive) return;
     event.preventDefault();
-    w.requestWizardLeave("/reports?task=create");
+    w.requestWizardLeave("/clients");
   };
 
   const savedAccountId = normalizeMetaAccountId(w.linkedMetaAdAccountId);

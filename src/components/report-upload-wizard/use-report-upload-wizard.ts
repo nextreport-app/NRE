@@ -2767,7 +2767,7 @@ export function useReportUploadWizard({
   function confirmWizardLeave() {
     const href = pendingLeaveHref;
     setPendingLeaveHref(null);
-    if (href === "/reports?task=create") {
+    if (href === "/clients") {
       wizardLeaveConfirmed.current = true;
       window.location.assign(href);
     } else if (href) router.push(href);

@@ -26,11 +26,13 @@ describe("concise generated-report panel",()=>{
     expect(html).toContain("Support ticket");
     expect(html).toContain("WhatsApp chat");
     expect(html).toContain("clientId=client&amp;reportId=report");
-    expect(html).toContain('Choose your next step for Example account.');
+    expect(html).not.toContain('Choose your next step for');
+    expect(html).toContain('Recent reports from');
+    expect(html).toContain('href="/reports?client=client"');
     expect(html).toContain('Choose another client');expect(html).toContain('nre-success-next-actions');expect(html).toContain('Create another report');expect(html).not.toContain('View performance');expect(html).not.toContain('Automate reporting');
     expect(html).not.toContain('Review scheduled reports');expect(html).not.toContain('View all reports');expect(html).not.toContain('Client settings');
     expect(html).not.toContain("All clients");
-    expect(html).toContain('href="/reports?task=create"');
+    expect(html).toContain('href="/clients"');
     expect(html).toContain("Recent reports");
     expect(html).not.toContain("Report library");
     expect(html).toContain("NICELY DONE");

@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-html-link-for-pages -- Client switching intentionally loads a fresh document so the completed wizard cannot survive navigation. */
 "use client";
 import { OperationProgressRing } from "@/components/operation-progress-ring";
 import {ReportDownloadLink} from "@/components/report-download-link";
@@ -405,10 +406,8 @@ export function WizardGenerateSuccessPanel({
           <h3 id="success-continue-heading" className="text-sm font-semibold text-dash-ink">
             What’s next?
           </h3>
-          <p className="mt-1 break-words text-sm text-dash-ink-secondary">
-            Choose your next step for {clientName}.
-          </p>
-          <div className="nre-success-next-actions mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+
+          <div className="nre-success-next-actions mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <button
               type="button"
               onClick={handleGenerateAnother}
@@ -418,14 +417,14 @@ export function WizardGenerateSuccessPanel({
               <svg aria-hidden="true" className="shrink-0" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
               Create another report
             </button>
-            <a href="/reports?task=create" onClick={persistSnapshotIfReady} className={`${chipClass} nre-next-action nre-next-action-clients min-h-[48px] gap-2 whitespace-nowrap rounded-xl`}>
+            <a href="/clients" onClick={persistSnapshotIfReady} className={`${chipClass} nre-next-action nre-next-action-clients min-h-[48px] gap-2 whitespace-nowrap rounded-xl`}>
               <svg aria-hidden="true" className="shrink-0" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3m3-13v6m-3-3h6"/></svg>
               Choose another client
             </a>
 
           </div>
         </section>
-        <Link href="/reports" onClick={persistSnapshotIfReady} className="nre-success-recent">Recent reports →</Link>
+        <Link href={`/reports?client=${encodeURIComponent(clientId)}`} onClick={persistSnapshotIfReady} className="nre-success-recent">Recent reports from <strong>{clientName}</strong> →</Link>
       </div>
     </div>
     <div className="pt-12">

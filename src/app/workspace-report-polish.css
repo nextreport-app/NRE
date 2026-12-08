@@ -565,10 +565,20 @@ html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wiz
 .nre-success-recent:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
 html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step] .nre-report-share :is(.nre-share-whatsapp,.nre-share-email,.nre-share-copy,.nre-share-slack,.nre-share-telegram,.nre-share-teams) { --share-bg:#edf3ff; --share-ink:#174d9d; --share-border:#9ebcf0; font-weight:650; }
 .nre-report-share :is(a,button) svg { opacity:1; filter:saturate(1.4); }
-.nre-report-share .nre-share-whatsapp svg * { stroke:#078748; }
+.nre-report-share .nre-share-whatsapp svg { fill:#078748; }
 .nre-report-share :is(.nre-share-email,.nre-share-copy) svg * { stroke:#1757ac; }
 html[data-site-theme="dark"] .nre-success-kicker,html[data-site-theme="dark"] .nre-success-celebration { color:#9aebc3; }
 html[data-site-theme="dark"] .nre-report-share :is(.nre-share-email,.nre-share-copy) svg * { stroke:#b6d6ff; }
-html[data-site-theme="dark"] .nre-report-share .nre-share-whatsapp svg * { stroke:#57df9b; }
+html[data-site-theme="dark"] .nre-report-share .nre-share-whatsapp svg { fill:#57df9b; }
 html[data-site-theme="dark"] .nre-report-share :is(a,button) { font-weight:650; }
 @media(max-width:639px){.nre-success-spark{display:none;}.nre-report-wizard .nre-wizard-generate-success__title{font-size:25px;}}
+
+/* Compact report next steps; preserve the real WhatsApp filled-path artwork. */
+.nre-report-wizard .nre-success-next { padding:14px 16px; }
+.nre-success-recent { margin:6px auto 0; padding:6px 8px; min-height:36px; text-align:center; }
+.nre-report-wizard .nre-report-access-action[aria-busy="true"] .nre-operation-ring circle:first-child { stroke:#ffffff66; }
+.nre-report-wizard .nre-report-access-action[aria-busy="true"] .nre-operation-ring circle:last-child { stroke:#fff; }
+.nre-report-wizard .nre-report-access-action[aria-busy="true"] .nre-operation-ring:not([aria-valuenow]) { animation:nre-drive-saving-spin .9s linear infinite; }
+.nre-report-wizard .nre-report-access-action[aria-busy="true"] .nre-operation-ring:not([aria-valuenow]) circle:last-child { stroke-dasharray:25 100; stroke-linecap:round; }
+@keyframes nre-drive-saving-spin { to { transform:rotate(360deg); } }
+@media(prefers-reduced-motion:reduce){.nre-report-wizard .nre-report-access-action[aria-busy="true"] .nre-operation-ring{animation:none;}}
