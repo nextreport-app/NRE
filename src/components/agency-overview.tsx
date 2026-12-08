@@ -12,7 +12,7 @@ import { MetaPerformanceDashboard } from "./meta-performance-dashboard";
 import { MetaBudgetPanel } from "./meta-budget-panel";
 import { usePerformanceSearch } from "@/hooks/use-performance-navigation";
 import { MetaMonitoringSetup } from "./meta-monitoring-setup";
-import { OverviewNavigation } from "./overview-navigation";
+import { PerformancePageHeader } from "./performance-page-header";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { OverviewRow } from "@/lib/agency-overview";
 import { DecisionSettingsPanel } from "./performance-decision-controls";
@@ -170,14 +170,7 @@ export function AgencyOverview({
   return (
     <div className="nre-performance-page nre-meta-performance mx-auto w-full min-w-0 text-dash-ink">
       {expanded && <PerformanceBackLink view="meta" />}
-      <h1 className="nre-performance-page-title">
-        Meta Ads Performance Comparisons
-      </h1>
-      <p className="mt-2 text-sm text-dash-ink-secondary">
-        See what’s improving, what’s declining, and what needs attention
-        compared with the previous period.
-      </p>
-      <OverviewNavigation current="meta" clientId={expanded} />
+      <PerformancePageHeader view="meta" clientId={expanded} />
       {clients?.length &&
       !expanded &&
       !clients.some((c) => c.performanceEnabled || c.budgetEnabled) ? (
@@ -235,7 +228,7 @@ export function AgencyOverview({
                   onClick={() => {
                     setFilter(f.key);
                   }}
-                  className={`rounded-full border px-3 py-2 text-sm ${filter === f.key ? "border-dash-accent bg-dash-accent text-[#102033]" : "border-dash-border text-dash-ink-secondary"}`}
+                  className={`rounded-full border px-3 py-2 text-sm ${filter === f.key ? "border-dash-accent bg-dash-accent text-white" : "border-dash-border text-dash-ink-secondary"}`}
                 >
                   {f.label}{" "}
                   <span className="ml-1 font-semibold">
@@ -281,7 +274,7 @@ export function AgencyOverview({
           {error}
         </p>
       )}
-      {!clients && !error && <p className="mt-5">Loading accounts…</p>}
+      {!clients && !error && <p role="status" className="mt-5">Loading accounts…</p>}
       {clients?.length === 0 && (
         <PerformanceEmptyState
           title="See how your ad campaigns are performing"

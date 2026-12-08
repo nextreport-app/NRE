@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+export const metadata: Metadata = { title: "Meta Ads Metrics | NextReport", robots: { index: false, follow: false } };
 import { resolvePerformanceClient } from "@/lib/performance-client-route";
 import { AgencyOverview } from "@/components/agency-overview";
 export default async function OverviewPage({
