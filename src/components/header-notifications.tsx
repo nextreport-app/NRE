@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { HeaderPopover } from "./header-popover";
 import type { HeaderNotification } from "@/lib/header-notifications";
 type Feed = {
@@ -9,6 +9,7 @@ type Feed = {
   staleAccounts: number;
 };
 export function HeaderNotifications() {
+  const lastLoaded = useRef(0);
   const [feed, setFeed] = useState<Feed | null>(null),
     [error, setError] = useState(false),
     [loading, setLoading] = useState(true),
@@ -31,6 +32,7 @@ export function HeaderNotifications() {
           throw Error("Invalid updates");
         if (!controller.signal.aborted) {
           setFeed(data);
+          lastLoaded.current = Date.now();
           setError(false);
         }
       })
@@ -42,9 +44,20 @@ export function HeaderNotifications() {
       });
     return () => controller.abort();
   }, [revision, limit]);
-  const total = !error && feed ? feed.total : 0;
+  useEffect(() => {
+    const refresh = () => {
+      if (Date.now() - lastLoaded.current >= 30000) setRevision((v) => v + 1);
+    };
+    const timer = window.setInterval(refresh, 60000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
+  const total = feed ? feed.total : 0;
   const refresh = () => {
-    setLoading(true);
+    if (!feed) setLoading(true);
     setRevision((v) => v + 1);
   };
   return (
@@ -54,7 +67,9 @@ export function HeaderNotifications() {
         total ? `Notifications: ${total} items need attention` : "Notifications"
       }
       className="nre-header-notifications"
-      onOpen={refresh}
+      onOpen={() => {
+        if (Date.now() - lastLoaded.current >= 30000) refresh();
+      }}
       trigger={
         <>
           <svg
@@ -82,9 +97,9 @@ export function HeaderNotifications() {
         <h2 className="nre-header-panel-title">Notifications</h2>
         <p className="nre-header-panel-caption">Critical alerts and actions</p>
         <div aria-live="polite">
-          {loading ? (
+          {loading && !feed ? (
             <p className="nre-header-panel-message">Loading updates…</p>
-          ) : error ? (
+          ) : error && !feed ? (
             <div className="nre-header-panel-message">
               <p>Could not load notifications.</p>
               <button
@@ -101,24 +116,52 @@ export function HeaderNotifications() {
             </p>
           ) : (
             <ul className="nre-header-alert-list">
-              {feed!.items.map((item) => (
-                <li key={item.id}>
-                  <Link href={item.href} className="nre-header-alert-item">
-                    <span
-                      className={`nre-header-alert-dot nre-alert-${item.severity}`}
-                      aria-hidden="true"
-                    />
-                    <span className="min-w-0">
-                      <strong className="block">{item.account}</strong>
-                      <span className="block">{item.title}</span>
-                      <small className="block">{item.detail}</small>
-                    </span>
-                  </Link>
-                </li>
-              ))}
+              {Array.from(
+                new Set(
+                  feed!.items.map((item) => item.accountId ?? item.account),
+                ),
+              ).map((key) => {
+                const items = feed!.items.filter(
+                  (item) => (item.accountId ?? item.account) === key,
+                );
+                const categories = new Map<string, HeaderNotification>();
+                for (const item of items) {
+                  const type = item.id.startsWith("budget:")
+                    ? "Budget alert"
+                    : item.id.startsWith("performance:")
+                      ? "Performance alert"
+                      : "Report action";
+                  if (!categories.has(type)) categories.set(type, item);
+                }
+                return (
+                  <li key={key} className="nre-header-account-alert">
+                    <strong>{items[0].account}</strong>
+                    <div>
+                      {Array.from(categories).map(([label, item]) => (
+                        <Link
+                          key={label}
+                          href={item.href}
+                          className="nre-header-alert-chip"
+                        >
+                          <span
+                            className={`nre-header-alert-dot nre-alert-${item.severity}`}
+                            aria-hidden="true"
+                          />
+                          {label}
+                        </Link>
+                      ))}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
+        {error && feed && (
+          <p className="nre-header-panel-caption" role="status">
+            Could not refresh. Showing the last loaded alerts.
+          </p>
+        )}
         {!loading && !error && !!feed?.staleAccounts && (
           <Link
             href="/performance/meta-ads"

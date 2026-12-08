@@ -57,11 +57,13 @@ export function FullReportHistoryList({
   initialReports,
   clientTimezone,
   clientCurrency,
+  returnHref,
 }: {
   clientId: string;
   initialReports: FullReportHistoryItem[];
   clientTimezone: string;
   clientCurrency?: string;
+  returnHref?:string;
 }) {
   const { showToast } = useToast();
   const [reports, setReports] = useState(initialReports);
@@ -158,7 +160,7 @@ export function FullReportHistoryList({
   const allSelected = reports.length > 0 && selectedIds.size === reports.length;
 
   return (
-    <div>
+    <div className="nre-client-reports-list">
       <div className="mb-2 flex items-center justify-between gap-3 px-1">
         <label className="flex items-center gap-2 text-[13px] font-medium text-dash-ink-secondary">
           <input
@@ -289,42 +291,15 @@ export function FullReportHistoryList({
                   </div>
                 ) : (
                   <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-                    {r.status === "COMPLETE" && (
-                      <a href={`/api/reports/${r.id}/download`} className="text-[13px] font-semibold text-dash-accent hover:underline">
-                        Download
-                      </a>
-                    )}
-                    {r.status === "COMPLETE" && r.shareToken && (
-                      <a
-                        href={buildShareReportAbsoluteUrl(r.shareToken)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[13px] font-semibold text-dash-accent hover:underline"
-                      >
-                        View in Browser
-                      </a>
-                    )}
-                    {r.status === "COMPLETE" && r.shareToken && (
-                      <a href={`/clients/${clientId}/reports/${r.id}/copy`} className="text-[13px] font-semibold text-dash-accent hover:underline">
-                        Edit browser report
-                      </a>
-                    )}
-                    {r.status === "COMPLETE" && r.shareToken && (
-                      <button
-                        type="button"
-                        onClick={() => handleCopyShareLink(r.shareToken!)}
-                        className="text-[13px] font-semibold text-dash-accent hover:underline"
-                      >
-                        Copy Link
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setConfirmingId(r.id)}
-                      className="text-[13px] font-semibold text-dash-error hover:underline"
-                    >
-                      Delete
-                    </button>
+                    {r.status === "COMPLETE" && <>
+                      {r.approvalPending?<a className="nre-report-action-primary" href={`/clients/${clientId}/reports/${r.id}/view?back=${encodeURIComponent(returnHref??`/clients/${clientId}/reports`)}`}>Review draft</a>:<a className="nre-report-action-primary" href={r.shareToken?buildShareReportAbsoluteUrl(r.shareToken):`/clients/${clientId}/reports/${r.id}/view?back=${encodeURIComponent(returnHref??`/clients/${clientId}/reports`)}`} target="_blank" rel="noopener noreferrer">View report ↗</a>}
+                      <a className="nre-report-action-secondary" href={`/api/reports/${r.id}/download`}>Download PPTX</a>
+                    </>}
+                    <details className="nre-report-more"><summary>More options</summary><div>
+                      {r.status === "COMPLETE" && r.reportType!=="COMPARISON" && <a href={`/clients/${clientId}/reports/${r.id}/copy?back=${encodeURIComponent(returnHref??`/clients/${clientId}/reports`)}`}>Edit browser report</a>}
+                      {r.status === "COMPLETE" && r.shareToken && <button type="button" onClick={()=>handleCopyShareLink(r.shareToken!)}>Copy browser link</button>}
+                      <button type="button" className="text-dash-error" onClick={()=>setConfirmingId(r.id)}>Delete report</button>
+                    </div></details>
                   </div>
                 )}
               </div>

@@ -6,7 +6,7 @@ import type { InboxItem, InboxView } from "@/lib/report-schedules/inbox";
 const button =
   "rounded-lg border border-dash-border px-3 py-2 text-sm disabled:opacity-50";
 const views: { key: InboxView; label: string }[] = [
-  { key: "todo", label: "To do" },
+  { key: "todo", label: "Active drafts" },
   { key: "ready", label: "Awaiting review" },
   { key: "approved", label: "Ready to send" },
   { key: "working", label: "In progress" },
@@ -33,17 +33,32 @@ const labels: Record<string, string> = {
   REVIEW: "Verify delivery",
   SKIPPED: "Skipped",
 };
-export function ReportInbox({ embedded = false }: { embedded?: boolean } = {}) {
+export function ReportInbox({
+  embedded = false,
+  initialView = "todo",
+  initialQuery = "",
+  initialPage = 1,
+}: {
+  embedded?: boolean;
+  initialView?: InboxView;
+  initialQuery?: string;
+  initialPage?: number;
+} = {}) {
   const [data, setData] = useState<View | null>(null),
-    [view, setView] = useState<InboxView>("todo"),
-    [search, setSearch] = useState(""),
-    [query, setQuery] = useState(""),
-    [page, setPage] = useState(1),
+    [view, setView] = useState<InboxView>(initialView),
+    [search, setSearch] = useState(initialQuery),
+    [query, setQuery] = useState(initialQuery),
+    [page, setPage] = useState(initialPage),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [busy, setBusy] = useState<string | null>(null),
     [loading, setLoading] = useState(false),
     [reviewed, setReviewed] = useState<Record<string, string>>({});
+  const inboxHref = `/reports?${new URLSearchParams({ tab: "scheduled", ...(view !== "todo" ? { view } : {}), ...(query ? { q: query } : {}), ...(page > 1 ? { page: String(page) } : {}) })}`;
+  useEffect(() => {
+    if (embedded && window.location.pathname === "/reports")
+      window.history.replaceState(window.history.state, "", inboxHref);
+  }, [embedded, inboxHref]);
   const requestVersion = useRef(0);
   const invalidateRequests = useCallback(() => {
     requestVersion.current++;
@@ -61,6 +76,7 @@ export function ReportInbox({ embedded = false }: { embedded?: boolean } = {}) {
         throw Error(result.error ?? "Scheduled drafts could not load.");
       if (version === requestVersion.current) {
         setData(result);
+        if(Number.isSafeInteger(result.page)&&result.page>0&&result.page!==page)setPage(result.page);
         setError("");
       }
     } finally {
@@ -148,9 +164,9 @@ export function ReportInbox({ embedded = false }: { embedded?: boolean } = {}) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           {embedded ? (
-            <h2 className="text-xl font-semibold">Scheduled drafts</h2>
+            <h2 className="text-xl font-semibold">Review → approve → send</h2>
           ) : (
-            <h1 className="text-2xl font-bold">Scheduled drafts</h1>
+            <h1 className="text-2xl font-bold">Scheduled reports</h1>
           )}
           <p className="mt-2 text-sm text-dash-ink-secondary">
             Review reports across your clients, confirm the recipients, then
@@ -262,7 +278,7 @@ export function ReportInbox({ embedded = false }: { embedded?: boolean } = {}) {
         {data?.items.map((item) => (
           <article
             key={item.id}
-            className="min-w-0 rounded-xl border border-dash-border bg-dash-card p-4"
+            className="nre-scheduled-report-card min-w-0 rounded-xl border border-dash-border bg-dash-card p-4"
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
@@ -305,14 +321,25 @@ export function ReportInbox({ embedded = false }: { embedded?: boolean } = {}) {
               {item.report?.status === "COMPLETE" && (
                 <>
                   <a
-                    className="text-dash-accent"
-                    href={`/clients/${item.clientId}/reports/${item.report.id}/copy?from=scheduled`}
+                    className="nre-report-action-primary"
+                    href={`/clients/${item.clientId}/reports/${item.report.id}/view?back=${encodeURIComponent(inboxHref)}`}
                     target="_blank"
                     rel="noreferrer"
                   >
-                    Review / edit report
+                    Review draft ↗
                   </a>
-                  <a href={`/api/reports/${item.report.id}/download`}>
+                  <a
+                    className="nre-report-action-secondary"
+                    href={`/clients/${item.clientId}/reports/${item.report.id}/copy?from=scheduled&back=${encodeURIComponent(inboxHref)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Edit draft
+                  </a>
+                  <a
+                    className="nre-report-action-secondary"
+                    href={`/api/reports/${item.report.id}/download`}
+                  >
                     Download PPTX
                   </a>
                 </>
@@ -335,7 +362,9 @@ export function ReportInbox({ embedded = false }: { embedded?: boolean } = {}) {
                   Google Slides
                 </a>
               )}
-              <Link href={`/clients/${item.clientId}/schedules`}>
+              <Link
+                href={`/clients/${item.clientId}/schedules?back=${encodeURIComponent(inboxHref)}`}
+              >
                 Client automation →
               </Link>
             </div>

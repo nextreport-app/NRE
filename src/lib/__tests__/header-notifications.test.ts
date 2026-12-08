@@ -78,5 +78,5 @@ it("includes report actions, not upcoming runs, with account-specific destinatio
     schedule: { client: { id: "client&one", accountName: "Example" } },
   });
   expect(item.severity).toBe("warning");
-  expect(item.href).toBe("/clients/client%26one/schedules");
+  expect(item.href).toBe("/clients/client%26one/schedules?back=%2Freports%3Ftab%3Dscheduled");
 });

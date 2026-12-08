@@ -1,3 +1,4 @@
+import {reportReturnHref} from "@/lib/report-workflow";
 import { ClientDateInput } from "@/components/client-date-input";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -19,6 +20,7 @@ type SearchParams = {
   /** When set with resumeReport, back link returns to the wizard generate success screen. */
   return?: string;
   resumeReport?: string;
+  back?: string;
 };
 
 function isValidReportType(value: string | undefined): value is (typeof REPORT_TYPES)[number] {
@@ -34,6 +36,7 @@ function buildHref(clientId: string, sp: SearchParams, overrides: Partial<Search
   if (merged.to) params.set("to", merged.to);
   if (merged.page && merged.page !== "1") params.set("page", merged.page);
   if (merged.return) params.set("return", merged.return);
+  if (merged.back) params.set("back",reportReturnHref(merged.back,clientId));
   if (merged.resumeReport) params.set("resumeReport", merged.resumeReport);
   const qs = params.toString();
   return `/clients/${clientId}/reports${qs ? `?${qs}` : ""}`;
@@ -108,22 +111,25 @@ export default async function ClientAllReportsPage({
     sp.return === "generate" && sp.resumeReport && /^[a-z0-9-]+$/i.test(sp.resumeReport) ? sp.resumeReport : null;
   const backHref = resumeReportId
     ? `/clients/${client.id}/reports/new?resumeReport=${encodeURIComponent(resumeReportId)}`
-    : `/clients/${client.id}`;
-  const backLabel = resumeReportId ? "← Back to Generate screen" : `← Back to ${client.accountName}`;
+    : reportReturnHref(sp.back,client.id);
+  const backLabel = resumeReportId ? "← Back to Generate screen" : "← Back to report library";
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="nre-client-reports-page mx-auto max-w-5xl">
       <div className="mb-6">
         <Link href={backHref} className="text-[13px] text-dash-ink-secondary hover:text-dash-ink">
           {backLabel}
         </Link>
-        <h1 className="mt-2 text-[24px] font-bold text-dash-ink">All Reports</h1>
+        <h1 className="mt-2 text-[24px] font-bold text-dash-ink">Reports · {client.accountName}</h1>
         <p className="mt-1 text-[15px] text-dash-ink-secondary">
-          {client.accountName} · {total} report{total === 1 ? "" : "s"}
+          {total} report{total === 1 ? "" : "s"}
         </p>
       </div>
 
       <form method="get" className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-dash-border bg-dash-card p-4">
+        {sp.back&&<input type="hidden" name="back" value={reportReturnHref(sp.back,client.id)}/>}
+        {sp.return&&<input type="hidden" name="return" value={sp.return}/>}
+        {resumeReportId&&<input type="hidden" name="resumeReport" value={resumeReportId}/>}
         <div>
           <label className="mb-1 block text-[13px] text-dash-ink-secondary">Report type</label>
           <select
@@ -147,7 +153,7 @@ export default async function ClientAllReportsPage({
           Filter
         </button>
         {hasActiveFilters && (
-          <Link href={`/clients/${client.id}/reports`} className="text-[13px] text-dash-ink-secondary hover:underline">
+          <Link href={buildHref(client.id,{back:sp.back,return:sp.return,resumeReport:sp.resumeReport},{})} className="text-[13px] text-dash-ink-secondary hover:underline">
             Clear filters
           </Link>
         )}
@@ -161,6 +167,7 @@ export default async function ClientAllReportsPage({
         <FullReportHistoryList
           clientId={client.id}
           initialReports={reportItems}
+          returnHref={buildHref(client.id,sp,{})}
           clientTimezone={client.timezone}
               clientCurrency={client.currency}
         />

@@ -484,3 +484,44 @@ html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-workspace-
   font-size:15px;
   font-weight:400;
 }
+
+/* Notifications are concise account summaries and remain visible during refresh. */
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-workspace-header .nre-header-count {color:#fff;-webkit-text-fill-color:#fff;font-weight:700;}
+.nre-header-account-alert {padding:10px 12px;border-bottom:1px solid var(--nre-dash-border);}
+.nre-header-account-alert:last-child {border-bottom:0;}
+.nre-header-account-alert>strong {display:block;font-size:13px;font-weight:600;overflow-wrap:anywhere;margin-bottom:5px;}
+.nre-header-account-alert>div {display:flex;flex-wrap:wrap;gap:5px 12px;}
+.nre-header-alert-chip {display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:1.6;color:var(--header-ink);}
+.nre-header-alert-chip:hover {text-decoration:underline;}
+.nre-header-alert-chip .nre-header-alert-dot {margin-top:0;width:6px;height:6px;}
+
+/* Report library and report actions have one consistent viewing workflow. */
+.nre-report-library-search {padding:14px;border:1px solid var(--nre-dash-border);border-radius:14px;background:var(--nre-dash-card);}
+.nre-report-library-card {display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px;border:1px solid var(--nre-dash-border);border-radius:16px;background:var(--nre-dash-card);box-shadow:0 3px 12px #19315105;}
+.nre-report-library-meta {display:flex;align-items:center;gap:12px;font-size:12px;color:var(--nre-dash-ink-secondary);margin-bottom:8px;}
+.nre-report-library-meta>a {font-size:13px;font-weight:600;color:var(--nre-dash-accent);}
+.nre-report-library-meta>span {padding:3px 7px;border-radius:6px;background:var(--nre-dash-bg);font-size:10px;letter-spacing:.04em;}
+.nre-report-status {display:inline-flex;color:#047857;font-size:12px;font-weight:600;}
+.nre-report-library-actions {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;flex-shrink:0;max-width:50%;}
+.nre-report-action-primary,.nre-report-action-secondary {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:9px 13px;border-radius:9px;font-size:13px;font-weight:600;white-space:nowrap;}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-action-primary {background:#2265de;color:#fff;border:1px solid #2265de;}
+html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-action-secondary {background:#eef4ff;color:#2459aa;border:1px solid #c7d8f3;}
+.nre-report-action-secondary {border:1px solid var(--nre-dash-border);color:var(--nre-dash-accent);background:var(--nre-dash-card);}
+.nre-report-action-primary:hover {filter:brightness(.95);}.nre-report-action-secondary:hover {filter:brightness(.98);}
+.nre-report-more {font-size:12px;color:var(--nre-dash-ink-secondary);}
+.nre-report-more>summary {cursor:pointer;padding:8px;white-space:nowrap;}
+.nre-report-more>div {display:flex;flex-wrap:wrap;gap:8px 14px;padding:10px;border:1px solid var(--nre-dash-border);border-radius:9px;background:var(--nre-dash-card);}
+.nre-report-more>div :is(a,button) {font-size:12px;color:var(--nre-dash-accent);}
+.nre-report-more>div .text-dash-error {color:#b91c1c;}
+.nre-report-preview-toolbar {display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:18px;border:1px solid var(--nre-dash-border);border-radius:14px;background:var(--nre-dash-card);}
+.nre-report-preview-toolbar>h1 {width:100%;font-size:22px;font-weight:650;}
+.nre-report-preview-toolbar>p {font-size:13px;color:var(--nre-dash-ink-secondary);}
+.nre-client-reports-page>form {background:var(--nre-dash-bg);border-radius:14px;}
+.nre-scheduled-report-card {border-left:3px solid #a8c5f0;}
+.nre-reports-page>nav[aria-label="Report area"] {padding:5px;background:var(--nre-dash-card);border:1px solid var(--nre-dash-border);border-radius:14px;width:fit-content;}
+@media(max-width:767px){.nre-report-library-card {align-items:flex-start;flex-direction:column;gap:14px;padding:16px;}.nre-report-library-actions {max-width:100%;justify-content:flex-start;width:100%;}.nre-report-library-meta {flex-wrap:wrap;}}
+.nre-report-library-meta>a {min-width:0;overflow-wrap:anywhere;}
+.nre-report-more {max-width:100%;}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-action-primary :is(span,svg) {color:inherit;}
+.nre-reports-page>nav[aria-label="Report area"] {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:100%;}
+.nre-reports-page>nav[aria-label="Report area"]>a {min-width:0;justify-content:center;text-align:center;}

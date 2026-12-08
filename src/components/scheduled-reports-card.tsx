@@ -44,9 +44,11 @@ const button =
 export function ScheduledReportsCard({
   clientId,
   clientName = "this client",
+  returnHref,
 }: {
   clientId: string;
   clientName?: string;
+  returnHref?:string;
 }) {
   const [view, setView] = useState<View | null>(null),
     [busy, setBusy] = useState(false),
@@ -382,12 +384,13 @@ export function ScheduledReportsCard({
                   <div className="mt-3 flex flex-wrap gap-3 text-sm">
                     <a
                       className="text-dash-accent hover:underline"
-                      href={`/clients/${clientId}/reports/${r.report.id}/copy?from=automation-report`}
+                      href={`/clients/${clientId}/reports/${r.report.id}/view?back=${encodeURIComponent(returnHref??`/clients/${clientId}/schedules`)}`}
                       target="_blank"
                       rel="noreferrer"
                     >
                       Review report ↗
                     </a>
+                    <a className="text-dash-accent hover:underline" href={`/clients/${clientId}/reports/${r.report.id}/copy?from=automation-report&back=${encodeURIComponent(returnHref??`/clients/${clientId}/schedules`)}`} target="_blank" rel="noopener noreferrer">Edit draft ↗</a>
                     <a
                       className="hover:underline"
                       href={`/api/reports/${r.report.id}/download`}

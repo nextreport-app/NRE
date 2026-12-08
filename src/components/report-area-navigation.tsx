@@ -7,11 +7,11 @@ export function ReportAreaNavigation({
   return (
     <nav aria-label="Report area" className="mb-5 flex flex-wrap gap-2">
       {[
-        { key: "history", href: "/reports", label: "All reports" },
+        { key: "history", href: "/reports", label: "Report library" },
         {
           key: "scheduled",
           href: "/reports?tab=scheduled",
-          label: "Scheduled drafts",
+          label: "Scheduled reports",
         },
       ].map((item) => (
         <Link

@@ -1,0 +1,41 @@
+import { expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ReportLibraryActions } from "../report-library-actions";
+const props = {
+  clientId: "one",
+  reportId: "report",
+  shareToken: "public-token",
+  pending: false,
+  hasFile: true,
+  back: "/reports?q=Example&page=2",
+};
+it("opens the published report for reading and keeps editing explicit", () => {
+  const html = renderToStaticMarkup(<ReportLibraryActions {...props} />);
+  expect(html).toContain('href="/r/public-token"');
+  expect(html).toContain('target="_blank"');
+  expect(html).toContain("Download PPTX");
+  expect(html).toContain("<summary>More options</summary>");
+  expect(html).toContain("Edit browser report");
+  expect(html).not.toContain("Open report");
+});
+it("keeps private drafts on an authenticated preview path without public sharing", () => {
+  const html = renderToStaticMarkup(
+    <ReportLibraryActions {...props} pending shareToken="SECRET" />,
+  );
+  expect(html).toContain("/reports/report/view?back=");
+  expect(html).toContain("Review draft");
+  expect(html).not.toContain("/r/SECRET");
+  expect(html).not.toContain("Copy browser link");
+  expect(html).not.toContain("Download PPTX");
+});
+it("does not offer unsupported comparison editing or unsafe Drive destinations", () => {
+  const html = renderToStaticMarkup(
+    <ReportLibraryActions
+      {...props}
+      editable={false}
+      slidesUrl="https://docs.google.com.evil.test/file"
+    />,
+  );
+  expect(html).not.toContain("Edit browser report");
+  expect(html).not.toContain("Open in Drive");
+});

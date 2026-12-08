@@ -2,25 +2,25 @@ export const performanceDestinations = [
   {
     key: "social",
     href: "/performance/social",
-    label: "Social",
+    label: "Social Stats",
     description: "Facebook and Instagram",
   },
   {
     key: "meta",
     href: "/performance/meta-ads",
-    label: "Meta Ads",
+    label: "Meta Ads Metrics",
     description: "Paid campaign performance",
   },
   {
     key: "website",
     href: "/performance/google-analytics",
-    label: "Website Traffic",
+    label: "Website Traffic (GA4)",
     description: "Visitors and conversions · GA4",
   },
   {
     key: "seo",
     href: "/performance/search-console",
-    label: "Google Search",
+    label: "Google Search Console",
     description: "Search visibility and clicks",
   },
 ] as const;
