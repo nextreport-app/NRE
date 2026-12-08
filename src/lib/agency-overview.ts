@@ -30,6 +30,8 @@ export interface OverviewClient extends BudgetConfig, PerformanceConfig {
   performanceMonitorEnabled: boolean;
   performanceMonitorEmailEnabled: boolean;
   performanceMonitorSnapshot: string | null;
+  performanceMonitorLeaseUntil?: Date | null;
+  budgetMonitorLeaseUntil?: Date | null;
 }
 export function overviewRow(client: OverviewClient, now = new Date()) {
   const budget = readBudgetSnapshot(client.budgetMonitorSnapshot, client, now),
@@ -49,9 +51,10 @@ function buildOverviewRow(
   performance: ReturnType<typeof readPerformanceSnapshot>,
   now: Date,
 ) {
+  const budgetEnabled =
+    client.budgetMonitorEnabled && (client.monthlyBudget ?? 0) > 0;
   const budgetFresh =
-    client.budgetMonitorEnabled &&
-    !!client.monthlyBudget &&
+    budgetEnabled &&
     !!budget?.facts &&
     !budget.error &&
     Date.parse(budget.checkedAt) <= now.getTime() &&
@@ -67,7 +70,7 @@ function buildOverviewRow(
   const budgetAttention = budgetFresh && !!budget?.facts?.alertable;
   const unavailable =
     !!client.metaAdAccountId &&
-    ((client.budgetMonitorEnabled && !budgetFresh) ||
+    ((budgetEnabled && !budgetFresh) ||
       (client.performanceMonitorEnabled && !performanceFresh));
   const counts = { critical: 0, review: 0, improving: 0, neutral: 0 };
   if (performanceFresh)
@@ -166,7 +169,11 @@ function buildOverviewRow(
     linked: !!client.metaAdAccountId,
     performanceEnabled: client.performanceMonitorEnabled,
     emailEnabled: client.performanceMonitorEmailEnabled,
-    budgetEnabled: client.budgetMonitorEnabled,
+    budgetEnabled,
+    performanceRefreshing:
+      (client.performanceMonitorLeaseUntil?.getTime() ?? 0) > now.getTime(),
+    budgetRefreshing:
+      (client.budgetMonitorLeaseUntil?.getTime() ?? 0) > now.getTime(),
     budget: client.budgetMonitorEnabled ? budget : null,
     budgetFresh,
     budgetLabel: budgetFresh

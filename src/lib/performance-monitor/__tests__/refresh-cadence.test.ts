@@ -13,6 +13,8 @@ function row(overrides: Partial<OverviewRow> = {}): OverviewRow {
     linked: true,
     performanceEnabled: true,
     budgetEnabled: true,
+    performanceFresh: true,
+    budgetFresh: true,
     comparison: { days: 7 },
     performance: {
       checkedAt: new Date(now - REFRESH_INTERVAL_MS).toISOString(),
@@ -55,6 +57,29 @@ describe("visible-screen refresh planner", () => {
       refreshableChecks([row()], now + 60 * 60 * 1000, attempts),
     ).toHaveLength(2);
   });
+  it("checks a stale new-day snapshot after five minutes without retrying failed attempts repeatedly", () => {
+    const stale = row({
+      performanceFresh: false,
+      budgetFresh: false,
+      performance: {
+        checkedAt: new Date(now - 10 * 60000).toISOString(),
+      } as OverviewRow["performance"],
+      budget: {
+        checkedAt: new Date(now - 10 * 60000).toISOString(),
+      } as OverviewRow["budget"],
+    });
+    expect(refreshableChecks([stale], now, new Map())).toHaveLength(2);
+    expect(
+      refreshableChecks(
+        [stale],
+        now,
+        new Map([
+          ["one:performance-monitor", now],
+          ["one:budget-monitor", now],
+        ]),
+      ),
+    ).toEqual([]);
+  });
   it("never enables monitoring or checks an unlinked account", () => {
     expect(
       refreshableChecks(
@@ -67,7 +92,7 @@ describe("visible-screen refresh planner", () => {
       ),
     ).toEqual([]);
   });
-  it("leaves custom performance comparisons manual and respects selected account scope", () => {
+  it("keeps fresh custom comparisons manual, refreshes stale ones, and respects scope", () => {
     const custom = row({
       comparison: {
         days: 7,
@@ -78,6 +103,13 @@ describe("visible-screen refresh planner", () => {
     expect(
       refreshableChecks([custom], now, new Map()).map((j) => j.kind),
     ).toEqual(["budget-monitor"]);
+    expect(
+      refreshableChecks(
+        [{ ...custom, performanceFresh: false }],
+        now,
+        new Map(),
+      ).map((j) => j.kind),
+    ).toEqual(["performance-monitor", "budget-monitor"]);
     expect(
       refreshableChecks([custom], now, new Map(), "one", true),
     ).toHaveLength(2);
