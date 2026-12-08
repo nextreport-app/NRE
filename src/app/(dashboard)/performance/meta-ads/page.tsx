@@ -1,14 +1,16 @@
+import { resolvePerformanceClient } from "@/lib/performance-client-route";
 import { AgencyOverview } from "@/components/agency-overview";
 export default async function OverviewPage({
   searchParams,
 }: {
-  searchParams: Promise<{ client?: string }>;
+  searchParams: Promise<Record<string,string|undefined>>;
 }) {
   const params = await searchParams;
+  const client=await resolvePerformanceClient("/performance/meta-ads",params);
   return (
     <AgencyOverview
-      key={params.client ?? "all"}
-      initialClientId={params.client ?? ""}
+      key={client || "all"}
+      initialClientId={client}
     />
   );
 }

@@ -1,5 +1,5 @@
 "use client";
-import {usePerformancePeriodContext} from "@/hooks/use-performance-navigation";
+import {usePerformancePeriodContext,publishPerformancePeriod} from "@/hooks/use-performance-navigation";
 import {
   SocialCacheScope,
   socialFetch,
@@ -10,7 +10,6 @@ import {
 } from "./session-cache";
 import { useSocialConnectionRefresh } from "./use-connection-refresh";
 import { WizardDatePicker } from "../report-upload-wizard/ui/wizard-date-picker";
-import { RefreshIcon } from "../refresh-icon";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { OverviewNavigation } from "../overview-navigation";
@@ -105,14 +104,15 @@ function SocialDashboardContent({
       days: 7 | 30;
       start?: string;
       end?: string;
-    }>(savedView?.period ?? { days: 7 }),
+    }>({ days: 7 }),
+    [draftDays,setDraftDays]=useState<7|30>(7),
     [start, setStart] = useState(savedView?.start ?? ""),
     [end, setEnd] = useState(savedView?.end ?? ""),
-    [custom, setCustom] = useState(savedView?.custom ?? false),
+    [custom, setCustom] = useState(false),
     [dateError, setDateError] = useState(""),
     [revision, setRevision] = useState(0),
     [removing, setRemoving] = useState("");
-  usePerformancePeriodContext(period.start && period.end ? {days:"custom",start:period.start,end:period.end} : {days:period.days}, value=>{if(value.days === "custom"){setPeriod({days:30,start:value.start,end:value.end});setStart(value.start);setEnd(value.end);setCustom(true)}else{setPeriod({days:value.days});setCustom(false)}});
+  usePerformancePeriodContext(period.start && period.end ? {days:"custom",start:period.start,end:period.end} : {days:period.days}, value=>{if(value.days === "custom"){setPeriod({days:30,start:value.start,end:value.end});setDraftDays(30);setStart(value.start);setEnd(value.end);setCustom(true)}else{setPeriod({days:value.days});setDraftDays(value.days);setCustom(false)}},{draft:true});
   useEffect(() => {
     writeSocialCache(viewerId, "view", { period, start, end, custom, mode });
   }, [viewerId, period, start, end, custom, mode]);
@@ -220,7 +220,7 @@ function SocialDashboardContent({
       } catch {}
   }, [propertyId, activePlatform, preferenceKey]);
   function dates(days: 7 | 30) {
-    setPeriod({ days });
+    setDraftDays(days);
     setCustom(false);
     setDateError("");
     setRevision(0);
@@ -234,8 +234,10 @@ function SocialDashboardContent({
     try {
       socialRange({ start, end });
       setPeriod({ days: 30, start, end });
+      clearSocialCache(viewerId,true);
+      publishPerformancePeriod({days:"custom",start,end});
       setDateError("");
-      setRevision(0);
+      setRevision(v=>v+1);
     } catch (error) {
       setDateError(
         error instanceof Error ? error.message : "Choose valid dates.",
@@ -424,7 +426,7 @@ function SocialDashboardContent({
                   aria-label="Reporting period"
                   className={socialInput}
                   value={
-                    custom || period.start ? "custom" : String(period.days)
+                    custom ? "custom" : String(draftDays)
                   }
                   onChange={(event) => {
                     if (event.target.value === "custom") setCustom(true);
@@ -474,6 +476,7 @@ function SocialDashboardContent({
                 Facebook Page.
               </p>
             )}
+            {!custom&&<button type="button" className={`${socialPrimary} mt-4`} onClick={()=>{setPeriod({days:draftDays});publishPerformancePeriod({days:draftDays});clearSocialCache(viewerId,true);setRevision(v=>v+1);}}>Update performance</button>}
             {custom && (
               <form
                 className="nre-social-calendar mt-4 grid items-end gap-3 rounded-xl border border-dash-border bg-dash-card p-3 sm:max-w-3xl sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:p-4"
@@ -513,7 +516,7 @@ function SocialDashboardContent({
                   className={socialPrimary}
                   disabled={!start || !end}
                 >
-                  Apply dates
+                  Update performance
                 </button>
               </form>
             )}
@@ -657,14 +660,7 @@ function SocialView({
         ) : (
           <span />
         )}
-        <button
-          type="button"
-          className={socialPrimary}
-          disabled={state.busy}
-          onClick={onRefresh}
-        >
-          <RefreshIcon spinning={state.busy} /> Refresh insights
-        </button>
+
       </div>
       {state.busy && (
         <p role="status" className="text-sm">

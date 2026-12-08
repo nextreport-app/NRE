@@ -52,11 +52,7 @@ export function performanceHref(path: string, search = "", clientId?: string) {
   const p = new URLSearchParams(search),
     next = new URLSearchParams();
   const client = clientId ?? p.get("client") ?? p.get("contextClient");
-  if (client)
-    next.set(
-      path === "/performance/social" ? "contextClient" : "client",
-      client,
-    );
+  if (client) next.set("client", client);
   const period = readPerformancePeriod(search);
   if (period && period.days !== 7) {
     next.set("period", String(period.days));

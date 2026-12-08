@@ -1,5 +1,11 @@
 "use client";
-import {usePerformancePeriodContext} from "@/hooks/use-performance-navigation";
+import { usePerformanceCache } from "./performance-cache-provider";
+import { readPerformancePeriod } from "@/lib/performance-navigation";
+import { useEffectEvent } from "react";
+import {
+  usePerformancePeriodContext,
+  publishPerformancePeriod,
+} from "@/hooks/use-performance-navigation";
 import { MetricComparisonBars } from "./metric-comparison-bars";
 import { DashboardMetricHeading } from "./dashboard-metric-heading";
 import { PerformanceEmptyState } from "./performance-empty-state";
@@ -123,6 +129,14 @@ function WebsiteDashboardView({
   initialClientId: string;
 }) {
   const clientId = initialClientId;
+  const cache = usePerformanceCache();
+  const initialPeriod = useRef(
+    typeof window !== "undefined"
+      ? String(
+          (readPerformancePeriod(window.location.search) ?? { days: 7 }).days,
+        )
+      : "7",
+  );
   const [storedView, setView] = useState<View | null>(null),
     [search, setSearch] = useState(""),
     [days, setDays] = useState<7 | 30 | "custom">(7),
@@ -131,7 +145,19 @@ function WebsiteDashboardView({
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState("");
-  usePerformancePeriodContext(days === "custom" ? {days:"custom",start:customStart,end:customEnd} : {days}, value=>{setDays(value.days);if(value.days === "custom"){setCustomStart(value.start);setCustomEnd(value.end)}});
+  usePerformancePeriodContext(
+    days === "custom"
+      ? { days: "custom", start: customStart, end: customEnd }
+      : { days },
+    (value) => {
+      setDays(value.days);
+      if (value.days === "custom") {
+        setCustomStart(value.start);
+        setCustomEnd(value.end);
+      }
+    },
+    { draft: true },
+  );
   const view =
     storedView?.selectedClientId === (clientId || null) ? storedView : null;
   const version = useRef(0),
@@ -140,37 +166,41 @@ function WebsiteDashboardView({
     version.current++;
     refreshVersion.current++;
   }, []);
-  const load = useCallback(async () => {
-    const request = ++version.current;
-    try {
-      const response = await fetch(
-        `/api/website-overview${clientId ? `?clientId=${encodeURIComponent(clientId)}` : ""}`,
-        { cache: "no-store" },
-      );
-      const data = await response.json();
-      if (request !== version.current) return null;
-      if (!response.ok)
-        throw Error(data.error ?? "Website dashboard could not load.");
-      if (
-        data.selectedClientId !== (clientId || null) ||
-        !Array.isArray(data.clients) ||
-        !Array.isArray(data.snapshots)
-      )
-        throw Error("The selected website changed. Reload and try again.");
-      setView(data);
-      return data as View;
-    } catch (error) {
-      if (request === version.current) throw error;
-      return null;
-    }
-  }, [clientId]);
+  const load = useCallback(
+    async (force = false) => {
+      const request = ++version.current;
+      try {
+        const result = await cache.read<View>(
+          `/api/website-overview${clientId ? `?clientId=${encodeURIComponent(clientId)}` : ""}`,
+          force,
+        );
+        const data = result;
+        if (request !== version.current) return null;
+        if (
+          data.selectedClientId !== (clientId || null) ||
+          !Array.isArray(data.clients) ||
+          !Array.isArray(data.snapshots)
+        )
+          throw Error("The selected website changed. Reload and try again.");
+        setView(data);
+        return data as View;
+      } catch (error) {
+        if (request === version.current) throw error;
+        return null;
+      }
+    },
+    [clientId, cache],
+  );
   useEffect(() => {
     let active = true;
     const refresh = () =>
-      void load().catch((e) => {
+      void load(true).catch((e) => {
         if (active) setError(e.message);
       });
-    const timer = window.setTimeout(refresh, 0);
+    const timer = window.setTimeout(
+      () => void load().catch((e) => setError(e.message)),
+      0,
+    );
     window.addEventListener("nextreport:connections-changed", refresh);
     return () => {
       active = false;
@@ -206,7 +236,7 @@ function WebsiteDashboardView({
   useEffect(() => {
     if (!entry?.refreshing || busy) return;
     const timer = window.setTimeout(() => {
-      void load().catch((e) => setError(e.message));
+      void load(true).catch((e) => setError(e.message));
     }, 5000);
     return () => window.clearTimeout(timer);
   }, [entry, entry?.refreshing, busy, load]);
@@ -251,6 +281,11 @@ function WebsiteDashboardView({
     }
     const sequence = ++refreshVersion.current,
       current = () => sequence === refreshVersion.current;
+    publishPerformancePeriod(
+      days === "custom"
+        ? { days: "custom", start: customStart, end: customEnd }
+        : { days },
+    );
     setBusy(true);
     setError("");
     setNotice("");
@@ -270,17 +305,19 @@ function WebsiteDashboardView({
       const result = await response.json();
       if (!current()) return;
       if (!response.ok) {
-        await load().catch(() => {});
+        await load(true).catch(() => {});
         if (!current()) return;
         throw Error(result.error ?? "GA4 refresh failed.");
       }
-      const updated = await load();
+      const updated = await load(true);
       if (!current() || !updated) return;
       if (
         updated.clients.find((c) => c.id === selected.id)?.propertyId !==
         selected.propertyId
       ) {
-        setNotice("Property selection changed. Refresh to load this property.");
+        setNotice(
+          "Property selection changed. Update performance to load this property.",
+        );
         return;
       }
       if (!result.cached) setNotice("Website data refreshed.");
@@ -293,6 +330,29 @@ function WebsiteDashboardView({
       if (current()) setBusy(false);
     }
   }
+  const autoLoad = useEffectEvent(refresh);
+  useEffect(() => {
+    if (
+      connected &&
+      selected &&
+      selected.propertyId &&
+      view &&
+      String(days) === initialPeriod.current
+    )
+      cache.once(
+        `website-overview:${clientId}:${initialPeriod.current}:${selected.propertyId}:${days === "custom" ? customStart + ":" + customEnd : ""}`,
+        () => autoLoad(),
+      );
+  }, [
+    selected,
+    connected,
+    view,
+    days,
+    cache,
+    clientId,
+    customStart,
+    customEnd,
+  ]);
   const refreshControl =
     connected && selected?.propertyId ? (
       <button
@@ -303,7 +363,9 @@ function WebsiteDashboardView({
         onClick={() => void refresh()}
       >
         <RefreshIcon spinning={busy || !!entry?.refreshing} />
-        {busy || entry?.refreshing ? "Refreshing…" : "Refresh"}
+        {busy || entry?.refreshing
+          ? "Updating performance…"
+          : "Update performance"}
       </button>
     ) : null;
   const num = (n: number | null | undefined) =>
@@ -684,7 +746,7 @@ function WebsiteDashboardView({
         <>
           {!data && !busy && !entry?.refreshing && !error && !entry?.error && (
             <p className="mt-5 text-sm">
-              Click Refresh to load{" "}
+              Click Update performance to load{" "}
               {days === "custom"
                 ? "your selected dates"
                 : `the last ${days} completed days`}{" "}
@@ -758,10 +820,18 @@ function WebsiteDashboardView({
                         <p className="mt-2 break-words text-2xl font-bold tabular-nums tracking-tight sm:text-3xl">
                           {metric(key, data.current[key])}
                         </p>
-{(!entry?.fresh || !!data.warnings.length) && (                        <p className="mt-1 text-xs text-dash-ink-secondary">
-                          Previous: {metric(key, data.previous[key])}
-                        </p>)}
-                        <MetricComparisonBars current={data.current[key]} previous={data.previous[key]} currentLabel={metric(key,data.current[key])} previousLabel={metric(key,data.previous[key])} comparable={!!entry?.fresh && !data.warnings.length} />
+                        {(!entry?.fresh || !!data.warnings.length) && (
+                          <p className="mt-1 text-xs text-dash-ink-secondary">
+                            Previous: {metric(key, data.previous[key])}
+                          </p>
+                        )}
+                        <MetricComparisonBars
+                          current={data.current[key]}
+                          previous={data.previous[key]}
+                          currentLabel={metric(key, data.current[key])}
+                          previousLabel={metric(key, data.previous[key])}
+                          comparable={!!entry?.fresh && !data.warnings.length}
+                        />
                         <div className="mt-3">
                           <WebsiteMetricChange
                             metric={key}
@@ -776,8 +846,8 @@ function WebsiteDashboardView({
                   {(data.current.activeUsers === undefined ||
                     data.current.eventCount === undefined) && (
                     <p className="mt-3 text-xs text-dash-ink-secondary">
-                      Refresh to add active users and event count to this saved
-                      report.
+                      Update performance to add active users and event count to
+                      this saved report.
                     </p>
                   )}
                   <p className="mt-3 text-xs text-dash-ink-secondary">
@@ -841,7 +911,7 @@ function WebsiteDashboardView({
                         <p className="mt-4 text-sm text-dash-ink-secondary">
                           {data.countries
                             ? "No country rows reported for these dates."
-                            : "Refresh to load countries for this saved report."}
+                            : "Update performance to load countries for this saved report."}
                         </p>
                       )}
                     </section>
@@ -898,7 +968,7 @@ function WebsiteDashboardView({
                         <p className="mt-4 text-sm text-dash-ink-secondary">
                           {data.pageTitles
                             ? "No page views reported for these dates."
-                            : "Refresh to load page titles for this saved report."}
+                            : "Update performance to load page titles for this saved report."}
                         </p>
                       )}
                     </section>
@@ -916,8 +986,8 @@ function WebsiteDashboardView({
                       (row) => row.eventCount === undefined,
                     ) && (
                       <p className="mt-3 text-xs text-dash-ink-secondary">
-                        Refresh to load the additional device metrics. Missing
-                        values appear as —.
+                        Update performance to load the additional device
+                        metrics. Missing values appear as —.
                       </p>
                     )}
                     {data.devices?.length ? (
@@ -1032,7 +1102,7 @@ function WebsiteDashboardView({
                       <p className="mt-4 text-sm text-dash-ink-secondary">
                         {data.devices
                           ? "No device rows reported for these dates."
-                          : "Refresh to load devices for this saved report."}
+                          : "Update performance to load devices for this saved report."}
                       </p>
                     )}
                   </section>
@@ -1045,7 +1115,7 @@ function WebsiteDashboardView({
                     </p>
                     {data.trend.some((row) => row.bounceRate === undefined) && (
                       <p className="mt-2 text-xs text-dash-ink-secondary">
-                        Refresh to load the additional daily metrics.
+                        Update performance to load the additional daily metrics.
                       </p>
                     )}
                     <BreakdownTotals

@@ -1,5 +1,11 @@
 "use client";
-import {usePerformancePeriodContext} from "@/hooks/use-performance-navigation";
+import { usePerformanceCache } from "./performance-cache-provider";
+import { readPerformancePeriod } from "@/lib/performance-navigation";
+import { useEffectEvent } from "react";
+import {
+  usePerformancePeriodContext,
+  publishPerformancePeriod,
+} from "@/hooks/use-performance-navigation";
 import { MetricComparisonBars } from "./metric-comparison-bars";
 import { DashboardMetricHeading } from "./dashboard-metric-heading";
 import { PerformanceEmptyState } from "./performance-empty-state";
@@ -83,7 +89,8 @@ export function GscMetricChange({
       title="Compared with the previous equal-length period. Lower average position is better."
       className={`inline-flex rounded-full border border-current px-2 py-1 text-xs font-semibold ${delta === 0 ? "text-dash-ink-secondary" : (metric === "position" ? delta < 0 : delta > 0) ? "text-emerald-400" : "text-red-400"}`}
     >
-      {delta !== 0 && <span aria-hidden="true">{delta > 0 ? "↑ " : "↓ "}</span>}{text}
+      {delta !== 0 && <span aria-hidden="true">{delta > 0 ? "↑ " : "↓ "}</span>}
+      {text}
     </span>
   );
 }
@@ -255,6 +262,14 @@ export function SearchConsoleDashboard({
   );
 }
 function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
+  const cache = usePerformanceCache();
+  const initialPeriod = useRef(
+    typeof window !== "undefined"
+      ? String(
+          (readPerformancePeriod(window.location.search) ?? { days: 7 }).days,
+        )
+      : "7",
+  );
   const [storedView, setView] = useState<View | null>(null),
     [days, setDays] = useState<7 | 30 | "custom">(7),
     [search, setSearch] = useState(""),
@@ -263,7 +278,17 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
-  usePerformancePeriodContext(days === "custom" ? {days:"custom",start,end} : {days}, value=>{setDays(value.days);if(value.days === "custom"){setStart(value.start);setEnd(value.end)}});
+  usePerformancePeriodContext(
+    days === "custom" ? { days: "custom", start, end } : { days },
+    (value) => {
+      setDays(value.days);
+      if (value.days === "custom") {
+        setStart(value.start);
+        setEnd(value.end);
+      }
+    },
+    { draft: true },
+  );
   const view =
     storedView?.selectedClientId === (initialClientId || null)
       ? storedView
@@ -274,37 +299,40 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
     version.current++;
     refreshVersion.current++;
   }, []);
-  const load = useCallback(async () => {
-    const request = ++version.current;
-    try {
-      const response = await fetch(
-        `/api/search-console-overview${initialClientId ? `?clientId=${encodeURIComponent(initialClientId)}` : ""}`,
-        { cache: "no-store" },
-      );
-      const result = await response.json();
-      if (request !== version.current) return null;
-      if (!response.ok)
-        throw Error(result.error ?? "Search Console could not load.");
-      if (
-        result.selectedClientId !== (initialClientId || null) ||
-        !Array.isArray(result.clients) ||
-        !Array.isArray(result.snapshots)
-      )
-        throw Error(
-          "The selected search property changed. Reload and try again.",
+  const load = useCallback(
+    async (force = false) => {
+      const request = ++version.current;
+      try {
+        const result = await cache.read<View>(
+          `/api/search-console-overview${initialClientId ? `?clientId=${encodeURIComponent(initialClientId)}` : ""}`,
+          force,
         );
-      setView(result);
-      return result as View;
-    } catch (error) {
-      if (request === version.current) throw error;
-      return null;
-    }
-  }, [initialClientId]);
+        if (request !== version.current) return null;
+        if (
+          result.selectedClientId !== (initialClientId || null) ||
+          !Array.isArray(result.clients) ||
+          !Array.isArray(result.snapshots)
+        )
+          throw Error(
+            "The selected search property changed. Reload and try again.",
+          );
+        setView(result);
+        return result as View;
+      } catch (error) {
+        if (request === version.current) throw error;
+        return null;
+      }
+    },
+    [initialClientId, cache],
+  );
   useEffect(() => {
     const refresh = () => {
-      void load().catch((e) => setError(e.message));
+      void load(true).catch((e) => setError(e.message));
     };
-    const timer = window.setTimeout(refresh, 0);
+    const timer = window.setTimeout(
+      () => void load().catch((e) => setError(e.message)),
+      0,
+    );
     window.addEventListener("nextreport:connections-changed", refresh);
     return () => {
       window.clearTimeout(timer);
@@ -332,7 +360,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
   useEffect(() => {
     if (!entry?.refreshing || busy) return;
     const timer = window.setTimeout(() => {
-      void load().catch((e) => setError(e.message));
+      void load(true).catch((e) => setError(e.message));
     }, 5000);
     return () => window.clearTimeout(timer);
   }, [entry?.refreshing, entry, busy, load]);
@@ -350,6 +378,9 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
     }
     const sequence = ++refreshVersion.current,
       current = () => sequence === refreshVersion.current;
+    publishPerformancePeriod(
+      days === "custom" ? { days: "custom", start: start, end: end } : { days },
+    );
     setBusy(true);
     setError("");
     setNotice("");
@@ -369,17 +400,19 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
       const result = await response.json();
       if (!current()) return;
       if (!response.ok) {
-        await load().catch(() => {});
+        await load(true).catch(() => {});
         if (!current()) return;
         throw Error(result.error ?? "Search Console refresh failed.");
       }
-      const updated = await load();
+      const updated = await load(true);
       if (!current() || !updated) return;
       if (
         updated.clients.find((c) => c.id === selected.id)?.siteUrl !==
         selected.siteUrl
       ) {
-        setNotice("Site selection changed. Refresh to load this site.");
+        setNotice(
+          "Site selection changed. Update performance to load this site.",
+        );
         return;
       }
       setNotice(
@@ -414,16 +447,31 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
     setError("");
     setNotice("");
   };
+  const autoLoad = useEffectEvent(refresh);
+  useEffect(() => {
+    if (
+      selected?.connected &&
+      selected.siteUrl &&
+      view &&
+      String(days) === initialPeriod.current
+    )
+      cache.once(
+        `search-console-overview:${initialClientId}:${initialPeriod.current}:${selected.siteUrl}:${days === "custom" ? start + ":" + end : ""}`,
+        () => autoLoad(),
+      );
+  }, [selected, view, days, cache, initialClientId, start, end]);
   const refreshControl =
     selected?.connected && selected.siteUrl ? (
       <button
         type="button"
         disabled={busy || !!entry?.refreshing}
-        className="nre-search-refresh inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-dash-accent px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent disabled:cursor-not-allowed disabled:opacity-50"
+        className="nre-search-refresh inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-dash-accent px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent disabled:cursor-not-allowed disabled:opacity-50"
         onClick={() => void refresh()}
       >
         <RefreshIcon spinning={busy || !!entry?.refreshing} />
-        {busy || entry?.refreshing ? "Refreshing…" : "Refresh"}
+        {busy || entry?.refreshing
+          ? "Updating performance…"
+          : "Update performance"}
       </button>
     ) : null;
   return (
@@ -730,8 +778,8 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
         !error &&
         !entry?.error && (
           <p className="mt-5 text-sm text-dash-ink-secondary">
-            No saved report for these dates. Click Refresh to load the selected
-            range.
+            No saved report for these dates. Click Update performance to load
+            the selected range.
           </p>
         )}
       {selected && data && (
@@ -743,8 +791,8 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
           />
           {!entry?.fresh && (
             <p className="mt-2 text-sm text-amber-400">
-              Saved data is older or the last refresh failed. Refresh before
-              acting.
+              Saved data is older or the last refresh failed. Update performance
+              before acting.
             </p>
           )}
           <section
@@ -765,10 +813,18 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
                 <p className="mt-2 break-words text-2xl font-bold tabular-nums sm:text-3xl">
                   {formatGscMetric(key, data.current[key])}
                 </p>
-{!entry?.fresh && (                <p className="mt-1 text-xs text-dash-ink-secondary">
-                  Previous: {formatGscMetric(key, data.previous[key])}
-                </p>)}
-                <MetricComparisonBars current={data.current[key]} previous={data.previous[key]} currentLabel={formatGscMetric(key,data.current[key])} previousLabel={formatGscMetric(key,data.previous[key])} comparable={!!entry?.fresh} />
+                {!entry?.fresh && (
+                  <p className="mt-1 text-xs text-dash-ink-secondary">
+                    Previous: {formatGscMetric(key, data.previous[key])}
+                  </p>
+                )}
+                <MetricComparisonBars
+                  current={data.current[key]}
+                  previous={data.previous[key]}
+                  currentLabel={formatGscMetric(key, data.current[key])}
+                  previousLabel={formatGscMetric(key, data.previous[key])}
+                  comparable={!!entry?.fresh}
+                />
                 <div className="mt-3">
                   {entry?.fresh ? (
                     <GscMetricChange

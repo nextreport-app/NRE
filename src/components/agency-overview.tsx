@@ -1,11 +1,10 @@
 "use client";
 
+import { usePerformanceCache } from "./performance-cache-provider";
+import { readPerformancePeriod } from "@/lib/performance-navigation";
 import { PerformanceEmptyState } from "./performance-empty-state";
 import { ExternalDashboardLink } from "./performance-presentation";
-import {
-  loadMetaOverview,
-  openMetaDashboard,
-} from "@/lib/performance-monitor/dashboard-entry";
+import { openMetaDashboard } from "@/lib/performance-monitor/dashboard-entry";
 import { useRouter } from "next/navigation";
 import { PerformanceBackLink } from "./performance-back-link";
 import { MetaPerformanceDashboard } from "./meta-performance-dashboard";
@@ -27,6 +26,7 @@ export function AgencyOverview({
 }: {
   initialClientId?: string;
 }) {
+  const cache = usePerformanceCache();
   const [clients, setClients] = useState<OverviewRow[] | null>(null),
     [error, setError] = useState(""),
     [singleBusy, setBusy] = useState<string | null>(null),
@@ -36,10 +36,7 @@ export function AgencyOverview({
     [filter, setFilter] = useState("all");
   const expanded = initialClientId;
   const router = useRouter();
-  const busy =
-    activationBusy ??
-    singleBusy ??
-    (bulkRunning ? "bulk" : null);
+  const busy = activationBusy ?? singleBusy ?? (bulkRunning ? "bulk" : null);
   const loaded = clients !== null;
   useEffect(() => {
     const panel =
@@ -62,25 +59,51 @@ export function AgencyOverview({
   const load = useCallback(async () => {
     let rows: OverviewRow[];
     if (!opened.current) {
-      opening.current ??= openMetaDashboard();
+      opening.current ??= cache
+        .read<{ clients: OverviewRow[] }>(`/api/agency-overview`)
+        .then(() =>
+          openMetaDashboard(
+            initialClientId,
+            readPerformancePeriod(window.location.search) ?? { days: 7 },
+            async (force = false) => {
+              const result = await cache.read<{ clients: OverviewRow[] }>(
+                "/api/agency-overview",
+                force,
+              );
+              return result.clients;
+            },
+            cache.first(
+              `meta:${initialClientId}:${JSON.stringify(readPerformancePeriod(window.location.search) ?? { days: 7 })}`,
+            ),
+          ),
+        );
       try {
         rows = await opening.current;
         opened.current = true;
       } catch (error) {
         opening.current = null;
+        cache.forget(
+          `meta:${initialClientId}:${JSON.stringify(readPerformancePeriod(window.location.search) ?? { days: 7 })}`,
+        );
         throw error;
       }
     } else {
-      rows = await loadMetaOverview();
+      rows = (
+        await cache.read<{ clients: OverviewRow[] }>(
+          "/api/agency-overview",
+          true,
+        )
+      ).clients;
     }
     setClients(rows);
     setError("");
-  }, []);
+  }, [cache, initialClientId]);
   useEffect(() => {
     const refresh = () => void load().catch((e) => setError(e.message));
     refresh();
     window.addEventListener("nextreport:connections-changed", refresh);
-    return () => window.removeEventListener("nextreport:connections-changed", refresh);
+    return () =>
+      window.removeEventListener("nextreport:connections-changed", refresh);
   }, [load]);
   async function action(
     id: string,
@@ -299,13 +322,13 @@ export function AgencyOverview({
               <AccountStatusBadges client={c} />
             </div>
             <MetaMonitoringSetup
-                key={c.id}
-                client={c}
-                busy={!!busy}
-                onEnable={(emails) => void enableAndLoad(c, emails)}
-                onLinked={load}
-                onActivity={(value) => setActivationBusy(value ? c.id : null)}
-              />
+              key={c.id}
+              client={c}
+              busy={!!busy}
+              onEnable={(emails) => void enableAndLoad(c, emails)}
+              onLinked={load}
+              onActivity={(value) => setActivationBusy(value ? c.id : null)}
+            />
             {c.performance?.checkedAt && (
               <p className="mt-3 text-xs text-dash-ink-secondary">
                 {c.performanceFresh ? "Last refreshed" : "Saved snapshot"}:{" "}
@@ -318,42 +341,83 @@ export function AgencyOverview({
               </p>
             )}
 
-            {(c.performanceEnabled || c.budgetEnabled) && <PortfolioRefresh automaticOnly compact clients={clients ?? []} scopeId={c.id} disabled={!!singleBusy || !!activationBusy} onActivity={setBulkRunning} onComplete={load}/>}
-            <MetaPerformanceDashboard onRefreshComparison={load} client={c} dateControls={c.linked ? ({beforeSave,busy:selectionBusy,disabled,resetControl}) => (
-                <DecisionSettingsPanel
-                  unified
-                  beforeSave={async()=>{
-                    setActivationBusy(c.id);
-                    const saved=await beforeSave();
-                    if(!saved)setActivationBusy(null);
-                    return saved;
-                  }}
-                  resetControl={resetControl}
-                  selectionDisabled={disabled}
-                  client={c}
-                  busy={!!busy || selectionBusy}
-                  save={async (body) => {
-                    setActivationBusy(c.id);
-                    setError("");
-                    try {
-                      // Reload only after the complete operation: the intermediate comparison
-                      // save invalidates the snapshot and must not unmount campaign selections.
-                      for (const payload of [body, ...(c.performanceEnabled ? [{action:"check"}] : [])]) {
-                        const response = await fetch(`/api/clients/${encodeURIComponent(c.id)}/performance-monitor`, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-                        const result = await response.json();
-                        if (!response.ok || result.snapshot?.error) throw Error(result.error ?? result.snapshot?.error ?? "Performance could not load.");
-                      }
-                      await load();
-                      return true;
-                    } catch(error) {
-                      await load().catch(()=>{});
-                      setError(error instanceof Error ? error.message : "Performance could not load.");
-                      return false;
-                    } finally { setActivationBusy(null); }
-                  }}
-                />
-            ) : undefined} />
-            {c.adsManagerUrl && <ExternalDashboardLink href={c.adsManagerUrl}>Open this account in Ads Manager</ExternalDashboardLink>}
+            <MetaPerformanceDashboard
+              onRefreshComparison={load}
+              client={c}
+              dateControls={
+                c.linked
+                  ? ({
+                      beforeSave,
+                      busy: selectionBusy,
+                      disabled,
+                      resetControl,
+                    }) => (
+                      <DecisionSettingsPanel
+                        unified
+                        beforeSave={async () => {
+                          setActivationBusy(c.id);
+                          const saved = await beforeSave();
+                          if (!saved) setActivationBusy(null);
+                          return saved;
+                        }}
+                        resetControl={resetControl}
+                        selectionDisabled={disabled}
+                        client={c}
+                        busy={!!busy || selectionBusy}
+                        save={async (body) => {
+                          setActivationBusy(c.id);
+                          setError("");
+                          try {
+                            // Reload only after the complete operation: the intermediate comparison
+                            // save invalidates the snapshot and must not unmount campaign selections.
+                            for (const payload of [
+                              body,
+                              ...(c.performanceEnabled
+                                ? [{ action: "check" }]
+                                : []),
+                            ]) {
+                              const response = await fetch(
+                                `/api/clients/${encodeURIComponent(c.id)}/performance-monitor`,
+                                {
+                                  method: "POST",
+                                  headers: {
+                                    "Content-Type": "application/json",
+                                  },
+                                  body: JSON.stringify(payload),
+                                },
+                              );
+                              const result = await response.json();
+                              if (!response.ok || result.snapshot?.error)
+                                throw Error(
+                                  result.error ??
+                                    result.snapshot?.error ??
+                                    "Performance could not load.",
+                                );
+                            }
+                            await load();
+                            return true;
+                          } catch (error) {
+                            await load().catch(() => {});
+                            setError(
+                              error instanceof Error
+                                ? error.message
+                                : "Performance could not load.",
+                            );
+                            return false;
+                          } finally {
+                            setActivationBusy(null);
+                          }
+                        }}
+                      />
+                    )
+                  : undefined
+              }
+            />
+            {c.adsManagerUrl && (
+              <ExternalDashboardLink href={c.adsManagerUrl}>
+                Open this account in Ads Manager
+              </ExternalDashboardLink>
+            )}
           </section>
         ))}
       {visible && !expanded && (

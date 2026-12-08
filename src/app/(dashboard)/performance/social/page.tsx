@@ -1,3 +1,4 @@
+import { resolvePerformanceClient } from "@/lib/performance-client-route";
 import type { Metadata } from "next";
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
@@ -9,13 +10,15 @@ export const metadata: Metadata = {
 export default async function SocialPage({
   searchParams,
 }: {
-  searchParams: Promise<{ social_error?: string; social_connected?: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const session = await auth();
   if (!session?.user) redirect("/login");
   const query = await searchParams;
+  await resolvePerformanceClient("/performance/social", query);
   return (
     <SocialPerformanceDashboard
+      key={query.client ?? "all"}
       viewerId={session.user.id}
       connectionError={query.social_error}
       connected={query.social_connected === "1"}
