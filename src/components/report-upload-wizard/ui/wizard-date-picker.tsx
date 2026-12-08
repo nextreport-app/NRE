@@ -1,7 +1,7 @@
 "use client";
 import { formatClientCalendarDate } from "@/lib/client-date-format";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffectEvent,useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { formatIsoShort } from "../utils";
 import { CALENDAR_TRIGGER, CALENDAR_PANEL, CALENDAR_NAV, CalendarIcon } from "./calendar-style";
 
@@ -14,11 +14,12 @@ function iso(date: Date) { return date.toISOString().slice(0, 10); }
 export interface WizardDatePickerProps {
   value: string; onChange: (iso: string) => void; minIso?: string; maxIso?: string;
   currency?: string;
+  openRequest?: number;
   showYear?: boolean;
   label?: string; placeholder?: string; disabled?: boolean;
 }
 /** Day grid using the same surface, navigation and focus rules as ReportMonthPicker. */
-export function WizardDatePicker({ value, onChange, minIso, maxIso, label, placeholder = "Select date", disabled = false, currency, showYear = false }: WizardDatePickerProps) {
+export function WizardDatePicker({ value, onChange, minIso, maxIso, label, placeholder = "Select date", disabled = false, currency, showYear = false,openRequest }: WizardDatePickerProps) {
   const id = useId(); const root = useRef<HTMLDivElement>(null); const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false); const [above, setAbove] = useState(false); const [right, setRight] = useState(false);
   const initial = parsed(value) ?? parsed(maxIso ?? "") ?? new Date();
@@ -34,6 +35,9 @@ export function WizardDatePicker({ value, onChange, minIso, maxIso, label, place
     setRight(!!box && box.left + Math.min(352, window.innerWidth - 32) > window.innerWidth - 16);
     setMonth((parsed(value) ?? parsed(maxIso ?? "") ?? new Date()).toISOString().slice(0, 7)); setOpen(true);
   }
+  const openCalendar=useEffectEvent(show);
+  const seenOpen=useRef<number|undefined>(undefined);
+  useEffect(()=>{if(openRequest&&seenOpen.current!==openRequest&&!disabled){seenOpen.current=openRequest;openCalendar();}},[openRequest,disabled]);
   function shifted(offset: number) { return new Date(Date.UTC(year, number - 1 + offset, 1)).toISOString().slice(0, 7); }
   function canShift(offset: number) {
     const target = shifted(offset); const [y,m] = target.split("-").map(Number);
@@ -70,6 +74,7 @@ export function WizardDatePicker({ value, onChange, minIso, maxIso, label, place
 }
 export interface WizardDateRangeFieldsProps {
   currency?: string;
+  openRequest?: number;
   startIso: string; endIso: string; minIso?: string; maxIso?: string;
   onStartChange: (iso: string) => void; onEndChange: (iso: string) => void;
   startLabel?: string; endLabel?: string;

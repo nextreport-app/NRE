@@ -1,5 +1,11 @@
 "use client";
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useMemo,
+  useEffect,
+  type ReactNode,
+} from "react";
 import {
   readPerformanceSession,
   attemptPerformanceOnce,
@@ -10,6 +16,7 @@ import {
   storePerformanceValue,
   deletePerformanceValue,
 } from "@/lib/performance-session-cache";
+import { invalidatePerformanceJobs } from "@/lib/performance-jobs";
 const Scope = createContext("");
 export function PerformanceCacheProvider({
   viewerId,
@@ -18,6 +25,15 @@ export function PerformanceCacheProvider({
   viewerId: string;
   children: ReactNode;
 }) {
+  useEffect(() => {
+    const invalidate = () => {
+      clearPerformanceSession(viewerId);
+      invalidatePerformanceJobs(viewerId);
+    };
+    window.addEventListener("nextreport:connections-changed", invalidate);
+    return () =>
+      window.removeEventListener("nextreport:connections-changed", invalidate);
+  }, [viewerId]);
   return <Scope.Provider value={viewerId}>{children}</Scope.Provider>;
 }
 export function usePerformanceCache() {

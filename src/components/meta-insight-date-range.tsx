@@ -21,6 +21,7 @@ export function MetaInsightDateRange({
   defaultPeriod?: { startIso: string; endIso: string };
   disabled?: boolean;
 }) {
+  const [calendarRequest, setCalendarRequest] = useState(0);
   const initial =
     value ??
     (defaultPeriod
@@ -30,7 +31,8 @@ export function MetaInsightDateRange({
       if (!value) return "dashboard";
       for (const days of [30, 7] as const) {
         const range = insightPreset(timezone, days);
-        if (value.start === range.start && value.end === range.end) return String(days);
+        if (value.start === range.start && value.end === range.end)
+          return String(days);
       }
       return "custom";
     }),
@@ -71,6 +73,7 @@ export function MetaInsightDateRange({
           disabled={disabled}
           onClick={() => {
             setMode("custom");
+            setCalendarRequest((n) => n + 1);
             setError("");
           }}
         >
@@ -109,6 +112,7 @@ export function MetaInsightDateRange({
         >
           <div className="w-full sm:w-48">
             <WizardDatePicker
+              openRequest={calendarRequest}
               label="From"
               value={start}
               maxIso={insightPreset(timezone, 7).end}

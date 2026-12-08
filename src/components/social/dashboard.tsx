@@ -105,6 +105,7 @@ function SocialDashboardContent({
       start?: string;
       end?: string;
     }>({ days: 7 }),
+    [calendarRequest,setCalendarRequest]=useState(0),
     [draftDays,setDraftDays]=useState<7|30>(7),
     [start, setStart] = useState(savedView?.start ?? ""),
     [end, setEnd] = useState(savedView?.end ?? ""),
@@ -221,6 +222,7 @@ function SocialDashboardContent({
   }, [propertyId, activePlatform, preferenceKey]);
   function dates(days: 7 | 30) {
     setDraftDays(days);
+    setPeriod({days});publishPerformancePeriod({days});
     setCustom(false);
     setDateError("");
     setRevision(0);
@@ -429,7 +431,7 @@ function SocialDashboardContent({
                     custom ? "custom" : String(draftDays)
                   }
                   onChange={(event) => {
-                    if (event.target.value === "custom") setCustom(true);
+                    if (event.target.value === "custom") {setCustom(true);setCalendarRequest(n=>n+1);}
                     else dates(Number(event.target.value) as 7 | 30);
                   }}
                 >
@@ -476,7 +478,7 @@ function SocialDashboardContent({
                 Facebook Page.
               </p>
             )}
-            {!custom&&<button type="button" className={`${socialPrimary} mt-4`} onClick={()=>{setPeriod({days:draftDays});publishPerformancePeriod({days:draftDays});clearSocialCache(viewerId,true);setRevision(v=>v+1);}}>Update performance</button>}
+            {!custom&&<button type="button" className={`${socialPrimary} mt-4`} onClick={()=>{setPeriod({days:draftDays});publishPerformancePeriod({days:draftDays});clearSocialCache(viewerId,true);setRevision(v=>v+1);}}>Update</button>}
             {custom && (
               <form
                 className="nre-social-calendar mt-4 grid items-end gap-3 rounded-xl border border-dash-border bg-dash-card p-3 sm:max-w-3xl sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:p-4"
@@ -486,6 +488,7 @@ function SocialDashboardContent({
                 }}
               >
                 <WizardDatePicker
+                  openRequest={calendarRequest}
                   label="Start date"
                   placeholder="Choose start date"
                   value={start}
@@ -516,7 +519,7 @@ function SocialDashboardContent({
                   className={socialPrimary}
                   disabled={!start || !end}
                 >
-                  Update performance
+                  Update
                 </button>
               </form>
             )}
