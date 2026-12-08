@@ -30,7 +30,7 @@ export function WeeklyPeriodControls() {
     w.editDateMode("custom");
   }
 
-  return <details open={w.needsLongRangeConfirm || !!w.customRangeError || undefined} className="group space-y-3 rounded-lg border border-dash-border bg-dash-card p-4">
+  return <details open className="group space-y-3 rounded-lg border border-dash-border bg-dash-card p-4">
     <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-md text-sm font-semibold text-dash-ink [&::-webkit-details-marker]:hidden">
       <span className="min-w-0">Weekly report period
       <span aria-live="polite" className="mt-1 block font-normal text-dash-ink-secondary">Report dates: {range.startIso ? w.clientCurrency ? formatClientCalendarDate(range.startIso, w.clientCurrency) : range.startIso : 'Choose start'} – {range.endIso ? w.clientCurrency ? formatClientCalendarDate(range.endIso, w.clientCurrency) : range.endIso : 'Choose end'}</span>

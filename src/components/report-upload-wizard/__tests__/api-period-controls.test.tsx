@@ -13,7 +13,7 @@ describe("shared report controls for API imports", () => {
   const html = renderToStaticMarkup(<WeeklyPeriodControls />);
   const header = html.match(/<summary[^>]*>([\s\S]*?)<\/summary>/)?.[1];
   expect(html).toContain("<details");
-  expect(html).not.toMatch(/<details[^>]*\sopen(?:=|>)/);
+  expect(html).toMatch(/<details[^>]*\sopen(?:=|>)/);
   expect(header).toContain("Weekly report period");
   expect(header).toContain("2026-10-29");
   expect(header).toContain("2026-11-04");

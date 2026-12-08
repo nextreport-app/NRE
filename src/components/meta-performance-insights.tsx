@@ -124,7 +124,7 @@ function AnalysisPanel({
     [attempt, setAttempt] = useState(0),
     [trendCampaignId, setTrendCampaignId] = useState(""),
     [dateRange, setDateRange] = useState<InsightDateRange | null>(() =>
-      insightPreset(timezone, 30),
+      insightPreset(timezone, 7),
     );
   const [refreshing, setRefreshing] = useState(false);
   const cache = useRef(new Map<string, AnalysisResponse>());

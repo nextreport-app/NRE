@@ -36,7 +36,7 @@ export function StepIndicator({
               title={s !== step && !visitedSteps.has(s) ? "Use the Continue button at the bottom to reach this step." : canNavigate && !canNavigate(s) ? "Complete the required data in earlier screens first." : undefined}
               className={`flex w-full items-center justify-center gap-1.5 rounded-full px-2 py-1.5 text-center sm:w-auto sm:px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent enabled:cursor-pointer disabled:cursor-not-allowed ${s === step ? "nre-wizard-step-current border font-semibold" : isCompleted ? "font-medium text-dash-ink-secondary hover:text-dash-ink" : "border border-dash-border text-dash-ink-secondary enabled:hover:border-dash-accent enabled:hover:text-dash-accent"}`}
             >
-              {isCompleted && <span className="hidden h-1.5 w-1.5 shrink-0 rounded-full bg-dash-success sm:block" aria-hidden="true" />}
+              {isCompleted && <span className="nre-wizard-completed-check inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-white" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4L19 6" /></svg></span>}
               <span className="min-w-0 break-words">{wizardStepLabel(s, locale)}</span>
             </button>
             {i < steps.length - 1 && <span aria-hidden="true" className="hidden text-dash-ink-secondary sm:inline">→</span>}

@@ -398,3 +398,9 @@ html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-re
   border-color: #1b53bc;
   color: #fff;
 }
+
+/* Completed wizard steps remain legible under the workspace light palette. */
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wizard .nre-wizard-completed-check {
+  background: #047857;
+  color: #fff;
+}

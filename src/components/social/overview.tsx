@@ -1,4 +1,5 @@
 "use client";
+import { MetricComparisonBars } from "../metric-comparison-bars";
 import {
   visibleSocialMetrics,
   metricStage,
@@ -174,9 +175,8 @@ export function SocialOverviewPanel({
                   previous={previous?.value}
                 />
               </div>
-              <p className="mt-1 text-xs text-dash-ink-secondary">
-                Previous {number(previous?.value)}
-              </p>
+              <MetricComparisonBars current={current?.value} previous={previous?.value} currentLabel={number(current?.value)} previousLabel={number(previous?.value)} />
+
             </article>
           );
         })}

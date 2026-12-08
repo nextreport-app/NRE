@@ -23,3 +23,10 @@ it("keeps upcoming steps disabled even when their data is ready", () => {
  const html=renderToStaticMarkup(<StepIndicator step={2} visitedSteps={new Set([1,2])} onNavigate={()=>{}} canNavigate={()=>true} flow="full"/>);
  expect(html.match(/disabled=""/g)).toHaveLength(2);
 });
+
+it("shows green checkmarks only for visited earlier steps",()=>{
+ const html=renderToStaticMarkup(<StepIndicator step={3} visitedSteps={new Set([1,3])} onNavigate={()=>{}} canNavigate={()=>true} flow="full"/>);
+ expect(html.match(/nre-wizard-completed-check/g)).toHaveLength(1);
+ expect(html.match(/aria-current="step"/g)).toHaveLength(1);
+ expect(html).toContain('disabled=""');
+});

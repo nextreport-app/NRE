@@ -104,7 +104,7 @@ function SocialDashboardContent({
       days: 7 | 30;
       start?: string;
       end?: string;
-    }>(savedView?.period ?? { days: 30 }),
+    }>(savedView?.period ?? { days: 7 }),
     [start, setStart] = useState(savedView?.start ?? ""),
     [end, setEnd] = useState(savedView?.end ?? ""),
     [custom, setCustom] = useState(savedView?.custom ?? false),

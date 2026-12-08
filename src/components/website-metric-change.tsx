@@ -48,7 +48,7 @@ export function WebsiteMetricChange({
           : metric.endsWith("Rate") ? "Percentage-point change compared with the previous period." : "Percent change compared with the previous period."
       }
     >
-      {change.label}
+      {comparable && current != null && previous != null && current !== previous && <span aria-hidden="true">{current > previous ? "↑ " : "↓ "}</span>}{change.label}
     </span>
   );
 }
