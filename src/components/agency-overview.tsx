@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { loadMetaBudget, loadMetaRange } from "@/lib/performance-jobs";
 
 import { usePerformanceCache } from "./performance-cache-provider";
@@ -303,12 +304,12 @@ export function AgencyOverview({
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="nre-performance-account-name">{c.name}</h2>
-                <a
-                  href={`#meta-budget-${c.id}`}
+                <Link
+                  href={`/clients/${c.id}/reports/new`}
                   className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-dash-accent"
                 >
-                  Budget &amp; pacing ↓
-                </a>
+                  Generate a client report →
+                </Link>
               </div>
               <AccountStatusBadges client={c} />
             </div>
