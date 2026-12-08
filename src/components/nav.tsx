@@ -1,107 +1,112 @@
 "use client";
-
 import { PerformanceMenu } from "./performance-menu";
-import { BrandWordmark } from "@/components/brand-wordmark";
+import { HeaderPopover, DropdownArrow } from "./header-popover";
+import { HeaderNotifications } from "./header-notifications";
+import { BrandWordmark } from "./brand-wordmark";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { useSiteCopy } from "@/hooks/use-site-copy";
-const LINK_HREFS = [
-  { href: "/", key: "navHome" as const, hideOnMobile: true },
-  { href: "/clients", key: "navClients" as const, hideOnMobile: false },
-  {
-    href: "/performance/meta-ads",
-    key: "navOverview" as const,
-    hideOnMobile: false,
-  },
-  { href: "/reports", key: "navReports" as const, hideOnMobile: false },
-  { href: "/account", key: "navAccount" as const, hideOnMobile: false },
-  { href: "/billing", key: "navBilling" as const, hideOnMobile: false },
-  { href: "/support", key: "navSupport" as const, hideOnMobile: false },
-  { href: "/pricing", key: "navPricing" as const, hideOnMobile: true },
-  { href: "/help/download", key: "navCsvGuide" as const, hideOnMobile: true },
-];
-
-/** Active-page match: exact for "/", prefix for everything else (so /clients/abc still highlights "My Clients"). */
-function isActive(pathname: string, href: string): boolean {
-  if (href === "/") return pathname === "/";
-  if (
-    href === "/performance/meta-ads" &&
-    ["/performance/google-analytics", "/performance/search-console", "/performance/social"].includes(
-      pathname,
-    )
-  )
-    return true;
-  return pathname === href || pathname.startsWith(href + "/");
-}
-
 export function Nav({ admin = false }: { admin?: boolean }) {
-  const { data: session } = useSession();
-  const pathname = usePathname();
-  const { dashboard: d } = useSiteCopy();
-
+  const { data: session } = useSession(),
+    pathname = usePathname(),
+    { dashboard: d } = useSiteCopy();
+  const name =
+    session?.user?.name?.trim() || session?.user?.email || d.navAccount;
+  const initials = name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+  const active = (href: string) =>
+    href === "/"
+      ? pathname === "/"
+      : pathname === href || pathname.startsWith(href + "/");
+  const item = (href: string, label: string) => (
+    <Link
+      key={href}
+      href={href}
+      aria-current={active(href) ? "page" : undefined}
+      className="nre-header-menu-item"
+    >
+      {label}
+    </Link>
+  );
   return (
-    <header className="nre-dash-nav border-b border-dash-border">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-12 gap-y-2 px-4 py-3">
+    <header className="nre-dash-nav nre-workspace-header border-b border-dash-border">
+      <div className="nre-header-inner">
         <Link
           href="/"
-          className="flex shrink-0 items-center gap-2 no-underline"
+          className="nre-header-brand"
+          aria-label="NextReport home"
         >
           <BrandWordmark className="h-7 w-auto text-dash-ink" />
         </Link>
-        <div className="flex flex-wrap min-w-0 basis-full flex-1 items-center justify-start md:basis-auto md:justify-end gap-x-3 gap-y-2 text-[14px] sm:gap-x-4">
-          {LINK_HREFS.map((link) => {
-            const active = isActive(pathname, link.href);
-            const label = d[link.key];
-            if(link.key === "navOverview") return <PerformanceMenu key={link.href} label={label} userId={session?.user?.id}/>;
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                title={
-                  link.href === "/performance/meta-ads"
-                    ? "Monitor social, ads, website and search performance"
-                    : link.href === "/reports"
-                      ? "Reports and scheduled drafts across all clients"
-                      : link.href === "/clients"
-                        ? "Choose a client and start a task"
-                        : undefined
-                }
-                aria-current={active ? "page" : undefined}
-                className={
-                  "shrink-0 " +
-                  (link.hideOnMobile ? "hidden md:inline " : "") +
-                  (active
-                    ? "border-b-2 border-dash-accent pb-[2px] font-medium text-dash-ink"
-                    : "border-b-2 border-transparent pb-[2px] hover:text-dash-ink")
-                }
-              >
-                {label}
-              </Link>
-            );
-          })}
-          {admin && (
+        <nav aria-label="Main navigation" className="nre-primary-nav">
+          {(
+            [
+              { href: "/", label: d.navHome },
+              { href: "/clients", label: d.navClients },
+            ] as const
+          ).map((link) => (
             <Link
-              href="/admin"
-              aria-current={pathname.startsWith("/admin") ? "page" : undefined}
-              className="shrink-0 font-semibold text-dash-accent"
+              key={link.href}
+              href={link.href}
+              aria-current={active(link.href) ? "page" : undefined}
+              className="nre-top-link"
             >
-              Admin
+              {link.label}
             </Link>
-          )}
-          {session?.user?.email && (
-            <span className="sr-only" title={session.user.email}>
-              {session.user.email}
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={() => signOut({ callbackUrl: "/login" })}
-            className="ml-1 shrink-0 rounded-full border border-dash-border px-3 py-1.5 text-[13px] font-medium text-dash-ink hover:bg-dash-card sm:text-[14px]"
-            title={d.navSignOutTitle}
+          ))}
+          <PerformanceMenu label={d.navOverview} userId={session?.user?.id} />
+          <Link
+            href="/reports"
+            aria-current={active("/reports") ? "page" : undefined}
+            className="nre-top-link"
           >
-            {d.navSignOut}
-          </button>
+            {d.navReports}
+          </Link>
+        </nav>
+        <div className="nre-header-account-area">
+          {session?.user?.id && <HeaderNotifications key={session.user.id} />}
+          <HeaderPopover
+            id="header-account-menu"
+            label={`Account menu for ${name}`}
+            className="nre-header-account"
+            trigger={
+              <>
+                <span className="nre-header-avatar" aria-hidden="true">
+                  {initials}
+                </span>
+                <span className="nre-header-account-name">{name}</span>
+                <DropdownArrow />
+              </>
+            }
+          >
+            <div className="nre-header-identity">
+              <strong>{name}</strong>
+              {session?.user?.email && <span>{session.user.email}</span>}
+            </div>
+            <nav aria-label="Account and help">
+              {item("/account", d.navAccount)}
+              {item("/billing", d.navBilling)}
+              {item("/support", d.navSupport)}
+              {item("/pricing", d.navPricing)}
+              {item("/help/download", d.navCsvGuide)}
+              {admin && item("/admin", "Admin")}
+            </nav>
+            <div className="nre-header-signout">
+              <button
+                type="button"
+                onClick={() => signOut({ callbackUrl: "/login" })}
+                title={d.navSignOutTitle}
+                className="nre-header-menu-item"
+              >
+                {d.navSignOut}
+              </button>
+            </div>
+          </HeaderPopover>
         </div>
       </div>
     </header>
