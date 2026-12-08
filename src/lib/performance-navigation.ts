@@ -58,7 +58,7 @@ export function performanceHref(path: string, search = "", clientId?: string) {
       client,
     );
   const period = readPerformancePeriod(search);
-  if (period) {
+  if (period && period.days !== 7) {
     next.set("period", String(period.days));
     if (period.days === "custom") {
       next.set("start", period.start);

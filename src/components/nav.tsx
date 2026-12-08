@@ -89,7 +89,7 @@ export function Nav({ admin = false }: { admin?: boolean }) {
               {session?.user?.email && <span>{session.user.email}</span>}
             </div>
             <nav aria-label="Account and help">
-              {item("/account", d.navAccount)}
+              {item("/account", "Account settings")}
               {item("/billing", d.navBilling)}
               {item("/support", d.navSupport)}
               {item("/pricing", d.navPricing)}
