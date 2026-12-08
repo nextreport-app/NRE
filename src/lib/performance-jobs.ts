@@ -171,3 +171,44 @@ export function invalidatePerformanceJobs(owner: string) {
   for (const key of jobs.keys())
     if (JSON.parse(key)[0] === owner) jobs.delete(key);
 }
+export async function loadMetaBudget(owner: string, clientId: string) {
+  const url = `/api/clients/${encodeURIComponent(clientId)}/budget-monitor`;
+  const view = await readPerformanceSession<{
+    linked: boolean;
+    approvedBudget: number | null;
+    timezone: string;
+    snapshot?: { checkedAt: string; error?: string; month: string };
+    refreshing?: boolean;
+  }>(owner, url);
+  if (!view.linked) return view;
+  const month = new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    month: "2-digit",
+    timeZone: view.timezone,
+  }).format(new Date());
+  return runPerformanceJob(
+    owner,
+    `budget:${clientId}:${view.approvedBudget}:${month}:${Math.floor(Date.now() / 300000)}`,
+    async () => {
+      if (
+        view.snapshot &&
+        !view.snapshot.error &&
+        Date.now() - Date.parse(view.snapshot.checkedAt) < 5 * 60000
+      )
+        return view;
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "check" }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        if (response.status === 429)
+          return readPerformanceSession(owner, url, true);
+        throw Error(data.error ?? "Budget could not sync.");
+      }
+      if (data.snapshot?.error) throw Error(data.snapshot.error);
+      return readPerformanceSession(owner, url, true);
+    },
+  );
+}

@@ -2,7 +2,7 @@ import type { OverviewRow } from "./agency-overview";
 export interface HeaderNotification {
   id: string;
   account: string;
-  accountId?:string;
+  accountId?: string;
   title: string;
   detail: string;
   href: string;
@@ -14,7 +14,7 @@ export function monitoringNotifications(
   rows: OverviewRow[],
 ): HeaderNotification[] {
   return rows.flatMap((row) => {
-    const href = `/performance/meta-ads?client=${encodeURIComponent(row.id)}`,
+    const href = `/performance/meta-ads?client=${encodeURIComponent(row.id)}${row.comparison.days === 30 ? "&period=30" : ""}`,
       items: HeaderNotification[] = [];
     if (
       row.performanceFresh &&
@@ -24,12 +24,12 @@ export function monitoringNotifications(
       items.push({
         id: `performance:${row.id}`,
         account: row.name,
-        accountId:row.id,
+        accountId: row.id,
         title: "Critical performance alert",
         detail:
           row.priorityReason ??
           `${row.counts.critical} campaigns need urgent review.`,
-        href,
+        href: `${href}&section=performance#account-${encodeURIComponent(row.id)}`,
         severity: "critical",
         updatedAt: row.performance!.checkedAt,
       });
@@ -38,10 +38,10 @@ export function monitoringNotifications(
       items.push({
         id: `budget:${row.id}`,
         account: row.name,
-        accountId:row.id,
+        accountId: row.id,
         title: row.budgetLabel,
         detail: `Spent ${new Intl.NumberFormat("en", { style: "currency", currency: row.currency, maximumFractionDigits: 2 }).format(facts.spent)} this month.`,
-        href,
+        href: `${href}&section=budget#meta-budget-${encodeURIComponent(row.id)}`,
         severity: row.budgetCritical ? "critical" : "warning",
         updatedAt: row.budget!.checkedAt,
       });
@@ -65,7 +65,7 @@ export function reportNotification(run: {
   return {
     id: `report:${run.id}`,
     account: run.schedule.client.accountName,
-    accountId:run.schedule.client.id,
+    accountId: run.schedule.client.id,
     title: labels[run.status] ?? "Report needs attention",
     detail: ["FAILED", "REVIEW"].includes(run.status)
       ? "Review this account’s scheduled report."

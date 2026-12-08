@@ -13,13 +13,21 @@ import {
 export const maxDuration = 180;
 const input = z.discriminatedUnion("action", [
   z.object({ action: z.literal("check") }),
-  z.object({
-    action: z.literal("settings"),
-    enabled: z.boolean(),
-    emailEnabled: z.boolean(),
-    useMetaBudgets: z.boolean().optional(),
-    tolerance: z.number().finite().min(0).max(1e12).optional(),
-  }),
+  z
+    .object({
+      action: z.literal("target"),
+      monthlyBudget: z.number().finite().positive().max(1e12).nullable(),
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal("settings"),
+      enabled: z.boolean(),
+      emailEnabled: z.boolean(),
+
+      tolerance: z.number().finite().min(0).max(1e12).optional(),
+    })
+    .strict(),
 ]);
 async function owned(id: string, userId: string) {
   const client = await prisma.client.findUnique({ where: { id } });
@@ -50,7 +58,10 @@ export async function GET(
         }),
         budget,
         approvedBudget: client.monthlyBudget,
-        source: client.monthlyBudget ? "approved" : "meta",
+        source: "approved",
+        refreshing:
+          !!client.budgetMonitorLeaseUntil &&
+          client.budgetMonitorLeaseUntil > new Date(),
         currency: client.currency,
         timezone: client.timezone,
         linked: !!client.metaAdAccountId,
@@ -78,9 +89,33 @@ export async function POST(
     const client = await owned(id, session.user.id);
     const parsed = input.safeParse(await req.json().catch(() => null));
     if (!parsed.success) throw new ServiceError("Invalid monitoring settings.");
+    if (parsed.data.action === "target") {
+      if (parsed.data.monthlyBudget !== client.monthlyBudget)
+        await prisma.client.update({
+          where: { id },
+          data: {
+            monthlyBudget: parsed.data.monthlyBudget,
+            budgetMonitorTolerance: null,
+            budgetMonitorSnapshot: null,
+            budgetMonitorLastAttemptAt: null,
+            budgetMonitorLeaseUntil: null,
+            ...(parsed.data.monthlyBudget === null
+              ? {
+                  budgetMonitorEnabled: false,
+                  budgetMonitorEmailEnabled: false,
+                }
+              : {}),
+          },
+        });
+      return NextResponse.json({ ok: true });
+    }
     if (parsed.data.action === "settings") {
       if (parsed.data.enabled && !client.metaAdAccountId)
         throw new ServiceError("Link a Meta account first.");
+      if (parsed.data.enabled && !client.monthlyBudget)
+        throw new ServiceError(
+          "Set the client-approved monthly limit before enabling budget alerts.",
+        );
       const target = effectiveSnapshotBudget(
         readBudgetSnapshot(client.budgetMonitorSnapshot, client),
         client,
@@ -95,13 +130,6 @@ export async function POST(
       await prisma.client.update({
         where: { id },
         data: {
-          ...(parsed.data.useMetaBudgets
-            ? {
-                monthlyBudget: null,
-                budgetMonitorTolerance: null,
-                budgetMonitorSnapshot: null,
-              }
-            : {}),
           budgetMonitorEnabled: parsed.data.enabled,
           budgetMonitorEmailEnabled: parsed.data.emailEnabled,
           ...(parsed.data.tolerance !== undefined

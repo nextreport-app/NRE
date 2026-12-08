@@ -51,6 +51,7 @@ function buildOverviewRow(
 ) {
   const budgetFresh =
     client.budgetMonitorEnabled &&
+    !!client.monthlyBudget &&
     !!budget?.facts &&
     !budget.error &&
     Date.parse(budget.checkedAt) <= now.getTime() &&
@@ -169,7 +170,12 @@ function buildOverviewRow(
     budget: client.budgetMonitorEnabled ? budget : null,
     budgetFresh,
     budgetLabel: budgetFresh
-      ? (!client.monthlyBudget && !budget?.metaBudget?.alertReady ? "Learning Meta budget pacing" : BUDGET_LEVEL_LABELS[budget!.facts!.level].replace(/approved/gi, client.monthlyBudget ? "approved" : "planned"))
+      ? !client.monthlyBudget && !budget?.metaBudget?.alertReady
+        ? "Learning Meta budget pacing"
+        : BUDGET_LEVEL_LABELS[budget!.facts!.level].replace(
+            /approved/gi,
+            client.monthlyBudget ? "approved" : "planned",
+          )
       : client.budgetMonitorEnabled
         ? "Budget check needed"
         : "Budget monitoring off",

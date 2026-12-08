@@ -38,7 +38,7 @@ it("keeps campaign warnings outside the budget section", () => {
     html.indexOf('id="monthly-budget"'),
     html.indexOf('aria-labelledby="campaign-warning-settings"'),
   );
-  expect(budget).toContain("Budget &amp; pacing");
+  expect(budget).toContain("Manage budget &amp; pacing in Meta Ads");
   expect(budget).not.toContain("Email campaign performance warnings");
   expect(html).toContain('aria-labelledby="campaign-warning-settings"');
   expect(html).toContain("Email campaign performance warnings");

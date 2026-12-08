@@ -1,5 +1,5 @@
 "use client";
-import { loadMetaRange } from "@/lib/performance-jobs";
+import { loadMetaBudget, loadMetaRange } from "@/lib/performance-jobs";
 
 import { usePerformanceCache } from "./performance-cache-provider";
 import { readPerformancePeriod } from "@/lib/performance-navigation";
@@ -8,6 +8,8 @@ import { ExternalDashboardLink } from "./performance-presentation";
 import { useRouter } from "next/navigation";
 import { PerformanceBackLink } from "./performance-back-link";
 import { MetaPerformanceDashboard } from "./meta-performance-dashboard";
+import { MetaBudgetPanel } from "./meta-budget-panel";
+import { usePerformanceSearch } from "@/hooks/use-performance-navigation";
 import { MetaMonitoringSetup } from "./meta-monitoring-setup";
 import { OverviewNavigation } from "./overview-navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -35,22 +37,24 @@ export function AgencyOverview({
     [search, setSearch] = useState(""),
     [filter, setFilter] = useState("all");
   const expanded = initialClientId;
+  const performanceSearch = usePerformanceSearch();
   const router = useRouter();
   const busy = activationBusy ?? singleBusy ?? (bulkRunning ? "bulk" : null);
   const loaded = clients !== null;
   useEffect(() => {
-    const panel =
-      expanded && loaded
-        ? document.getElementById(`account-${expanded}`)
-        : null;
-    if (
-      panel &&
-      window.location.hash ===
-        `#${encodeURIComponent(`meta-budget-${expanded}`)}`
-    ) {
-      router.replace(`/clients/${encodeURIComponent(expanded)}#budget-monitor`);
+    if (!expanded || !loaded) return;
+    const section = new URLSearchParams(performanceSearch).get("section"),
+      budget =
+        section === "budget" ||
+        window.location.hash === `#meta-budget-${expanded}`,
+      target = document.getElementById(
+        budget ? `meta-budget-${expanded}` : `account-${expanded}`,
+      );
+    if (target && (budget || section === "performance")) {
+      target.scrollIntoView({ block: "start" });
+      target.focus({ preventScroll: true });
     }
-  }, [expanded, loaded, router]);
+  }, [expanded, loaded, performanceSearch]);
   function selectAccount(id: string) {
     router.push(`/performance/meta-ads?client=${encodeURIComponent(id)}`);
   }
@@ -305,6 +309,12 @@ export function AgencyOverview({
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="nre-performance-account-name">{c.name}</h2>
+                <a
+                  href={`#meta-budget-${c.id}`}
+                  className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-dash-accent"
+                >
+                  Budget &amp; pacing ↓
+                </a>
               </div>
               <AccountStatusBadges client={c} />
             </div>
@@ -383,6 +393,9 @@ export function AgencyOverview({
                                     "Performance could not load.",
                                 );
                             }
+                            await loadMetaBudget(cache.owner, c.id).catch(
+                              () => {},
+                            );
                             await load();
                             return true;
                           } catch (error) {
@@ -401,6 +414,12 @@ export function AgencyOverview({
                     )
                   : undefined
               }
+            />
+            <MetaBudgetPanel
+              clientId={c.id}
+              revision={`${c.budget?.checkedAt ?? ""}:${c.budget?.error ?? ""}`}
+              disabled={!!busy}
+              onUpdated={load}
             />
             {c.adsManagerUrl && (
               <ExternalDashboardLink href={c.adsManagerUrl}>

@@ -53,14 +53,14 @@ export async function deliverQueuedEmail(key: string, now = new Date()): Promise
     const snapshot = client ? readBudgetSnapshot(client.budgetMonitorSnapshot, client, now) : null;
     const payload = JSON.parse(row.payloadJson) as QueuedEmail;
     const window = client ? budgetWindow(client.timezone, now) : null;
-    const target=client?.monthlyBudget && client.monthlyBudget>0 ? client.monthlyBudget : snapshot?.metaBudget?.target;
+    const target=client?.monthlyBudget && client.monthlyBudget>0 ? client.monthlyBudget : null;
     const presentation = client && target && snapshot?.facts && window
       ? budgetSourcePresentation(snapshot.facts, target, client.currency, window.days - window.completedDays, !client.monthlyBudget) : null;
     const age = snapshot ? now.getTime() - Date.parse(snapshot.checkedAt) : Infinity;
     const valid = client && !getSubscriptionStatus(client.user).isBlocked && !!client.user.emailVerified
       && payload.to.length === 1 && payload.to[0] === client.user.email && client.userId === row.userId
       && client.budgetMonitorEnabled && (client.budgetMonitorEmailEnabled || presentation?.tone === "critical")
-      && (client.monthlyBudget || snapshot?.metaBudget?.alertReady) && snapshot?.facts?.alertable && !snapshot.error && age >= 0 && age < 26 * 3600000 && presentation
+      && !!client.monthlyBudget && snapshot?.facts?.alertable && !snapshot.error && age >= 0 && age < 26 * 3600000 && presentation
       && row.key === budgetAlertKey(client.id, snapshot.month, {...client,monthlyBudget:target??null,budgetSource:client.monthlyBudget ? "approved" : "meta"}, snapshot.facts.level, presentation.tone);
     if (!valid) { await prisma.emailDelivery.update({ where: { key }, data: { status: "CANCELLED" } }); return { accepted: false, cancelled: true }; }
   }

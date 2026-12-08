@@ -38,6 +38,7 @@ export interface MetaBudgetPlan {
   }>;
   warnings: string[];
   alertReady: boolean;
+  forwardReady?: boolean;
 }
 const round = (n: number) => Math.round(n * 100) / 100;
 function amount(raw: string | undefined, currency: string) {
@@ -155,6 +156,7 @@ export function buildMetaBudgetPlan(
       .map(({ entity, parent, level }) => ({ entity, parent, level }))
       .sort((a, b) => a.entity.id.localeCompare(b.entity.id)),
   );
+  const forwardReady = warnings.length === 0;
   const prior = previous?.month === window.month ? previous : undefined;
   const allocations = {
     ...(prior?.allocations ?? {}),
@@ -212,6 +214,7 @@ export function buildMetaBudgetPlan(
     rows,
     warnings: [...new Set(warnings)],
     alertReady: !warnings.length && elapsed >= 3 && recent,
+    forwardReady,
   };
 }
 
@@ -219,6 +222,7 @@ const finite = z.number().finite().nonnegative();
 export const metaBudgetPlanSchema = z
   .object({
     version: z.literal(1),
+    forwardReady: z.boolean().optional(),
     month: z.string().regex(/^\d{4}-\d{2}$/),
     observedFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     baselineSpend: finite,
@@ -284,5 +288,40 @@ export function projectMetaBudgetSpend(
     completedSpend +
       (Math.max(0, completedSpend - plan.stableBaselineSpend) / expected) *
         future,
+  );
+}
+
+/** Only forecast future allocation from current settings; past spend always comes from Meta insights. */
+export function projectApprovedBudget(
+  plan: MetaBudgetPlan | undefined,
+  spent: number,
+  completedSpend: number | null,
+  window: ReturnType<typeof budgetWindow>,
+) {
+  const baseline = completedSpend ?? (window.completedDays === 0 ? 0 : null);
+  if (!plan?.forwardReady || plan.month !== window.month || baseline === null)
+    return null;
+  const days = Array.from(
+    { length: window.days - window.completedDays },
+    (_, i) =>
+      `${window.month}-${String(window.completedDays + i + 1).padStart(2, "0")}`,
+  );
+  if (
+    days.some(
+      (day) =>
+        !Number.isFinite(plan.allocations[day]) || plan.allocations[day] < 0,
+    )
+  )
+    return null;
+  const todayActual = Math.max(0, spent - baseline),
+    todayPlan = plan.allocations[window.today];
+  return Math.max(
+    spent,
+    Math.round(
+      (baseline +
+        Math.max(todayActual, todayPlan) +
+        days.slice(1).reduce((sum, day) => sum + plan.allocations[day], 0)) *
+        100,
+    ) / 100,
   );
 }

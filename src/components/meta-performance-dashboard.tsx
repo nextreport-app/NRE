@@ -80,7 +80,7 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
         )}
         {scope === "Account totals" && budgetAlert && budgetAlert.tone !== "neutral" && (
           <a
-            href={`/clients/${c.id}#budget-monitor`}
+            href={`#meta-budget-${c.id}`}
             role="alert"
             className={`mt-4 block rounded-xl border p-4 ${budgetCritical ? "border-red-400/30 border-l-4 border-l-red-400 bg-dash-bg" : "border-amber-400/30 border-l-4 border-l-amber-400 bg-dash-bg"}`}
           >
@@ -96,7 +96,7 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
             </p>
             <p className="mt-2 text-sm">{budgetAlert.description}</p>
             <span className="mt-2 block text-xs underline">
-              Manage budget settings →
+              Review budget & pacing →
             </span>
           </a>
         )}

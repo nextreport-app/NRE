@@ -2,13 +2,12 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { SettingsSectionIcon } from "./settings-section-icon";
-import { MetaBudgetPanel } from "./meta-budget-panel";
+import Link from "next/link";
 
 export function ClientMonitoringSettings({
   clientId,
   performanceEnabled,
   emailEnabled,
-  revision,
 }: {
   clientId: string;
   performanceEnabled: boolean;
@@ -18,7 +17,6 @@ export function ClientMonitoringSettings({
   const router = useRouter();
   const [emails, setEmails] = useState(emailEnabled);
   const [busy, setBusy] = useState(false);
-  const [budgetBusy, setBudgetBusy] = useState(false);
   const [error, setError] = useState("");
   async function saveEmails(checked: boolean) {
     const previous = emails;
@@ -59,15 +57,12 @@ export function ClientMonitoringSettings({
         aria-label="Budget settings"
         className="scroll-mt-24"
       >
-        <MetaBudgetPanel
-          clientId={clientId}
-          revision={revision}
-          disabled={busy}
-          onActivity={setBudgetBusy}
-          onUpdated={async () => {
-            router.refresh();
-          }}
-        />
+        <Link
+          href={`/performance/meta-ads?client=${encodeURIComponent(clientId)}&section=budget#meta-budget-${encodeURIComponent(clientId)}`}
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-dash-accent"
+        >
+          Manage budget &amp; pacing in Meta Ads →
+        </Link>
       </section>
       <section
         aria-labelledby="campaign-warning-settings"
@@ -88,7 +83,7 @@ export function ClientMonitoringSettings({
             type="checkbox"
             className="h-4 w-4 shrink-0 accent-dash-accent"
             checked={emails}
-            disabled={busy || budgetBusy}
+            disabled={busy}
             onChange={(e) => void saveEmails(e.target.checked)}
           />
           Email campaign performance warnings

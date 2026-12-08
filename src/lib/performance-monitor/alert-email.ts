@@ -56,7 +56,7 @@ export function buildPerformanceAlertEmail(input: {
     minute: "2-digit",
     timeZone: snapshot.config.timezone,
   }).format(new Date(snapshot.checkedAt));
-  const url = `https://nextreport.in/performance/meta-ads?client=${encodeURIComponent(clientId)}`;
+  const url = `https://nextreport.in/performance/meta-ads?client=${encodeURIComponent(clientId)}${snapshot.config.performanceWindowDays===30?"&period=30":""}&section=performance#account-${encodeURIComponent(clientId)}`;
   const settingsUrl = `https://nextreport.in/clients/${encodeURIComponent(clientId)}#budget-monitor`;
   const shown = [...alerts]
     .sort(
