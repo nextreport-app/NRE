@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
+import { PerformanceScrollReset } from "@/components/performance-scroll-reset";
 import { PerformanceWarmup } from "@/components/performance-warmup";
 export default async function PerformanceLayout({
   children,
@@ -15,6 +16,7 @@ export default async function PerformanceLayout({
   });
   return (
     <>
+      <PerformanceScrollReset />
       <PerformanceWarmup clients={clients} />
       {children}
     </>
