@@ -159,7 +159,7 @@ export function DecisionSettingsPanel({
             saved
               ? c.performanceEnabled
                 ? unified
-                  ? "Performance updated. Selections and dates remembered."
+                  ? "Performance updated."
                   : "Comparison refreshed."
                 : "Comparison saved. Enable performance to load data."
               : "Could not complete. See the error above.",

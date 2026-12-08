@@ -1203,9 +1203,9 @@ html[data-site-theme="light"] .nre-performance-linked-badge {
 html[data-site-theme="light"] .nre-performance-action-ready { color: #ffffff; }
 
 /* GA4 overview: a clear metric grid with subtle category accents. */
-.nre-ga4-metric-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: #69b7d5; }
-.nre-ga4-metric-card:nth-child(3n + 2)::before { background: #a398df; }
-.nre-ga4-metric-card:nth-child(3n)::before { background: #71bc9c; }
+.nre-ga4-metric-card::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; border-radius: 12px 0 0 12px; background: #a398df; }
+.nre-ga4-metric-card:nth-child(3n + 2)::before { background: #c5a267; }
+.nre-ga4-metric-card:nth-child(3n)::before { background: #b98fa8; }
 
 html[data-site-theme="light"] :is(.nre-ga4-trend-chart, .nre-ga4-eyebrow) { color: #915407; }
 
@@ -1932,3 +1932,7 @@ html[data-site-theme="light"] .nre-brand-theme :is(main, .nre-app-shell) :is(sum
 /* Approved blue emphasis within otherwise navy headings. */
 html[data-site-theme="light"] .nre-brand-theme main h1 .nre-studio-title-tail,
 html[data-site-theme="light"] .nre-brand-theme main .nre-bottom-cta h2 .nre-marketing-accent-phrase { color: #1769d2; }
+
+/* Separate monthly budget oversight from performance comparisons. */
+.nre-budget-panel { background: #fff9ed; border-color: #e8d6af; }
+html:not([data-site-theme="light"]) .nre-budget-panel { background: #29251e; border-color: #665536; }

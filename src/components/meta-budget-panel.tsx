@@ -303,13 +303,6 @@ export function MetaBudgetPanel({
               pacing alerts.
             </p>
           )}
-          <p className="mt-3 text-xs text-dash-ink-secondary">
-            {snapshot?.projectionBasis === "meta-settings"
-              ? "Forecast uses actual spend plus the remaining schedule at current Meta daily budgets. Delivery and future budget changes can alter the outcome."
-              : "Forecast uses completed-day actual spend when daily settings cannot confirm a full remaining schedule."}{" "}
-            Lifetime budgets are shown separately and are not treated as monthly
-            approvals.
-          </p>
           <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
             <label className="flex min-h-11 items-center gap-2 text-sm">
               <input
@@ -342,11 +335,6 @@ export function MetaBudgetPanel({
               Email pacing alerts
             </label>
           </div>
-          <p className="text-xs text-dash-ink-secondary">
-            Daily checks flag projected overspend, significant underspend and
-            approaching limits. Critical actual overspend alerts remain active
-            while monitoring is on.
-          </p>
           {!!plan?.rows.length && (
             <details className="mt-4 rounded-xl border border-dash-border bg-dash-card p-3">
               <summary className="cursor-pointer text-sm font-semibold">
@@ -369,58 +357,6 @@ export function MetaBudgetPanel({
                   </li>
                 ))}
               </ul>
-            </details>
-          )}
-          {cap && (
-            <details className="mt-3">
-              <summary className="cursor-pointer text-sm">
-                Allowed spend variance · {money(view.tolerance)}
-              </summary>
-              <form
-                className="mt-2 flex flex-wrap items-end gap-2"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const form = new FormData(e.currentTarget),
-                    tolerance = Number(form.get("tolerance"));
-                  if (
-                    !Number.isFinite(tolerance) ||
-                    tolerance < 0 ||
-                    tolerance > cap
-                  ) {
-                    setError(
-                      "Variance must be between zero and the monthly limit.",
-                    );
-                    return;
-                  }
-                  void save({
-                    action: "settings",
-                    enabled: view.enabled,
-                    emailEnabled: view.emailEnabled,
-                    tolerance,
-                  });
-                }}
-              >
-                <label className="text-sm">
-                  Variance ({view.currency})
-                  <input
-                    name="tolerance"
-                    type="number"
-                    min="0"
-                    max={cap}
-                    step="any"
-                    required
-                    defaultValue={view.tolerance}
-                    key={view.tolerance}
-                    className="mt-1 block min-h-11 w-36 rounded-xl border border-dash-border bg-dash-card px-3"
-                  />
-                </label>
-                <button
-                  disabled={blocked}
-                  className="min-h-11 rounded-xl border border-dash-border px-3 text-sm"
-                >
-                  Save variance
-                </button>
-              </form>
             </details>
           )}
           {snapshot && (
@@ -457,16 +393,6 @@ export function MetaBudgetPanel({
               Link this client’s Meta ad account to sync spend and daily
               settings.
             </p>
-          )}
-          {view.adsManagerUrl && (
-            <a
-              className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-dash-accent"
-              href={view.adsManagerUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Review budgets in Meta Ads Manager ↗
-            </a>
           )}
         </>
       )}
