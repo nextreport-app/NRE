@@ -903,7 +903,7 @@ export function useReportUploadWizard({
       applyGenerateSnapshot(snapshot);
       setStepState(4);
       setVisitedSteps(new Set([1, 2, 3, 4]));
-      router.replace(`/clients/${clientId}/reports/new`);
+      router.replace(window.location.pathname);
       setResumeBootstrapping(false);
       return;
     }
@@ -938,7 +938,7 @@ export function useReportUploadWizard({
       );
       setStepState(4);
       setVisitedSteps(new Set([1, 2, 3, 4]));
-      router.replace(`/clients/${clientId}/reports/new`);
+      router.replace(window.location.pathname);
       setResumeBootstrapping(false);
       showToast("Download links restored. Open report history if the full screen looks incomplete.");
     })();

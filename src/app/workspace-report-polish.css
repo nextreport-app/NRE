@@ -553,3 +553,22 @@ html[data-site-theme="dark"] .nre-performance-tabs .nre-dashboard-entry { border
 html[data-site-theme="dark"] .nre-performance-tabs .nre-dashboard-entry:hover { background:#2a3c55; border-color:#6e9bd7; }
 html[data-site-theme="dark"] .nre-performance-tabs .nre-dashboard-entry[aria-current="page"] { background:#245caf; border-color:#75a6ed; color:#fff; box-shadow:0 2px 4px #00000020; }
 html[data-site-theme="dark"] .nre-performance-tabs .nre-dashboard-entry[aria-current="page"] :is(span,svg,path) { color:inherit; }
+
+/* Report-ready celebration: a quiet win, with strong sharing controls. */
+html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step] .nre-wizard-generate-success__header { background:linear-gradient(115deg,#edf4ff,#eaf9f1); padding:28px; }
+.nre-success-kicker { color:#12734f; font-size:11px; font-weight:800; letter-spacing:1.4px; margin-bottom:6px; }
+.nre-success-celebration { margin:8px 0 14px; font-size:15px; font-weight:600; color:#22543f; }
+.nre-success-spark { position:absolute; top:24px; right:28px; font-size:36px; line-height:1; color:#139564; }
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wizard .nre-wizard-generate-success__icon { color:#139564; }
+.nre-report-wizard .nre-wizard-generate-success__title { font-size:28px; font-weight:700; letter-spacing:-.025em; }
+.nre-success-recent { display:block; width:fit-content; margin:20px auto 0; min-height:44px; padding:10px; font-size:14px; font-weight:650; color:var(--nre-dash-accent); }
+.nre-success-recent:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-wizard[data-wizard-step] .nre-report-share :is(.nre-share-whatsapp,.nre-share-email,.nre-share-copy,.nre-share-slack,.nre-share-telegram,.nre-share-teams) { --share-bg:#edf3ff; --share-ink:#174d9d; --share-border:#9ebcf0; font-weight:650; }
+.nre-report-share :is(a,button) svg { opacity:1; filter:saturate(1.4); }
+.nre-report-share .nre-share-whatsapp svg * { stroke:#078748; }
+.nre-report-share :is(.nre-share-email,.nre-share-copy) svg * { stroke:#1757ac; }
+html[data-site-theme="dark"] .nre-success-kicker,html[data-site-theme="dark"] .nre-success-celebration { color:#9aebc3; }
+html[data-site-theme="dark"] .nre-report-share :is(.nre-share-email,.nre-share-copy) svg * { stroke:#b6d6ff; }
+html[data-site-theme="dark"] .nre-report-share .nre-share-whatsapp svg * { stroke:#57df9b; }
+html[data-site-theme="dark"] .nre-report-share :is(a,button) { font-weight:650; }
+@media(max-width:639px){.nre-success-spark{display:none;}.nre-report-wizard .nre-wizard-generate-success__title{font-size:25px;}}

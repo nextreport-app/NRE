@@ -23,6 +23,6 @@ export function WizardReportTemplatePicker() {
     {w.reportTemplatesLoading && <p role="status" className="mt-2 text-xs text-dash-ink-secondary">Refreshing report templates…</p>}
     {w.reportTemplatesError && <p role="alert" className="mt-2 text-sm text-dash-error">{w.reportTemplatesError} <button type="button" className="font-semibold underline" onClick={() => void w.refreshReportTemplates()}>Retry</button></p>}
     <a href="/account#report-designs" target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-10 items-center text-sm font-semibold text-dash-accent hover:underline">Manage or upload templates <svg aria-hidden="true" className="ml-1.5" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M14 3h7v7m0-7L10 14M10 3H4v17h17v-6"/></svg></a>
-    <p className="text-xs text-dash-ink-secondary">Opens in a new tab; your report stays here. Custom uploads need conversion and approval before use.</p>
+    <p className="text-xs text-dash-ink-secondary">Custom uploads need conversion and approval before use.</p>
   </details>;
 }
