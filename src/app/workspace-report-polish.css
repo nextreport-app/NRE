@@ -404,3 +404,8 @@ html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wiz
   background: #047857;
   color: #fff;
 }
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wizard .nre-wizard-completed-check svg,
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wizard .nre-wizard-completed-check svg path {
+  color: #fff;
+  stroke: #fff;
+}
