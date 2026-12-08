@@ -1,4 +1,6 @@
 "use client";
+import {PerformanceUpdateControl} from "../performance-update-control";
+import {useEffectEvent} from "react";
 import {usePerformancePeriodContext,publishPerformancePeriod} from "@/hooks/use-performance-navigation";
 import {
   SocialCacheScope,
@@ -105,6 +107,7 @@ function SocialDashboardContent({
       start?: string;
       end?: string;
     }>({ days: 7 }),
+    [insightStatus,setInsightStatus]=useState<{busy:boolean;checkedAt?:string;error?:string}>({busy:true}),
     [calendarRequest,setCalendarRequest]=useState(0),
     [draftDays,setDraftDays]=useState<7|30>(7),
     [start, setStart] = useState(savedView?.start ?? ""),
@@ -222,10 +225,8 @@ function SocialDashboardContent({
   }, [propertyId, activePlatform, preferenceKey]);
   function dates(days: 7 | 30) {
     setDraftDays(days);
-    setPeriod({days});publishPerformancePeriod({days});
     setCustom(false);
     setDateError("");
-    setRevision(0);
   }
   const latestDate = socialRange({ days: 7 }).current.end;
   const earliestDate = shiftDay(latestDate, -88);
@@ -235,6 +236,7 @@ function SocialDashboardContent({
   function applyDates() {
     try {
       socialRange({ start, end });
+      setInsightStatus({busy:true});
       setPeriod({ days: 30, start, end });
       clearSocialCache(viewerId,true);
       publishPerformancePeriod({days:"custom",start,end});
@@ -478,7 +480,7 @@ function SocialDashboardContent({
                 Facebook Page.
               </p>
             )}
-            {!custom&&<button type="button" className={`${socialPrimary} mt-4`} onClick={()=>{setPeriod({days:draftDays});publishPerformancePeriod({days:draftDays});clearSocialCache(viewerId,true);setRevision(v=>v+1);}}>Update</button>}
+            {!custom&&<div className="mt-4"><PerformanceUpdateControl busy={insightStatus.busy} dirty={!!period.start||period.days!==draftDays} valid={!!insightStatus.checkedAt&&!insightStatus.error} checkedAt={insightStatus.checkedAt} onClick={()=>{setInsightStatus({busy:true});setPeriod({days:draftDays});publishPerformancePeriod({days:draftDays});clearSocialCache(viewerId,true);setRevision(v=>v+1);}}/></div>}
             {custom && (
               <form
                 className="nre-social-calendar mt-4 grid items-end gap-3 rounded-xl border border-dash-border bg-dash-card p-3 sm:max-w-3xl sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:p-4"
@@ -514,13 +516,8 @@ function SocialDashboardContent({
                     setDateError("");
                   }}
                 />
-                <button
-                  type="submit"
-                  className={socialPrimary}
-                  disabled={!start || !end}
-                >
-                  Update
-                </button>
+                <PerformanceUpdateControl type="submit" busy={insightStatus.busy} disabled={!start||!end} dirty={period.start!==start||period.end!==end} valid={!!insightStatus.checkedAt&&!insightStatus.error} checkedAt={insightStatus.checkedAt}/>
+
               </form>
             )}
             {dateError && (
@@ -549,6 +546,7 @@ function SocialDashboardContent({
             mode={mode}
             onMode={setMode}
             revision={revision}
+            onStatus={setInsightStatus}
             onRefresh={() => {
               clearSocialCache(viewerId, true);
               setRevision((value) => value + 1);
@@ -619,6 +617,7 @@ function SocialView({
   onMode,
   revision,
   onRefresh,
+  onStatus,
 }: {
   propertyId: string;
   platform: SocialPlatform;
@@ -628,6 +627,7 @@ function SocialView({
   onMode: (mode: SocialMode) => void;
   revision: number;
   onRefresh: () => void;
+  onStatus:(state:{busy:boolean;checkedAt?:string;error?:string})=>void;
 }) {
   const query = { platform, ...period },
     state = useSocialData<SocialOverview>(
@@ -636,6 +636,8 @@ function SocialView({
       revision,
     ),
     effectiveMode = state.data?.availableModes.includes(mode) ? mode : "all";
+  const reportStatus=useEffectEvent(onStatus);
+ useEffect(()=>{reportStatus({busy:state.busy,checkedAt:state.data?.fetchedAt,error:state.error??undefined});},[state.busy,state.data?.fetchedAt,state.error]);
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">

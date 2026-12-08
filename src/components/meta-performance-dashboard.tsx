@@ -35,7 +35,7 @@ function SectionComparisonDates({ current, previous, timezone, custom = false }:
 }
 
 export function MetaPerformanceDashboard({client,dateControls,onRefreshComparison}:{client:OverviewRow;dateControls?:MetaDateControls;onRefreshComparison?:()=>Promise<void>}) {
-  if(!client.performance?.facts)return <>{typeof dateControls==='function'?dateControls({beforeSave:async()=>true,busy:false,disabled:false,resetControl:null}):dateControls}</>;
+  if(!client.performance?.facts)return <>{typeof dateControls==='function'?dateControls({beforeSave:async()=>true,busy:false,disabled:false,dirty:false,resetControl:null}):dateControls}</>;
   return <MetaDashboardExplorer key={`${client.id}:${client.adsManagerUrl??""}`} client={client} dateControls={dateControls}>{(facts,metricKeys,scope,sourceCheckedAt,details)=><MetaPerformanceContent onRefreshComparison={onRefreshComparison} client={client} sourceFacts={facts} metricKeys={metricKeys} scope={scope} sourceCheckedAt={sourceCheckedAt} renderCampaignDetails={details}/>}</MetaDashboardExplorer>;
 }
 export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,sourceCheckedAt,renderCampaignDetails,onRefreshComparison}:{client:OverviewRow;sourceFacts:PerformanceFacts;metricKeys:string[]|null;scope:string;sourceCheckedAt?:string;renderCampaignDetails?:(id:string)=>ReactNode;onRefreshComparison?:()=>Promise<void>}) {

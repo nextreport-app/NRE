@@ -1,4 +1,7 @@
 "use client";
+import { PerformanceUpdateControl } from "./performance-update-control";
+import { readPerformancePeriod } from "@/lib/performance-navigation";
+import type { PerformancePeriod } from "@/lib/performance-navigation";
 import {
   loadPerformanceRange,
   PERFORMANCE_DATA_EVENT,
@@ -12,7 +15,6 @@ import {
 import { MetricComparisonBars } from "./metric-comparison-bars";
 import { DashboardMetricHeading } from "./dashboard-metric-heading";
 import { PerformanceEmptyState } from "./performance-empty-state";
-import { RefreshIcon } from "./refresh-icon";
 
 import { isWebsiteRangeFailure } from "@/lib/website-dashboard/refresh-messages";
 import {
@@ -134,6 +136,7 @@ function WebsiteDashboardView({
   const clientId = initialClientId;
   const cache = usePerformanceCache();
   const [calendarRequest, setCalendarRequest] = useState(0);
+  const [applied, setApplied] = useState<PerformancePeriod>({ days: 7 });
   const [storedView, setView] = useState<View | null>(null),
     [search, setSearch] = useState(""),
     [days, setDays] = useState<7 | 30 | "custom">(7),
@@ -147,6 +150,7 @@ function WebsiteDashboardView({
       ? { days: "custom", start: customStart, end: customEnd }
       : { days },
     (value) => {
+      setApplied(value);
       setDays(value.days);
       if (value.days === "custom") {
         setCustomStart(value.start);
@@ -211,23 +215,30 @@ function WebsiteDashboardView({
     entry =
       view?.selectedClientId === (clientId || view?.selectedClientId)
         ? view?.snapshots.find((s) =>
-            days !== "custom"
-              ? s.days === days
+            applied.days !== "custom"
+              ? s.days === applied.days
               : s.days === 0 &&
-                ((s.rangeStart === customStart && s.rangeEnd === customEnd) ||
-                  (s.data?.currentPeriod.startIso === customStart &&
-                    s.data?.currentPeriod.endIso === customEnd)),
+                ((s.rangeStart ===
+                  (applied.days === "custom" ? applied.start : "") &&
+                  s.rangeEnd ===
+                    (applied.days === "custom" ? applied.end : "")) ||
+                  (s.data?.currentPeriod.startIso ===
+                    (applied.days === "custom" ? applied.start : "") &&
+                    s.data?.currentPeriod.endIso ===
+                      (applied.days === "custom" ? applied.end : ""))),
           )
         : undefined,
     data =
       connected &&
       selected?.propertyId &&
       entry?.data?.property.propertyId === selected.propertyId &&
-      (days === "custom"
+      (applied.days === "custom"
         ? entry.data.rangeMode === "custom" &&
-          entry.data.currentPeriod.startIso === customStart &&
-          entry.data.currentPeriod.endIso === customEnd
-        : entry.data.days === days && !entry.data.rangeMode)
+          entry.data.currentPeriod.startIso ===
+            (applied.days === "custom" ? applied.start : "") &&
+          entry.data.currentPeriod.endIso ===
+            (applied.days === "custom" ? applied.end : "")
+        : entry.data.days === applied.days && !entry.data.rangeMode)
         ? entry.data
         : undefined;
   useEffect(() => {
@@ -251,22 +262,30 @@ function WebsiteDashboardView({
   const latestCompletedDate = propertyTimezone
     ? reportCalendarYesterday(new Date(), propertyTimezone)
     : undefined;
-  async function refresh(force = true) {
+  async function refresh(
+    force = true,
+    requested: PerformancePeriod = days === "custom"
+      ? { days: "custom", start: customStart, end: customEnd }
+      : { days },
+  ) {
     if (!selected || busy) return;
     if (
-      days === "custom" &&
+      requested.days === "custom" &&
       !customWebsiteRangeSchema.safeParse({
-        startIso: customStart,
-        endIso: customEnd,
+        startIso: requested.days === "custom" ? requested.start : "",
+        endIso: requested.days === "custom" ? requested.end : "",
       }).success
     ) {
       setError("Choose a valid custom range of 1–90 completed days.");
       return;
     }
-    if (days === "custom" && propertyTimezone) {
+    if (requested.days === "custom" && propertyTimezone) {
       try {
         customWebsitePeriods(
-          { startIso: customStart, endIso: customEnd },
+          {
+            startIso: requested.days === "custom" ? requested.start : "",
+            endIso: requested.days === "custom" ? requested.end : "",
+          },
           propertyTimezone,
         );
       } catch {
@@ -278,11 +297,7 @@ function WebsiteDashboardView({
     }
     const sequence = ++refreshVersion.current,
       current = () => sequence === refreshVersion.current;
-    publishPerformancePeriod(
-      days === "custom"
-        ? { days: "custom", start: customStart, end: customEnd }
-        : { days },
-    );
+    publishPerformancePeriod(requested);
     setBusy(true);
     setError("");
     setNotice("");
@@ -291,14 +306,13 @@ function WebsiteDashboardView({
         cache.owner,
         "website",
         clientId,
-        days === "custom"
-          ? { days: "custom", start: customStart, end: customEnd }
-          : { days },
+        requested,
         force,
       );
       if (!current()) return;
       const updated = await load(force);
       if (!current() || !updated) return;
+      setApplied(requested);
       if (
         updated.clients.find((c) => c.id === selected.id)?.propertyId !==
         selected.propertyId
@@ -315,12 +329,18 @@ function WebsiteDashboardView({
     }
   }
   const autoLoad = useEffectEvent(refresh);
+  const initialRange = useRef<PerformancePeriod | null>(
+    typeof window !== "undefined"
+      ? (readPerformancePeriod(window.location.search) ?? { days: 7 })
+      : { days: 7 },
+  );
   useEffect(() => {
-    if (connected && selected?.propertyId && days !== "custom") {
-      const timer = window.setTimeout(() => void autoLoad(false), 0);
-      return () => window.clearTimeout(timer);
-    }
-  }, [clientId, selected?.propertyId, connected, days]);
+    const timer = window.setTimeout(
+      () => void autoLoad(false, initialRange.current ?? { days: 7 }),
+      0,
+    );
+    return () => window.clearTimeout(timer);
+  }, [clientId, selected?.propertyId, connected]);
   useEffect(() => {
     const update = (event: Event) => {
       if ((event as CustomEvent).detail?.owner === cache.owner)
@@ -331,16 +351,19 @@ function WebsiteDashboardView({
   }, [cache, load]);
   const refreshControl =
     connected && selected?.propertyId ? (
-      <button
-        className="nre-website-refresh ml-auto inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-dash-accent px-5 py-3 text-sm font-semibold text-[#102033] shadow-sm transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent disabled:opacity-50"
-        disabled={
-          busy || !!entry?.refreshing || !connected || !selected?.propertyId
+      <PerformanceUpdateControl
+        busy={busy || !!entry?.refreshing}
+        dirty={
+          JSON.stringify(
+            days === "custom"
+              ? { days: "custom", start: customStart, end: customEnd }
+              : { days },
+          ) !== JSON.stringify(applied)
         }
+        valid={!!data && !!entry?.fresh && !error && !entry?.error}
+        checkedAt={data?.checkedAt}
         onClick={() => void refresh()}
-      >
-        <RefreshIcon spinning={busy || !!entry?.refreshing} />
-        {busy || entry?.refreshing ? "Updating…" : "Update"}
-      </button>
+      />
     ) : null;
   const num = (n: number | null | undefined) =>
     n === null || n === undefined

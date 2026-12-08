@@ -338,6 +338,7 @@ export function AgencyOverview({
                       busy: selectionBusy,
                       disabled,
                       resetControl,
+                      dirty,
                     }) => (
                       <DecisionSettingsPanel
                         unified
@@ -349,6 +350,7 @@ export function AgencyOverview({
                         }}
                         resetControl={resetControl}
                         selectionDisabled={disabled}
+                        selectionDirty={dirty}
                         client={c}
                         busy={!!busy || selectionBusy}
                         save={async (body) => {

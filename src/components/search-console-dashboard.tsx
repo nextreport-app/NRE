@@ -1,4 +1,7 @@
 "use client";
+import { PerformanceUpdateControl } from "./performance-update-control";
+import { readPerformancePeriod } from "@/lib/performance-navigation";
+import type { PerformancePeriod } from "@/lib/performance-navigation";
 import {
   loadPerformanceRange,
   PERFORMANCE_DATA_EVENT,
@@ -12,7 +15,6 @@ import {
 import { MetricComparisonBars } from "./metric-comparison-bars";
 import { DashboardMetricHeading } from "./dashboard-metric-heading";
 import { PerformanceEmptyState } from "./performance-empty-state";
-import { RefreshIcon } from "./refresh-icon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -267,6 +269,7 @@ export function SearchConsoleDashboard({
 function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
   const cache = usePerformanceCache();
   const [calendarRequest, setCalendarRequest] = useState(0);
+  const [applied, setApplied] = useState<PerformancePeriod>({ days: 7 });
   const [storedView, setView] = useState<View | null>(null),
     [days, setDays] = useState<7 | 30 | "custom">(7),
     [search, setSearch] = useState(""),
@@ -278,6 +281,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
   usePerformancePeriodContext(
     days === "custom" ? { days: "custom", start, end } : { days },
     (value) => {
+      setApplied(value);
       setDays(value.days);
       if (value.days === "custom") {
         setStart(value.start);
@@ -339,19 +343,24 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
   }, [load, invalidate]);
   const selected = view?.clients.find((c) => c.id === initialClientId),
     entry = view?.snapshots.find((s) =>
-      days === "custom"
+      applied.days === "custom"
         ? s.days === 0 &&
-          (s.rangeKey === `${start}:${end}` ||
-            (s.data?.currentPeriod.startIso === start &&
-              s.data?.currentPeriod.endIso === end))
-        : s.days === days,
+          (s.rangeKey ===
+            `${applied.days === "custom" ? applied.start : ""}:${applied.days === "custom" ? applied.end : ""}` ||
+            (s.data?.currentPeriod.startIso ===
+              (applied.days === "custom" ? applied.start : "") &&
+              s.data?.currentPeriod.endIso ===
+                (applied.days === "custom" ? applied.end : "")))
+        : s.days === applied.days,
     ),
     data =
       selected?.connected &&
       selected.siteUrl &&
       entry?.data?.siteUrl === selected.siteUrl &&
-      ((days === "custom" && entry.data.rangeKey === `${start}:${end}`) ||
-        (days !== "custom" && entry.data.rangeKey === String(days)))
+      ((applied.days === "custom" &&
+        entry.data.rangeKey ===
+          `${applied.days === "custom" ? applied.start : ""}:${applied.days === "custom" ? applied.end : ""}`) ||
+        (applied.days !== "custom" && entry.data.rangeKey === String(days)))
         ? entry.data
         : undefined;
   useEffect(() => {
@@ -361,11 +370,19 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
     }, 5000);
     return () => window.clearTimeout(timer);
   }, [entry?.refreshing, entry, busy, load]);
-  async function refresh(force = true) {
+  async function refresh(
+    force = true,
+    requested: PerformancePeriod = days === "custom"
+      ? { days: "custom", start: start, end: end }
+      : { days },
+  ) {
     if (!selected || busy) return;
-    if (days === "custom") {
+    if (requested.days === "custom") {
       try {
-        gscPeriods({ startIso: start, endIso: end });
+        gscPeriods({
+          startIso: requested.days === "custom" ? requested.start : "",
+          endIso: requested.days === "custom" ? requested.end : "",
+        });
       } catch (error) {
         setError(
           error instanceof Error ? error.message : "Choose valid dates.",
@@ -375,9 +392,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
     }
     const sequence = ++refreshVersion.current,
       current = () => sequence === refreshVersion.current;
-    publishPerformancePeriod(
-      days === "custom" ? { days: "custom", start: start, end: end } : { days },
-    );
+    publishPerformancePeriod(requested);
     setBusy(true);
     setError("");
     setNotice("");
@@ -386,14 +401,13 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
         cache.owner,
         "search",
         initialClientId,
-        days === "custom"
-          ? { days: "custom", start: start, end: end }
-          : { days },
+        requested,
         force,
       );
       if (!current()) return;
       const updated = await load(force);
       if (!current() || !updated) return;
+      setApplied(requested);
       if (
         updated.clients.find((c) => c.id === selected.id)?.siteUrl !==
         selected.siteUrl
@@ -431,12 +445,18 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
     setNotice("");
   };
   const autoLoad = useEffectEvent(refresh);
+  const initialRange = useRef<PerformancePeriod | null>(
+    typeof window !== "undefined"
+      ? (readPerformancePeriod(window.location.search) ?? { days: 7 })
+      : { days: 7 },
+  );
   useEffect(() => {
-    if (selected?.connected && selected?.siteUrl && days !== "custom") {
-      const timer = window.setTimeout(() => void autoLoad(false), 0);
-      return () => window.clearTimeout(timer);
-    }
-  }, [initialClientId, selected?.siteUrl, selected?.connected, days]);
+    const timer = window.setTimeout(
+      () => void autoLoad(false, initialRange.current ?? { days: 7 }),
+      0,
+    );
+    return () => window.clearTimeout(timer);
+  }, [initialClientId, selected?.siteUrl, selected?.connected]);
   useEffect(() => {
     const update = (event: Event) => {
       if ((event as CustomEvent).detail?.owner === cache.owner)
@@ -447,15 +467,19 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
   }, [cache, load]);
   const refreshControl =
     selected?.connected && selected.siteUrl ? (
-      <button
-        type="button"
-        disabled={busy || !!entry?.refreshing}
-        className="nre-search-refresh inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-dash-accent px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent disabled:cursor-not-allowed disabled:opacity-50"
+      <PerformanceUpdateControl
+        busy={busy || !!entry?.refreshing}
+        dirty={
+          JSON.stringify(
+            days === "custom"
+              ? { days: "custom", start: start, end: end }
+              : { days },
+          ) !== JSON.stringify(applied)
+        }
+        valid={!!data && !!entry?.fresh && !error && !entry?.error}
+        checkedAt={data?.checkedAt}
         onClick={() => void refresh()}
-      >
-        <RefreshIcon spinning={busy || !!entry?.refreshing} />
-        {busy || entry?.refreshing ? "Updating…" : "Update"}
-      </button>
+      />
     ) : null;
   return (
     <div className="nre-performance-page nre-search-console mx-auto w-full min-w-0 text-dash-ink">
