@@ -1,5 +1,4 @@
 "use client";
-import Link from 'next/link';
 import {useEffect,useEffectEvent,useRef,useState,type ReactNode} from 'react';
 import type {OverviewRow} from '@/lib/agency-overview';
 import type {PerformanceFacts} from '@/lib/performance-monitor/facts';
@@ -60,7 +59,6 @@ export function MetaDashboardExplorer({client:c,children,dateControls}:{client:O
   <section aria-label="Customize performance dashboard" className="nre-meta-explorer-controls nre-meta-customization nre-no-print mt-5 rounded-2xl border border-dash-border bg-dash-card p-3 sm:p-4">
    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
     <div className="flex min-w-0 items-center gap-3"><span className="nre-meta-customization-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"><CustomizationIcon kind="customize"/></span><div><h3 className="text-xl font-bold">Select campaigns to compare</h3><p className="mt-1 text-sm text-dash-ink-secondary">Select campaigns, ad sets, ads and metrics.</p></div></div>
-    <Link href={`/clients/${c.id}/reports/new`} className="ml-auto inline-flex min-h-11 items-center text-right text-sm font-semibold text-dash-accent no-underline hover:no-underline">Generate a client report →</Link>
    </div>
    <div className="mt-3 space-y-3">
     <MetaHierarchySelection key={epoch} clientId={c.id} checkedAt={c.performance!.checkedAt} campaigns={available} footerAction={typeof dateControls==='function'?<button type="button" className="ml-auto inline-flex min-h-11 cursor-pointer items-center border-0 bg-transparent px-0 py-2 text-sm font-semibold text-dash-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent disabled:cursor-not-allowed disabled:opacity-50" disabled={busy||loading} onClick={()=>setDraft(defaultCustomization())}>Reset selections</button>:undefined} value={draft} onChange={setDraft} disabled={busy||loading}/>
