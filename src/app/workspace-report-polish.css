@@ -236,7 +236,6 @@ html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shel
 /* Social controls keep readable text in selected, hover and keyboard states. */
 html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-social-page :is(a,button):is(.nre-social-selected,.nre-social-primary) { background:#1769d2; border-color:#1769d2; color:#fff; }
 html[data-site-area="workspace"][data-site-theme] .nre-brand-theme .nre-app-shell .nre-social-page :is(a,button):is(.nre-social-selected,.nre-social-primary):is(:hover,:focus-visible) { background:#1255af; border-color:#1255af; color:#fff; }
-.nre-social-page .nre-social-metrics article { box-shadow:0 2px 8px #142d4e05; }
 .nre-social-page .nre-social-section { border-top:3px solid #3984d6; }
 .nre-social-page .nre-social-action:focus-visible { outline:2px solid #1769d2; outline-offset:3px; }
 
@@ -548,3 +547,9 @@ html[data-site-area="workspace"][data-site-theme] .nre-reports-page nav[aria-lab
 .nre-report-library-search input[type="date"] {max-width:100%;min-width:0;}
 .nre-report-client-chooser li>div {min-width:0;flex:1 1 180px;}
 @media(max-width:639px){html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-tabs .nre-dashboard-entry {flex:1 1 calc(50% - 8px);}.nre-reports-page nav[aria-label="Report area"] a {padding:10px 7px;font-size:12px;}.nre-report-library-search>label:first-of-type {flex-basis:100%;}}
+
+/* Keep the active source visible in dark mode as well as light mode. */
+html[data-site-theme="dark"] .nre-performance-tabs .nre-dashboard-entry { border-color:#40516b; background:#202b3b; color:#c6d8f0; }
+html[data-site-theme="dark"] .nre-performance-tabs .nre-dashboard-entry:hover { background:#2a3c55; border-color:#6e9bd7; }
+html[data-site-theme="dark"] .nre-performance-tabs .nre-dashboard-entry[aria-current="page"] { background:#245caf; border-color:#75a6ed; color:#fff; box-shadow:0 2px 4px #00000020; }
+html[data-site-theme="dark"] .nre-performance-tabs .nre-dashboard-entry[aria-current="page"] :is(span,svg,path) { color:inherit; }

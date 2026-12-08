@@ -130,7 +130,7 @@ export function PortfolioRefresh({
             onClick={() => void refresh(true)}
           >
             <RefreshIcon spinning={running} />
-            {running ? "Refreshing…" : "Refresh data"}
+            {running ? "Updating…" : "Update"}
           </button>
           {running && (
             <button
@@ -140,7 +140,7 @@ export function PortfolioRefresh({
                 cancelled.current = true;
               }}
             >
-              Cancel refresh
+              Cancel update
             </button>
           )}
         </div>

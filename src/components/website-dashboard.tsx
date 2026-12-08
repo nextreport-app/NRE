@@ -30,7 +30,7 @@ import {
   sumReported,
 } from "./performance-presentation";
 import { PerformanceBackLink } from "./performance-back-link";
-import { OverviewNavigation } from "./overview-navigation";
+import { PerformancePageHeader } from "./performance-page-header";
 import { WizardDatePicker } from "./report-upload-wizard/ui/wizard-date-picker";
 import { reportCalendarYesterday } from "@/lib/nre/report-period-selection";
 import { WebsiteMetricChange } from "./website-metric-change";
@@ -380,17 +380,7 @@ function WebsiteDashboardView({
   return (
     <div className="nre-performance-page nre-website-performance mx-auto w-full min-w-0 text-dash-ink">
       {clientId && <PerformanceBackLink view="website" />}
-      <h1 className="nre-performance-page-title">
-        Website performance{" "}
-        <span className="rounded-full border border-dash-border px-2 py-0.5 text-xs font-medium text-dash-ink-secondary">
-          Beta
-        </span>
-      </h1>
-      <p className="mt-2 text-sm text-dash-ink-secondary">
-        Website traffic, visitor engagement and key events reported by Google
-        Analytics.
-      </p>
-      <OverviewNavigation current="website" clientId={clientId || undefined} />
+      <PerformancePageHeader view="website" clientId={clientId || undefined} badge={<span className="rounded-full border border-dash-border px-2 py-0.5 text-xs font-medium text-dash-ink-secondary">Beta</span>} />
       {view && !clientId && !!view.clients.length && (
         <section aria-label="All website clients" className="mt-5">
           <div className="rounded-2xl border border-dash-border bg-dash-card p-5">
@@ -754,7 +744,7 @@ function WebsiteDashboardView({
           )}
           {entry?.refreshing && !busy && (
             <p role="status" className="mt-3 text-sm">
-              A refresh is running. This report will update when it finishes.
+              An update is running. This report will update when it finishes.
             </p>
           )}
           {data && (

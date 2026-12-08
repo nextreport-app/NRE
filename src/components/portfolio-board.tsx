@@ -70,7 +70,7 @@ function accountSummary(c: OverviewRow) {
       return c.budget.error;
     if (!c.performanceFresh && c.comparison.customStart)
       return "Saved custom comparison needs an update. Open the account and click Update.";
-    return "Current data is unavailable. Refresh data or open the account for details.";
+    return "Current data is unavailable. Click Update or open the account for details.";
   }
   if (c.portfolio.state === "critical" || c.portfolio.state === "review")
     return "Performance needs attention. Open the account for details.";

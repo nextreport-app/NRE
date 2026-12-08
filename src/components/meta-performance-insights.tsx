@@ -186,7 +186,7 @@ function AnalysisPanel({
           const value = await response.json();
           if (response.status === 409)
             throw new ComparisonChangedError(
-              "The dashboard comparison was updated. Refresh it and retry this section.",
+              "The dashboard comparison was updated. Update it and retry this section.",
             );
           if (!response.ok)
             throw Error(value.error ?? "This analysis could not load.");
@@ -338,7 +338,7 @@ function AnalysisPanel({
           />
           {!enabled && (
             <p className="mt-3 text-sm">
-              Refresh the dashboard comparison before loading these insights.
+              Update the dashboard comparison before loading these insights.
             </p>
           )}
           {busy && (

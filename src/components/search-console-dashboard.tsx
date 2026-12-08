@@ -30,7 +30,7 @@ import {
   performancePortfolioAction,
 } from "./performance-portfolio-styles";
 import { PerformanceBackLink } from "./performance-back-link";
-import { OverviewNavigation } from "./overview-navigation";
+import { PerformancePageHeader } from "./performance-page-header";
 import { WizardDatePicker } from "./report-upload-wizard/ui/wizard-date-picker";
 import {
   GSC_LABELS,
@@ -484,15 +484,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
   return (
     <div className="nre-performance-page nre-search-console mx-auto w-full min-w-0 text-dash-ink">
       {initialClientId && <PerformanceBackLink view="seo" />}
-      <h1 className="nre-performance-page-title">SEO performance</h1>
-      <p className="mt-2 text-sm text-dash-ink-secondary">
-        Google Search Console · organic Google Web Search clicks, visibility and
-        rankings.
-      </p>
-      <OverviewNavigation
-        current="seo"
-        clientId={initialClientId || undefined}
-      />
+      <PerformancePageHeader view="seo" clientId={initialClientId || undefined} />
       {!view && !error && (
         <p className="mt-5 text-sm">Loading Search Console…</p>
       )}
@@ -775,7 +767,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
       )}
       {entry?.refreshing && !busy && (
         <p role="status" className="mt-3 text-sm">
-          A refresh is running. This report will update when it finishes.
+          An update is running. This report will update when it finishes.
         </p>
       )}
       {selected?.connected &&
@@ -842,7 +834,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
                     />
                   ) : (
                     <span className="text-xs text-dash-ink-secondary">
-                      Refresh for a current comparison
+                      Update for a current comparison
                     </span>
                   )}
                 </div>

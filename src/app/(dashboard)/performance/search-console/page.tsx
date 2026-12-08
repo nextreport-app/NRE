@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+export const metadata: Metadata = { title: "Google Search Console | NextReport", robots: { index: false, follow: false } };
 import { resolvePerformanceClient } from "@/lib/performance-client-route";
 import { SearchConsoleDashboard } from "@/components/search-console-dashboard";
 export default async function SearchConsolePage({

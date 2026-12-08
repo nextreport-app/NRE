@@ -75,7 +75,7 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
         <SectionComparisonDates current={facts.periodA} previous={facts.periodB} timezone={c.timezone} custom={!!c.performance?.config?.performanceCustomStart}/>
         {!fresh && (
           <p className="mt-2 text-sm text-dash-ink-secondary">
-            These are saved figures. Refresh before making decisions.
+            These are saved figures. Update before making decisions.
           </p>
         )}
         {scope === "Account totals" && budgetAlert && budgetAlert.tone !== "neutral" && (
@@ -130,7 +130,7 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
         <h3 className="nre-meta-section-heading"><SectionIcon kind="campaigns"/>Campaign comparisons</h3>
         {(facts.valueWarning || facts.metricsWarning) && (
           <p className="mt-3 text-sm text-dash-ink-secondary">
-            Some metrics are unavailable. Refresh to retry; missing data is
+            Some metrics are unavailable. Update to retry; missing data is
             shown as —.
           </p>
         )}

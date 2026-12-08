@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+export const metadata: Metadata = { title: "Website Traffic (GA4) | NextReport", robots: { index: false, follow: false } };
 import { resolvePerformanceClient } from "@/lib/performance-client-route";
 import { WebsiteDashboard } from "@/components/website-dashboard";
 export default async function WebsitePage({

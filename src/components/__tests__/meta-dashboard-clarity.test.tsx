@@ -24,7 +24,7 @@ it('starts with open account totals and shows each active campaign only once',()
 it('does not celebrate saved stale performance as fresh gains',()=>{
  const html=renderToStaticMarkup(<MetaPerformanceDashboard client={{...client,performanceFresh:false}}/>);
  expect(html).not.toContain('Recent performance gains');
- expect(html).toContain('These are saved figures. Refresh before making decisions.');
+ expect(html).toContain('These are saved figures. Update before making decisions.');
 });
 it('replaces first-load instructions once performance facts exist',()=>{
  const html=renderToStaticMarkup(<MetaMonitoringSetup client={client} busy={false} onEnable={()=>{}} onLinked={async()=>{}} onActivity={()=>{}}/>);

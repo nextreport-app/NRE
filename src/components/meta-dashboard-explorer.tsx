@@ -43,7 +43,7 @@ export function MetaDashboardExplorer({client:c,children,dateControls}:{client:O
     const data=await response.json();if(!response.ok)throw Error(data.error??'Filtered data could not load.');
     // Campaign membership always comes from the explicit selection, even if a malformed response contains extra rows.
     const expected=new Set(next.filters.campaignIds);
-    if(!data.facts?.campaigns||data.facts.campaigns.length!==expected.size||new Set(data.facts.campaigns.map((row:{id:string})=>row.id)).size!==expected.size||data.facts.campaigns.some((row:{id:string})=>!expected.has(row.id)))throw Error('The selected campaign data could not be confirmed. Refresh and try again.');
+    if(!data.facts?.campaigns||data.facts.campaigns.length!==expected.size||new Set(data.facts.campaigns.map((row:{id:string})=>row.id)).size!==expected.size||data.facts.campaigns.some((row:{id:string})=>!expected.has(row.id)))throw Error('The selected campaign data could not be confirmed. Click Update and try again.');
     updated=data.facts;
    }else if(!stageOnly&&next.filters.campaignIds!==null){updated=facts;asOf=checkedAt;}
    if(sequence!==request.current||!lifecycle.current.active)return false;
@@ -72,7 +72,7 @@ export function MetaDashboardExplorer({client:c,children,dateControls}:{client:O
    {typeof dateControls==='function'?dateControls({dirty,beforeSave:()=>apply(draft,false,true,true),busy:busy||loading,disabled:preferencesFailed||draft.filters.campaignIds?.length===0||(draft.filters.campaignIds?.length??0)>100||draft.filters.metricKeys?.length===0,resetControl:null}):<>
    <div className="nre-meta-customization-footer mt-3 flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-center border-t border-dash-border pt-3">
     <div className="min-w-0 flex-1 sm:min-w-48"><p className="text-sm text-dash-ink-secondary">Selections are remembered when you show performance.</p><p role="status" className={`mt-1 text-sm ${dirty?'font-medium text-dash-accent':'text-dash-ink-secondary'}`}>{dirty?'Changes not applied':notice||'Campaign totals and selected ad sets/ads appear separately.'}</p></div>
-    <div className="flex flex-wrap items-center gap-2"><button type="button" className={secondary} disabled={busy||loading} onClick={()=>{const next=defaultCustomization();setPreferencesFailed(false);setDraft(next);void apply(next);}}>Reset selections</button><button type="button" className={primary} disabled={busy||loading||preferencesFailed||draft.filters.campaignIds?.length===0||(draft.filters.campaignIds?.length??0)>100||draft.filters.metricKeys?.length===0} onClick={()=>void apply()}>{busy?'Loading performance…':'Show performance'}</button></div>
+    <div className="flex flex-wrap items-center gap-2"><button type="button" className={secondary} disabled={busy||loading} onClick={()=>{const next=defaultCustomization();setPreferencesFailed(false);setDraft(next);void apply(next);}}>Reset selections</button><button type="button" className={primary} disabled={busy||loading||preferencesFailed||draft.filters.campaignIds?.length===0||(draft.filters.campaignIds?.length??0)>100||draft.filters.metricKeys?.length===0} onClick={()=>void apply()}>{busy?'Updating…':'Update'}</button></div>
    </div>
    </>}
    {error&&<p role="alert" className="mt-3 text-sm text-dash-error">{error}</p>}

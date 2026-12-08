@@ -1,0 +1,38 @@
+import type { ReactNode } from "react";
+import { OverviewNavigation } from "./overview-navigation";
+import { performanceDestinations } from "@/lib/performance-navigation";
+type View = (typeof performanceDestinations)[number]["key"];
+const descriptions: Record<View, string> = {
+  social:
+    "Compare Facebook and Instagram content, audience and engagement with the previous period.",
+  meta: "Compare campaign results, costs and spending with the previous period.",
+  website:
+    "Compare website traffic, engagement and key events with the previous period.",
+  seo: "Compare organic Google Search clicks, visibility and rankings with the previous period.",
+};
+/** Shared heading and source navigation for all four performance dashboards. */
+export function PerformancePageHeader({
+  view,
+  clientId,
+  badge,
+}: {
+  view: View;
+  clientId?: string;
+  badge?: ReactNode;
+}) {
+  const destination = performanceDestinations.find(
+    (item) => item.key === view,
+  )!;
+  return (
+    <header>
+      <h1 className="nre-performance-page-title flex flex-wrap items-center gap-2">
+        {destination.label}
+        {badge}
+      </h1>
+      <p className="mt-2 text-sm text-dash-ink-secondary">
+        {descriptions[view]}
+      </p>
+      <OverviewNavigation current={view} clientId={clientId} />
+    </header>
+  );
+}

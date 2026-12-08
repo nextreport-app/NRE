@@ -14,7 +14,7 @@ import { useSocialConnectionRefresh } from "./use-connection-refresh";
 import { WizardDatePicker } from "../report-upload-wizard/ui/wizard-date-picker";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { OverviewNavigation } from "../overview-navigation";
+import { PerformancePageHeader } from "../performance-page-header";
 import {
   socialRange,
   shiftDay,
@@ -279,15 +279,8 @@ function SocialDashboardContent({
     }
   }
   return (
-    <div className="nre-social-page space-y-6">
-      <header>
-        <h1 className="text-3xl font-bold">Social Performance</h1>
-        <p className="mt-2 text-base text-dash-ink-secondary">
-          Understand your Facebook Page and Instagram content. See what changed
-          and decide what to try next.
-        </p>
-        <OverviewNavigation current="social" />
-      </header>
+    <div className="nre-social-page nre-performance-page mx-auto w-full min-w-0 space-y-6 text-dash-ink">
+      <PerformancePageHeader view="social" />
       {connectionError && (
         <p
           role="alert"
@@ -401,8 +394,8 @@ function SocialDashboardContent({
             aria-label="Social dashboard filters"
             className="nre-social-hero rounded-2xl border border-dash-border p-4 sm:p-5"
           >
-            <div className="grid items-end gap-4 sm:grid-cols-[minmax(0,1fr)_220px]">
-              <label className="text-sm font-semibold">
+            <div className="flex flex-wrap items-end gap-4">
+              <label className="w-full text-sm font-semibold sm:min-w-64 sm:flex-1">
                 Business / Page
                 <select
                   className={socialInput}
@@ -424,24 +417,13 @@ function SocialDashboardContent({
                   ))}
                 </select>
               </label>
-              <label className="text-sm font-semibold">
-                Reporting period
-                <select
-                  aria-label="Reporting period"
-                  className={socialInput}
-                  value={
-                    custom ? "custom" : String(draftDays)
-                  }
-                  onChange={(event) => {
-                    if (event.target.value === "custom") {setCustom(true);setCalendarRequest(n=>n+1);}
-                    else dates(Number(event.target.value) as 7 | 30);
-                  }}
-                >
-                  <option value="7">Last 7 days</option>
-                  <option value="30">Last 30 days</option>
-                  <option value="custom">Custom dates</option>
-                </select>
-              </label>
+              <div>
+                <p className="text-sm font-semibold">Date range</p>
+                <div role="group" aria-label="Reporting period" className="mt-2 flex flex-wrap gap-2">
+                  {([7,30] as const).map(days=><button key={days} type="button" aria-pressed={!custom&&draftDays===days} className={`${socialButton} ${!custom&&draftDays===days?"nre-social-selected":""}`} onClick={()=>dates(days)}>Last {days} days</button>)}
+                  <button type="button" aria-pressed={custom} className={`${socialButton} ${custom?"nre-social-selected":""}`} onClick={()=>{setCustom(true);setCalendarRequest(n=>n+1);}}>Custom dates</button>
+                </div>
+              </div>
             </div>
             <div
               role="group"

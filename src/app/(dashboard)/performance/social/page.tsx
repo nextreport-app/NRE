@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { SocialPerformanceDashboard } from "@/components/social/dashboard";
 export const metadata: Metadata = {
-  title: "Social Performance | NextReport",
+  title: "Social Stats | NextReport",
   robots: { index: false, follow: false },
 };
 export default async function SocialPage({
