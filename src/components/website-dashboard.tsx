@@ -1,4 +1,5 @@
 "use client";
+import { MetricComparisonBars } from "./metric-comparison-bars";
 import { DashboardMetricHeading } from "./dashboard-metric-heading";
 import { PerformanceEmptyState } from "./performance-empty-state";
 import { RefreshIcon } from "./refresh-icon";
@@ -123,7 +124,7 @@ function WebsiteDashboardView({
   const clientId = initialClientId;
   const [storedView, setView] = useState<View | null>(null),
     [search, setSearch] = useState(""),
-    [days, setDays] = useState<7 | 30 | "custom">(30),
+    [days, setDays] = useState<7 | 30 | "custom">(7),
     [customStart, setCustomStart] = useState(""),
     [customEnd, setCustomEnd] = useState(""),
     [error, setError] = useState(""),
@@ -755,9 +756,10 @@ function WebsiteDashboardView({
                         <p className="mt-2 break-words text-2xl font-bold tabular-nums tracking-tight sm:text-3xl">
                           {metric(key, data.current[key])}
                         </p>
-                        <p className="mt-1 text-xs text-dash-ink-secondary">
+{(!entry?.fresh || !!data.warnings.length) && (                        <p className="mt-1 text-xs text-dash-ink-secondary">
                           Previous: {metric(key, data.previous[key])}
-                        </p>
+                        </p>)}
+                        <MetricComparisonBars current={data.current[key]} previous={data.previous[key]} currentLabel={metric(key,data.current[key])} previousLabel={metric(key,data.previous[key])} comparable={!!entry?.fresh && !data.warnings.length} />
                         <div className="mt-3">
                           <WebsiteMetricChange
                             metric={key}

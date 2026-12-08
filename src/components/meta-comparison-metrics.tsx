@@ -1,3 +1,4 @@
+import { MetricComparisonBars } from "./metric-comparison-bars";
 import { DashboardMetricHeading } from "./dashboard-metric-heading";
 import { metricChange } from "@/lib/performance-monitor/metric-change";
 import type { DashboardMetric } from "@/lib/performance-monitor/dashboard-metrics";
@@ -58,7 +59,7 @@ export function Change({
       }
       className={`inline-flex whitespace-nowrap rounded-full border px-2 py-1 text-sm font-semibold ${tone === "positive" ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-400" : tone === "negative" ? "border-red-400/30 bg-red-400/10 text-red-400" : "border-dash-border text-dash-ink-secondary"}`}
     >
-      {delta.label}
+      {fresh && metric.comparable !== false && metric.current != null && metric.previous != null && metric.current !== metric.previous && <span aria-hidden="true">{metric.current > metric.previous ? "↑ " : "↓ "}</span>}{delta.label}
     </span>
   );
 }
@@ -201,9 +202,10 @@ export function MetricHighlights({
               <dd className="mt-2">
                 <Change metric={metric} fresh={fresh} />
               </dd>
-              <dd className="mt-2 text-sm text-dash-ink-secondary">
+              <dd><MetricComparisonBars current={metric.current} previous={metric.previous} currentLabel={formatted(metric.current, metric.unit, currency)} previousLabel={formatted(metric.previous, metric.unit, currency)} comparable={fresh && metric.comparable !== false} /></dd>
+{(!fresh || metric.comparable === false) && (              <dd className="mt-2 text-sm text-dash-ink-secondary">
                 Previous {formatted(metric.previous, metric.unit, currency)}
-              </dd>
+              </dd>)}
             </>
           )}
         </div>

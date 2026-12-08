@@ -1,4 +1,5 @@
 "use client";
+import { MetricComparisonBars } from "./metric-comparison-bars";
 import { DashboardMetricHeading } from "./dashboard-metric-heading";
 import { PerformanceEmptyState } from "./performance-empty-state";
 import { RefreshIcon } from "./refresh-icon";
@@ -81,7 +82,7 @@ export function GscMetricChange({
       title="Compared with the previous equal-length period. Lower average position is better."
       className={`inline-flex rounded-full border border-current px-2 py-1 text-xs font-semibold ${delta === 0 ? "text-dash-ink-secondary" : (metric === "position" ? delta < 0 : delta > 0) ? "text-emerald-400" : "text-red-400"}`}
     >
-      {text}
+      {delta !== 0 && <span aria-hidden="true">{delta > 0 ? "↑ " : "↓ "}</span>}{text}
     </span>
   );
 }
@@ -254,7 +255,7 @@ export function SearchConsoleDashboard({
 }
 function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
   const [storedView, setView] = useState<View | null>(null),
-    [days, setDays] = useState<7 | 30 | "custom">(30),
+    [days, setDays] = useState<7 | 30 | "custom">(7),
     [search, setSearch] = useState(""),
     [start, setStart] = useState(""),
     [end, setEnd] = useState(""),
@@ -762,9 +763,10 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
                 <p className="mt-2 break-words text-2xl font-bold tabular-nums sm:text-3xl">
                   {formatGscMetric(key, data.current[key])}
                 </p>
-                <p className="mt-1 text-xs text-dash-ink-secondary">
+{!entry?.fresh && (                <p className="mt-1 text-xs text-dash-ink-secondary">
                   Previous: {formatGscMetric(key, data.previous[key])}
-                </p>
+                </p>)}
+                <MetricComparisonBars current={data.current[key]} previous={data.previous[key]} currentLabel={formatGscMetric(key,data.current[key])} previousLabel={formatGscMetric(key,data.previous[key])} comparable={!!entry?.fresh} />
                 <div className="mt-3">
                   {entry?.fresh ? (
                     <GscMetricChange

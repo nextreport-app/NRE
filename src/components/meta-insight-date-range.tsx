@@ -25,7 +25,7 @@ export function MetaInsightDateRange({
     value ??
     (defaultPeriod
       ? { start: defaultPeriod.startIso, end: defaultPeriod.endIso }
-      : insightPreset(timezone, 30));
+      : insightPreset(timezone, 7));
   const [mode, setMode] = useState(() => {
       if (!value) return "dashboard";
       for (const days of [30, 7] as const) {
