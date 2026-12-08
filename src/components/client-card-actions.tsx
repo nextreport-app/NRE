@@ -6,13 +6,13 @@ type ActionIcon = "performance" | "schedule" | "report" | "manage";
 export function clientCardActions(clientId: string, scheduling = false) {
   return [
     {
-      href: `/performance/meta-ads?client=${encodeURIComponent(clientId)}`,
-      label: "Performance (Meta Ads, GA4 & SEO)",
+      href: `/performance/social?client=${encodeURIComponent(clientId)}`,
+      label: "View performance",
       description: "Compare results and monitor spending",
       icon: "performance" as ActionIcon,
     },
     {
-      href: `/clients/${clientId}/${scheduling ? "reports/new" : "schedules"}`,
+      href: scheduling ? `/clients/${clientId}/reports/new` : `/reports?tab=automation&client=${encodeURIComponent(clientId)}`,
       label: scheduling ? "Generate report" : "Automate reporting",
       description: scheduling ? "Create a one-off client report" : "Set up recurring reports with your saved choices",
       icon: (scheduling ? "report" : "schedule") as ActionIcon,

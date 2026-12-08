@@ -2,7 +2,7 @@ import Link from "next/link";
 export function ReportAreaNavigation({
   current,
 }: {
-  current: "history" | "scheduled";
+  current: "history" | "scheduled" | "automation";
 }) {
   return (
     <nav aria-label="Report area" className="mb-5 flex flex-wrap gap-2">
@@ -12,6 +12,11 @@ export function ReportAreaNavigation({
           key: "scheduled",
           href: "/reports?tab=scheduled",
           label: "Scheduled reports",
+        },
+        {
+          key: "automation",
+          href: "/reports?tab=automation",
+          label: "Automations",
         },
       ].map((item) => (
         <Link

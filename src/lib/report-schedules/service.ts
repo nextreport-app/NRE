@@ -212,7 +212,7 @@ async function notifyOwner(runId: string) {
   });
   if (!run || !["READY", "FAILED"].includes(run.status)) return;
   const client = run.schedule.client;
-  const text = `${client.accountName}: ${run.status === "READY" ? "your scheduled report draft is ready for review" : "your scheduled report draft needs attention"}.\n${run.error ?? "Nothing has been sent to the client. Review the report and recipients, then click Send."}\nhttps://nextreport.in/clients/${client.id}/schedules#report-run-${run.id}`;
+  const text = `${client.accountName}: ${run.status === "READY" ? "your scheduled report draft is ready for review" : "your scheduled report draft needs attention"}.\n${run.error ?? "Nothing has been sent to the client. Review the report and recipients, then click Send."}\nhttps://nextreport.in/reports?tab=scheduled&q=${encodeURIComponent(client.accountName)}`;
   const key = `schedule-notice:${run.id}:${run.status}`;
   await queueEmail({
     key,

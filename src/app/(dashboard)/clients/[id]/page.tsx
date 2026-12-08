@@ -16,7 +16,6 @@ import { DeleteClientButton } from "@/components/delete-client-button";
 import { DuplicateClientButton } from "@/components/duplicate-client-button";
 import { PreviousMonthDataUpload } from "@/components/previous-month-data-upload";
 import { Ga4PropertyPicker } from "@/components/ga4-property-picker";
-import { ReportHistoryList } from "@/components/report-history-list";
 import { previousMonthDataFileName } from "@/lib/storage";
 import {
   loadPreviousMonthDataCampaigns,
@@ -24,13 +23,7 @@ import {
   parsePreviousMonthSelectedCampaigns,
 } from "@/lib/nre/previous-month-data";
 import { CURRENCY_SYMBOLS } from "@/lib/nre/format";
-import { defaultReportDisplayName } from "@/lib/nre/report-display-name";
-import {
-  DEFAULT_REPORT_RETENTION_DAYS,
-  normalizeReportRetentionDays,
-  purgeExpiredReportsForUser,
-} from "@/lib/report-retention";
-import { getSubscriptionStatus } from "@/lib/subscription";
+import { purgeExpiredReportsForUser } from "@/lib/report-retention";
 import {
   isGoogleAdsApiConfigured,
   isGa4ApiConfigured,
@@ -41,7 +34,6 @@ import { isClientPlatformConnectionVisible } from "@/lib/meta-launch-scope";
 import { SettingsSectionIcon, type SettingsIconKind } from "@/components/settings-section-icon";
 import { WizardReturnBanner } from "@/components/wizard-return-banner";
 
-const RECENT_REPORTS_LIMIT = 5;
 
 function CardHeading({ children, hint, icon }: { children: React.ReactNode; hint?: string; icon?: SettingsIconKind }) {
   return (
@@ -87,14 +79,7 @@ export default async function ClientDetailPage({
 
   await purgeExpiredReportsForUser(session.user.id).catch(() => undefined);
 
-  const [reports, reportCount, rawOwner] = await Promise.all([
-    prisma.report.findMany({
-      where: { clientId: client.id },
-      orderBy: { createdAt: "desc" },
-      take: RECENT_REPORTS_LIMIT,
-    }),
-    prisma.report.count({ where: { clientId: client.id } }),
-    prisma.user.findUnique({
+  const rawOwner = await prisma.user.findUnique({
       where: { id: session.user.id },
       select: {
         slackWebhookUrl: true, automationWebhookUrl: true,
@@ -117,15 +102,10 @@ export default async function ClientDetailPage({
         tiktokAdsEnabled: true,
         tiktokConnectedName: true,
       },
-    }),
-  ]);
+    });
 
   const owner = await resolveClientUser(rawOwner, client);
   const connectionSummaries = (await clientProviderSummaries(rawOwner ?? {}, client)).map(c => ({...c, configured: c.provider === "gsc" ? isGscConfigured() : c.provider === "meta" ? isMetaApiConfigured() : c.provider === "ga4" ? isGa4ApiConfigured() : c.provider === "google-ads" ? isGoogleAdsApiConfigured() : c.provider === "tiktok" ? isTikTokApiConfigured() && !tiktokRegionRestricted : !!process.env.AUTH_GOOGLE_ID && !!process.env.AUTH_GOOGLE_SECRET}));
-  const reportRetentionDays = owner
-    ? normalizeReportRetentionDays(owner.reportRetentionDays, getSubscriptionStatus(owner).planId)
-    : DEFAULT_REPORT_RETENTION_DAYS;
-
   let previousMonthCampaigns: string[] = [];
   let previousMonthCampaignSpend: Record<string, number> = {};
   if (client.previousMonthDataUrl) {
@@ -138,19 +118,6 @@ export default async function ClientDetailPage({
     }
   }
   const previousMonthSelectedCampaigns = parsePreviousMonthSelectedCampaigns(client.previousMonthSelectedCampaigns);
-
-  const reportItems = reports.map((r) => ({
-    id: r.id,
-    fileName: r.fileName,
-    weekStart: r.weekStart,
-    weekEnd: r.weekEnd,
-    status: r.status,
-    reportType: r.reportType,
-    createdAt: r.createdAt.toISOString(),
-    approvalPending: r.requiresApproval && !r.approvedAt,
-    shareToken: r.requiresApproval && !r.approvedAt ? null : r.shareToken,
-    displayName: r.displayName ?? defaultReportDisplayName(r.reportType, r.weekStart, r.weekEnd),
-  }));
 
   const ga4Connected = !!owner?.ga4RefreshToken && !!owner?.ga4Enabled;
 
@@ -219,26 +186,7 @@ export default async function ClientDetailPage({
         <SettingsDisclosure id="notification-settings" title="Notifications & automations" icon={<SettingsSectionIcon kind="notifications"/>} hint="Slack, Zapier and Make destinations for this client.">
           <IntegrationSettings clientId={client.id} initialUseCustom={client.reportNotificationsOverride} initialSlackWebhookUrl={client.slackWebhookUrl} initialAutomationWebhookUrl={client.automationWebhookUrl}/>
         </SettingsDisclosure>
-        {reportCount > 0 ? (
-          <SettingsDisclosure id="recent-reports" title="Recent reports" icon={<SettingsSectionIcon kind="history"/>} hint="Your latest reports for this client.">
-            <ReportHistoryList
-              clientId={client.id}
-              initialReports={reportItems}
-              hasMoreReports={reportCount > reportItems.length}
-              clientTimezone={client.timezone}
-              clientCurrency={client.currency}
-              reportRetentionDays={reportRetentionDays}
-            />
-            {reportCount > reportItems.length ? (
-              <Link
-                href={`/clients/${client.id}/reports`}
-                className="mt-4 inline-block text-[15px] font-medium text-dash-accent underline hover:no-underline"
-              >
-                View all {reportCount} reports →
-              </Link>
-            ) : null}
-          </SettingsDisclosure>
-        ) : null}
+        <Link href={`/reports?client=${encodeURIComponent(client.id)}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-dash-accent">View this client’s reports in Reports →</Link>
 
         <Card id="client-actions">
           <CardHeading icon="actions">Client actions</CardHeading>

@@ -5,7 +5,6 @@ import { useCallback, useEffect, useState } from "react";
 import { MetaClientAccountSelector } from "./meta-client-account-selector";
 import { cadenceLabel } from "@/lib/report-schedules/cadence";
 import type { ScheduleSettings } from "@/lib/report-schedules/calendar";
-import { extractDriveFolderIdFromLink } from "@/lib/drive-link";
 interface Run {
   id: string;
   status: string;
@@ -37,25 +36,19 @@ interface View {
   health: { configured: boolean; healthy: boolean; lastTickAt: string | null };
   schedules: Schedule[];
 }
-const input =
-  "mt-1 block min-h-11 w-full rounded-xl border border-dash-border bg-dash-bg px-3 py-2.5 text-sm text-dash-ink focus-visible:outline-2 focus-visible:outline-dash-accent";
 const button =
   "inline-flex min-h-11 items-center justify-center rounded-xl border border-dash-border px-4 py-2 text-sm font-medium hover:border-dash-accent focus-visible:outline-2 focus-visible:outline-dash-accent disabled:cursor-not-allowed disabled:opacity-50";
 export function ScheduledReportsCard({
   clientId,
   clientName = "this client",
-  returnHref,
 }: {
   clientId: string;
   clientName?: string;
-  returnHref?:string;
 }) {
   const [view, setView] = useState<View | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
-  const [reviewed, setReviewed] = useState<Record<string, string>>({});
-  const [folder, setFolder] = useState("");
   const url = `/api/clients/${encodeURIComponent(clientId)}/report-schedules`;
   const load = useCallback(async () => {
     const r = await fetch(url, { cache: "no-store" });
@@ -117,49 +110,10 @@ export function ScheduledReportsCard({
       setBusy(false);
     }
   }
-  const date = (value: string, timezone = view?.timezone ?? "UTC") =>
-    new Intl.DateTimeFormat("en", {
-      weekday: "short",
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-      timeZone: timezone,
-    }).format(new Date(value));
-  async function slides(run: Run) {
-    const folderId = extractDriveFolderIdFromLink(
-      folder || view?.folderId || "",
-    );
-    if (!folderId) {
-      setError("Paste a Google Drive folder link first.");
-      return;
-    }
-    setBusy(true);
-    setError("");
-    try {
-      const r = await fetch(`/api/reports/${run.report!.id}/save-to-drive`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ folderId }),
-      });
-      const data = await r.json();
-      if (!r.ok)
-        throw Error(data.message ?? data.error ?? "Slides export failed.");
-      await load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Slides export failed.");
-    } finally {
-      setBusy(false);
-    }
-  }
   return (
     <section id="scheduled-reports" className="space-y-5 text-dash-ink">
       <div className="rounded-2xl border border-dash-border bg-dash-card p-5 sm:p-6">
-        <h2 className="text-lg font-semibold">
-          Set it up once. Review each report.
-        </h2>
+        <h2 className="text-lg font-semibold">Recurring report setup</h2>
         <p className="mt-2 text-sm leading-relaxed text-dash-ink-secondary">
           Choose the schedule, then select campaigns, confirm objectives and
           finalize metrics in the report wizard. We’ll generate fresh reports on
@@ -171,8 +125,9 @@ export function ScheduledReportsCard({
         </p>
         {view?.linked && !view.health.healthy && (
           <p className="mt-3 text-sm text-dash-error">
-            Automatic reporting is temporarily unavailable. You can still review
-            and send existing reports.{" "}
+            {view.health.configured
+              ? "Scheduled processing is delayed. Existing drafts remain available in Scheduled reports."
+              : "New schedules are unavailable because the reporting service is not enabled. Existing drafts remain available in Scheduled reports."}{" "}
             <button
               type="button"
               disabled={busy}
@@ -205,6 +160,7 @@ export function ScheduledReportsCard({
           {(["WEEKLY", "MONTHLY"] as const)
             .filter(
               (cadence) =>
+                view.health.healthy &&
                 !view.schedules.some((s) => s.settings.cadence === cadence),
             )
             .map((cadence) => (
@@ -258,8 +214,7 @@ export function ScheduledReportsCard({
               void load().catch((e) => setError(e.message));
             }}
           >
-            <RefreshIcon spinning={busy} />{" "}
-            Refresh reports
+            <RefreshIcon spinning={busy} /> Refresh schedules
           </button>
         </div>
       )}
@@ -315,7 +270,7 @@ export function ScheduledReportsCard({
                 </Link>
               )}
               <button
-                disabled={busy}
+                disabled={busy || (!s.enabled && !view.health.healthy)}
                 className={button}
                 onClick={() =>
                   void action({
@@ -339,202 +294,13 @@ export function ScheduledReportsCard({
                   void action({ action: "prepare", scheduleId: s.id })
                 }
               >
-                Generate report now
+                Prepare draft now
               </button>
             </div>
           </div>
-          <details
-            className="mt-5 border-t border-dash-border pt-4"
-            open={s.runs.some((r) =>
-              ["READY", "APPROVED", "SENDING", "FAILED", "REVIEW"].includes(
-                r.status,
-              ),
-            )}
-          >
-            <summary className="cursor-pointer text-sm font-semibold">
-              Reports to review & recent history ({s.runs.length})
-            </summary>
-            {!s.runs.length && (
-              <p className="mt-3 text-sm text-dash-ink-secondary">
-                Your scheduled reports will appear here. We’ll email you when a
-                report is ready.
-              </p>
-            )}
-            {s.runs.map((r) => (
-              <div
-                key={r.id}
-                className="mt-4 rounded-xl border border-dash-border bg-dash-bg p-4"
-              >
-                <p className="font-medium">
-                  {r.report?.displayName ??
-                    `${cadenceLabel(s.settings.cadence)} draft`}{" "}
-                  ·{" "}
-                  {r.status === "SENT"
-                    ? "Email accepted"
-                    : r.status.toLowerCase().replaceAll("_", " ")}
-                </p>
-                <p className="mt-1 break-words text-xs text-dash-ink-secondary">
-                  {date(r.dueAt, r.settings.timezone)} ({r.settings.timezone}) ·
-                  To: {r.settings.recipients.join(", ")}
-                </p>
-                {r.error && (
-                  <p className="mt-2 text-sm text-amber-400">{r.error}</p>
-                )}
-                {r.report?.status === "COMPLETE" && (
-                  <div className="mt-3 flex flex-wrap gap-3 text-sm">
-                    <a
-                      className="text-dash-accent hover:underline"
-                      href={`/clients/${clientId}/reports/${r.report.id}/view?back=${encodeURIComponent(returnHref??`/clients/${clientId}/schedules`)}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Review report ↗
-                    </a>
-                    <a className="text-dash-accent hover:underline" href={`/clients/${clientId}/reports/${r.report.id}/copy?from=automation-report&back=${encodeURIComponent(returnHref??`/clients/${clientId}/schedules`)}`} target="_blank" rel="noopener noreferrer">Edit draft ↗</a>
-                    <a
-                      className="hover:underline"
-                      href={`/api/reports/${r.report.id}/download`}
-                    >
-                      Download PPTX
-                    </a>
-                    {r.report.shareToken && (
-                      <a
-                        className="hover:underline"
-                        target="_blank"
-                        rel="noreferrer"
-                        href={`/r/${r.report.shareToken}`}
-                      >
-                        Browser report ↗
-                      </a>
-                    )}
-                    {r.report.slidesUrl && (
-                      <a
-                        className="hover:underline"
-                        target="_blank"
-                        rel="noreferrer"
-                        href={r.report.slidesUrl}
-                      >
-                        Google Slides ↗
-                      </a>
-                    )}
-                  </div>
-                )}
-                {r.status === "READY" && r.report?.digest && (
-                  <div className="mt-3">
-                    <label className="flex gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        checked={reviewed[r.id] === r.report.digest}
-                        onChange={(e) =>
-                          setReviewed({
-                            ...reviewed,
-                            [r.id]: e.target.checked ? r.report!.digest! : "",
-                          })
-                        }
-                      />
-                      I reviewed the report and recipients.
-                    </label>
-                    <button
-                      disabled={busy || reviewed[r.id] !== r.report.digest}
-                      className={`${button} mt-3 bg-dash-accent text-black`}
-                      onClick={() =>
-                        void action({
-                          action: "sendReviewed",
-                          runId: r.id,
-                          digest: r.report!.digest,
-                          reviewed: true,
-                        })
-                      }
-                    >
-                      Send report
-                    </button>
-                    <details className="mt-3">
-                      <summary className="cursor-pointer text-xs text-dash-ink-secondary">
-                        Add Google Slides before sending (optional)
-                      </summary>
-                      <p className="mt-2 text-xs text-dash-ink-secondary">
-                        Approve this reviewed version to create a Slides copy.
-                        Nothing is sent until you click Send.
-                      </p>
-                      <button
-                        type="button"
-                        className={`${button} mt-2`}
-                        disabled={busy || reviewed[r.id] !== r.report.digest}
-                        onClick={() =>
-                          void action({
-                            action: "approve",
-                            runId: r.id,
-                            digest: r.report!.digest,
-                            reviewed: true,
-                          })
-                        }
-                      >
-                        Approve for Google Slides
-                      </button>
-                    </details>
-                  </div>
-                )}
-                {r.status === "APPROVED" && (
-                  <div className="mt-3">
-                    <details>
-                      <summary className="cursor-pointer text-sm">
-                        Include Google Slides (optional)
-                      </summary>
-                      <label className="mt-2 block text-sm">
-                        Drive folder link
-                        <input
-                          className={input}
-                          value={folder}
-                          placeholder={view.folderId ?? "Paste folder link"}
-                          onChange={(e) => setFolder(e.target.value)}
-                        />
-                      </label>
-                      <button
-                        className={`${button} mt-2`}
-                        disabled={busy}
-                        onClick={() => void slides(r)}
-                      >
-                        Save approved copy to Drive
-                      </button>
-                    </details>
-                    <p className="mt-3 text-xs text-dash-ink-secondary">
-                      Email includes browser and PPTX links
-                      {r.report?.slidesUrl ? ", plus Google Slides" : ""}.
-                    </p>
-                    <button
-                      disabled={busy}
-                      className={`${button} mt-2 bg-dash-accent text-black`}
-                      onClick={() =>
-                        void action({ action: "send", runId: r.id })
-                      }
-                    >
-                      Send approved report
-                    </button>
-                  </div>
-                )}
-                {r.status === "SENDING" && (
-                  <button
-                    disabled={busy}
-                    className={`${button} mt-3`}
-                    onClick={() => void action({ action: "send", runId: r.id })}
-                  >
-                    Check / retry same delivery
-                  </button>
-                )}
-                {!["SENDING", "SENT", "REVIEW", "SKIPPED"].includes(
-                  r.status,
-                ) && (
-                  <button
-                    disabled={busy}
-                    className="mt-3 block text-xs text-dash-ink-secondary hover:underline"
-                    onClick={() => void action({ action: "skip", runId: r.id })}
-                  >
-                    Skip this draft
-                  </button>
-                )}
-              </div>
-            ))}
-          </details>
+          <p className="mt-4 border-t border-dash-border pt-4 text-sm text-dash-ink-secondary">
+            Prepared drafts and delivery history are in Scheduled reports.
+          </p>
         </div>
       ))}
     </section>

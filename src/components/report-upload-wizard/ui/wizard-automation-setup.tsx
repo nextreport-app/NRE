@@ -256,7 +256,7 @@ export function WizardAutomationSetup() {
         <p role="status" className="mt-4 text-sm font-medium text-dash-success">
           Automation saved. Each scheduled report will wait for your review and
           Send.{" "}
-          <Link href={`/clients/${w.clientId}/schedules`} className="underline">
+          <Link href={`/reports?tab=automation&client=${encodeURIComponent(w.clientId)}`} className="underline">
             View automations →
           </Link>
         </p>

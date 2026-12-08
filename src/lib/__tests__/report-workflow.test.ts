@@ -30,3 +30,5 @@ it("retains the library return context when editing from filtered client history
     "back=%2Freports%3Fq%3DExpress%26page%3D2",
   );
 });
+
+it("keeps automation client context and library filters on return",()=>{expect(reportReturnHref("/reports?tab=automation&client=one","one")).toBe("/reports?tab=automation&client=one");expect(reportReturnHref("/reports?client=one&type=MONTHLY&from=2026-01-01&page=3","one")).toBe("/reports?client=one&page=3&type=MONTHLY&from=2026-01-01");});

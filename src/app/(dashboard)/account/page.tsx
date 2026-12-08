@@ -137,7 +137,6 @@ export default async function AccountSettingsPage({
         {[
           ["account-access", "Your account"],
           ["appearance", "Appearance"],
-          ["appearance", "Appearance"],
           ["client-connections", "Client connections"],
           ["meta-ads", "Facebook profiles"],
           ["google-drive", "Shared Drive"],

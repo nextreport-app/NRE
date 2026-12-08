@@ -133,7 +133,7 @@ export default async function NewReportPage({
     <div className="mx-auto max-w-3xl">
       {automationCadence && (
         <Link
-          href={`/clients/${id}/schedules`}
+          href={`/reports?tab=automation&client=${encodeURIComponent(id)}`}
           className="mb-4 inline-flex min-h-11 items-center text-sm text-dash-ink-secondary hover:text-dash-ink"
         >
           ← Automate reporting

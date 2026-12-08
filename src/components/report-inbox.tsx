@@ -1,4 +1,5 @@
 "use client";
+import { ReportDraftDrive } from "./report-draft-drive";
 import { cadenceLabel } from "@/lib/report-schedules/cadence";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -76,7 +77,12 @@ export function ReportInbox({
         throw Error(result.error ?? "Scheduled drafts could not load.");
       if (version === requestVersion.current) {
         setData(result);
-        if(Number.isSafeInteger(result.page)&&result.page>0&&result.page!==page)setPage(result.page);
+        if (
+          Number.isSafeInteger(result.page) &&
+          result.page > 0 &&
+          result.page !== page
+        )
+          setPage(result.page);
         setError("");
       }
     } finally {
@@ -173,9 +179,11 @@ export function ReportInbox({
             click Send.
           </p>
         </div>
-        <Link className={button} href="/clients?task=schedule">
-          Manage automations
-        </Link>
+        {!embedded && (
+          <Link className={button} href="/reports?tab=automation">
+            Manage automations
+          </Link>
+        )}
       </div>
       <nav
         aria-label="Report inbox views"
@@ -267,7 +275,7 @@ export function ReportInbox({
             explicit send.
           </p>
           <Link
-            href="/clients?task=schedule"
+            href="/reports?tab=automation"
             className="mt-3 inline-block text-sm text-dash-accent"
           >
             Choose a client to schedule →
@@ -363,7 +371,7 @@ export function ReportInbox({
                 </a>
               )}
               <Link
-                href={`/clients/${item.clientId}/schedules?back=${encodeURIComponent(inboxHref)}`}
+                href={`/reports?tab=automation&client=${encodeURIComponent(item.clientId)}`}
               >
                 Client automation →
               </Link>
@@ -412,9 +420,11 @@ export function ReportInbox({
               <div className="mt-4 border-t border-dash-border pt-3">
                 <p className="text-xs text-dash-ink-secondary">
                   Email includes browser and PPTX links
-                  {item.report?.slidesUrl ? ", plus Google Slides" : ""}. Add a
-                  Slides copy from Client automation before sending, if needed.
+                  {item.report?.slidesUrl ? ", plus Google Slides" : ""}.
                 </p>
+                {item.report && !item.report.slidesUrl && (
+                  <ReportDraftDrive reportId={item.report.id} onSaved={load} />
+                )}
                 <button
                   className={`${button} mt-3 bg-dash-accent text-black`}
                   disabled={!!busy}
