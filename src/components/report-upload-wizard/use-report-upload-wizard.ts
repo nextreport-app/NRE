@@ -536,6 +536,7 @@ export function useReportUploadWizard({
   const resumeReportId = automationCadence ? null : searchParams.get("resumeReport");
   const [resumeBootstrapping, setResumeBootstrapping] = useState(() => !!resumeReportId);
   const [pendingLeaveHref, setPendingLeaveHref] = useState<string | null>(null);
+  const wizardLeaveConfirmed = useRef(false);
 
   /** After a successful generate, any config edit should bring the Generate CTA back. */
   function acknowledgePostGenerateEdit() {
@@ -2755,6 +2756,7 @@ export function useReportUploadWizard({
     step >= 2 && step <= 4 && generateStatus !== "done" && generateStatus !== "loading";
 
   function requestWizardLeave(href: string) {
+    wizardLeaveConfirmed.current = false;
     setPendingLeaveHref(href);
   }
 
@@ -2765,7 +2767,10 @@ export function useReportUploadWizard({
   function confirmWizardLeave() {
     const href = pendingLeaveHref;
     setPendingLeaveHref(null);
-    if (href) router.push(href);
+    if (href === "/reports?task=create") {
+      wizardLeaveConfirmed.current = true;
+      window.location.assign(href);
+    } else if (href) router.push(href);
   }
 
   const spanDays = customSpanDays();
@@ -3300,6 +3305,7 @@ export function useReportUploadWizard({
     reportPeriodConfirmationBullets,
     wizardSharePlatformLabel,
     wizardLeaveGuardActive,
+    wizardLeaveConfirmed,
     pendingLeaveHref,
     requestWizardLeave,
     cancelWizardLeave,
