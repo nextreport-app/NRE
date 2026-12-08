@@ -5,11 +5,12 @@ const m = vi.hoisted(() => ({
   count: vi.fn(),
   reports: vi.fn(),
   client: vi.fn(),
+  clients: vi.fn(),
 }));
 vi.mock("@/lib/auth", () => ({ auth: m.auth }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    client: { findUnique: m.client },
+    client: { findUnique: m.client, findMany: m.clients },
     report: { count: m.count, findMany: m.reports, findUnique: m.client },
   },
 }));
@@ -42,8 +43,8 @@ const record = {
   weekStart: null,
   weekEnd: null,
   filePath: "PRIVATE_STORAGE_PATH",
-  shareToken:"browser-token",
-  slidesUrl:null,
+  shareToken: "browser-token",
+  slidesUrl: null,
   client: {
     id: "client",
     accountName: "Express Text",
@@ -56,6 +57,13 @@ beforeEach(() => {
   vi.clearAllMocks();
   m.auth.mockResolvedValue({ user: { id: "owner" } });
   m.count.mockResolvedValue(21);
+  m.clients.mockResolvedValue([
+    {
+      id: "client",
+      accountName: "Express Text",
+      _count: { reportSchedules: 1 },
+    },
+  ]);
   m.reports.mockResolvedValue([record]);
   m.client.mockResolvedValue({ ...record, summaryJson: null });
 });
@@ -67,7 +75,9 @@ describe("Reports workflow and client navigation", () => {
   it("redirects legacy edit links to canonical settings only for the owner", async () => {
     const props = { params: Promise.resolve({ id: "client" }) };
     m.client.mockResolvedValue({ id: "client", userId: "owner" });
-    await expect(EditClientPage(props)).rejects.toThrow("REDIRECT:/clients/client#client-settings");
+    await expect(EditClientPage(props)).rejects.toThrow(
+      "REDIRECT:/clients/client#client-settings",
+    );
     m.client.mockResolvedValue({ id: "client", userId: "other" });
     await expect(EditClientPage(props)).rejects.toThrow("NOT_FOUND");
   });
@@ -88,22 +98,41 @@ describe("Reports workflow and client navigation", () => {
         where: expect.objectContaining({ client: { userId: "owner" } }),
       }),
     );
-    expect(html).toContain("ready to use");
+    expect(html).toContain("completed · all dates");
     expect(html).toContain("Report library");
-    expect(html).toContain("Completed reports, ready to view, download and share.");
-    expect(html).toContain("Generated");
     expect(html).toContain(
-      'href="/r/browser-token"',
+      "All completed reports across your clients, newest first.",
     );
+    expect(html).toContain("Generated");
+    expect(html).toContain('href="/r/browser-token"');
     expect(html).toContain('href="/reports?tab=scheduled"');
     expect(html).not.toContain("PRIVATE_STORAGE_PATH");
   });
   it("opens the main Reports view across clients without inheriting a previous client", async () => {
-    m.reports.mockResolvedValue([record,{...record,id:"report-other",client:{...record.client,id:"other-client",accountName:"Other client"}}]);
-    const html=await renderPage();
-    expect(m.reports).toHaveBeenCalledWith(expect.objectContaining({where:expect.objectContaining({client:{userId:"owner"},status:"COMPLETE"}),orderBy:[{createdAt:"desc"},{id:"desc"}]}));
+    m.reports.mockResolvedValue([
+      record,
+      {
+        ...record,
+        id: "report-other",
+        client: {
+          ...record.client,
+          id: "other-client",
+          accountName: "Other client",
+        },
+      },
+    ]);
+    const html = await renderPage();
+    expect(m.reports).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          client: { userId: "owner" },
+          status: "COMPLETE",
+        }),
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      }),
+    );
     expect(html).toContain("Other client");
-    expect(html).toContain('href="/clients/other-client/reports?back=%2Freports"');
+    expect(html).toContain('href="/reports?client=other-client"');
   });
   it("keeps private scheduled drafts on the review/approval path", async () => {
     m.reports.mockResolvedValue([{ ...record, requiresApproval: true }]);
@@ -127,9 +156,9 @@ describe("Reports workflow and client navigation", () => {
     expect(m.count).not.toHaveBeenCalled();
   });
   it("offers client tasks from the client chooser with scoped destinations", () => {
-    expect(clientCardActions("client").map(action => action.href)).toEqual([
-      "/performance/meta-ads?client=client",
-      "/clients/client/schedules",
+    expect(clientCardActions("client").map((action) => action.href)).toEqual([
+      "/performance/social?client=client",
+      "/reports?tab=automation&client=client",
       "/clients/client",
     ]);
   });
@@ -155,4 +184,61 @@ describe("Reports workflow and client navigation", () => {
   });
 });
 
-it('returns explicit editing to the same library search and page',async()=>{const html=renderToStaticMarkup(await ReportCopyPage({params:Promise.resolve({id:'client',reportId:'report'}),searchParams:Promise.resolve({from:'reports',back:'/reports?q=Express&page=2'})}));expect(html).toContain('Edit browser report');expect(html).toContain('href="/reports?q=Express&amp;page=2"');expect(html).toContain('Back to report library')});
+it("returns explicit editing to the same library search and page", async () => {
+  const html = renderToStaticMarkup(
+    await ReportCopyPage({
+      params: Promise.resolve({ id: "client", reportId: "report" }),
+      searchParams: Promise.resolve({
+        from: "reports",
+        back: "/reports?q=Express&page=2",
+      }),
+    }),
+  );
+  expect(html).toContain("Edit browser report");
+  expect(html).toContain('href="/reports?q=Express&amp;page=2"');
+  expect(html).toContain("Back to report library");
+});
+
+it("keeps automation selection inside Reports without unrelated client actions", async () => {
+  const html = await renderPage({ tab: "automation" });
+  expect(html).toContain("Client automations");
+  expect(html).toContain("Manage schedules");
+  expect(html).not.toContain("View performance");
+  expect(html).not.toContain("New Client");
+  expect(html).not.toContain("/clients?task=schedule");
+  expect(m.reports).not.toHaveBeenCalled();
+});
+it("uses a focused client picker for one-off creation", async () => {
+  const html = await renderPage({ task: "create" });
+  expect(html).toContain("Choose a client");
+  expect(html).toContain('href="/clients/client/reports/new"');
+  expect(html).not.toContain("Manage schedules");
+  expect(m.reports).not.toHaveBeenCalled();
+});
+it("filters older reports by owner, client, type and generated date", async () => {
+  await renderPage({
+    client: "client",
+    type: "DAILY",
+    from: "2026-01-01",
+    to: "2026-11-30",
+    page: "2",
+  });
+  expect(m.reports).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: expect.objectContaining({
+        client: { userId: "owner", id: "client" },
+        reportType: { in: ["DAILY", "DAY_BREAKDOWN"] },
+        createdAt: {
+          gte: new Date("2026-01-01T00:00:00Z"),
+          lte: new Date("2026-11-30T23:59:59.999Z"),
+        },
+      }),
+    }),
+  );
+});
+it("rejects a different owner's client in Reports", async () => {
+  await expect(
+    renderPage({ tab: "automation", client: "other" }),
+  ).rejects.toThrow("NOT_FOUND");
+  expect(m.reports).not.toHaveBeenCalled();
+});

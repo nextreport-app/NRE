@@ -1,6 +1,5 @@
 "use client";
 import { OperationProgressRing } from "@/components/operation-progress-ring";
-import { clientCardActions, ClientTaskIcon } from "@/components/client-card-actions";
 import {ReportDownloadLink} from "@/components/report-download-link";
 import { formatClientTimestamp } from "@/lib/client-date-format";
 
@@ -416,23 +415,11 @@ export function WizardGenerateSuccessPanel({
               <svg aria-hidden="true" className="shrink-0" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
               Create another report
             </button>
-            <Link href="/clients" target="_blank" rel="noopener noreferrer" onClick={persistSnapshotIfReady} className={`${chipClass} nre-next-action nre-next-action-clients min-h-[48px] gap-2 whitespace-nowrap rounded-xl`}>
+            <Link href="/reports" target="_blank" rel="noopener noreferrer" onClick={persistSnapshotIfReady} className={`${chipClass} nre-next-action nre-next-action-clients min-h-[48px] gap-2 whitespace-nowrap rounded-xl`}>
               <svg aria-hidden="true" className="shrink-0" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3m3-13v6m-3-3h6"/></svg>
-              Choose another client
+              Report library
             </Link>
-            {clientCardActions(clientId).filter(action => action.icon === "performance" || action.icon === "schedule").map(action => (
-              <Link
-                key={action.href}
-                href={action.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={persistSnapshotIfReady}
-                className={`${chipClass} nre-next-action nre-next-action-${action.icon} min-h-[48px] gap-2 whitespace-nowrap rounded-xl`}
-              >
-                <ClientTaskIcon type={action.icon} />
-                {action.icon === "performance" ? "View performance" : "Automate reporting"}
-              </Link>
-            ))}
+
           </div>
         </section>
       </div>

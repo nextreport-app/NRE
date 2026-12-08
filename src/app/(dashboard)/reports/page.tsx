@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { ReportClientChooser } from "@/components/report-client-chooser";
+import { ScheduledReportsCard } from "@/components/scheduled-reports-card";
+import { redirect, notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ReportLibraryActions } from "@/components/report-library-actions";
@@ -17,15 +19,76 @@ export default async function ReportsPage({
     q?: string;
     page?: string;
     view?: string;
+    client?: string;
+    task?: string;
+    type?: string;
+    from?: string;
+    to?: string;
   }>;
 }) {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
   const sp = await searchParams;
   const scheduled = sp.tab === "scheduled";
+  const automation = sp.tab === "automation";
+  const choosing = sp.task === "create";
+  const library = !scheduled && !automation && !choosing;
+  const selectedClient = typeof sp.client === "string" ? sp.client : "";
+  const clients =
+    automation || choosing || selectedClient
+      ? await prisma.client.findMany({
+          where: { userId: session.user.id },
+          orderBy: { accountName: "asc" },
+          select: {
+            id: true,
+            accountName: true,
+            _count: {
+              select: { reportSchedules: { where: { enabled: true } } },
+            },
+          },
+        })
+      : [];
+  const activeClient = clients.find((c) => c.id === selectedClient);
+  if (selectedClient && !activeClient) notFound();
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 100) : "";
+  const types = [
+    "WEEKLY",
+    "MONTHLY",
+    "DAILY",
+    "COMPARISON",
+    "DAY_BREAKDOWN",
+    "HISTORICAL",
+    "CREATIVE",
+    "BREAKDOWN",
+  ] as const;
+  const type = types.find((t) => t === sp.type);
+  const date = (raw: string | undefined, end = false) =>
+    raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) && !Number.isNaN(Date.parse(raw))
+      ? new Date(`${raw}T${end ? "23:59:59.999" : "00:00:00"}Z`)
+      : undefined;
+  const from = date(sp.from),
+    to = date(sp.to, true);
   const where = {
-    client: { userId: session.user.id },
+    ...(type
+      ? {
+          reportType:
+            type === "DAILY"
+              ? { in: ["DAILY", "DAY_BREAKDOWN"] as (typeof types)[number][] }
+              : type,
+        }
+      : {}),
+    ...(from || to
+      ? {
+          createdAt: {
+            ...(from ? { gte: from } : {}),
+            ...(to ? { lte: to } : {}),
+          },
+        }
+      : {}),
+    client: {
+      userId: session.user.id,
+      ...(selectedClient ? { id: selectedClient } : {}),
+    },
     status: "COMPLETE" as const,
     AND: [{ OR: [{ requiresApproval: false }, { approvedAt: { not: null } }] }],
     ...(q
@@ -41,14 +104,14 @@ export default async function ReportsPage({
         }
       : {}),
   };
-  const total = scheduled ? 0 : await prisma.report.count({ where });
+  const total = !library ? 0 : await prisma.report.count({ where });
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const requested =
     typeof sp.page === "string" && /^\d+$/.test(sp.page)
       ? Math.min(10000, Math.max(1, Number(sp.page)))
       : 1;
   const page = Math.min(requested, pages);
-  const reports = scheduled
+  const reports = !library
     ? []
     : await prisma.report.findMany({
         where,
@@ -74,6 +137,10 @@ export default async function ReportsPage({
   const pageHref = (n: number) => {
     const params = new URLSearchParams({
       ...(q ? { q } : {}),
+      ...(type ? { type } : {}),
+      ...(from ? { from: sp.from } : {}),
+      ...(to ? { to: sp.to } : {}),
+      ...(selectedClient ? { client: selectedClient } : {}),
       ...(n > 1 ? { page: String(n) } : {}),
     });
     return `/reports${params.size ? "?" + params.toString() : ""}`;
@@ -87,17 +154,72 @@ export default async function ReportsPage({
         <div>
           <h1 className="text-2xl font-bold">Reports</h1>
           <p className="mt-2 text-sm text-dash-ink-secondary">
-            {scheduled
-              ? "Review, approve and send scheduled reports."
-              : "Completed reports, ready to view, download and share."}
+            {choosing
+              ? "Create a report for one client."
+              : automation
+                ? "Manage recurring weekly and monthly reports."
+                : scheduled
+                  ? "Review prepared drafts, then approve and send."
+                  : "All completed reports across your clients, newest first."}
           </p>
         </div>
-        <Link href="/clients" className="nre-report-action-primary">
-          Generate a report
-        </Link>
+        {library && (
+          <Link
+            href="/reports?task=create"
+            className="nre-report-action-primary"
+          >
+            Create report
+          </Link>
+        )}
       </div>
-      <ReportAreaNavigation current={scheduled ? "scheduled" : "history"} />
-      {scheduled ? (
+      <ReportAreaNavigation
+        current={
+          automation ? "automation" : scheduled ? "scheduled" : "history"
+        }
+      />
+      {selectedClient && (
+        <div className="mb-5 flex flex-wrap items-center gap-3">
+          <strong>{activeClient?.accountName}</strong>
+          <Link
+            className="text-sm text-dash-accent underline"
+            href={automation ? "/reports?tab=automation" : "/reports"}
+          >
+            All clients
+          </Link>
+        </div>
+      )}
+      {choosing ? (
+        <>
+          <Link
+            href="/reports"
+            className="mb-4 inline-block text-sm text-dash-accent"
+          >
+            ← Back to report library
+          </Link>
+          <ReportClientChooser
+            clients={clients.map((c) => ({
+              ...c,
+              activeSchedules: c._count.reportSchedules,
+            }))}
+          />
+        </>
+      ) : automation ? (
+        activeClient ? (
+          <ScheduledReportsCard
+            key={activeClient.id}
+            clientId={activeClient.id}
+            clientName={activeClient.accountName}
+          />
+        ) : (
+          <ReportClientChooser
+            automation
+            clients={clients.map((c) => ({
+              ...c,
+              activeSchedules: c._count.reportSchedules,
+            }))}
+          />
+        )
+      ) : scheduled ? (
         <ReportInbox
           embedded
           initialView={
@@ -114,27 +236,70 @@ export default async function ReportsPage({
             className="nre-report-library-search mb-4 flex flex-wrap gap-2"
             method="get"
           >
+            {selectedClient && (
+              <input type="hidden" name="client" value={selectedClient} />
+            )}
             <label className="min-w-0 flex-1">
               <span className="sr-only">Search reports or clients</span>
               <input
                 name="q"
                 defaultValue={q}
-                placeholder="Search reports or clients…"
+                placeholder="Search all completed reports…"
                 maxLength={100}
                 className="min-h-11 w-full rounded-xl border border-dash-border bg-dash-bg px-4 py-2 text-sm"
+              />
+            </label>
+            <label className="text-xs">
+              Report type
+              <select
+                name="type"
+                defaultValue={type ?? ""}
+                className="block min-h-11 rounded-xl border border-dash-border bg-dash-bg px-3 text-sm"
+              >
+                <option value="">All types</option>
+                {types.map((t) => (
+                  <option key={t} value={t}>
+                    {t.replaceAll("_", " ")}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-xs">
+              Generated from
+              <input
+                type="date"
+                name="from"
+                defaultValue={from ? sp.from : ""}
+                className="block min-h-11 rounded-xl border border-dash-border bg-dash-bg px-3 text-sm"
+              />
+            </label>
+            <label className="text-xs">
+              Generated to
+              <input
+                type="date"
+                name="to"
+                defaultValue={to ? sp.to : ""}
+                className="block min-h-11 rounded-xl border border-dash-border bg-dash-bg px-3 text-sm"
               />
             </label>
             <button className={button} type="submit">
               Search
             </button>
-            {q && (
-              <Link href="/reports" className={button}>
+            {(q || type || from || to) && (
+              <Link
+                href={
+                  selectedClient
+                    ? `/reports?client=${encodeURIComponent(selectedClient)}`
+                    : "/reports"
+                }
+                className={button}
+              >
                 Clear
               </Link>
             )}
           </form>
           <p className="mb-3 text-xs text-dash-ink-secondary">
-            {total} report{total === 1 ? "" : "s"} ready to use · newest first
+            {total} report{total === 1 ? "" : "s"} completed · {from || to ? "selected dates" : "all dates"} · newest first
           </p>
           {reports.length ? (
             <div className="space-y-3">
@@ -143,7 +308,7 @@ export default async function ReportsPage({
                   report.status === "COMPLETE" &&
                   report.requiresApproval &&
                   !report.approvedAt;
-                const historyHref = `/clients/${report.client.id}/reports?back=${encodeURIComponent(returnHref)}`;
+                const historyHref = `/reports?client=${encodeURIComponent(report.client.id)}`;
                 return (
                   <article key={report.id} className="nre-report-library-card">
                     <div className="min-w-0">
@@ -197,7 +362,7 @@ export default async function ReportsPage({
                       hasFile={!!report.filePath}
                       back={returnHref}
                       slidesUrl={report.slidesUrl}
-                      editable={report.reportType!=="COMPARISON"}
+                      editable={report.reportType !== "COMPARISON"}
                     />
                   </article>
                 );
@@ -206,12 +371,12 @@ export default async function ReportsPage({
           ) : (
             <div className="rounded-xl border border-dash-border bg-dash-card p-6 text-sm">
               <p>
-                {q
-                  ? "No reports match this search."
+                {q || type || from || to
+                  ? "No reports match these filters."
                   : "No reports generated yet."}
               </p>
               <Link
-                href="/clients"
+                href="/reports?task=create"
                 className="mt-3 inline-block font-medium text-dash-accent"
               >
                 Choose a client to generate a report →

@@ -525,3 +525,16 @@ html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-re
 html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-action-primary :is(span,svg) {color:inherit;}
 .nre-reports-page>nav[aria-label="Report area"] {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:100%;}
 .nre-reports-page>nav[aria-label="Report area"]>a {min-width:0;justify-content:center;text-align:center;}
+
+/* Dashboard destinations need a strong, persistent selected state. */
+html[data-site-area="workspace"][data-site-theme="light"] .nre-platform-navigation.nre-performance-tabs {width:100%;padding:8px;gap:8px;border:1px solid #b5cdf5;background:#e4eeff;box-shadow:0 2px 6px #173d7010;}
+html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-tabs .nre-dashboard-entry {flex:1 1 180px;min-height:52px;background:#f7faff;border:1px solid #b5cdf5;color:#173d70;transition:background .15s,border-color .15s;}
+html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-tabs .nre-dashboard-entry-title {font-size:14px;font-weight:600;color:inherit;}
+html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-tabs .nre-dashboard-entry:hover {background:#d5e5ff;border-color:#6596e8;}
+html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-tabs .nre-dashboard-entry[aria-current="page"] {background:#2163dc;border-color:#2163dc;color:white;box-shadow:0 2px 4px #1d4f9e26;}
+html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-tabs .nre-dashboard-entry[aria-current="page"] :is(span,svg,path) {color:inherit;}
+html[data-site-area="workspace"][data-site-theme] .nre-reports-page nav[aria-label="Report area"] {grid-template-columns:repeat(3,minmax(0,1fr));}
+.nre-report-library-search {align-items:end;}
+.nre-report-library-search input[type="date"] {max-width:100%;min-width:0;}
+.nre-report-client-chooser li>div {min-width:0;flex:1 1 180px;}
+@media(max-width:639px){html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-tabs .nre-dashboard-entry {flex:1 1 calc(50% - 8px);}.nre-reports-page nav[aria-label="Report area"] a {padding:10px 7px;font-size:12px;}.nre-report-library-search>label:first-of-type {flex-basis:100%;}}

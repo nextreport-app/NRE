@@ -65,7 +65,7 @@ export default async function ReportPreview({
         <Link href={back}>
           {back.includes("tab=scheduled")
             ? "← Back to scheduled reports"
-            : back.includes("/schedules")
+            : (back.includes("/schedules") || back.includes("tab=automation"))
               ? "← Back to automation"
               : back.startsWith("/clients/")
                 ? "← Back to client reports"

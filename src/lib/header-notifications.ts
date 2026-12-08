@@ -70,7 +70,7 @@ export function reportNotification(run: {
     detail: ["FAILED", "REVIEW"].includes(run.status)
       ? "Review this account’s scheduled report."
       : "Review and complete this report’s next step.",
-    href: `/clients/${encodeURIComponent(run.schedule.client.id)}/schedules?back=${encodeURIComponent("/reports?tab=scheduled")}`,
+    href: `/reports?tab=scheduled&q=${encodeURIComponent(run.schedule.client.accountName)}`,
     severity: ["FAILED", "REVIEW"].includes(run.status) ? "warning" : "action",
     updatedAt: run.updatedAt.toISOString(),
   };

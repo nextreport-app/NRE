@@ -1,4 +1,5 @@
 "use client";
+import { ReportManagementActions } from "./report-management-actions";
 import { useState } from "react";
 import Link from "next/link";
 import { buildShareReportAbsoluteUrl } from "@/lib/report-share-url";
@@ -84,6 +85,9 @@ export function ReportLibraryActions({
                 Open in Drive ↗
               </a>
             )}
+          {!pending && (
+            <ReportManagementActions clientId={clientId} reportId={reportId} />
+          )}
           {error && <span role="status">Could not copy the link.</span>}
         </div>
       </details>

@@ -1,7 +1,7 @@
 import {reportReturnHref} from "@/lib/report-workflow";
 import { ClientDateInput } from "@/components/client-date-input";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { redirect, notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import type { ReportType } from "@/generated/prisma/client";
@@ -63,6 +63,12 @@ export default async function ClientAllReportsPage({
 
   const client = await prisma.client.findUnique({ where: { id } });
   if (!client || client.userId !== session.user.id) notFound();
+
+  if(sp.return !== "generate") {
+    const query=new URLSearchParams({client:id});
+    for(const key of ["page","type","from","to"] as const) if(sp[key]) query.set(key,sp[key]!);
+    redirect(`/reports?${query}`);
+  }
 
   const typeFilter = sp.type === "DAY_BREAKDOWN" ? "DAILY" : isValidReportType(sp.type) ? sp.type : undefined;
   const fromFilter = sp.from ? new Date(`${sp.from}T00:00:00`) : undefined;

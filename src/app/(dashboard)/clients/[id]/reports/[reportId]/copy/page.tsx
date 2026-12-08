@@ -37,7 +37,7 @@ export default async function ReportCopyPage({
     : fromGenerate
       ? `/clients/${id}/reports/new?resumeReport=${reportId}`
       : from === "automation-report"
-        ? `/clients/${id}/schedules${report.scheduleRunId ? `#report-run-${report.scheduleRunId}` : ""}`
+        ? "/reports?tab=scheduled"
         : from === "scheduled"
           ? "/reports?tab=scheduled"
           : from === "reports"
@@ -46,7 +46,7 @@ export default async function ReportCopyPage({
   const backLabel = fromGenerate
     ? "← Back to Generate screen"
     : from === "automation-report"
-      ? "← Back to automation"
+      ? "← Back to scheduled reports"
       : from === "scheduled"
         ? "← Back to scheduled reports"
         : from === "reports"

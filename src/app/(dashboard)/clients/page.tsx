@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { ReportReminderDashboard } from "@/components/report-reminder-dashboard";
 import { reminderView } from "@/lib/report-reminders/model";
 import { resolveClientUser } from "@/lib/client-provider-connections";
@@ -10,6 +11,7 @@ import { ClientsPageHeader, ClientsPageSupportLine } from "@/components/clients-
 
 export default async function ClientsPage({ searchParams }: { searchParams: Promise<{ task?: string }> }) {
   const scheduling = (await searchParams).task === "schedule";
+  if(scheduling) redirect("/reports?tab=automation");
   const session = await auth();
   const userId = session?.user?.id;
   const owner = userId ? await prisma.user.findUnique({ where: { id: userId }, select: { emailVerified: true, metaAdsEnabled: true, metaAccessToken: true, ga4Enabled: true, ga4RefreshToken: true, gscEnabled: true, gscRefreshToken: true } }) : null;

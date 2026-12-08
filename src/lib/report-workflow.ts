@@ -24,6 +24,8 @@ export function reportReturnHref(
     const next = new URLSearchParams();
     for (const key of [
       "tab",
+      "client",
+      "task",
       "view",
       "q",
       "page",
