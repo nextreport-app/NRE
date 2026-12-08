@@ -15,7 +15,7 @@ describe("Import client account header", () => {
  it.each([1, 2, 3, 4])("keeps only guarded client switching at wizard step %s", (step) => {
   state.step = step;
   const html = render();
-  expect(html).toContain('href="/reports?task=create"');
+  expect(html).toContain('href="/clients"');
   expect(html).not.toContain("Client actions");
   expect(html).not.toContain("/performance/meta-ads");
   expect(html).not.toContain("/schedules");
