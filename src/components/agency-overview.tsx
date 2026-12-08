@@ -1,10 +1,10 @@
 "use client";
+import { loadMetaRange } from "@/lib/performance-jobs";
 
 import { usePerformanceCache } from "./performance-cache-provider";
 import { readPerformancePeriod } from "@/lib/performance-navigation";
 import { PerformanceEmptyState } from "./performance-empty-state";
 import { ExternalDashboardLink } from "./performance-presentation";
-import { openMetaDashboard } from "@/lib/performance-monitor/dashboard-entry";
 import { useRouter } from "next/navigation";
 import { PerformanceBackLink } from "./performance-back-link";
 import { MetaPerformanceDashboard } from "./meta-performance-dashboard";
@@ -59,24 +59,11 @@ export function AgencyOverview({
   const load = useCallback(async () => {
     let rows: OverviewRow[];
     if (!opened.current) {
-      opening.current ??= cache
-        .read<{ clients: OverviewRow[] }>(`/api/agency-overview`)
-        .then(() =>
-          openMetaDashboard(
-            initialClientId,
-            readPerformancePeriod(window.location.search) ?? { days: 7 },
-            async (force = false) => {
-              const result = await cache.read<{ clients: OverviewRow[] }>(
-                "/api/agency-overview",
-                force,
-              );
-              return result.clients;
-            },
-            cache.first(
-              `meta:${initialClientId}:${JSON.stringify(readPerformancePeriod(window.location.search) ?? { days: 7 })}`,
-            ),
-          ),
-        );
+      opening.current ??= loadMetaRange(
+        cache.owner,
+        initialClientId,
+        readPerformancePeriod(window.location.search) ?? { days: 7 },
+      );
       try {
         rows = await opening.current;
         opened.current = true;

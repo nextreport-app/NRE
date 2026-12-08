@@ -3,7 +3,7 @@ import {
   usePerformancePeriodContext,
   publishPerformancePeriod,
 } from "@/hooks/use-performance-navigation";
-import { useState, type ReactNode } from "react";
+import { useState, useRef, type ReactNode } from "react";
 import { WizardDatePicker } from "./report-upload-wizard/ui/wizard-date-picker";
 import { decisionPeriods } from "@/lib/performance-monitor/settings";
 import { reportCalendarYesterday } from "@/lib/nre/report-period-selection";
@@ -60,6 +60,8 @@ export function DecisionSettingsPanel({
   busy: boolean;
   save: (body: object) => Promise<boolean>;
 }) {
+  const form = useRef<HTMLFormElement>(null);
+  const [calendarRequest, setCalendarRequest] = useState(0);
   const legacyPeriod =
     c.comparison.days === 15
       ? (c.performance?.facts?.periodA ??
@@ -123,6 +125,7 @@ export function DecisionSettingsPanel({
       }
     >
       <form
+        ref={form}
         onSubmit={async (e) => {
           e.preventDefault();
           try {
@@ -175,6 +178,9 @@ export function DecisionSettingsPanel({
                 onClick={() => {
                   setMode(v);
                   setNotice("");
+                  if (v === "custom") setCalendarRequest((n) => n + 1);
+                  else
+                    requestAnimationFrame(() => form.current?.requestSubmit());
                 }}
               >
                 {v === "custom" ? "Custom dates" : `Last ${v} days`}
@@ -187,6 +193,7 @@ export function DecisionSettingsPanel({
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <WizardDatePicker
               showYear
+              openRequest={calendarRequest}
               label="From"
               value={start}
               disabled={busy}
@@ -215,11 +222,11 @@ export function DecisionSettingsPanel({
             className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-dash-accent px-5 py-3 text-sm font-semibold text-[#102033] shadow-sm transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >
             {busy
-              ? "Updating performance…"
+              ? "Updating…"
               : c.performanceEnabled
                 ? unified
-                  ? "Update performance"
-                  : "Update performance"
+                  ? "Update"
+                  : "Update"
                 : "Save comparison"}
           </button>
           {resetControl}

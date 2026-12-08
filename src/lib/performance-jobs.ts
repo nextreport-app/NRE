@@ -1,0 +1,173 @@
+import { readPerformanceSession } from "./performance-session-cache";
+import { openMetaDashboard } from "./performance-monitor/dashboard-entry";
+import type { OverviewRow } from "./agency-overview";
+import type { PerformancePeriod } from "./performance-navigation";
+export const PERFORMANCE_DATA_EVENT = "nextreport:performance-data";
+const jobs = new Map<string, { pending: boolean; promise: Promise<unknown> }>();
+export function runPerformanceJob<T>(
+  owner: string,
+  key: string,
+  run: () => Promise<T>,
+  force = false,
+): Promise<T> {
+  const scoped = JSON.stringify([owner, key]),
+    existing = jobs.get(scoped);
+  if (existing && (existing.pending || !force))
+    return existing.promise as Promise<T>;
+  const item = {
+    pending: true,
+    promise: Promise.resolve().then(run) as Promise<unknown>,
+  };
+  jobs.set(scoped, item);
+  item.promise = item.promise.then(
+    (value) => {
+      item.pending = false;
+      while (jobs.size > 100) {
+        const old = [...jobs].find(([, v]) => !v.pending);
+        if (!old) break;
+        jobs.delete(old[0]);
+      }
+      if (typeof window !== "undefined")
+        window.dispatchEvent(
+          new CustomEvent(PERFORMANCE_DATA_EVENT, { detail: { owner, key } }),
+        );
+      return value;
+    },
+    (error) => {
+      if (jobs.get(scoped) === item) jobs.delete(scoped);
+      throw error;
+    },
+  );
+  return item.promise as Promise<T>;
+}
+export interface RangeView {
+  clients: Array<{
+    id: string;
+    connected?: boolean;
+    propertyId?: string | null;
+    siteUrl?: string | null;
+  }>;
+  connected?: boolean;
+  snapshots: Array<{
+    days: number;
+    data?: unknown;
+    error?: string | null;
+    refreshing?: boolean;
+    fresh?: boolean;
+    rangeKey?: string;
+    rangeStart?: string | null;
+    rangeEnd?: string | null;
+  }>;
+}
+export async function loadPerformanceRange(
+  owner: string,
+  kind: "website" | "search",
+  clientId: string,
+  period: PerformancePeriod,
+  force = false,
+) {
+  const endpoint = kind === "website" ? "website-overview" : "search-console",
+    overview =
+      kind === "website" ? "website-overview" : "search-console-overview";
+  const url = `/api/${overview}?clientId=${encodeURIComponent(clientId)}`;
+  const view = await readPerformanceSession<RangeView>(owner, url),
+    client = view.clients.find((c) => c.id === clientId);
+  const connected = client?.connected ?? view.connected;
+  if (
+    !client ||
+    !connected ||
+    !(kind === "website" ? client.propertyId : client.siteUrl)
+  )
+    return view;
+  const selectedEntry = view.snapshots.find((s) =>
+    period.days === "custom"
+      ? s.rangeKey === `${period.start}:${period.end}` ||
+        (s.rangeStart === period.start && s.rangeEnd === period.end)
+      : s.days === period.days,
+  );
+  const needsUpdate =
+    selectedEntry?.fresh === false ||
+    !!selectedEntry?.error ||
+    (period.days === "custom" &&
+      !selectedEntry &&
+      view.snapshots.some((s) => s.days === 0));
+  return runPerformanceJob(
+    owner,
+    `${kind}:${clientId}:${kind === "website" ? client.propertyId : client.siteUrl}:${JSON.stringify(period)}`,
+    async () => {
+      const response = await fetch(
+        `/api/clients/${encodeURIComponent(clientId)}/${endpoint}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(
+            period.days === "custom"
+              ? { customRange: { startIso: period.start, endIso: period.end } }
+              : { days: period.days },
+          ),
+        },
+      );
+      const result = await response.json();
+      let updated = await readPerformanceSession<RangeView>(owner, url, true);
+      const entry = () =>
+        updated.snapshots.find((s) =>
+          period.days === "custom"
+            ? s.rangeKey === `${period.start}:${period.end}` ||
+              (s.rangeStart === period.start && s.rangeEnd === period.end)
+            : s.days === period.days,
+        );
+      if (!response.ok) {
+        if (response.status !== 429 || !entry()?.refreshing)
+          throw Error(result.error ?? "Performance could not load.");
+        for (let attempt = 0; attempt < 120 && entry()?.refreshing; attempt++) {
+          await new Promise((r) => setTimeout(r, 3000));
+          updated = await readPerformanceSession<RangeView>(owner, url, true);
+        }
+        if (entry()?.error || entry()?.refreshing || !entry()?.data)
+          throw Error(
+            entry()?.error ??
+              "The update is still running. Try Update again shortly.",
+          );
+      }
+      if (entry()?.error) throw Error(entry()!.error!);
+      return updated;
+    },
+    force || needsUpdate,
+  );
+}
+export async function loadMetaRange(
+  owner: string,
+  clientId: string,
+  period: PerformancePeriod,
+  force = false,
+  background = false,
+) {
+  const read = async (refresh = false) =>
+    (
+      await readPerformanceSession<{ clients: OverviewRow[] }>(
+        owner,
+        "/api/agency-overview",
+        refresh,
+      )
+    ).clients;
+  const rows = await read(),
+    client = rows.find((c) => c.id === clientId),
+    mismatch =
+      client &&
+      (period.days === "custom"
+        ? client.comparison.customStart !== period.start ||
+          client.comparison.customEnd !== period.end
+        : client.comparison.days !== period.days ||
+          !!client.comparison.customStart);
+  await runPerformanceJob(
+    owner,
+    `meta:${clientId}:${JSON.stringify(period)}`,
+    () => openMetaDashboard(clientId, period, read, true),
+    force || (!background && !!mismatch),
+  );
+  return read();
+}
+export function invalidatePerformanceJobs(owner: string) {
+  for (const key of jobs.keys())
+    if (JSON.parse(key)[0] === owner) jobs.delete(key);
+}

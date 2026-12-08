@@ -44,3 +44,4 @@ it("does not cache a failed request or repopulate invalidated data from an older
   });
   expect(fetcher).toHaveBeenCalledTimes(3);
 });
+it("shares an in-flight warmup request with the visible dashboard",async()=>{let resolve!:(response:Response)=>void;const fetcher=vi.fn(()=>new Promise<Response>(r=>resolve=r));vi.stubGlobal("fetch",fetcher);const a=socialFetch("a","/warm-insights"),b=socialFetch("a","/warm-insights");expect(fetcher).toHaveBeenCalledTimes(1);resolve(Response.json({value:7}));expect(await (await a).json()).toEqual({value:7});expect(await (await b).json()).toEqual({value:7})});

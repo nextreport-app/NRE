@@ -33,27 +33,83 @@ export function socialRequestKey(url: string, options?: RequestInit) {
   if (body) delete body.force;
   return JSON.stringify([url, body]);
 }
+const requests = new Map<string, Promise<Response>>();
 export async function socialFetch(
   owner: string,
   url: string,
   options?: RequestInit,
 ) {
-  const key = socialRequestKey(url, options);
-  const cached = readSocialCache(owner, key);
+  const key = socialRequestKey(url, options),
+    cached = readSocialCache(owner, key);
   if (cached !== undefined) return Response.json(cached);
-  const generation = generations.get(owner) ?? 0;
-  const response = await fetch(url, options);
-  if (response.ok && !options?.signal?.aborted) {
-    const data = await response.clone().json();
-    if (
-      !options?.signal?.aborted &&
-      generation === (generations.get(owner) ?? 0)
-    )
-      writeSocialCache(owner, key, data);
-  } else if (response.status === 401 || response.status === 403)
-    clearSocialCache(owner);
-  return response;
+  const generation = generations.get(owner) ?? 0,
+    requestKey = JSON.stringify([owner, generation, key]);
+  let request = requests.get(requestKey);
+  if (!request) {
+    const sharedOptions = { ...options };
+    delete sharedOptions.signal;
+    request = (async () => {
+      const response = await fetch(url, sharedOptions);
+      if (response.ok && generation === (generations.get(owner) ?? 0))
+        writeSocialCache(owner, key, await response.clone().json());
+      else if (response.status === 401 || response.status === 403)
+        clearSocialCache(owner);
+      return response;
+    })();
+    requests.set(requestKey, request);
+    request
+      .finally(() => {
+        if (requests.get(requestKey) === request) requests.delete(requestKey);
+      })
+      .catch(() => {});
+  }
+  return (await request).clone();
 }
 export function useSocialCacheScope() {
   return useContext(SocialCacheScope);
+}
+
+/** Prepare the owner's selected Page in parallel with the client dashboards. */
+export async function warmSocialPerformance(
+  owner: string,
+  period: import("@/lib/performance-navigation").PerformancePeriod,
+) {
+  const response = await socialFetch(owner, "/api/social/properties", {
+    cache: "no-store",
+  });
+  if (!response.ok) return;
+  const data = await response.json();
+  const pages = (data.connections ?? []).flatMap(
+    (c: { properties?: { id: string; hasInstagram?: boolean }[] }) =>
+      c.properties ?? [],
+  );
+  let preference: { propertyId?: string; platform?: string } = {};
+  try {
+    preference = JSON.parse(
+      localStorage.getItem(`nextreport-social:${owner}`) ?? "{}",
+    );
+  } catch {}
+  const page =
+    pages.find((p: { id: string }) => p.id === preference.propertyId) ??
+    pages[0];
+  if (!page) return;
+  const platform =
+    preference.platform === "instagram" && page.hasInstagram
+      ? "instagram"
+      : "facebook";
+  await socialFetch(
+    owner,
+    `/api/social/properties/${encodeURIComponent(page.id)}/insights`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        platform,
+        ...(period.days === "custom"
+          ? { days: 30, start: period.start, end: period.end }
+          : { days: period.days }),
+        force: false,
+      }),
+    },
+  );
 }

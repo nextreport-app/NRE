@@ -1,6 +1,9 @@
 "use client";
+import {
+  loadPerformanceRange,
+  PERFORMANCE_DATA_EVENT,
+} from "@/lib/performance-jobs";
 import { usePerformanceCache } from "./performance-cache-provider";
-import { readPerformancePeriod } from "@/lib/performance-navigation";
 import { useEffectEvent } from "react";
 import {
   usePerformancePeriodContext,
@@ -130,13 +133,7 @@ function WebsiteDashboardView({
 }) {
   const clientId = initialClientId;
   const cache = usePerformanceCache();
-  const initialPeriod = useRef(
-    typeof window !== "undefined"
-      ? String(
-          (readPerformancePeriod(window.location.search) ?? { days: 7 }).days,
-        )
-      : "7",
-  );
+  const [calendarRequest, setCalendarRequest] = useState(0);
   const [storedView, setView] = useState<View | null>(null),
     [search, setSearch] = useState(""),
     [days, setDays] = useState<7 | 30 | "custom">(7),
@@ -254,7 +251,7 @@ function WebsiteDashboardView({
   const latestCompletedDate = propertyTimezone
     ? reportCalendarYesterday(new Date(), propertyTimezone)
     : undefined;
-  async function refresh() {
+  async function refresh(force = true) {
     if (!selected || busy) return;
     if (
       days === "custom" &&
@@ -290,39 +287,26 @@ function WebsiteDashboardView({
     setError("");
     setNotice("");
     try {
-      const response = await fetch(
-        `/api/clients/${encodeURIComponent(selected.id)}/website-overview`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(
-            days === "custom"
-              ? { customRange: { startIso: customStart, endIso: customEnd } }
-              : { days },
-          ),
-        },
+      await loadPerformanceRange(
+        cache.owner,
+        "website",
+        clientId,
+        days === "custom"
+          ? { days: "custom", start: customStart, end: customEnd }
+          : { days },
+        force,
       );
-      const result = await response.json();
       if (!current()) return;
-      if (!response.ok) {
-        await load(true).catch(() => {});
-        if (!current()) return;
-        throw Error(result.error ?? "GA4 refresh failed.");
-      }
-      const updated = await load(true);
+      const updated = await load(force);
       if (!current() || !updated) return;
       if (
         updated.clients.find((c) => c.id === selected.id)?.propertyId !==
         selected.propertyId
       ) {
-        setNotice(
-          "Property selection changed. Update performance to load this property.",
-        );
+        setNotice("Property selection changed. Update to load this property.");
         return;
       }
-      if (!result.cached) setNotice("Website data refreshed.");
-      if (result.cached)
-        setNotice("Using the snapshot refreshed within the last five minutes.");
+      setNotice("Website data updated.");
     } catch (e) {
       if (current())
         setError(e instanceof Error ? e.message : "GA4 refresh failed.");
@@ -332,27 +316,19 @@ function WebsiteDashboardView({
   }
   const autoLoad = useEffectEvent(refresh);
   useEffect(() => {
-    if (
-      connected &&
-      selected &&
-      selected.propertyId &&
-      view &&
-      String(days) === initialPeriod.current
-    )
-      cache.once(
-        `website-overview:${clientId}:${initialPeriod.current}:${selected.propertyId}:${days === "custom" ? customStart + ":" + customEnd : ""}`,
-        () => autoLoad(),
-      );
-  }, [
-    selected,
-    connected,
-    view,
-    days,
-    cache,
-    clientId,
-    customStart,
-    customEnd,
-  ]);
+    if (connected && selected?.propertyId && days !== "custom") {
+      const timer = window.setTimeout(() => void autoLoad(false), 0);
+      return () => window.clearTimeout(timer);
+    }
+  }, [clientId, selected?.propertyId, connected, days]);
+  useEffect(() => {
+    const update = (event: Event) => {
+      if ((event as CustomEvent).detail?.owner === cache.owner)
+        void load().catch((e) => setError(e.message));
+    };
+    window.addEventListener(PERFORMANCE_DATA_EVENT, update);
+    return () => window.removeEventListener(PERFORMANCE_DATA_EVENT, update);
+  }, [cache, load]);
   const refreshControl =
     connected && selected?.propertyId ? (
       <button
@@ -363,9 +339,7 @@ function WebsiteDashboardView({
         onClick={() => void refresh()}
       >
         <RefreshIcon spinning={busy || !!entry?.refreshing} />
-        {busy || entry?.refreshing
-          ? "Updating performance…"
-          : "Update performance"}
+        {busy || entry?.refreshing ? "Updating…" : "Update"}
       </button>
     ) : null;
   const num = (n: number | null | undefined) =>
@@ -541,6 +515,7 @@ function WebsiteDashboardView({
                   disabled={busy}
                   onClick={() => {
                     setDays("custom");
+                    setCalendarRequest((v) => v + 1);
                     setError("");
                     setNotice("");
                     if (!customStart) {
@@ -572,6 +547,7 @@ function WebsiteDashboardView({
               <div className="grid max-w-2xl grid-cols-1 gap-3 sm:grid-cols-2">
                 <WizardDatePicker
                   showYear
+                  openRequest={calendarRequest}
                   label="From"
                   placeholder="Select start date"
                   disabled={busy}
@@ -673,7 +649,7 @@ function WebsiteDashboardView({
               <p className="mt-2 text-dash-ink-secondary">
                 Try{" "}
                 {days === 30 ? "Custom dates" : "Last 30 days or Custom dates"}{" "}
-                to check a different period, then click Refresh. Your property
+                to check a different period, then click Update. Your property
                 link is saved.
               </p>
               {data && (
@@ -746,7 +722,7 @@ function WebsiteDashboardView({
         <>
           {!data && !busy && !entry?.refreshing && !error && !entry?.error && (
             <p className="mt-5 text-sm">
-              Click Update performance to load{" "}
+              Click Update to load{" "}
               {days === "custom"
                 ? "your selected dates"
                 : `the last ${days} completed days`}{" "}
@@ -768,11 +744,15 @@ function WebsiteDashboardView({
               <p className="mt-2 text-xs text-dash-ink-secondary">
                 GA4 can take 24–48 hours to settle.
               </p>
-              {!entry?.fresh && !error && !entry?.error && (
-                <p className="mt-2 text-xs text-amber-400">
-                  Saved data is older, refresh once before analyzing.
-                </p>
-              )}
+              {!entry?.fresh &&
+                !busy &&
+                !entry?.refreshing &&
+                !error &&
+                !entry?.error && (
+                  <p className="mt-2 text-xs text-amber-400">
+                    Saved data is older, use Update before analyzing.
+                  </p>
+                )}
               {data.warnings.map((w) => (
                 <p key={w} className="mt-2 text-sm text-amber-400">
                   {w}
@@ -846,8 +826,8 @@ function WebsiteDashboardView({
                   {(data.current.activeUsers === undefined ||
                     data.current.eventCount === undefined) && (
                     <p className="mt-3 text-xs text-dash-ink-secondary">
-                      Update performance to add active users and event count to
-                      this saved report.
+                      Update to add active users and event count to this saved
+                      report.
                     </p>
                   )}
                   <p className="mt-3 text-xs text-dash-ink-secondary">
@@ -911,7 +891,7 @@ function WebsiteDashboardView({
                         <p className="mt-4 text-sm text-dash-ink-secondary">
                           {data.countries
                             ? "No country rows reported for these dates."
-                            : "Update performance to load countries for this saved report."}
+                            : "Update to load countries for this saved report."}
                         </p>
                       )}
                     </section>
@@ -968,7 +948,7 @@ function WebsiteDashboardView({
                         <p className="mt-4 text-sm text-dash-ink-secondary">
                           {data.pageTitles
                             ? "No page views reported for these dates."
-                            : "Update performance to load page titles for this saved report."}
+                            : "Update to load page titles for this saved report."}
                         </p>
                       )}
                     </section>
@@ -986,8 +966,8 @@ function WebsiteDashboardView({
                       (row) => row.eventCount === undefined,
                     ) && (
                       <p className="mt-3 text-xs text-dash-ink-secondary">
-                        Update performance to load the additional device
-                        metrics. Missing values appear as —.
+                        Update to load the additional device metrics. Missing
+                        values appear as —.
                       </p>
                     )}
                     {data.devices?.length ? (
@@ -1102,7 +1082,7 @@ function WebsiteDashboardView({
                       <p className="mt-4 text-sm text-dash-ink-secondary">
                         {data.devices
                           ? "No device rows reported for these dates."
-                          : "Update performance to load devices for this saved report."}
+                          : "Update to load devices for this saved report."}
                       </p>
                     )}
                   </section>
@@ -1115,7 +1095,7 @@ function WebsiteDashboardView({
                     </p>
                     {data.trend.some((row) => row.bounceRate === undefined) && (
                       <p className="mt-2 text-xs text-dash-ink-secondary">
-                        Update performance to load the additional daily metrics.
+                        Update to load the additional daily metrics.
                       </p>
                     )}
                     <BreakdownTotals

@@ -1,6 +1,9 @@
 "use client";
+import {
+  loadPerformanceRange,
+  PERFORMANCE_DATA_EVENT,
+} from "@/lib/performance-jobs";
 import { usePerformanceCache } from "./performance-cache-provider";
-import { readPerformancePeriod } from "@/lib/performance-navigation";
 import { useEffectEvent } from "react";
 import {
   usePerformancePeriodContext,
@@ -263,13 +266,7 @@ export function SearchConsoleDashboard({
 }
 function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
   const cache = usePerformanceCache();
-  const initialPeriod = useRef(
-    typeof window !== "undefined"
-      ? String(
-          (readPerformancePeriod(window.location.search) ?? { days: 7 }).days,
-        )
-      : "7",
-  );
+  const [calendarRequest, setCalendarRequest] = useState(0);
   const [storedView, setView] = useState<View | null>(null),
     [days, setDays] = useState<7 | 30 | "custom">(7),
     [search, setSearch] = useState(""),
@@ -364,7 +361,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
     }, 5000);
     return () => window.clearTimeout(timer);
   }, [entry?.refreshing, entry, busy, load]);
-  async function refresh() {
+  async function refresh(force = true) {
     if (!selected || busy) return;
     if (days === "custom") {
       try {
@@ -385,41 +382,26 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
     setError("");
     setNotice("");
     try {
-      const response = await fetch(
-        `/api/clients/${encodeURIComponent(selected.id)}/search-console`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(
-            days === "custom"
-              ? { customRange: { startIso: start, endIso: end } }
-              : { days },
-          ),
-        },
+      await loadPerformanceRange(
+        cache.owner,
+        "search",
+        initialClientId,
+        days === "custom"
+          ? { days: "custom", start: start, end: end }
+          : { days },
+        force,
       );
-      const result = await response.json();
       if (!current()) return;
-      if (!response.ok) {
-        await load(true).catch(() => {});
-        if (!current()) return;
-        throw Error(result.error ?? "Search Console refresh failed.");
-      }
-      const updated = await load(true);
+      const updated = await load(force);
       if (!current() || !updated) return;
       if (
         updated.clients.find((c) => c.id === selected.id)?.siteUrl !==
         selected.siteUrl
       ) {
-        setNotice(
-          "Site selection changed. Update performance to load this site.",
-        );
+        setNotice("Site selection changed. Update to load this site.");
         return;
       }
-      setNotice(
-        result.cached
-          ? "Using the report checked within the last five minutes."
-          : "Search Console data refreshed.",
-      );
+      setNotice("Search data updated.");
     } catch (e) {
       if (current())
         setError(
@@ -444,22 +426,25 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
       setEnd(range.endIso);
     }
     setDays(value);
+    if (value === "custom") setCalendarRequest((v) => v + 1);
     setError("");
     setNotice("");
   };
   const autoLoad = useEffectEvent(refresh);
   useEffect(() => {
-    if (
-      selected?.connected &&
-      selected.siteUrl &&
-      view &&
-      String(days) === initialPeriod.current
-    )
-      cache.once(
-        `search-console-overview:${initialClientId}:${initialPeriod.current}:${selected.siteUrl}:${days === "custom" ? start + ":" + end : ""}`,
-        () => autoLoad(),
-      );
-  }, [selected, view, days, cache, initialClientId, start, end]);
+    if (selected?.connected && selected?.siteUrl && days !== "custom") {
+      const timer = window.setTimeout(() => void autoLoad(false), 0);
+      return () => window.clearTimeout(timer);
+    }
+  }, [initialClientId, selected?.siteUrl, selected?.connected, days]);
+  useEffect(() => {
+    const update = (event: Event) => {
+      if ((event as CustomEvent).detail?.owner === cache.owner)
+        void load().catch((e) => setError(e.message));
+    };
+    window.addEventListener(PERFORMANCE_DATA_EVENT, update);
+    return () => window.removeEventListener(PERFORMANCE_DATA_EVENT, update);
+  }, [cache, load]);
   const refreshControl =
     selected?.connected && selected.siteUrl ? (
       <button
@@ -469,9 +454,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
         onClick={() => void refresh()}
       >
         <RefreshIcon spinning={busy || !!entry?.refreshing} />
-        {busy || entry?.refreshing
-          ? "Updating performance…"
-          : "Update performance"}
+        {busy || entry?.refreshing ? "Updating…" : "Update"}
       </button>
     ) : null;
   return (
@@ -631,6 +614,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
             {selected.connected && selected.siteUrl && days === "custom" && (
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <WizardDatePicker
+                  openRequest={calendarRequest}
                   label="From"
                   showYear
                   placeholder="Choose start date"
@@ -778,8 +762,8 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
         !error &&
         !entry?.error && (
           <p className="mt-5 text-sm text-dash-ink-secondary">
-            No saved report for these dates. Click Update performance to load
-            the selected range.
+            No saved report for these dates. Click Update to load the selected
+            range.
           </p>
         )}
       {selected && data && (
@@ -789,10 +773,10 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
             previous={data.previousPeriod}
             custom={data.rangeKey.includes(":") || !entry?.fresh}
           />
-          {!entry?.fresh && (
+          {!entry?.fresh && !busy && !entry?.refreshing && (
             <p className="mt-2 text-sm text-amber-400">
-              Saved data is older or the last refresh failed. Update performance
-              before acting.
+              Saved data is older or the last refresh failed. Update before
+              acting.
             </p>
           )}
           <section
@@ -813,7 +797,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
                 <p className="mt-2 break-words text-2xl font-bold tabular-nums sm:text-3xl">
                   {formatGscMetric(key, data.current[key])}
                 </p>
-                {!entry?.fresh && (
+                {!entry?.fresh && !busy && !entry?.refreshing && (
                   <p className="mt-1 text-xs text-dash-ink-secondary">
                     Previous: {formatGscMetric(key, data.previous[key])}
                   </p>
