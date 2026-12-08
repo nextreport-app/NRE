@@ -192,6 +192,28 @@ describe("portfolio evidence and coverage", () => {
     expect(row.budgetFresh).toBe(false);
     expect(row.portfolio.state).toBe("check");
   });
+  it("does not leave fresh performance stuck on refresh needed when legacy budget monitoring has no monthly approval", () => {
+    const row = overviewRow(
+      { ...client(), monthlyBudget: null, budgetMonitorEnabled: true },
+      now,
+    );
+    expect(row.performanceFresh).toBe(true);
+    expect(row.budgetEnabled).toBe(false);
+    expect(row.unavailable).toBe(false);
+    expect(row.portfolio.state).toBe("neutral");
+  });
+  it("exposes active checks so the portfolio waits for their results", () => {
+    const row = overviewRow(
+      {
+        ...client(),
+        performanceMonitorLeaseUntil: new Date(now.getTime() + 60000),
+        budgetMonitorLeaseUntil: new Date(now.getTime() - 1),
+      },
+      now,
+    );
+    expect(row.performanceRefreshing).toBe(true);
+    expect(row.budgetRefreshing).toBe(false);
+  });
   it("sorts critical and review before unknown, positive and neutral", () => {
     expect(portfolioRank.critical).toBeLessThan(portfolioRank.review);
     expect(portfolioRank.review).toBeLessThan(portfolioRank.check);

@@ -62,8 +62,16 @@ function accountSummary(c: OverviewRow) {
   if (!c.linked) return "Choose which Meta ad account belongs to this client.";
   if (!c.performanceEnabled)
     return "Set up monitoring to view account performance.";
-  if (c.unavailable)
-    return "Saved data needs a fresh check. Open the account to refresh.";
+  if (c.unavailable) {
+    if (c.performanceRefreshing || c.budgetRefreshing)
+      return "Updating this account…";
+    if (!c.performanceFresh && c.performance?.error) return c.performance.error;
+    if (c.budgetEnabled && !c.budgetFresh && c.budget?.error)
+      return c.budget.error;
+    if (!c.performanceFresh && c.comparison.customStart)
+      return "Saved custom comparison needs an update. Open the account and click Update.";
+    return "Current data is unavailable. Refresh data or open the account for details.";
+  }
   if (c.portfolio.state === "critical" || c.portfolio.state === "review")
     return "Performance needs attention. Open the account for details.";
   if (c.performanceFresh && !c.portfolio.coverage.total)

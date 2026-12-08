@@ -1,6 +1,8 @@
 "use client";
 import { RefreshIcon } from "./refresh-icon";
 import { useEffect, useRef, useState } from "react";
+import { refreshPortfolioCheck } from "@/lib/performance-monitor/refresh-check";
+import { loadMetaOverview } from "@/lib/performance-monitor/dashboard-entry";
 import type { OverviewRow } from "@/lib/agency-overview";
 import {
   refreshableChecks,
@@ -86,27 +88,22 @@ export function PortfolioRefresh({
         jobs,
         async (job) => {
           attempts.current.set(`${job.id}:${job.kind}`, Date.now());
-          const response = await fetch(
-            `/api/clients/${encodeURIComponent(job.id)}/${job.kind}`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ action: "check" }),
-            },
+          await refreshPortfolioCheck(
+            job,
+            () => cancelled.current,
+            loadMetaOverview,
           );
-          // The server may already be refreshing this account in another tab or scheduled job.
-          // Its cooldown is routine, not a failed data refresh.
-          if (response.status === 429) return;
-          const data = await response.json();
-          if (!response.ok || data.snapshot?.error)
-            throw Error(data.error ?? data.snapshot?.error ?? "Check failed.");
         },
         () => cancelled.current,
         () => {},
       );
       if (mounted.current) {
         if (outcome.failed.length)
-          setReloadError("Some data couldn’t refresh. Showing saved data.");
+          setReloadError(
+            outcome.failed
+              .map(({ job, error }) => `${job.name}: ${error}`)
+              .join(" "),
+          );
         try {
           await onComplete();
         } catch {

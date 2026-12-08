@@ -36,20 +36,30 @@ export function refreshableChecks(
     for (const kind of ["performance-monitor", "budget-monitor"] as const) {
       const performance = kind === "performance-monitor";
       if (!(performance ? c.performanceEnabled : c.budgetEnabled)) continue;
-      if (performance && c.comparison.customStart && !manual) continue;
+      if (
+        performance &&
+        c.comparison.customStart &&
+        c.performanceFresh &&
+        !manual
+      )
+        continue;
       const checkedAt = performance
         ? c.performance?.checkedAt
         : c.budget?.checkedAt;
       const checked = checkedAt ? Date.parse(checkedAt) : 0;
+      const fresh = performance ? c.performanceFresh : c.budgetFresh;
+      // A new account day or missing snapshot needs a check even when the last
+      // successful snapshot is less than an hour old. Attempts still back off.
+      const interval =
+        manual || !fresh ? MANUAL_REFRESH_COOLDOWN_MS : REFRESH_INTERVAL_MS;
+      const attempted = attempts.get(`${c.id}:${kind}`);
+      if (!manual && attempted != null && now - attempted < REFRESH_INTERVAL_MS)
+        continue;
       const latest = Math.max(
         Number.isFinite(checked) ? checked : 0,
         attempts.get(`${c.id}:${kind}`) ?? 0,
       );
-      if (
-        now - latest >=
-        (manual ? MANUAL_REFRESH_COOLDOWN_MS : REFRESH_INTERVAL_MS)
-      )
-        jobs.push({ id: c.id, name: c.name, kind });
+      if (now - latest >= interval) jobs.push({ id: c.id, name: c.name, kind });
     }
     return jobs;
   });
