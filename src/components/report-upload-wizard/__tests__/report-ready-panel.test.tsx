@@ -27,9 +27,15 @@ describe("concise generated-report panel",()=>{
     expect(html).toContain("WhatsApp chat");
     expect(html).toContain("clientId=client&amp;reportId=report");
     expect(html).toContain('Choose your next step for Example account.');
-    expect(html).toContain('Choose another client');expect(html).toContain('nre-success-next-actions');expect(html).toContain('Create another report');expect(html).toContain('View performance');expect(html).toContain('Automate reporting');
+    expect(html).toContain('Choose another client');expect(html).toContain('nre-success-next-actions');expect(html).toContain('Create another report');expect(html).not.toContain('View performance');expect(html).not.toContain('Automate reporting');
     expect(html).not.toContain('Review scheduled reports');expect(html).not.toContain('View all reports');expect(html).not.toContain('Client settings');
     expect(html).not.toContain("All clients");
+    expect(html).toContain('href="/reports?task=create"');
+    expect(html).toContain("Recent reports");
+    expect(html).not.toContain("Report library");
+    expect(html).toContain("NICELY DONE");
+    expect(html).toContain("One less task. One client-ready report.");
+    expect(html).not.toContain("under 5 minutes");
     expect(html.indexOf("Report help")).toBeGreaterThan(html.indexOf("What’s next?"));
   });
   it("retains discrepancy warnings prominently",()=>{

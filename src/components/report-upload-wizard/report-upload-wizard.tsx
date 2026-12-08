@@ -88,7 +88,7 @@ function ReportUploadWizardBody() {
 
   useEffect(() => {
     if (!w.wizardLeaveGuardActive) return;
-    const wizardPath = `/clients/${w.clientId}/reports/new`;
+    const wizardPath = window.location.pathname;
     const onClickCapture = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
       const anchor = target?.closest("a[href]") as HTMLAnchorElement | null;

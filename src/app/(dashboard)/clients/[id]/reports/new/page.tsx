@@ -1,3 +1,4 @@
+import { resolveReportWizardClient } from "@/lib/report-wizard-client-route";
 import Link from "next/link";
 import { scheduleSettingsSchema } from "@/lib/report-schedules/calendar";
 import { resolveClientUser } from "@/lib/client-provider-connections";
@@ -32,9 +33,11 @@ export default async function NewReportPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ resumeReport?: string; automate?: string }>;
 }) {
-  const { id } = await params;
+  const { id: token } = await params;
   const session = await auth();
   if (!session?.user) notFound();
+  const query = await searchParams;
+  const id = await resolveReportWizardClient(session.user.id, token, query);
 
   const [client, rawUser] = await Promise.all([
     prisma.client.findUnique({ where: { id } }),
@@ -66,7 +69,7 @@ export default async function NewReportPage({
   if (!user) notFound();
 
   // Existing decks keep their original type; never relabel a hidden type as Weekly.
-  const { resumeReport, automate } = await searchParams;
+  const { resumeReport, automate } = query;
   const automationCadence =
     automate === "WEEKLY" || automate === "MONTHLY" ? automate : undefined;
   const savedAutomation = automationCadence

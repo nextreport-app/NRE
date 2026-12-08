@@ -158,15 +158,18 @@ export function WizardGenerateSuccessPanel({
     <>
     <div className="nre-wizard-generate-success overflow-hidden rounded-xl border bg-dash-card shadow-sm nre-dash-surface">
       {/* Section A — success header */}
-      <div className="nre-wizard-generate-success__header border-b border-dash-border px-4 py-5 sm:px-6" role="status">
+      <div className="nre-wizard-generate-success__header relative border-b border-dash-border px-4 py-5 sm:px-6" role="status">
+        <span className="nre-success-spark" aria-hidden="true">✦</span>
         <div className="flex items-start gap-3 sm:gap-4">
           <div className="nre-wizard-generate-success__icon flex h-10 w-10 shrink-0 items-center justify-center" aria-hidden="true">
             <svg className="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" fill="currentColor" /><path d="m8 12 2.5 2.5L16 9" stroke="#fff" /></svg>
           </div>
           <div className="min-w-0 flex-1 text-left">
+            <p className="nre-success-kicker">NICELY DONE</p>
             <h1 className="nre-wizard-generate-success__title text-[19px] font-semibold leading-tight sm:text-[22px]">
               Report ready
             </h1>
+            <p className="nre-success-celebration">One less task. One client-ready report.</p>
             <dl className="nre-wizard-generate-success__meta mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] leading-snug sm:text-[13px]">
               <div className="w-full">
                 <dt className="sr-only">Report title</dt>
@@ -415,13 +418,14 @@ export function WizardGenerateSuccessPanel({
               <svg aria-hidden="true" className="shrink-0" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
               Create another report
             </button>
-            <Link href="/reports" target="_blank" rel="noopener noreferrer" onClick={persistSnapshotIfReady} className={`${chipClass} nre-next-action nre-next-action-clients min-h-[48px] gap-2 whitespace-nowrap rounded-xl`}>
+            <a href="/reports?task=create" onClick={persistSnapshotIfReady} className={`${chipClass} nre-next-action nre-next-action-clients min-h-[48px] gap-2 whitespace-nowrap rounded-xl`}>
               <svg aria-hidden="true" className="shrink-0" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3m3-13v6m-3-3h6"/></svg>
-              Report library
-            </Link>
+              Choose another client
+            </a>
 
           </div>
         </section>
+        <Link href="/reports" onClick={persistSnapshotIfReady} className="nre-success-recent">Recent reports →</Link>
       </div>
     </div>
     <div className="pt-12">
