@@ -18,6 +18,7 @@ type Props = {
   value: DashboardCustomization;
   onChange: (next: DashboardCustomization) => void;
   disabled: boolean;
+  footerAction?: ReactNode;
 };
 export function MetaHierarchySelection(props: Props) {
   const { campaigns, value, onChange, disabled } = props;
@@ -130,9 +131,10 @@ export function MetaHierarchySelection(props: Props) {
           No campaigns had spend in this period.
         </p>
       )}
-      <p className="mt-3 text-sm text-dash-ink-secondary">
-        Ad sets and ads are optional and start unchecked.
-      </p>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <p className="text-sm text-dash-ink-secondary">Ad sets and ads are optional and start unchecked.</p>
+        {props.footerAction}
+      </div>
     </section>
   );
 }
