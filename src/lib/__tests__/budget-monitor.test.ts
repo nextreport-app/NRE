@@ -110,7 +110,7 @@ describe("budget monitoring snapshot and delivery boundaries",()=>{
  });
  it("queues an escaped owner-only alert and displays unconfirmed delivery",async()=>{
   mocks.spend.mockResolvedValue(1200);mocks.deliver.mockResolvedValue({accepted:false});const s=await checkClientBudget("c","owner",now);expect(s.facts?.over).toBe(450);expect(s.emailError).toContain("not been confirmed");
-  const message=mocks.queue.mock.calls[0][0];expect(message.payload.to).toEqual(["owner@test.example"]);expect(message.payload.text).toContain("https://nextreport.in/clients/c#budget-monitor");expect(message.payload.html).toContain("&lt;agency&gt;");expect(message.payload.html).not.toContain("A <agency>");expect(message.key).toBe(budgetAlertKey("c","2026-11",config,"reached","critical"));
+  const message=mocks.queue.mock.calls[0][0];expect(message.payload.to).toEqual(["owner@test.example"]);expect(message.payload.text).toContain("https://nextreport.in/performance/meta-ads?client=c&section=budget#meta-budget-c");expect(message.payload.html).toContain("&lt;agency&gt;");expect(message.payload.html).not.toContain("A <agency>");expect(message.key).toBe(budgetAlertKey("c","2026-11",config,"reached","critical"));
  });
  it("sends critical budget alerts even when optional warning emails are off",async()=>{
   mocks.find.mockResolvedValue({...client,budgetMonitorEmailEnabled:false});mocks.spend.mockResolvedValue(1200);expect((await checkClientBudget("c","owner",now)).facts?.level).toBe("reached");expect(mocks.queue).toHaveBeenCalledWith(expect.objectContaining({payload:expect.objectContaining({subject:expect.stringContaining("critical budget alert")})}));
@@ -133,16 +133,16 @@ it("checks monthly budget when Meta and client use equivalent IANA names", async
  expect(mocks.spend).toHaveBeenCalled();
 });
 
-it("syncs Meta settings for an automatic target without sending learning-period emails",async()=>{
+it("syncs Meta settings without inventing an approved monthly target or sending emails",async()=>{
  mocks.find.mockResolvedValue({...client,monthlyBudget:null});
  mocks.settings.mockResolvedValue({campaigns:[{id:"1",name:"C",effective_status:"ACTIVE",daily_budget:"2000"}],adsets:[]});
  const s=await checkClientBudget("c","owner",now);
  expect(s.error).toBeUndefined();expect(s.metaBudget).toMatchObject({daily:20,target:670,baselineSpend:490,alertReady:false});
- expect(s.facts?.alertable).toBe(false);expect(mocks.queue).not.toHaveBeenCalled();
+ expect(s.facts).toBeUndefined();expect(mocks.queue).not.toHaveBeenCalled();
 });
 it("refuses automatic alerts when Meta settings fail, but preserves approved-budget monitoring",async()=>{
  mocks.find.mockResolvedValue({...client,monthlyBudget:null});mocks.settings.mockRejectedValue(new Error("denied"));
- const s=await checkClientBudget("c","owner",now);expect(s.error).toBeTruthy();expect(s.facts).toBeUndefined();expect(mocks.queue).not.toHaveBeenCalled();
+ const s=await checkClientBudget("c","owner",now);expect(s.error).toBeUndefined();expect(s.metaBudgetError).toBeTruthy();expect(s.facts).toBeUndefined();expect(mocks.queue).not.toHaveBeenCalled();
 });
 it("keeps automatic and approved email identities distinct for the same numeric target",()=>{
  expect(budgetAlertKey("c","2026-11",{...config,budgetSource:"meta"},"underspend")).not.toBe(budgetAlertKey("c","2026-11",config,"underspend"));
@@ -152,3 +152,5 @@ it("can preview Meta budgets while monitoring is off without queuing emails",asy
  mocks.settings.mockResolvedValue({campaigns:[{id:"1",name:"C",effective_status:"ACTIVE",daily_budget:"2000"}],adsets:[]});
  const s=await checkClientBudget("c","owner",now,true);expect(s.error).toBeUndefined();expect(s.metaBudget?.daily).toBe(20);expect(mocks.queue).not.toHaveBeenCalled();
 });
+it("warns immediately against the approved limit when synced daily settings increase, then detects a material shortfall",async()=>{const checkAt=new Date("2026-12-08T12:00Z");vi.setSystemTime(checkAt);const scoped={...client,monthlyBudget:3000,budgetMonitorTolerance:30};mocks.find.mockResolvedValue(scoped);mocks.current.mockResolvedValue(scoped);mocks.spend.mockImplementation(async(_t,_a,_s,end)=>end==="2026-12-08"?704:672);mocks.settings.mockResolvedValue({campaigns:[{id:"1",name:"Leads",effective_status:"ACTIVE",daily_budget:"12000"}],adsets:[]});const over=await checkClientBudget("c","owner",checkAt);expect(over).toMatchObject({projectionBasis:"meta-settings",facts:{projected:3552,level:"projected",projectedOver:552}});expect(mocks.queue).toHaveBeenCalledWith(expect.objectContaining({payload:expect.objectContaining({text:expect.stringContaining("$552.00 above budget")})}));mocks.queue.mockClear();mocks.settings.mockResolvedValue({campaigns:[{id:"1",name:"Leads",effective_status:"ACTIVE",daily_budget:"5000"}],adsets:[]});const under=await checkClientBudget("c","owner",checkAt);expect(under.facts).toMatchObject({projected:1872,level:"underspend",projectedShortfall:1128});expect(mocks.queue).toHaveBeenCalled();});
+it("still syncs actual spend when daily settings are unavailable and no limit is approved",async()=>{mocks.find.mockResolvedValue({...client,monthlyBudget:null});mocks.settings.mockRejectedValue(Error("private provider diagnostic"));const snapshot=await checkClientBudget("c","owner",now);expect(snapshot.monthSpend).toBe(500);expect(snapshot.error).toBeUndefined();expect(snapshot.facts).toBeUndefined();expect(snapshot.metaBudgetError).toContain("daily budget settings");expect(JSON.stringify(snapshot)).not.toContain("private provider diagnostic");expect(mocks.queue).not.toHaveBeenCalled()});

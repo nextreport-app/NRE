@@ -41,8 +41,11 @@ export function budgetFacts(
   completedSpend: number | null,
   window: ReturnType<typeof budgetWindow>,
   tolerance = Math.round(budget) / 100,
+  plannedProjection?: number,
 ) {
   if (
+    (plannedProjection !== undefined &&
+      (!Number.isFinite(plannedProjection) || plannedProjection < 0)) ||
     !Number.isFinite(budget) ||
     budget <= 0 ||
     !Number.isFinite(spent) ||
@@ -55,9 +58,11 @@ export function budgetFacts(
     throw Error("Invalid budget or spend.");
   // Include today's actual spend, but project only from completed days (minimum three).
   const projected =
-    window.completedDays >= 3 && completedSpend !== null
-      ? Math.max(spent, (completedSpend / window.completedDays) * window.days)
-      : null;
+    plannedProjection !== undefined
+      ? Math.max(spent, plannedProjection)
+      : window.completedDays >= 3 && completedSpend !== null
+        ? Math.max(spent, (completedSpend / window.completedDays) * window.days)
+        : null;
   const finalWeek = window.days - window.completedDays <= 7;
   const projectedShortfall =
     projected === null ? null : Math.max(0, budget - projected);
@@ -102,7 +107,10 @@ export function budgetFacts(
 }
 export function sameBudgetConfig(a: BudgetConfig, b: BudgetConfig) {
   return (
-    (a.monthlyBudget ? effectiveBudgetTolerance(a) === effectiveBudgetTolerance(b) : (a.budgetMonitorTolerance ?? null) === (b.budgetMonitorTolerance ?? null)) &&
+    (a.monthlyBudget
+      ? effectiveBudgetTolerance(a) === effectiveBudgetTolerance(b)
+      : (a.budgetMonitorTolerance ?? null) ===
+        (b.budgetMonitorTolerance ?? null)) &&
     a.monthlyBudget === b.monthlyBudget &&
     a.currency === b.currency &&
     a.timezone === b.timezone &&
@@ -113,6 +121,7 @@ export function sameBudgetConfig(a: BudgetConfig, b: BudgetConfig) {
 export interface BudgetSnapshot {
   monthSpend?: number;
   metaBudgetError?: string;
+  projectionBasis?: "meta-settings" | "completed-days";
   metaBudget?: import("./meta-budget-plan").MetaBudgetPlan;
   version: 2;
   config: BudgetConfig;
@@ -208,7 +217,7 @@ export function effectiveSnapshotBudget(
 ): number | null {
   return config.monthlyBudget && config.monthlyBudget > 0
     ? config.monthlyBudget
-    : (snapshot?.metaBudget?.target ?? null);
+    : null;
 }
 
 export function budgetSourcePresentation(

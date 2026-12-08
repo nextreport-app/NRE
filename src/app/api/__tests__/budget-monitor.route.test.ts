@@ -29,15 +29,15 @@ it("validates and saves an explicit variance without changing the approved budge
  m.update.mockClear();expect((await POST(req({action:"settings",enabled:true,emailEnabled:true,tolerance:800}),ctx)).status).toBe(400);expect(m.update).not.toHaveBeenCalled();
  expect((await POST(req({action:"settings",enabled:true,emailEnabled:true,tolerance:-1}),ctx)).status).toBe(400);
 });
-it("enables Meta-based monitoring without requiring a manual monthly target",async()=>{
+it("requires an approved limit before enabling monitoring",async()=>{
  m.find.mockResolvedValue({id:"c",userId:"owner",monthlyBudget:null,metaAdAccountId:"123",currency:"USD",timezone:"UTC",budgetMonitorSnapshot:null});
- expect((await POST(req({action:"settings",enabled:true,emailEnabled:true}),ctx)).status).toBe(200);
+ expect((await POST(req({action:"settings",enabled:true,emailEnabled:true}),ctx)).status).toBe(400);
 });
-it("switches to Meta budgets explicitly without retaining a manual variance or stale snapshot",async()=>{
- expect((await POST(req({action:"settings",enabled:true,emailEnabled:true,useMetaBudgets:true}),ctx)).status).toBe(200);
- expect(m.update).toHaveBeenCalledWith({where:{id:"c"},data:{monthlyBudget:null,budgetMonitorTolerance:null,budgetMonitorSnapshot:null,budgetMonitorEnabled:true,budgetMonitorEmailEnabled:true}});
-});
+it("rejects the old inferred-budget mode instead of clearing the approved limit",async()=>{expect((await POST(req({action:"settings",enabled:true,emailEnabled:true,useMetaBudgets:true}),ctx)).status).toBe(400);expect(m.update).not.toHaveBeenCalled();});
 it("offers a no-email preview without enabling monitoring",async()=>{
  m.find.mockResolvedValue({id:"c",userId:"owner",monthlyBudget:null,metaAdAccountId:"123",budgetMonitorEnabled:false});
  expect((await POST(req({action:"check"}),ctx)).status).toBe(200);expect(m.check).toHaveBeenCalledWith("c","owner",expect.any(Date),true);expect(m.update).not.toHaveBeenCalled();
 });
+
+it("saves the approved limit atomically and invalidates old snapshot and allowance",async()=>{expect((await POST(req({action:"target",monthlyBudget:3000}),ctx)).status).toBe(200);expect(m.update).toHaveBeenCalledWith({where:{id:"c"},data:expect.objectContaining({monthlyBudget:3000,budgetMonitorTolerance:null,budgetMonitorSnapshot:null,budgetMonitorLastAttemptAt:null,budgetMonitorLeaseUntil:null})});expect((await POST(req({action:"target",monthlyBudget:-1}),ctx)).status).toBe(400)});
+it("does not let another owner change an approved limit",async()=>{m.find.mockResolvedValue({id:"c",userId:"other",monthlyBudget:750});expect((await POST(req({action:"target",monthlyBudget:3000}),ctx)).status).toBe(404);expect(m.update).not.toHaveBeenCalled();});

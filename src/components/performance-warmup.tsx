@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { usePerformanceSearch } from "@/hooks/use-performance-navigation";
 import { readPerformancePeriod } from "@/lib/performance-navigation";
 import { performanceClientSlugs } from "@/lib/performance-client-slug";
-import { loadMetaRange, loadPerformanceRange } from "@/lib/performance-jobs";
+import { loadMetaRange, loadPerformanceRange,loadMetaBudget } from "@/lib/performance-jobs";
 import { warmSocialPerformance } from "./social/session-cache";
 import { usePerformanceCache } from "./performance-cache-provider";
 export function PerformanceWarmup({
@@ -36,7 +36,7 @@ export function PerformanceWarmup({
     ];
     if (client)
       work.push(
-        loadMetaRange(
+        loadMetaBudget(cache.owner,client.id),        loadMetaRange(
           cache.owner,
           client.id,
           path.endsWith("/meta-ads") ? period : { days: 7 },

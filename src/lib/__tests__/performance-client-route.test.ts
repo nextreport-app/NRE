@@ -74,3 +74,4 @@ it("normalizes legacy social context links and requires authentication", async (
     }),
   ).rejects.toThrow("REDIRECT:/login");
 });
+it("retains the budget section when resolving old client-ID alert links",async()=>{await expect(resolvePerformanceClient("/performance/meta-ads",{client:"client-id",section:"budget"})).rejects.toThrow("REDIRECT:/performance/meta-ads?section=budget&client=express-text")});

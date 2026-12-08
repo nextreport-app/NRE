@@ -1,7 +1,4 @@
-import {
-  buildMetaBudgetPlan,
-  projectMetaBudgetSpend,
-} from "./meta-budget-plan";
+import { buildMetaBudgetPlan, projectApprovedBudget } from "./meta-budget-plan";
 import {
   resolveClientUser,
   updateResolvedProviderUser,
@@ -176,10 +173,9 @@ export async function checkClientBudget(
         completedSpend ?? 0,
         previous?.metaBudget,
       );
-    } catch (error) {
-      if (!client.monthlyBudget) throw error;
+    } catch {
       metaBudgetError =
-        "Meta settings could not sync; the approved target is still monitored.";
+        "Meta daily budget settings could not sync. Actual spend is available; approved-limit forecasts use completed-day spend until settings are available.";
       // Approved-budget monitoring remains usable if optional configuration discovery fails.
     }
     if (budgetWindow(client.timezone).today !== window.today)
@@ -189,42 +185,23 @@ export async function checkClientBudget(
     const target =
       client.monthlyBudget && client.monthlyBudget > 0
         ? client.monthlyBudget
-        : metaBudget?.target;
-    const facts =
-      target && target > 0
-        ? budgetFacts(
-            target,
-            spent,
-            completedSpend,
-            window,
-            effectiveBudgetTolerance({ ...config, monthlyBudget: target }),
-          )
-        : undefined;
-    if (!client.monthlyBudget && facts) {
-      // Forecast from post-observation completed days, not unknowable historical budgets.
-      const plan = metaBudget!;
-      const forecast = projectMetaBudgetSpend(
-        plan,
-        completedSpend,
-        spent,
-        window,
-      );
-      const adjusted =
-        forecast === null
-          ? null
-          : (forecast / window.days) * window.completedDays;
-      Object.assign(
-        facts,
-        budgetFacts(
-          target!,
+        : null;
+    const planned = projectApprovedBudget(
+      metaBudget,
+      spent,
+      completedSpend,
+      window,
+    );
+    const facts = target
+      ? budgetFacts(
+          target,
           spent,
-          adjusted,
+          completedSpend,
           window,
-          effectiveBudgetTolerance({ ...config, monthlyBudget: target! }),
-        ),
-      );
-      if (!plan.alertReady || forecast === null) facts.alertable = false;
-    }
+          effectiveBudgetTolerance({ ...config, monthlyBudget: target }),
+          planned ?? undefined,
+        )
+      : undefined;
     snapshot = {
       version: 2,
       config,
@@ -234,6 +211,7 @@ export async function checkClientBudget(
       metaBudget,
       metaBudgetError,
       monthSpend: spent,
+      projectionBasis: planned !== null ? "meta-settings" : "completed-days",
     };
     const saved = await prisma.client.updateMany({
       where,
@@ -257,6 +235,7 @@ export async function checkClientBudget(
       checkedAt: previous?.checkedAt ?? now.toISOString(),
       facts: previous?.facts,
       metaBudget: previous?.metaBudget,
+      projectionBasis: previous?.projectionBasis,
       monthSpend: previous?.monthSpend,
       error:
         error instanceof ServiceError
@@ -283,7 +262,7 @@ export async function checkClientBudget(
     const target =
       client.monthlyBudget && client.monthlyBudget > 0
         ? client.monthlyBudget
-        : snapshot.metaBudget?.target;
+        : null;
     const alertConfig = {
       ...config,
       monthlyBudget: target ?? null,
@@ -304,7 +283,8 @@ export async function checkClientBudget(
         : null;
     if (
       (client.budgetMonitorEmailEnabled || presentation?.tone === "critical") &&
-      snapshot.facts?.alertable
+      snapshot.facts?.alertable &&
+      !!target
     ) {
       const current = await prisma.client.findFirst({
         where: {
@@ -336,7 +316,7 @@ export async function checkClientBudget(
           snapshot.metaBudget?.alertReady ?? true,
         );
         const title = alert.title;
-        const text = `${alert.tone === "critical" ? "CRITICAL" : "BUDGET WARNING"} · ${client.accountName}: ${title}.\n${alert.description}\n${client.monthlyBudget ? "Approved monthly ad spend (excluding tax)" : "Meta-based monthly plan (estimate, not a spending cap)"}: ${money(target!)}.\nSpend this month through ${window.today}: ${money(snapshot.facts!.spent)}.\n${snapshot.facts!.projected === null ? "Projection unavailable until three full days have elapsed." : `Projected month-end spend: ${money(snapshot.facts!.projected)} (estimate from completed days).`}\nAllowed variance: ${money(snapshot.facts!.tolerance)}.\n${snapshot.facts!.level === "underspend" ? `Projected month-end shortfall: ${money(snapshot.facts!.projectedShortfall!)}. Review delivery and budget pacing.` : ""}\nLast checked: ${snapshot.checkedAt}.\nReview: https://nextreport.in/clients/${encodeURIComponent(id)}#budget-monitor\nRead-only monitoring cannot adjust spend; Meta data can be delayed. Adjust campaigns in Ads Manager.`;
+        const text = `${alert.tone === "critical" ? "CRITICAL" : "BUDGET WARNING"} · ${client.accountName}: ${title}.\n${alert.description}\n${client.monthlyBudget ? "Approved monthly ad spend (excluding tax)" : "Meta-based monthly plan (estimate, not a spending cap)"}: ${money(target!)}.\nSpend this month through ${window.today}: ${money(snapshot.facts!.spent)}.\n${snapshot.facts!.projected === null ? "Projection unavailable until three full days have elapsed." : `Projected month-end spend: ${money(snapshot.facts!.projected)} (${snapshot.projectionBasis === "meta-settings" ? "estimate using current Meta daily budgets and actual spend" : "estimate from completed days"}).`}\nAllowed variance: ${money(snapshot.facts!.tolerance)}.\n${snapshot.facts!.level === "underspend" ? `Projected month-end shortfall: ${money(snapshot.facts!.projectedShortfall!)}. Review delivery and budget pacing.` : ""}\nLast checked: ${snapshot.checkedAt}.\nReview: https://nextreport.in/performance/meta-ads?client=${encodeURIComponent(id)}${client.performanceWindowDays===30?"&period=30":""}&section=budget#meta-budget-${encodeURIComponent(id)}\nRead-only monitoring cannot adjust spend; Meta data can be delayed. Adjust campaigns in Ads Manager.`;
         await queueEmail({
           key,
           kind: "BUDGET_ALERT",
