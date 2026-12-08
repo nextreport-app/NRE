@@ -1,4 +1,5 @@
 "use client";
+import {usePerformancePeriodContext} from "@/hooks/use-performance-navigation";
 import { MetricComparisonBars } from "./metric-comparison-bars";
 import { DashboardMetricHeading } from "./dashboard-metric-heading";
 import { PerformanceEmptyState } from "./performance-empty-state";
@@ -130,6 +131,7 @@ function WebsiteDashboardView({
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState("");
+  usePerformancePeriodContext(days === "custom" ? {days:"custom",start:customStart,end:customEnd} : {days}, value=>{setDays(value.days);if(value.days === "custom"){setCustomStart(value.start);setCustomEnd(value.end)}});
   const view =
     storedView?.selectedClientId === (clientId || null) ? storedView : null;
   const version = useRef(0),

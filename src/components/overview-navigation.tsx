@@ -1,22 +1,10 @@
+"use client";
 import Link from "next/link";
-const platforms = [
-  { key: "social", href: "/performance/social", label: "Social Performance" },
-  {
-    key: "meta",
-    href: "/performance/meta-ads",
-    label: "Meta Ads",
-  },
-  {
-    key: "website",
-    href: "/performance/google-analytics",
-    label: "Website Traffic (GA4)",
-  },
-  {
-    key: "seo",
-    href: "/performance/search-console",
-    label: "Google Search Console",
-  },
-] as const;
+import {
+  performanceDestinations as platforms,
+  performanceHref,
+} from "@/lib/performance-navigation";
+import { usePerformanceSearch } from "@/hooks/use-performance-navigation";
 
 function PlatformIcon({
   platform,
@@ -69,16 +57,16 @@ export function OverviewNavigation({
   current: "meta" | "website" | "seo" | "social" | "revenue";
   clientId?: string;
 }) {
+  const search = usePerformanceSearch();
   return (
-    <nav aria-label="Performance type" className="nre-platform-navigation">
+    <nav
+      aria-label="Performance type"
+      className="nre-platform-navigation nre-performance-tabs"
+    >
       {platforms.map(({ key, href, label }) => (
         <Link
           key={key}
-          href={
-            clientId && key !== "social"
-              ? `${href}?client=${encodeURIComponent(clientId)}`
-              : href
-          }
+          href={performanceHref(href, search, clientId)}
           aria-label={label}
           aria-current={current === key ? "page" : undefined}
           className="nre-dashboard-entry"

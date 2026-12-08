@@ -34,7 +34,7 @@ describe("client performance discovery", () => {
   });
   it.each(["meta", "website", "seo"] as const)("keeps the client when switching from %s", current => {
     const html = renderToStaticMarkup(<OverviewNavigation current={current} clientId="client&one" />);
-    expect(html).toContain('href="/performance/social"');
+    expect(html).toContain('href="/performance/social?contextClient=client%26one"');
     expect(html).not.toContain('/performance/social?client=');
     expect(html).toContain('href="/performance/meta-ads?client=client%26one"');
     expect(html).toContain('href="/performance/google-analytics?client=client%26one"');

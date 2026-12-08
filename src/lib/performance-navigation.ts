@@ -1,0 +1,76 @@
+export const performanceDestinations = [
+  {
+    key: "social",
+    href: "/performance/social",
+    label: "Social",
+    description: "Facebook and Instagram",
+  },
+  {
+    key: "meta",
+    href: "/performance/meta-ads",
+    label: "Meta Ads",
+    description: "Paid campaign performance",
+  },
+  {
+    key: "website",
+    href: "/performance/google-analytics",
+    label: "Website Traffic",
+    description: "Visitors and conversions · GA4",
+  },
+  {
+    key: "seo",
+    href: "/performance/search-console",
+    label: "Google Search",
+    description: "Search visibility and clicks",
+  },
+] as const;
+export type PerformancePeriod =
+  { days: 7 | 30 } | { days: "custom"; start: string; end: string };
+const validDate = (value: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  Number.isFinite(Date.parse(value)) &&
+  new Date(value).toISOString().slice(0, 10) === value;
+export function readPerformancePeriod(
+  search: string,
+): PerformancePeriod | null {
+  const p = new URLSearchParams(search),
+    days = p.get("period");
+  if (days === "7" || days === "30") return { days: Number(days) as 7 | 30 };
+  const start = p.get("start") ?? "",
+    end = p.get("end") ?? "";
+  if (
+    days === "custom" &&
+    validDate(start) &&
+    validDate(end) &&
+    start <= end &&
+    Date.parse(end) - Date.parse(start) < 366 * 86400000
+  )
+    return { days: "custom", start, end };
+  return null;
+}
+export function performanceHref(path: string, search = "", clientId?: string) {
+  const p = new URLSearchParams(search),
+    next = new URLSearchParams();
+  const client = clientId ?? p.get("client") ?? p.get("contextClient");
+  if (client)
+    next.set(
+      path === "/performance/social" ? "contextClient" : "client",
+      client,
+    );
+  const period = readPerformancePeriod(search);
+  if (period) {
+    next.set("period", String(period.days));
+    if (period.days === "custom") {
+      next.set("start", period.start);
+      next.set("end", period.end);
+    }
+  }
+  return path + (next.size ? "?" + next.toString() : "");
+}
+export function safePerformanceHref(raw: string | null) {
+  if (!raw) return null;
+  const [path, search = ""] = raw.split("?");
+  return performanceDestinations.some((d) => d.href === path)
+    ? performanceHref(path, search)
+    : null;
+}

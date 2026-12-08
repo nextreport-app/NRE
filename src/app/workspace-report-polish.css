@@ -409,3 +409,14 @@ html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wiz
   color: #fff;
   stroke: #fff;
 }
+
+/* Compact channel tabs retain direct access inside each performance dashboard. */
+.nre-platform-navigation.nre-performance-tabs { display:flex; flex-wrap:wrap; gap:.375rem; padding:.375rem; border:1px solid var(--nre-dash-border); border-radius:.875rem; background:var(--nre-dash-card); width:fit-content; max-width:100%; }
+.nre-performance-tabs .nre-dashboard-entry { width:auto; flex:0 1 auto; min-width:0; padding:.5rem .75rem; border:1px solid transparent; border-radius:.625rem; background:transparent; box-shadow:none; }
+.nre-performance-tabs .nre-dashboard-entry-title { font-size:.8125rem; }
+.nre-performance-tabs .nre-platform-icon { width:1rem; height:1rem; }
+html[data-site-theme="light"] .nre-performance-tabs .nre-dashboard-entry { background:transparent; border-color:transparent; color:#586b83; box-shadow:none; }
+html[data-site-theme="light"] .nre-performance-tabs .nre-dashboard-entry[aria-current="page"] { background:#eaf2ff; border-color:#bed2f5; color:#2459aa; box-shadow:none; }
+html[data-site-theme="light"] .nre-performance-tabs .nre-dashboard-entry .nre-platform-icon { color:inherit; }
+.nre-performance-menu-panel a[aria-current="page"] { background:var(--nre-dash-bg); color:var(--nre-dash-accent); }
+@media(max-width:639px){.nre-platform-navigation.nre-performance-tabs {width:100%;}.nre-performance-tabs .nre-dashboard-entry {flex:1 1 calc(50% - .375rem);}.nre-performance-tabs .nre-dashboard-entry-top {justify-content:flex-start;gap:.5rem;}}

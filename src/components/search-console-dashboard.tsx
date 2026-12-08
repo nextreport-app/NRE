@@ -1,4 +1,5 @@
 "use client";
+import {usePerformancePeriodContext} from "@/hooks/use-performance-navigation";
 import { MetricComparisonBars } from "./metric-comparison-bars";
 import { DashboardMetricHeading } from "./dashboard-metric-heading";
 import { PerformanceEmptyState } from "./performance-empty-state";
@@ -262,6 +263,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
+  usePerformancePeriodContext(days === "custom" ? {days:"custom",start,end} : {days}, value=>{setDays(value.days);if(value.days === "custom"){setStart(value.start);setEnd(value.end)}});
   const view =
     storedView?.selectedClientId === (initialClientId || null)
       ? storedView
