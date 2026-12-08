@@ -48,8 +48,11 @@ export function usePerformancePeriodContext(
     if (incoming) {
       marker.current.restoring = JSON.stringify(incoming);
       restore(incoming);
+    } else if (!draft) {
+      marker.current.restoring = JSON.stringify({ days: 7 });
+      restore({ days: 7 });
     } else publishInitial();
-  }, []);
+  }, [draft]);
   useEffect(() => {
     if (draft || !marker.current.ready || !value) return;
     const serialized = JSON.stringify(value);
@@ -71,6 +74,7 @@ export function publishPerformancePeriod(value: PerformancePeriod) {
     url.searchParams.set("end", value.end);
   }
   if (!readPerformancePeriod(url.search)) return;
+  if (value.days === 7) url.searchParams.delete("period");
   if (url.search !== window.location.search) {
     window.history.replaceState(
       window.history.state,

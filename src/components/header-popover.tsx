@@ -5,13 +5,13 @@ const menuEvent = "nextreport:header-menu-open";
 export function DropdownArrow() {
   return (
     <svg
-      width="12"
-      height="12"
+      width="13"
+      height="13"
       viewBox="0 0 24 24"
       fill="currentColor"
       aria-hidden="true"
     >
-      <path d="m5 9 7 7 7-7Z" />
+      <path d="M2 7h20L12 18Z" />
     </svg>
   );
 }

@@ -58,16 +58,12 @@ export function PerformanceMenu({
     <HeaderPopover
       id="performance-dashboard-menu"
       label="Choose performance dashboard"
-      className="nre-performance-menu"
-      trigger={<DropdownArrow />}
-      leading={
-        <Link
-          href={current ? performanceHref(pathname, search) : last}
-          aria-current={current ? "page" : undefined}
-          className="nre-header-performance-link"
-        >
-          {label}
-        </Link>
+      className={`nre-performance-menu ${current ? "nre-header-current" : ""}`}
+      trigger={
+        <>
+          <span>{label}</span>
+          <DropdownArrow />
+        </>
       }
     >
       <nav aria-label="Performance dashboards">
@@ -83,7 +79,6 @@ export function PerformanceMenu({
             className="nre-header-menu-item"
           >
             <span>{d.label}</span>
-            <small>{d.description}</small>
           </Link>
         ))}
       </nav>
