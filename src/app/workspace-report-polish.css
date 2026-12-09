@@ -899,8 +899,6 @@ html[data-site-theme="dark"] .nre-investigation-goal-preview small {color:#b9e5d
 @media(max-width:700px){.nre-investigation-form-progress{grid-template-columns:1fr;gap:7px;}.nre-investigation-context .nre-investigation-factor-grid,.nre-investigation-context:has(.nre-investigation-factor-grid>div:nth-child(3)) .nre-investigation-factor-grid{grid-template-columns:1fr;}.nre-investigation-context{padding:15px;}.nre-investigation-context .nre-investigation-factor-grid strong{font-size:19px;overflow-wrap:anywhere;}}
 html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-investigation-goals button[aria-pressed="true"] span {color:#183656;}
 
-/* Directional changes retain their signs and use metric-aware improvement colors. */
-html[data-site-area="workspace"] .nre-app-shell .nre-investigation-body .nre-investigation-change-positive {color:#087443;}
-html[data-site-area="workspace"] .nre-app-shell .nre-investigation-body .nre-investigation-change-negative {color:#ba2638;}
-html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-investigation-body .nre-investigation-change-positive {color:#79e2ae;}
-html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-investigation-body .nre-investigation-change-negative {color:#ff9ba8;}
+/* Reuse dashboard percentage pills without changing headline or metric colors. */
+.nre-investigation-percentage {margin:6px 0;}
+.nre-investigation-scorecards .nre-investigation-percentage span {display:inline-flex;font-size:14px;opacity:1;}

@@ -1,4 +1,5 @@
 "use client";
+import { Change } from "./meta-comparison-metrics";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -35,10 +36,6 @@ const number = (n: number | null) =>
   n === null ? "—" : n.toLocaleString("en", { maximumFractionDigits: 2 });
 const signed = (n: number | null) =>
   n === null ? "—" : `${n > 0 ? "+" : ""}${number(n)}`;
-const changeTone = (delta: number | null, lowerIsBetter = false) =>
-  delta === null || delta === 0
-    ? undefined
-    : `nre-investigation-change-${(delta > 0) !== lowerIsBetter ? "positive" : "negative"}`;
 const action = "nre-investigation-action";
 async function jsonRequest(url: string, init?: RequestInit) {
   const response = await fetch(url, { cache: "no-store", ...init }),
@@ -471,7 +468,7 @@ export function MetaInvestigationWorkspace({
                   aria-live="polite"
                 >
                   <span className="nre-investigation-tag">WHAT CHANGED</span>
-                  <h4 className={changeTone(evidence.complete ? evidence.delta : null)}>
+                  <h4>
                     {resultSummary(evidence)}
                   </h4>
                   <p>
@@ -512,9 +509,12 @@ export function MetaInvestigationWorkspace({
                         <ArrowRight size={17} />
                       </span>
                       <span>Change</span>
-                      <strong className={changeTone(evidence.delta)}>
+                      <strong>
                         {signed(evidence.delta)}
                       </strong>
+                      <div className="nre-investigation-percentage">
+                        <Change metric={{key: chosen, label: outcomeLabels[chosen], current: evidence.current, previous: evidence.previous}} fresh={fresh} />
+                      </div>
                       <small>
                         {evidence.complete
                           ? "Compared with the previous period"
@@ -529,16 +529,10 @@ export function MetaInvestigationWorkspace({
                         <Compass size={17} />
                       </span>
                       <span>{costLabels[chosen]}</span>
-                      <strong
-                        className={changeTone(
-                          evidence.cost !== null && evidence.previousCost !== null
-                            ? evidence.cost - evidence.previousCost
-                            : null,
-                          true,
-                        )}
-                      >
-                        {money(evidence.cost)}
-                      </strong>
+                      <strong>{money(evidence.cost)}</strong>
+                      <div className="nre-investigation-percentage">
+                        <Change metric={{key: "cost_per_result", label: costLabels[chosen], current: evidence.cost, previous: evidence.previousCost}} fresh={fresh} />
+                      </div>
                       <small>Previously {money(evidence.previousCost)}</small>
                     </div>
                   </div>
@@ -650,9 +644,12 @@ export function MetaInvestigationWorkspace({
                           <td>{number(row.previous)}</td>
                           <td>{number(row.current)}</td>
                           <td>
-                            <strong className={changeTone(row.delta)}>
+                            <strong>
                               {signed(row.delta)}
                             </strong>
+                            <div className="nre-investigation-percentage">
+                              <Change metric={{key: chosen, label: outcomeLabels[chosen], current: row.current, previous: row.previous}} fresh={fresh} />
+                            </div>
                           </td>
                           {evidence.rows.length > 1 && (
                             <td>
