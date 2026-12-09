@@ -35,6 +35,10 @@ const number = (n: number | null) =>
   n === null ? "—" : n.toLocaleString("en", { maximumFractionDigits: 2 });
 const signed = (n: number | null) =>
   n === null ? "—" : `${n > 0 ? "+" : ""}${number(n)}`;
+const changeTone = (delta: number | null, lowerIsBetter = false) =>
+  delta === null || delta === 0
+    ? undefined
+    : `nre-investigation-change-${(delta > 0) !== lowerIsBetter ? "positive" : "negative"}`;
 const action = "nre-investigation-action";
 async function jsonRequest(url: string, init?: RequestInit) {
   const response = await fetch(url, { cache: "no-store", ...init }),
@@ -467,7 +471,9 @@ export function MetaInvestigationWorkspace({
                   aria-live="polite"
                 >
                   <span className="nre-investigation-tag">WHAT CHANGED</span>
-                  <h4>{resultSummary(evidence)}</h4>
+                  <h4 className={changeTone(evidence.complete ? evidence.delta : null)}>
+                    {resultSummary(evidence)}
+                  </h4>
                   <p>
                     {evidence.complete
                       ? `${costLabels[chosen]}: ${money(evidence.previousCost)} → ${money(evidence.cost)}. Based on the campaigns included above.`
@@ -506,7 +512,9 @@ export function MetaInvestigationWorkspace({
                         <ArrowRight size={17} />
                       </span>
                       <span>Change</span>
-                      <strong>{signed(evidence.delta)}</strong>
+                      <strong className={changeTone(evidence.delta)}>
+                        {signed(evidence.delta)}
+                      </strong>
                       <small>
                         {evidence.complete
                           ? "Compared with the previous period"
@@ -521,7 +529,16 @@ export function MetaInvestigationWorkspace({
                         <Compass size={17} />
                       </span>
                       <span>{costLabels[chosen]}</span>
-                      <strong>{money(evidence.cost)}</strong>
+                      <strong
+                        className={changeTone(
+                          evidence.cost !== null && evidence.previousCost !== null
+                            ? evidence.cost - evidence.previousCost
+                            : null,
+                          true,
+                        )}
+                      >
+                        {money(evidence.cost)}
+                      </strong>
                       <small>Previously {money(evidence.previousCost)}</small>
                     </div>
                   </div>
@@ -633,7 +650,9 @@ export function MetaInvestigationWorkspace({
                           <td>{number(row.previous)}</td>
                           <td>{number(row.current)}</td>
                           <td>
-                            <strong>{signed(row.delta)}</strong>
+                            <strong className={changeTone(row.delta)}>
+                              {signed(row.delta)}
+                            </strong>
                           </td>
                           {evidence.rows.length > 1 && (
                             <td>
