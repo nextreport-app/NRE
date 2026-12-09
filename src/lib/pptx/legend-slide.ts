@@ -27,6 +27,19 @@ export function metricDefinition(term: string, fallback = ""): string {
   return fallback && fallback.toUpperCase() !== t ? fallback : `Attributed ${term.toLowerCase()} recorded for the displayed period.`;
 }
 
+/** Shared wizard card grid; callers supply their own source-specific definitions. */
+export function metricGuideCardShapes(entries: LegendEntry[], isLightTemplate = false, top = 80, rowHeight = 104, cardHeight = 99): string[] {
+  const palette = slideSurfacePalette(isLightTemplate);
+  return entries.flatMap((entry, index) => {
+    const x = 35 + (index % 3) * 300, y = top + Math.floor(index / 3) * rowHeight;
+    return [
+      rectangle({x, y, w:288, h:cardHeight, fillHex:palette.cardFill}),
+      textBox({x:x+12, y:y+8, w:264, h:28, text:entry.term, sizePt:14, bold:true, colorHex:palette.text, align:"l"}),
+      textBox({x:x+12, y:y+36, w:264, h:cardHeight-39, text:entry.explanation, sizePt:14, colorHex:palette.label, align:"l"}),
+    ];
+  });
+}
+
 export function buildLegendSlideXml(templateXml: string, entries: LegendEntry[], isLightTemplate = false): string {
   const unique = new Map<string, LegendEntry>();
   for (const entry of entries) {
@@ -38,12 +51,7 @@ export function buildLegendSlideXml(templateXml: string, entries: LegendEntry[],
   const palette = slideSurfacePalette(isLightTemplate);
   resetShapeIdCounter(2000);
   const shapes = [textBox({x:35,y:25,w:890,h:42,text:"METRIC ABBREVIATION GUIDE",sizePt:28,bold:true,colorHex:palette.text})];
-  shown.forEach((entry,index) => {
-    const x=35+(index%3)*300, y=80+Math.floor(index/3)*104;
-    shapes.push(rectangle({x,y,w:288,h:99,fillHex:palette.cardFill}));
-    shapes.push(textBox({x:x+12,y:y+8,w:264,h:28,text:entry.term,sizePt:14,bold:true,colorHex:palette.text,align:"l"}));
-    shapes.push(textBox({x:x+12,y:y+36,w:264,h:60,text:entry.explanation,sizePt:14,colorHex:palette.label,align:"l"}));
-  });
+  shapes.push(...metricGuideCardShapes(shown, isLightTemplate));
   // Retain the real slide layout/master and relationships, but replace the
   // entire card tree atomically. No cross-card literal replacements or filler.
   const scaffold=templateXml.match(/<p:spTree>([\s\S]*?<\/p:grpSpPr>)/)?.[1] ?? "";

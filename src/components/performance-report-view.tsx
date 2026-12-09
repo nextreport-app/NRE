@@ -10,12 +10,12 @@ import {
 import {
   chartGeometry,
   reportRange,
-  reportCapturedAt,
   type PerformanceReport,
 } from "@/lib/performance-reports/model";
 import {
   performanceMetricCards,
   performanceMetricGuide,
+  performanceOverviewPoints,
   performanceMetricIcon,
 } from "@/lib/performance-reports/design";
 
@@ -127,7 +127,24 @@ export function PerformanceReportView({
         </header>
         <SlideCard>
           <ReportSectionHeading title="Performance overview" />
-          <p className="text-[17px] leading-[1.6] text-ink">{data.summary}</p>
+          <ol className="space-y-3">
+            {performanceOverviewPoints(data.summary).map((point, index) => (
+              <li
+                key={index}
+                className="group flex gap-4 rounded-xl border border-navy-border bg-navy-panel p-4 transition-colors hover:border-[#f5b45a] focus-within:border-[#f5b45a]"
+              >
+                <span
+                  aria-hidden="true"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#243857] font-bold text-ink"
+                >
+                  {index + 1}
+                </span>
+                <p className="text-[16px] leading-relaxed text-ink sm:text-[17px]">
+                  {point}
+                </p>
+              </li>
+            ))}
+          </ol>
         </SlideCard>
         {data.sections.map((section) => {
           const metrics =
@@ -323,8 +340,11 @@ export function PerformanceReportView({
           </SlideCard>
         )}
         <SlideCard>
-          <ReportSectionHeading title="Metric guide" icon="impressions" />
-          <dl className="grid gap-4 sm:grid-cols-2">
+          <ReportSectionHeading
+            title="Metric abbreviation guide"
+            icon="impressions"
+          />
+          <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {performanceMetricGuide(data.source).map(([term, definition]) => (
               <div
                 key={term}
@@ -338,22 +358,11 @@ export function PerformanceReportView({
             ))}
           </dl>
         </SlideCard>
-        <SlideCard>
-          <ReportSectionHeading title="About this report" icon="impressions" />
-          <p className="text-sm leading-relaxed text-ink-muted">
-            Data captured {reportCapturedAt(data.checkedAt, data.timezone)}.
-          </p>
-          {data.warnings.map((warning, i) => (
-            <p className="mt-3 text-sm leading-relaxed text-ink-muted" key={i}>
-              {warning}
-            </p>
-          ))}
-          {display.footerPrimary && (
-            <p className="mt-5 border-t border-navy-border pt-4 text-sm font-medium text-ink-muted">
-              {display.footerPrimary}
-            </p>
-          )}
-        </SlideCard>
+        {display.footerPrimary && (
+          <footer className="px-2 pb-3 text-sm text-ink-muted">
+            {display.footerPrimary}
+          </footer>
+        )}
       </main>
     </div>
   );

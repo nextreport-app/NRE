@@ -1,6 +1,6 @@
 import type { PerformanceReport } from "./model";
 import type { DynamicMetricValue } from "../nre/dynamic-metrics";
-export const PERFORMANCE_REPORT_DESIGN_VERSION = 4;
+export const PERFORMANCE_REPORT_DESIGN_VERSION = 5;
 export function performanceMetricCards(
   section: PerformanceReport["sections"][number],
 ): DynamicMetricValue[] {
@@ -78,4 +78,24 @@ export function performanceMetricGuide(source: PerformanceReport["source"]) {
           "The difference between two percentages: 5% versus 3% is an increase of 2 percentage points.",
         ],
       ];
+}
+
+/** Preserve the full narrative and decimal values while turning it into bounded pointers. */
+export function performanceOverviewPoints(summary: string): string[] {
+  return summary
+    .trim()
+    .split(/(?<=[.!?])\s+(?=[A-Z])/)
+    .flatMap((sentence) => {
+      const points: string[] = [];
+      let chunk = "";
+      for (const word of sentence.split(/\s+/)) {
+        if (chunk && chunk.length + word.length + 1 > 210) {
+          points.push(chunk);
+          chunk = "";
+        }
+        chunk += (chunk ? " " : "") + word;
+      }
+      if (chunk) points.push(chunk);
+      return points;
+    });
 }
