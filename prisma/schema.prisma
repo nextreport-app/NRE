@@ -299,6 +299,7 @@ enum Platform {
   GOOGLE
   GA4
   TIKTOK
+  SEARCH_CONSOLE
 }
 
 model Client {

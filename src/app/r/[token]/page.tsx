@@ -1,3 +1,5 @@
+import { isPerformanceReport, type PerformanceReport } from "@/lib/performance-reports/model";
+import { PerformanceReportView } from "@/components/performance-report-view";
 import { isReportPublished } from "@/lib/report-publication";
 import { restoreHistoricalShareCharts } from "@/lib/nre/share-report";
 import type { Metadata } from "next";
@@ -15,6 +17,7 @@ import { reportBrandingFromShareJson, sharePageTitleSuffix } from "@/lib/report-
 type SharedReportPayload = (
   | { kind: "ads"; data: ShareReportData }
   | { kind: "website"; data: ShareWebsiteReportData }
+  | { kind: "performance"; data: PerformanceReport }
   | { kind: "comparison"; data: import("@/lib/nre/share-comparison-report").ShareComparisonReportData }) & { currency?: string; timezone?: string };
 
 /**
@@ -37,6 +40,7 @@ const getReportByToken = cache(async (token: string): Promise<SharedReportPayloa
     const parsed = JSON.parse(report.summaryJson);
     const dateContext = { currency: report.client?.currency, timezone: report.client?.timezone };
     if (parsed?.version !== 1) return null;
+    if (isPerformanceReport(parsed)) return { ...dateContext, kind:"performance", data:parsed };
     if (isShareWebsiteReportData(parsed)) {
       return { ...dateContext, kind: "website", data: parsed };
     }
@@ -61,13 +65,17 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
 
   const brandingSuffix = sharePageTitleSuffix(reportBrandingFromShareJson(payload.data));
   const title =
-    payload.kind === "website"
+    payload.kind === "performance"
+      ? `${payload.data.accountName} — ${payload.data.title} | ${brandingSuffix}`
+      : payload.kind === "website"
       ? `${payload.data.accountName} — ${websiteReportTypeLabel()} | ${brandingSuffix}`
       : payload.kind === "comparison"
         ? `${payload.data.accountName} — ${comparisonReportTypeLabel()} | ${brandingSuffix}`
         : `${payload.data.accountName} — ${reportTypeLabel(payload.data)} | ${brandingSuffix}`;
   const description =
-    payload.kind === "website"
+    payload.kind === "performance"
+      ? `${payload.data.accountName} — ${payload.data.title} — ${payload.data.current.startIso} to ${payload.data.current.endIso}`
+      : payload.kind === "website"
       ? `${payload.data.accountName} website traffic — ${payload.data.dateRangeLabel}`
       : payload.kind === "comparison"
         ? `${payload.data.accountName} comparison — ${payload.data.periodALabel} vs ${payload.data.periodBLabel}`
@@ -96,6 +104,7 @@ export default async function SharedReportPage({ params }: { params: Promise<{ t
   const payload = await getReportByToken(token);
   if (!payload) notFound();
 
+  if (payload.kind === "performance") return <PerformanceReportView data={payload.data} shareToken={token}/>;
   if (payload.kind === "website") {
     return <ShareWebsiteReportView data={payload.data} shareToken={token} />;
   }

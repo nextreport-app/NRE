@@ -1,3 +1,5 @@
+import {isPerformanceReport} from "@/lib/performance-reports/model";
+import {PerformanceReportView} from "@/components/performance-report-view";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
@@ -43,7 +45,7 @@ export default async function ReportPreview({
     clientTimezone: report.client.timezone,
   };
   const preview =
-    report.status !== "COMPLETE" ? null : isShareWebsiteReportData(data) ? (
+    report.status !== "COMPLETE" ? null : isPerformanceReport(data) ? <PerformanceReportView data={data}/> : isShareWebsiteReportData(data) ? (
       <ShareWebsiteReportView data={data} {...context} />
     ) : isShareComparisonReportData(data) ? (
       <ShareComparisonReportView data={data} {...context} />

@@ -221,6 +221,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
 
     if (body.shareReview) {
+      if (report.platform === "SEARCH_CONSOLE") return NextResponse.json({error:"Search reports are read-only here. Edit the downloaded PPTX or Google Slides copy."},{status:400});
       const parsed = shareReviewSchema.safeParse(body.shareReview);
       if (!parsed.success) {
         return NextResponse.json({ error: "shareReview is invalid." }, { status: 400 });

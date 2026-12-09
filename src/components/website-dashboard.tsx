@@ -1,4 +1,5 @@
 "use client";
+import { dashboardReportHref } from "@/lib/performance-reports/model";
 import { PerformanceUpdateControl } from "./performance-update-control";
 import { readPerformancePeriod } from "@/lib/performance-navigation";
 import type { PerformancePeriod } from "@/lib/performance-navigation";
@@ -751,6 +752,7 @@ function WebsiteDashboardView({
           )}
           {data && (
             <>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-dash-ink-secondary">Share these results with your client.</p>{!busy && !entry?.refreshing && !error && !entry?.error && (days === "custom" ? applied.days === "custom" && applied.start === customStart && applied.end === customEnd : applied.days === days) && <Link className="nre-report-action-primary" href={dashboardReportHref(selected.id,"ga4",data)}>Generate client report →</Link>}</div>
               <ComparisonPeriod
                 current={data.currentPeriod}
                 previous={data.previousPeriod}

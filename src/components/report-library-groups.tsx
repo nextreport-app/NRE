@@ -16,6 +16,7 @@ type LibraryReport = {
   filePath: string | null;
   shareToken: string | null;
   slidesUrl: string | null;
+  platform?: string;
   client: { id: string; accountName: string; timezone: string };
 };
 
@@ -68,7 +69,11 @@ export function ReportLibraryGroups({
                 <article key={report.id} className="nre-report-library-card">
                   <div className="min-w-0">
                     <span className="nre-report-type-label">
-                      {report.reportType.replaceAll("_", " ").toLowerCase()}
+                      {report.reportType === "WEBSITE"
+                        ? report.platform === "SEARCH_CONSOLE"
+                          ? "Search Performance"
+                          : "Website Analytics"
+                        : report.reportType.replaceAll("_", " ").toLowerCase()}
                     </span>
                     <h3 className="mt-1 break-words text-base font-semibold">
                       {report.displayName ??
@@ -103,7 +108,10 @@ export function ReportLibraryGroups({
                     hasFile={!!report.filePath}
                     back={back}
                     slidesUrl={report.slidesUrl}
-                    editable={report.reportType !== "COMPARISON"}
+                    editable={
+                      report.reportType !== "WEBSITE" &&
+                      report.reportType !== "COMPARISON"
+                    }
                   />
                 </article>
               );

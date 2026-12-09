@@ -646,3 +646,17 @@ html[data-site-theme="dark"] .nre-report-menu .text-dash-error {color:#ffb4b4;}
 .nre-review-status-filter {flex:0 1 220px;min-width:0;}
 .nre-review-status-filter > span {display:block;margin-bottom:4px;}
 @media(max-width:639px){.nre-review-status-filter {flex-basis:100%;}.nre-inbox-controls form > label {flex-basis:100%;}}
+
+.nre-performance-report-cover {background:linear-gradient(120deg,#e4efff,#ecf8f3);border:1px solid #c5d8f1;}
+.nre-performance-report-delivery {background:linear-gradient(120deg,var(--nre-dash-card),var(--nre-dash-bg));}
+.nre-performance-report-builder button:disabled {cursor:wait;opacity:.65;}
+.nre-performance-report-builder .nre-report-action-primary .nre-operation-ring circle:first-child {stroke:#ffffff66;}
+.nre-performance-report-builder .nre-report-action-primary .nre-operation-ring circle:last-child {stroke:#fff;stroke-dasharray:25 100;}
+.nre-performance-report-builder .nre-report-action-primary .nre-operation-ring {animation:nre-drive-saving-spin .9s linear infinite;}
+.nre-performance-report :is(h1,h2,h3,p,td,th,figcaption,summary) {color:inherit;}
+.nre-performance-report table {border-collapse:collapse;}
+@media(prefers-reduced-motion:reduce){.nre-performance-report-builder .nre-operation-ring {animation:none;}}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-performance-report-ready-check {background:#139564;color:#fff;}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-performance-report-ready-check svg path {stroke:#fff;}
+.nre-performance-report-chart {height:240px;}
+@media(max-width:639px){.nre-performance-report-chart{height:180px;}}
