@@ -21,7 +21,9 @@ it("renders a compact, complete lead view for a mixed lead/traffic account witho
   expect(html).not.toContain("Resolve missing source counts");
   expect(html).not.toContain("Why these campaigns?");
   expect(html).not.toContain("About these numbers");
-  expect(html).toContain("Other goals are shown separately above");
+  expect(html).not.toContain("Other goals are shown separately above");
+  expect(html).not.toContain("Refresh saved changes");
+  expect(html).toMatch(/text-emerald-400[^>]*>[^<]*<span[^>]*>↑ .*?<\/span>\+56\.7%/);
   const details = [...html.matchAll(/<details[^>]*>/g)].map(
     (match) => match[0],
   );
