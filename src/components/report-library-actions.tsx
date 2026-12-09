@@ -13,6 +13,7 @@ export function ReportLibraryActions({
   back,
   slidesUrl,
   editable = true,
+  formatsHref,
 }: {
   clientId: string;
   reportId: string;
@@ -22,6 +23,7 @@ export function ReportLibraryActions({
   back: string;
   slidesUrl?: string | null;
   editable?: boolean;
+  formatsHref?: string;
 }) {
   const [copied, setCopied] = useState(false),
     [error, setError] = useState(false);
@@ -104,6 +106,9 @@ export function ReportLibraryActions({
           Manage <span aria-hidden="true">⌄</span>
         </summary>
         <div>
+          {formatsHref && (
+            <Link href={formatsHref}>Report formats &amp; design</Link>
+          )}
           {editable && (
             <Link
               href={`/clients/${clientId}/reports/${reportId}/copy?from=${pending ? "scheduled" : "reports"}&back=${encodeURIComponent(back)}`}

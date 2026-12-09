@@ -15,7 +15,11 @@ const m = vi.hoisted(() => ({
   client: vi.fn(),
   report: vi.fn(),
   resolve: vi.fn(),
+  update: vi.fn(),
+  transaction: vi.fn(),
+  queue: vi.fn(),
 }));
+vi.mock("@/lib/blob-deletion-outbox", () => ({ queueBlobDeletions: m.queue }));
 vi.mock("@/lib/auth", () => ({ auth: m.auth }));
 vi.mock("@/lib/subscription-guard", () => ({
   requireActiveSubscription: m.guard,
@@ -39,7 +43,11 @@ vi.mock("@/lib/client-provider-connections", () => ({
   resolveClientUser: m.resolve,
 }));
 vi.mock("@/lib/prisma", () => ({
-  prisma: { client: { findFirst: m.client }, report: { findFirst: m.report } },
+  prisma: {
+    client: { findFirst: m.client },
+    report: { findFirst: m.report },
+    $transaction: m.transaction,
+  },
 }));
 import { GET, POST } from "../clients/[id]/performance-report/route";
 const body = {
@@ -58,6 +66,11 @@ const request = (value: unknown = body) =>
   });
 beforeEach(() => {
   vi.clearAllMocks();
+  m.transaction.mockImplementation(async (fn) =>
+    fn({ report: { updateMany: m.update } }),
+  );
+  m.update.mockResolvedValue({ count: 1 });
+  m.queue.mockResolvedValue(undefined);
   m.auth.mockResolvedValue({ user: { id: "owner" } });
   m.guard.mockResolvedValue(null);
   m.throttle.mockResolvedValue(null);
@@ -210,4 +223,78 @@ it("registers Search Console exports as search reports in the website report fam
       }),
     }),
   );
+});
+
+it("refreshes an existing deck from frozen data without another generation credit or source fetch", async () => {
+  const original = buildPerformanceReport(website, "ga4", "Client", [
+    "overview",
+    "trend",
+  ]);
+  m.report.mockResolvedValue({
+    id: "report",
+    shareToken: "same-token",
+    summaryJson: JSON.stringify(original),
+    filePath: "old/file",
+    client: { template: "LIGHT" },
+  });
+  const response = await POST(
+    request({ action: "refreshDesign", reportId: "report" }),
+    params,
+  );
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({
+    shareToken: "same-token",
+    designVersion: 2,
+    slidesUrl: null,
+  });
+  expect(m.create).not.toHaveBeenCalled();
+  expect(m.snapshot).not.toHaveBeenCalled();
+  expect(m.complete).not.toHaveBeenCalled();
+  const update = m.update.mock.calls[0][0];
+  expect(update.where).toMatchObject({
+    id: "report",
+    clientId: "client",
+    client: { userId: "owner" },
+    summaryJson: JSON.stringify(original),
+  });
+  const refreshed = JSON.parse(update.data.summaryJson);
+  expect({ ...refreshed, designVersion: undefined }).toEqual({
+    ...original,
+    designVersion: undefined,
+  });
+  expect(m.queue).toHaveBeenCalledWith(expect.anything(), ["old/file"]);
+});
+it("keeps the original export when a concurrent report edit wins", async () => {
+  m.report.mockResolvedValue({
+    id: "report",
+    shareToken: "same-token",
+    summaryJson: JSON.stringify(
+      buildPerformanceReport(website, "ga4", "Client", ["overview"]),
+    ),
+    filePath: "old/file",
+    client: { template: "LIGHT" },
+  });
+  m.update.mockResolvedValue({ count: 0 });
+  expect(
+    (
+      await POST(
+        request({ action: "refreshDesign", reportId: "report" }),
+        params,
+      )
+    ).status,
+  ).toBe(409);
+  expect(m.queue).toHaveBeenCalledWith(expect.anything(), ["private/path"]);
+  expect(m.fail).not.toHaveBeenCalled();
+});
+it("does not refresh a missing or private report", async () => {
+  m.report.mockResolvedValue(null);
+  expect(
+    (
+      await POST(
+        request({ action: "refreshDesign", reportId: "other" }),
+        params,
+      )
+    ).status,
+  ).toBe(404);
+  expect(m.render).not.toHaveBeenCalled();
 });
