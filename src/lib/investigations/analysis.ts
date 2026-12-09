@@ -218,19 +218,19 @@ export function investigate(
     limitations: [
       ...(!complete
         ? [
-            "Some campaign counts are missing or the source reports incomplete metrics. Account-wide outcome totals and decomposition are withheld.",
+            "Some counts are missing or Meta reports incomplete data. Update the comparison before relying on totals.",
           ]
         : []),
       ...(current !== null &&
       previous !== null &&
       Math.min(current, previous) < 20
         ? [
-            "One period has fewer than 20 outcomes. This is a practical low-volume flag, not a statistical confidence test.",
+            "Fewer than 20 results in one period. Small changes can look large with a small sample; this is not a significance test.",
           ]
         : []),
-      "These are attributed platform outcomes, not verified qualified leads or customers.",
-      "Spending and efficiency contributions are an arithmetic breakdown, not proof of what caused performance to change.",
-      "Attribution settings, tracking changes and lead quality are not verified by this comparison.",
+      "Meta reports platform results. Qualified leads, appointments and customers need a separate check.",
+      "The spend breakdown explains the arithmetic. It does not prove why performance changed.",
+      "Tracking changes and attribution settings can affect these numbers.",
     ],
   };
 }

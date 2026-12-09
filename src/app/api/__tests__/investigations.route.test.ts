@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { fixture } from "@/lib/investigations/__tests__/fixture";
+import {
+  fixture,
+  mixedObjectiveFixture,
+} from "@/lib/investigations/__tests__/fixture";
 const m = vi.hoisted(() => ({
   user: "owner",
   client: vi.fn(),
@@ -278,6 +281,30 @@ it("does not review a still-running calendar window", async () => {
     (
       await PATCH(
         request({ ...reviewPayload(), checkedAt: raw.checkedAt }, "PATCH"),
+        context,
+      )
+    ).status,
+  ).toBe(409);
+});
+
+it("saves only the selected lead campaign for a mixed-objective account and never treats missing traffic leads as zero", async () => {
+  const raw = JSON.parse(snapshot());
+  raw.facts = mixedObjectiveFixture();
+  client.performanceMonitorSnapshot = JSON.stringify(raw);
+  const response = await POST(
+    request({ ...payload(), campaignIds: ["lead"] }),
+    context,
+  );
+  expect(response.status).toBe(200);
+  const entry = (await response.json()).entry;
+  expect(entry.baseline.campaignIds).toEqual(["lead"]);
+  expect(entry.baseline.evidence.current).toBe(47);
+  expect(entry.baseline.evidence.cost).toBeCloseTo(7.38, 2);
+  expect(entry.baseline.evidence.spend).toBe(346.81);
+  expect(
+    (
+      await POST(
+        request({ ...payload(), campaignIds: ["lead", "traffic"] }),
         context,
       )
     ).status,

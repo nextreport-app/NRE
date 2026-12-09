@@ -11,6 +11,14 @@ The **NextReport Investigations** entry sits between account totals and campaign
 5. Once that window is complete, **Load review window** explicitly changes the dashboard dates and requests its normal Meta sync. Inspect the review preview, then enter learning and save a final review. All saved campaign IDs must be included in the dashboard selection for a preview. Removed or missing source campaigns cannot silently become zero.
 6. Final reviews preserve both source snapshots and are read-only. Further changes start a new decision. The journal is paginated and survives reloads/devices. Binding a different Meta account keeps the histories separate.
 
+## Guided result views
+
+**What changed** now starts with goal buttons. Within the dashboard's selected campaigns, Meta form leads, website leads, purchases and link clicks default to campaigns with the matching primary goal. If no campaign has that primary goal but the source reports that explicit event, the view keeps the selected campaigns rather than guessing which one produced it. Unrelated zero-only metric choices are hidden.
+
+**Why these campaigns?** lists excluded campaigns and offers an explicit option to include other goals. Unknown counts remain unknown in that broader selection. A missing count on a campaign with the selected primary goal still blocks totals; the source-wide incomplete-data warning is never cleared. Included campaign IDs are sent to the existing server-validated save endpoint. The goal view only changes new investigations: saved baselines and final reviews retain their original IDs and cannot be silently narrowed later.
+
+The single-campaign view omits the redundant 100% ranking and contribution bar. Change summaries come before source figures. Two expandable learning questions replace the generic checklist; spend calculations, traffic context and source notes are available on demand. The journal is labeled **My changes**.
+
 ## Calculations and interpretation
 
 For a campaign spending in both periods, write result count as `R = S × E`, with spend `S` and observed results per unit of spend `E`. Its symmetric contribution terms are:

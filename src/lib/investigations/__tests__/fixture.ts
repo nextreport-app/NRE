@@ -49,3 +49,29 @@ export function fixture(): PerformanceFacts {
     empty: false,
   };
 }
+
+export function mixedObjectiveFixture() {
+  const f = fixture();
+  f.campaigns = [
+    campaign("lead", 47, 30, 346.81, 344.57),
+    {
+      ...campaign("traffic", null, null, 122.68, 136.56),
+      objective: "LINK CLICKS",
+      current: {
+        ...campaign("x", null, null).current,
+        spend: 122.68,
+        linkClicks: 403,
+        landingPageViews: 108,
+      },
+      previous: {
+        ...campaign("x", null, null).previous,
+        spend: 136.56,
+        linkClicks: 407,
+        landingPageViews: 90,
+      },
+    },
+  ];
+  f.current = metrics(469.49, null);
+  f.previous = metrics(481.13, null);
+  return f;
+}
