@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useEffectEvent, useRef, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
 import {
+  defaultPerformanceDays,
   readPerformancePeriod,
   type PerformancePeriod,
 } from "@/lib/performance-navigation";
@@ -26,6 +28,7 @@ export function usePerformancePeriodContext(
   apply: (value: PerformancePeriod) => void,
   { draft = false }: { draft?: boolean; clientId?: string } = {},
 ) {
+  const defaultDays = defaultPerformanceDays(usePathname() ?? (typeof window!=="undefined"?window.location.pathname:""));
   const marker = useRef<{ ready: boolean; restoring: string | null }>({
     ready: false,
     restoring: null,
@@ -38,10 +41,10 @@ export function usePerformancePeriodContext(
       marker.current.restoring = JSON.stringify(incoming);
       restore(incoming);
     } else {
-      marker.current.restoring = JSON.stringify({ days: 7 });
-      restore({ days: 7 });
+      marker.current.restoring = JSON.stringify({ days: defaultDays });
+      restore({ days: defaultDays });
     }
-  }, [draft]);
+  }, [draft, defaultDays]);
   useEffect(() => {
     if (draft || !marker.current.ready || !value) return;
     const serialized = JSON.stringify(value);
@@ -63,7 +66,8 @@ export function publishPerformancePeriod(value: PerformancePeriod) {
     url.searchParams.set("end", value.end);
   }
   if (!readPerformancePeriod(url.search)) return;
-  if (value.days === 7) url.searchParams.delete("period");
+  if (value.days === defaultPerformanceDays(url.pathname))
+    url.searchParams.delete("period");
   if (url.search !== window.location.search) {
     window.history.replaceState(
       window.history.state,

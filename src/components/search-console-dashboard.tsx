@@ -4,6 +4,7 @@ import { readPerformancePeriod } from "@/lib/performance-navigation";
 import type { PerformancePeriod } from "@/lib/performance-navigation";
 import {
   loadPerformanceRange,
+  performanceRangeReady,
   PERFORMANCE_DATA_EVENT,
 } from "@/lib/performance-jobs";
 import { usePerformanceCache } from "./performance-cache-provider";
@@ -85,7 +86,7 @@ export function GscMetricChange({
       : metric === "position"
         ? `${delta > 0 ? "+" : ""}${delta.toFixed(2)} positions`
         : rate
-          ? `${delta > 0 ? "+" : ""}${(delta * 100).toFixed(2)} pp`
+          ? `${delta > 0 ? "+" : ""}${(delta * 100).toFixed(2)} percentage points`
           : previous === 0
             ? "From zero"
             : `${delta > 0 ? "+" : ""}${((delta / previous) * 100).toFixed(1)}%`;
@@ -269,9 +270,9 @@ export function SearchConsoleDashboard({
 function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
   const cache = usePerformanceCache();
   const [calendarRequest, setCalendarRequest] = useState(0);
-  const [applied, setApplied] = useState<PerformancePeriod>({ days: 7 });
-  const [storedView, setView] = useState<View | null>(null),
-    [days, setDays] = useState<7 | 30 | "custom">(7),
+  const [applied, setApplied] = useState<PerformancePeriod>({ days: 30 });
+  const [storedView, setView] = useState<View | null>(()=>cache.peekRead<View>(`/api/search-console-overview${initialClientId ? `?clientId=${encodeURIComponent(initialClientId)}` : ""}`)??null),
+    [days, setDays] = useState<7 | 30 | "custom">(30),
     [search, setSearch] = useState(""),
     [start, setStart] = useState(""),
     [end, setEnd] = useState(""),
@@ -377,6 +378,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
       : { days },
   ) {
     if (!selected || busy) return;
+    if(!force&&performanceRangeReady(cache.owner,"search",initialClientId,requested)){setApplied(requested);return;}
     if (requested.days === "custom") {
       try {
         gscPeriods({
@@ -447,12 +449,12 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
   const autoLoad = useEffectEvent(refresh);
   const initialRange = useRef<PerformancePeriod | null>(
     typeof window !== "undefined"
-      ? (readPerformancePeriod(window.location.search) ?? { days: 7 })
-      : { days: 7 },
+      ? (readPerformancePeriod(window.location.search) ?? { days: 30 })
+      : { days: 30 },
   );
   useEffect(() => {
     const timer = window.setTimeout(
-      () => void autoLoad(false, initialRange.current ?? { days: 7 }),
+      () => void autoLoad(false, initialRange.current ?? { days: 30 }),
       0,
     );
     return () => window.clearTimeout(timer);
@@ -622,7 +624,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
                     </button>
                   </div>
                   {days !== "custom" && (
-                    <div className="ml-auto">{refreshControl}</div>
+                    <div className="mt-3 w-full">{refreshControl}</div>
                   )}
                 </div>
               )}
@@ -661,7 +663,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
               </div>
             )}
             {days === "custom" && (
-              <div className="mt-3 flex justify-end">{refreshControl}</div>
+              <div className="mt-3">{refreshControl}</div>
             )}
             {selected.connected && selected.siteUrl && (
               <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-dash-border pt-3 text-xs text-dash-ink-secondary">
@@ -859,6 +861,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
               </button>
             </section>
           )}
+
           <SearchConsoleTrend
             key={`${data.rangeKey}:${data.checkedAt}`}
             data={data}
@@ -896,6 +899,11 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
               kind="device"
             />
           </div>
+          <section aria-label="Internal and external links" className="mt-5 rounded-xl border border-dash-border bg-dash-card p-4">
+            <h2 className="text-lg font-semibold">Internal &amp; external links</h2>
+            <p className="mt-2 text-sm text-dash-ink-secondary">Google does not make its Links report available through the Search Console API. View linked pages, linking sites and anchor text directly in Search Console.</p>
+            <a className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-dash-accent" href={`https://search.google.com/search-console/links?resource_id=${encodeURIComponent(data.siteUrl)}`} target="_blank" rel="noopener noreferrer">Open Links in Search Console ↗</a>
+          </section>
           <a
             href={`https://search.google.com/search-console/performance/search-analytics?resource_id=${encodeURIComponent(data.siteUrl)}`}
             target="_blank"

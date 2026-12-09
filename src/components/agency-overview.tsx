@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { loadMetaBudget, loadMetaRange } from "@/lib/performance-jobs";
+import { PERFORMANCE_DATA_EVENT, loadMetaBudget, loadMetaRange } from "@/lib/performance-jobs";
 
 import { usePerformanceCache } from "./performance-cache-provider";
 import { readPerformancePeriod } from "@/lib/performance-navigation";
@@ -93,10 +93,12 @@ export function AgencyOverview({
   useEffect(() => {
     const refresh = () => void load().catch((e) => setError(e.message));
     refresh();
+    const prepared=(event:Event)=>{const detail=(event as CustomEvent).detail;if(detail?.owner===cache.owner&&detail.key?.startsWith("meta:"))refresh();};
+    window.addEventListener(PERFORMANCE_DATA_EVENT,prepared);
     window.addEventListener("nextreport:connections-changed", refresh);
-    return () =>
-      window.removeEventListener("nextreport:connections-changed", refresh);
-  }, [load]);
+    return () =>{window.removeEventListener(PERFORMANCE_DATA_EVENT,prepared);
+      window.removeEventListener("nextreport:connections-changed", refresh);};
+  }, [load,cache.owner]);
   async function action(
     id: string,
     kind: "performance-monitor" | "budget-monitor",

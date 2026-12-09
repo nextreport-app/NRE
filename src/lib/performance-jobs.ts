@@ -1,23 +1,47 @@
-import { readPerformanceSession } from "./performance-session-cache";
+import {
+  peekPerformanceSession,
+  readPerformanceSession,
+} from "./performance-session-cache";
 import { openMetaDashboard } from "./performance-monitor/dashboard-entry";
 import type { OverviewRow } from "./agency-overview";
 import type { PerformancePeriod } from "./performance-navigation";
-function calendarDay(timezone="UTC",at=new Date()) {
-  try{return new Intl.DateTimeFormat("en-CA",{timeZone:timezone,year:"numeric",month:"2-digit",day:"2-digit"}).format(at);}catch{return at.toISOString().slice(0,10);}
+function calendarDay(timezone = "UTC", at = new Date()) {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(at);
+  } catch {
+    return at.toISOString().slice(0, 10);
+  }
 }
 export const PERFORMANCE_DATA_EVENT = "nextreport:performance-data";
-const jobs = new Map<string, { pending: boolean; promise: Promise<unknown> }>();
+const jobs = new Map<
+  string,
+  { pending: boolean; promise: Promise<unknown>; completedAt?: number }
+>();
 export function runPerformanceJob<T>(
   owner: string,
   key: string,
   run: () => Promise<T>,
   force = false,
+  maxAgeMs = Infinity,
 ): Promise<T> {
   const scoped = JSON.stringify([owner, key]),
     existing = jobs.get(scoped);
-  if (existing && (existing.pending || !force))
+  if (
+    existing &&
+    (existing.pending ||
+      (!force && Date.now() - (existing.completedAt ?? 0) < maxAgeMs))
+  )
     return existing.promise as Promise<T>;
-  const item = {
+  const item: {
+    pending: boolean;
+    completedAt?: number;
+    promise: Promise<unknown>;
+  } = {
     pending: true,
     promise: Promise.resolve().then(run) as Promise<unknown>,
   };
@@ -25,6 +49,7 @@ export function runPerformanceJob<T>(
   item.promise = item.promise.then(
     (value) => {
       item.pending = false;
+      item.completedAt = Date.now();
       while (jobs.size > 100) {
         const old = [...jobs].find(([, v]) => !v.pending);
         if (!old) break;
@@ -82,21 +107,17 @@ export async function loadPerformanceRange(
     !(kind === "website" ? client.propertyId : client.siteUrl)
   )
     return view;
-  const selectedEntry = view.snapshots.find((s) =>
-    period.days === "custom"
-      ? s.rangeKey === `${period.start}:${period.end}` ||
-        (s.rangeStart === period.start && s.rangeEnd === period.end)
-      : s.days === period.days,
-  );
-  const needsUpdate =
-    selectedEntry?.fresh === false ||
-    !!selectedEntry?.error ||
-    (period.days === "custom" &&
-      !selectedEntry &&
-      view.snapshots.some((s) => s.days === 0));
+  const customReplaced =
+    period.days === "custom" &&
+    view.snapshots.some((s) => s.days === 0) &&
+    !view.snapshots.some(
+      (s) =>
+        s.rangeKey === `${period.start}:${period.end}` ||
+        (s.rangeStart === period.start && s.rangeEnd === period.end),
+    );
   return runPerformanceJob(
     owner,
-    `${kind}:${clientId}:${kind === "website" ? client.propertyId : client.siteUrl}:${JSON.stringify(period)}:${calendarDay(kind === "search" ? "America/Los_Angeles" : (selectedEntry?.data as {property?:{timezone?:string}}|undefined)?.property?.timezone)}`,
+    `${kind}:${clientId}:${kind === "website" ? client.propertyId : client.siteUrl}:${JSON.stringify(period)}`,
     async () => {
       const response = await fetch(
         `/api/clients/${encodeURIComponent(clientId)}/${endpoint}`,
@@ -135,7 +156,8 @@ export async function loadPerformanceRange(
       if (entry()?.error) throw Error(entry()!.error!);
       return updated;
     },
-    force || needsUpdate,
+    force || customReplaced,
+    60 * 60 * 1000,
   );
 }
 export async function loadMetaRange(
@@ -164,9 +186,10 @@ export async function loadMetaRange(
           !!client.comparison.customStart);
   await runPerformanceJob(
     owner,
-    `meta:${clientId}:${JSON.stringify(period)}:${calendarDay(client?.timezone)}`,
+    `meta:${clientId}:${JSON.stringify(period)}`,
     () => openMetaDashboard(clientId, period, read, true),
     force || (!background && !!mismatch),
+    60 * 60 * 1000,
   );
   return read();
 }
@@ -191,12 +214,13 @@ export async function loadMetaBudget(owner: string, clientId: string) {
   }).format(new Date());
   return runPerformanceJob(
     owner,
-    `budget:${clientId}:${view.approvedBudget}:${month}:${calendarDay(view.timezone)}`,
+    `budget:${clientId}:${view.approvedBudget}:${month}`,
     async () => {
       if (
         view.snapshot &&
         !view.snapshot.error &&
-        calendarDay(view.timezone,new Date(view.snapshot.checkedAt))===calendarDay(view.timezone) &&
+        calendarDay(view.timezone, new Date(view.snapshot.checkedAt)) ===
+          calendarDay(view.timezone) &&
         Date.now() - Date.parse(view.snapshot.checkedAt) < 5 * 60000
       )
         return view;
@@ -208,12 +232,32 @@ export async function loadMetaBudget(owner: string, clientId: string) {
       const data = await response.json();
       if (!response.ok) {
         if (response.status === 429) {
-          let updated=await readPerformanceSession<typeof view>(owner,url,true);
-          for(let attempt=0;attempt<120&&updated.refreshing;attempt++){
-            await new Promise(resolve=>setTimeout(resolve,3000));
-            updated=await readPerformanceSession<typeof view>(owner,url,true);
+          let updated = await readPerformanceSession<typeof view>(
+            owner,
+            url,
+            true,
+          );
+          for (
+            let attempt = 0;
+            attempt < 120 && updated.refreshing;
+            attempt++
+          ) {
+            await new Promise((resolve) => setTimeout(resolve, 3000));
+            updated = await readPerformanceSession<typeof view>(
+              owner,
+              url,
+              true,
+            );
           }
-          if(updated.refreshing||updated.snapshot?.error||!updated.snapshot)throw Error(updated.snapshot?.error??"Budget sync is not complete. Try Update again shortly.");
+          if (
+            updated.refreshing ||
+            updated.snapshot?.error ||
+            !updated.snapshot
+          )
+            throw Error(
+              updated.snapshot?.error ??
+                "Budget sync is not complete. Try Update again shortly.",
+            );
           return updated;
         }
         throw Error(data.error ?? "Budget could not sync.");
@@ -221,5 +265,39 @@ export async function loadMetaBudget(owner: string, clientId: string) {
       if (data.snapshot?.error) throw Error(data.snapshot.error);
       return readPerformanceSession(owner, url, true);
     },
+    false,
+    60 * 60 * 1000,
+  );
+}
+
+export function performanceRangeReady(
+  owner: string,
+  kind: "website" | "search",
+  clientId: string,
+  period: PerformancePeriod,
+) {
+  const overview =
+    kind === "website" ? "website-overview" : "search-console-overview";
+  const view = peekPerformanceSession<RangeView>(
+      owner,
+      `/api/${overview}?clientId=${encodeURIComponent(clientId)}`,
+    ),
+    client = view?.clients.find((c) => c.id === clientId);
+  const key = `${kind}:${clientId}:${kind === "website" ? client?.propertyId : client?.siteUrl}:${JSON.stringify(period)}`;
+  const job = jobs.get(JSON.stringify([owner, key]));
+  const entry = view?.snapshots.find((s) =>
+    period.days === "custom"
+      ? s.rangeKey === `${period.start}:${period.end}` ||
+        (s.rangeStart === period.start && s.rangeEnd === period.end)
+      : s.days === period.days,
+  );
+  return (
+    !!job &&
+    !job.pending &&
+    Date.now() - (job.completedAt ?? 0) < 60 * 60 * 1000 &&
+    !!entry?.data &&
+    entry.fresh !== false &&
+    !entry.error &&
+    !entry.refreshing
   );
 }

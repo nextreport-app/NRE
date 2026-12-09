@@ -81,3 +81,5 @@ export function storePerformanceValue(
 export function deletePerformanceValue(owner: string, key: string) {
   entries.delete(JSON.stringify([owner, "value:" + key]));
 }
+
+export function peekPerformanceSession<T>(owner:string,url:string){return owner?entries.get(JSON.stringify([owner,url])) as T|undefined:undefined;}

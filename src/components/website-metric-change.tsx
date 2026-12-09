@@ -17,7 +17,7 @@ export function websiteMetricChange(
           Math.abs(delta),
         );
   return {
-    label: `${delta > 0 ? "+" : "−"}${amount}${rate ? " pp" : "%"}`,
+    label: `${delta > 0 ? "+" : "−"}${amount}${rate ? " percentage points" : "%"}`,
     direction: difference * (key === "bounceRate" ? -1 : 1),
   };
 }

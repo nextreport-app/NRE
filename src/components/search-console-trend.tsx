@@ -1,4 +1,5 @@
 "use client";
+import { SearchConsoleCombinedTrend } from "./search-console-combined-trend";
 import { useEffect, useRef, useId, useState } from "react";
 import {
   formatGscMetric,
@@ -9,6 +10,26 @@ import {
 import { searchDate } from "@/lib/search-console/presentation";
 
 export function SearchConsoleTrend({ data }: { data: GscSnapshot }) {
+  const [metric, setMetric] = useState<GscMetric | "combined">("combined");
+  return metric === "combined" ? (
+    <SearchConsoleCombinedTrend data={data} onMetric={setMetric} />
+  ) : (
+    <SingleSearchConsoleTrend
+      data={data}
+      initialMetric={metric}
+      onCombined={() => setMetric("combined")}
+    />
+  );
+}
+function SingleSearchConsoleTrend({
+  data,
+  initialMetric,
+  onCombined,
+}: {
+  data: GscSnapshot;
+  initialMetric: GscMetric;
+  onCombined: () => void;
+}) {
   const container = useRef<HTMLElement>(null),
     [width, setWidth] = useState(800);
   useEffect(() => {
@@ -21,7 +42,7 @@ export function SearchConsoleTrend({ data }: { data: GscSnapshot }) {
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  const [metric, setMetric] = useState<GscMetric>("clicks");
+  const [metric, setMetric] = useState<GscMetric>(initialMetric);
   const [focusedDate, setFocusedDate] = useState("");
   const gradient = useId().replace(/:/g, "");
   const choices = (["clicks", "impressions", "ctr", "position"] as const).map(
@@ -122,11 +143,16 @@ export function SearchConsoleTrend({ data }: { data: GscSnapshot }) {
             aria-label="Search chart metric"
             value={metric}
             onChange={(e) => {
+              if (e.target.value === "combined") {
+                onCombined();
+                return;
+              }
               setMetric(e.target.value as GscMetric);
               setFocusedDate("");
             }}
             className="mt-1 block min-h-11 rounded-lg border border-dash-border bg-dash-bg px-3 py-2 text-sm text-dash-ink"
           >
+            <option value="combined">Clicks and impressions</option>
             {choices.map(([key, title]) => (
               <option key={key} value={key}>
                 {title}

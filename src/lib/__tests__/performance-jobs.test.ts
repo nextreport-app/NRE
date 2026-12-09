@@ -204,3 +204,12 @@ it("prepares the new reporting day once instead of reusing yesterday's completed
   expect(fetcher.mock.calls.filter(([,o])=>o?.method==="POST")).toHaveLength(2);
  }finally{vi.useRealTimers();}
 });
+it("reuses prepared results for an hour but permits a manual update immediately",async()=>{
+ vi.useFakeTimers();vi.setSystemTime(new Date("2026-12-09T10:00:00Z"));
+ try{
+  const run=vi.fn(async()=>"data");await runPerformanceJob("hour-owner","range",run,false,3600000);
+  vi.advanceTimersByTime(59*60000);await runPerformanceJob("hour-owner","range",run,false,3600000);expect(run).toHaveBeenCalledTimes(1);
+  vi.advanceTimersByTime(60001);await runPerformanceJob("hour-owner","range",run,false,3600000);expect(run).toHaveBeenCalledTimes(2);
+  await runPerformanceJob("hour-owner","range",run,true,3600000);expect(run).toHaveBeenCalledTimes(3);
+ }finally{vi.useRealTimers();}
+});
