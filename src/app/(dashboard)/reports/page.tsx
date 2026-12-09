@@ -136,6 +136,7 @@ export default async function ReportsPage({
           filePath: true,
           shareToken: true,
           slidesUrl: true,
+          platform: true,
           client: { select: { id: true, accountName: true, timezone: true } },
         },
       });
@@ -296,7 +297,7 @@ export default async function ReportsPage({
                     <option key={t} value={t}>
                       {(
                         {
-                          WEBSITE: "Website traffic",
+                          WEBSITE: "Website & search",
                           QUARTER: "Quarterly",
                           YTD: "Year to date",
                           HISTORICAL: "Multi-month",

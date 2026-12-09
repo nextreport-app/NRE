@@ -1,3 +1,4 @@
+import {isPerformanceReport} from "@/lib/performance-reports/model";
 import { reportReturnHref } from "@/lib/report-workflow";
 import { ShareReportView } from "@/components/share-report-view";
 import type { ShareReportData } from "@/lib/nre/share-report";
@@ -76,6 +77,7 @@ export default async function ReportCopyPage({
   } catch {
     /* Existing review handles unavailable payloads. */
   }
+  if(isPerformanceReport(comparison))redirect(`/clients/${id}/reports/${reportId}/view?back=${encodeURIComponent(backHref)}`);
   if (from === "automation") {
     const sample = comparison as ShareReportData | null;
     if (

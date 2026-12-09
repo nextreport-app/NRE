@@ -270,3 +270,8 @@ it("distinguishes paused schedules from clients without a schedule", async () =>
   expect(html).toContain("Manage schedules");
   expect(html).not.toContain("Set up schedule");
 });
+
+it("labels analytics and search exports distinctly without offering an ads editor",async()=>{
+ m.reports.mockResolvedValue([{...record,reportType:"WEBSITE",platform:"GA4"},{...record,id:"search",reportType:"WEBSITE",platform:"SEARCH_CONSOLE"}]);
+ const html=await renderPage();expect(html).toContain("Website Analytics");expect(html).toContain("Search Performance");expect(html).not.toContain("Edit browser report");expect(html).toContain("Download PPTX");
+});

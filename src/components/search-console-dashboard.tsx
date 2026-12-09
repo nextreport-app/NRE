@@ -1,4 +1,5 @@
 "use client";
+import { dashboardReportHref } from "@/lib/performance-reports/model";
 import { PerformanceUpdateControl } from "./performance-update-control";
 import { readPerformancePeriod } from "@/lib/performance-navigation";
 import type { PerformancePeriod } from "@/lib/performance-navigation";
@@ -361,7 +362,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
       ((applied.days === "custom" &&
         entry.data.rangeKey ===
           `${applied.days === "custom" ? applied.start : ""}:${applied.days === "custom" ? applied.end : ""}`) ||
-        (applied.days !== "custom" && entry.data.rangeKey === String(days)))
+        (applied.days !== "custom" && entry.data.rangeKey === String(applied.days)))
         ? entry.data
         : undefined;
   useEffect(() => {
@@ -786,6 +787,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
         )}
       {selected && data && (
         <>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-dash-ink-secondary">Share these results with your client.</p>{!busy && !entry?.refreshing && !error && !entry?.error && (days === "custom" ? applied.days === "custom" && applied.start === start && applied.end === end : applied.days === days) && <Link className="nre-report-action-primary" href={dashboardReportHref(selected.id,"search-console",data)}>Generate client report →</Link>}</div>
           <ComparisonPeriod
             current={data.currentPeriod}
             previous={data.previousPeriod}

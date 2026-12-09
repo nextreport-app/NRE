@@ -1,0 +1,191 @@
+import { NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { apiErrorResponse } from "@/lib/api-error";
+import { requireActiveSubscription } from "@/lib/subscription-guard";
+import { enforceWizardLimits } from "@/lib/usage-rate-limit";
+import {
+  createReportWithinCapacity,
+  failReportGeneration,
+} from "@/lib/report-capacity";
+import { completeReportGeneration } from "@/lib/report-generation-events";
+import { generateShareToken } from "@/lib/share-token";
+import { saveReportFile } from "@/lib/storage";
+import { resolveClientUser } from "@/lib/client-provider-connections";
+import { performanceReportSnapshot } from "@/lib/performance-reports/snapshot";
+import {
+  reportRequestSchema,
+  isPerformanceReport,
+  reportRange,
+} from "@/lib/performance-reports/model";
+import { formatDateUS } from "@/lib/nre/dates";
+import { renderPerformancePptx } from "@/lib/performance-reports/pptx";
+export const maxDuration = 300;
+export async function GET(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const session = await auth();
+  if (!session?.user?.id)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  try {
+    const { id } = await params,
+      sp = new URL(req.url).searchParams;
+    const owner = await prisma.client.findFirst({
+      where: { id, userId: session.user.id },
+      include: { user: true },
+    });
+    if (!owner)
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    const grant = await resolveClientUser(owner.user, owner),
+      delivery = {
+        driveConnected: !!grant.googleRefreshToken,
+        folderId: owner.lastDriveFolderId,
+        folderName: owner.lastDriveFolderName,
+      };
+    if (sp.get("reportId")) {
+      const report = await prisma.report.findFirst({
+        where: {
+          id: sp.get("reportId")!,
+          clientId: id,
+          status: "COMPLETE",
+          requiresApproval: false,
+        },
+      });
+      let data: unknown = null;
+      try {
+        data = JSON.parse(report?.summaryJson ?? "null");
+      } catch {}
+      if (!report || !isPerformanceReport(data))
+        return NextResponse.json(
+          { error: "Report not found" },
+          { status: 404 },
+        );
+      return NextResponse.json(
+        {
+          data,
+          ...delivery,
+          result: {
+            reportId: report.id,
+            shareToken: report.shareToken,
+            slidesUrl: report.slidesUrl,
+            downloadUrl: `/api/reports/${report.id}/download`,
+          },
+        },
+        { headers: { "Cache-Control": "private, no-store" } },
+      );
+    }
+    const parsed = reportRequestSchema.safeParse({
+      ...Object.fromEntries(sp),
+      sections: undefined,
+    });
+    if (!parsed.success)
+      return NextResponse.json(
+        { error: "Open this report from a dashboard with applied dates." },
+        { status: 400 },
+      );
+    const sections =
+      parsed.data.source === "ga4"
+        ? ([
+            "overview",
+            "trend",
+            "channels",
+            "pages",
+            "devices",
+            "countries",
+          ] as const)
+        : ([
+            "overview",
+            "trend",
+            "queries",
+            "pages",
+            "countries",
+            "devices",
+          ] as const);
+    const { data } = await performanceReportSnapshot(session.user.id, id, {
+      ...parsed.data,
+      sections: [...sections],
+    });
+    return NextResponse.json(
+      { data, ...delivery },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  } catch (e) {
+    return apiErrorResponse(e, "performance-report:preview");
+  }
+}
+export async function POST(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const session = await auth();
+  if (!session?.user?.id)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const origin = req.headers.get("origin");
+  if (origin && origin !== new URL(req.url).origin)
+    return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+  const guard = await requireActiveSubscription(session.user.id);
+  if (guard) return guard;
+  const throttle = await enforceWizardLimits(session.user.id);
+  if (throttle) return throttle;
+  const parsed = reportRequestSchema.safeParse(
+    await req.json().catch(() => null),
+  );
+  if (!parsed.success)
+    return NextResponse.json(
+      { error: "Choose valid dashboard dates and report sections." },
+      { status: 400 },
+    );
+  let reportId: string | undefined;
+  try {
+    const { id } = await params,
+      { client, data } = await performanceReportSnapshot(
+        session.user.id,
+        id,
+        parsed.data,
+      );
+    const name = `${data.title} — ${reportRange(data.current)}`,
+      fileName =
+        `${client.accountName} - ${data.title} - ${data.current.startIso} to ${data.current.endIso}.pptx`.replace(
+          /[\\/\x00-\x1f]/g,
+          "_",
+        );
+    // Both are website reports; source remains explicit in the immutable payload and display name.
+    const report = await createReportWithinCapacity(session.user.id, {
+      data: {
+        clientId: id,
+        reportType: "WEBSITE",
+        platform: data.source === "ga4" ? "GA4" : "SEARCH_CONSOLE",
+        status: "GENERATING",
+        displayName: name,
+        fileName,
+        weekStart: formatDateUS(data.current.startIso),
+        weekEnd: formatDateUS(data.current.endIso),
+        shareToken: generateShareToken(),
+      },
+    });
+    reportId = report.id;
+    const { buffer, slideCount } = await renderPerformancePptx(
+        data,
+        client.template,
+      ),
+      filePath = await saveReportFile(report.id, buffer);
+    await completeReportGeneration({
+      where: { id: report.id },
+      data: { status: "COMPLETE", filePath, summaryJson: JSON.stringify(data) },
+    });
+    return NextResponse.json({
+      reportId: report.id,
+      shareToken: report.shareToken,
+      downloadUrl: `/api/reports/${report.id}/download`,
+      slideCount,
+    });
+  } catch (e) {
+    if (reportId)
+      await failReportGeneration(
+        reportId,
+        "Performance report could not be generated. Please try again.",
+      ).catch(() => {});
+    return apiErrorResponse(e, "performance-report:generate");
+  }
+}
