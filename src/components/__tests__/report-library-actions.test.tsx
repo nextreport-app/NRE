@@ -14,7 +14,8 @@ it("opens the published report for reading and keeps editing explicit", () => {
   expect(html).toContain('href="/r/public-token"');
   expect(html).toContain('target="_blank"');
   expect(html).toContain("Download PPTX");
-  expect(html).toContain("<summary>More options</summary>");
+  expect(html).toContain('aria-label="Manage report"');
+  expect(html).toContain("Copy link");
   expect(html).toContain("Edit browser report");
   expect(html).not.toContain("Open report");
 });
@@ -25,7 +26,7 @@ it("keeps private drafts on an authenticated preview path without public sharing
   expect(html).toContain("/reports/report/view?back=");
   expect(html).toContain("Review draft");
   expect(html).not.toContain("/r/SECRET");
-  expect(html).not.toContain("Copy browser link");
+  expect(html).not.toContain("Copy link");
   expect(html).not.toContain("Download PPTX");
 });
 it("does not offer unsupported comparison editing or unsafe Drive destinations", () => {

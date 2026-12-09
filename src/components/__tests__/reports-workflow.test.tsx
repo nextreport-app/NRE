@@ -98,10 +98,10 @@ describe("Reports workflow and client navigation", () => {
         where: expect.objectContaining({ client: { userId: "owner" } }),
       }),
     );
-    expect(html).toContain("completed · all dates");
+    expect(html).toContain("Showing 21–21 of 21 reports");
     expect(html).toContain("Report library");
     expect(html).toContain(
-      "All completed reports across your clients, newest first.",
+      "Find, open and share completed reports for every client.",
     );
     expect(html).toContain("Generated");
     expect(html).toContain('href="/r/browser-token"');
@@ -201,7 +201,7 @@ it("returns explicit editing to the same library search and page", async () => {
 
 it("keeps automation selection inside Reports without unrelated client actions", async () => {
   const html = await renderPage({ tab: "automation" });
-  expect(html).toContain("Client automations");
+  expect(html).toContain("Report schedules by client");
   expect(html).toContain("Manage schedules");
   expect(html).not.toContain("View performance");
   expect(html).not.toContain("New Client");
@@ -241,4 +241,32 @@ it("rejects a different owner's client in Reports", async () => {
     renderPage({ tab: "automation", client: "other" }),
   ).rejects.toThrow("NOT_FOUND");
   expect(m.reports).not.toHaveBeenCalled();
+});
+
+it("groups separate generations for one client together without dropping either report", async () => {
+  m.count.mockResolvedValue(2);
+  m.reports.mockResolvedValue([
+    record,
+    { ...record, id: "second", createdAt: new Date("2026-11-19T12:00Z") },
+  ]);
+  const html = await renderPage({ q: "Express" });
+  expect(html.match(/class="nre-report-client-group"/g)).toHaveLength(1);
+  expect(html.match(/class="nre-report-library-card"/g)).toHaveLength(2);
+  expect(html).toContain("2 reports on this page");
+  expect(html).toContain("Showing 1–2 of 2 reports");
+  expect(html).toContain("Nov 20");
+  expect(html).toContain("Nov 19");
+});
+it("preserves a report-ready return link through pagination", async () => {
+  const html = await renderPage({ client: "client", resumeReport: "report" });
+  expect(html).toContain("/clients/client/reports/new?resumeReport=report");
+  expect(html).toContain("resumeReport=report&amp;page=2");
+});
+
+it("distinguishes paused schedules from clients without a schedule", async () => {
+  m.clients.mockResolvedValue([{id:"client",accountName:"Express Text",reportSchedules:[{enabled:false},{enabled:false}],_count:{reportSchedules:2}}]);
+  const html = await renderPage({tab:"automation"});
+  expect(html).toContain("2 paused schedules");
+  expect(html).toContain("Manage schedules");
+  expect(html).not.toContain("Set up schedule");
 });

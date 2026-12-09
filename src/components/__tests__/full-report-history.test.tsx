@@ -78,9 +78,9 @@ it("keeps the period visible for custom names without dates", () => {
   expect(html).toContain("Report period:");
   expect(html).not.toContain("Auto-removes");
 });
-it("offers Daily and filters its database query without retention labels", async () => {
-  const html = renderToStaticMarkup(
-    await Page({
+it("routes report-ready history to the same library with a return to the generated report", async () => {
+  await expect(
+    Page({
       params: Promise.resolve({ id: "client" }),
       searchParams: Promise.resolve({
         type: "DAILY",
@@ -88,17 +88,10 @@ it("offers Daily and filters its database query without retention labels", async
         resumeReport: "report",
       }),
     }),
+  ).rejects.toThrow(
+    "REDIRECT:/reports?client=client&type=DAILY&resumeReport=report",
   );
-  expect(html).toContain('<option value="DAILY" selected="">Daily</option>');
-  expect(m.reports).toHaveBeenCalledWith(
-    expect.objectContaining({
-      where: {
-        clientId: "client",
-        reportType: { in: ["DAILY", "DAY_BREAKDOWN"] },
-      },
-    }),
-  );
-  expect(html).not.toContain("Auto-delete");
+  expect(m.reports).not.toHaveBeenCalled();
 });
 it("redirects legacy client history to the unified library with filters", async () => {
   await expect(

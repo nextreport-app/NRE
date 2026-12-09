@@ -5,32 +5,72 @@ export function ReportClientChooser({
   clients,
   automation = false,
 }: {
-  clients: { id: string; accountName: string; activeSchedules: number }[];
+  clients: {
+    id: string;
+    accountName: string;
+    activeSchedules: number;
+    totalSchedules?: number;
+  }[];
   automation?: boolean;
 }) {
   const [query, setQuery] = useState("");
-  const shown = clients.filter((c) =>
-    c.accountName.toLowerCase().includes(query.trim().toLowerCase()),
+  const [activeOnly, setActiveOnly] = useState(false);
+  const shown = clients.filter(
+    (c) =>
+      c.accountName.toLowerCase().includes(query.trim().toLowerCase()) &&
+      (!activeOnly || c.activeSchedules > 0),
   );
   return (
     <section className="nre-report-client-chooser rounded-2xl border border-dash-border bg-dash-card p-5 sm:p-6">
       <h2 className="text-lg font-semibold">
-        {automation ? "Client automations" : "Choose a client"}
+        {automation ? "Report schedules by client" : "Choose a client"}
       </h2>
       <p className="mt-2 text-sm text-dash-ink-secondary">
         {automation
-          ? "Set up or manage recurring reports. Prepared drafts appear in Scheduled reports for review and sending."
+          ? "Choose a client to set a weekly or monthly schedule. Prepared reports appear in Review & send; nothing is emailed without your approval."
           : "Select the client for your new report."}
       </p>
-      <label className="mt-4 block">
-        <span className="sr-only">Find a client</span>
-        <input
-          className="min-h-11 w-full rounded-xl border border-dash-border bg-dash-bg px-4 py-2"
-          placeholder="Find a client…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </label>
+      {automation && (
+        <div className="nre-schedule-summary">
+          <span>
+            <strong>
+              {clients.filter((c) => c.activeSchedules > 0).length}
+            </strong>{" "}
+            clients with active schedules
+          </span>
+          <span>
+            <strong>
+              {clients.reduce((n, c) => n + c.activeSchedules, 0)}
+            </strong>{" "}
+            active schedules
+          </span>
+          <Link href="/reports?tab=scheduled">Review prepared reports →</Link>
+        </div>
+      )}
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <label className="min-w-0 flex-1">
+          <span className="sr-only">Find a client</span>
+          <input
+            className="min-h-11 w-full rounded-xl border border-dash-border bg-dash-bg px-4 py-2"
+            placeholder="Find a client…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        {automation && (
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={activeOnly}
+              onChange={(e) => setActiveOnly(e.target.checked)}
+            />
+            Active schedules only
+          </label>
+        )}
+      </div>
+      <p className="mt-3 text-xs text-dash-ink-secondary">
+        {shown.length} of {clients.length} clients
+      </p>
       <ul className="mt-4 divide-y divide-dash-border">
         {shown.map((c) => (
           <li
@@ -43,7 +83,9 @@ export function ReportClientChooser({
                 <p className="mt-1 text-sm text-dash-ink-secondary">
                   {c.activeSchedules
                     ? `${c.activeSchedules} active schedule${c.activeSchedules === 1 ? "" : "s"}`
-                    : "No active schedules"}
+                    : c.totalSchedules
+                      ? `${c.totalSchedules} paused schedule${c.totalSchedules === 1 ? "" : "s"}`
+                      : "Not scheduled"}
                 </p>
               )}
             </div>
@@ -55,7 +97,12 @@ export function ReportClientChooser({
                   : `/clients/${c.id}/reports/new`
               }
             >
-              {automation ? "Manage schedules" : "Create report"} →
+              {automation
+                ? (c.totalSchedules ?? c.activeSchedules)
+                  ? "Manage schedules"
+                  : "Set up schedule"
+                : "Create report"}{" "}
+              →
             </Link>
           </li>
         ))}

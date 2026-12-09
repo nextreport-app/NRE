@@ -1,6 +1,6 @@
 "use client";
 import { ReportManagementActions } from "./report-management-actions";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { buildShareReportAbsoluteUrl } from "@/lib/report-share-url";
 import { reportPreviewHref } from "@/lib/report-workflow";
@@ -25,6 +25,25 @@ export function ReportLibraryActions({
 }) {
   const [copied, setCopied] = useState(false),
     [error, setError] = useState(false);
+  const menuRef = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const outside = (event: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node))
+        menuRef.current.open = false;
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && menuRef.current?.open) {
+        menuRef.current.open = false;
+        menuRef.current.querySelector("summary")?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, []);
   const primary = pending
     ? reportPreviewHref(clientId, reportId, back)
     : shareToken
@@ -39,7 +58,19 @@ export function ReportLibraryActions({
         rel={pending ? undefined : "noopener noreferrer"}
       >
         {pending ? "Review draft" : "View report"}
-        {!pending && <span aria-hidden="true">↗</span>}
+        {!pending && (
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            aria-hidden="true"
+          >
+            <path d="M14 3h7v7M21 3 10 14M10 3H3v18h18v-7" />
+          </svg>
+        )}
       </a>
       {!pending && hasFile && (
         <a
@@ -49,8 +80,29 @@ export function ReportLibraryActions({
           Download PPTX
         </a>
       )}
-      <details className="nre-report-more">
-        <summary>More options</summary>
+      {!pending && shareToken && (
+        <button
+          className="nre-report-copy-link"
+          type="button"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(
+                buildShareReportAbsoluteUrl(shareToken),
+              );
+              setCopied(true);
+              setError(false);
+            } catch {
+              setError(true);
+            }
+          }}
+        >
+          {copied ? "Link copied" : "Copy link"}
+        </button>
+      )}
+      <details ref={menuRef} className="nre-report-menu">
+        <summary aria-label="Manage report">
+          Manage <span aria-hidden="true">⌄</span>
+        </summary>
         <div>
           {editable && (
             <Link
@@ -58,24 +110,6 @@ export function ReportLibraryActions({
             >
               Edit browser report
             </Link>
-          )}
-          {!pending && shareToken && (
-            <button
-              type="button"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(
-                    buildShareReportAbsoluteUrl(shareToken),
-                  );
-                  setCopied(true);
-                  setError(false);
-                } catch {
-                  setError(true);
-                }
-              }}
-            >
-              {copied ? "Link copied" : "Copy browser link"}
-            </button>
           )}
           {!pending &&
             slidesUrl &&
@@ -88,9 +122,9 @@ export function ReportLibraryActions({
           {!pending && (
             <ReportManagementActions clientId={clientId} reportId={reportId} />
           )}
-          {error && <span role="status">Could not copy the link.</span>}
         </div>
       </details>
+      {error && <span role="status">Could not copy the link.</span>}
     </div>
   );
 }

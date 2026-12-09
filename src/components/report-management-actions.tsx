@@ -43,7 +43,7 @@ export function ReportManagementActions({
           <button type="button" onClick={() => setMode("rename")}>
             Rename
           </button>
-          <button type="button" onClick={() => setMode("delete")}>
+          <button type="button" className="text-dash-error" onClick={() => setMode("delete")}>
             Delete report
           </button>
         </>

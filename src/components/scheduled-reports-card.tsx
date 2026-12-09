@@ -55,6 +55,7 @@ export function ScheduledReportsCard({
     const data = await r.json();
     if (!r.ok) throw Error(data.error ?? "Schedules could not load.");
     setView(data as View);
+    setError("");
   }, [url]);
   const pending = view?.schedules.some((s) =>
     s.runs.some((r) =>
@@ -92,8 +93,8 @@ export function ScheduledReportsCard({
       else if (body.action === "toggle")
         setNotice(
           body.enabled
-            ? "Automation resumed. Each report will wait for your review and Send."
-            : "Automation paused.",
+            ? "Schedule resumed. Each report will wait for your review and Send."
+            : "Schedule paused.",
         );
       else if (body.action === "prepare")
         setNotice(
@@ -112,36 +113,107 @@ export function ScheduledReportsCard({
   }
   return (
     <section id="scheduled-reports" className="space-y-5 text-dash-ink">
-      <div className="rounded-2xl border border-dash-border bg-dash-card p-5 sm:p-6">
-        <h2 className="text-lg font-semibold">Recurring report setup</h2>
-        <p className="mt-2 text-sm leading-relaxed text-dash-ink-secondary">
-          Choose the schedule, then select campaigns, confirm objectives and
-          finalize metrics in the report wizard. We’ll generate fresh reports on
-          that schedule and email you when they’re ready. You review each one,
-          then click Send.
-        </p>
-        <p className="mt-3 text-xs font-medium text-dash-ink-secondary">
-          Weekly and monthly reports can run together for the same client.
-        </p>
-        {view?.linked && !view.health.healthy && (
-          <p className="mt-3 text-sm text-dash-error">
-            {view.health.configured
-              ? "Scheduled processing is delayed. Existing drafts remain available in Scheduled reports."
-              : "New schedules are unavailable because the reporting service is not enabled. Existing drafts remain available in Scheduled reports."}{" "}
+      <div className="nre-schedule-intro rounded-2xl border border-dash-border bg-dash-card p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">
+              Schedules for {clientName}
+            </h2>
+            <p className="mt-2 text-sm text-dash-ink-secondary">
+              Prepare reports automatically. You decide when to send them.
+            </p>
+          </div>
+          <Link
+            href="/reports?tab=scheduled"
+            className="nre-report-action-secondary"
+          >
+            Review &amp; send →
+          </Link>
+        </div>
+        <ol
+          className="nre-schedule-steps"
+          aria-label="How scheduled reports work"
+        >
+          <li>
+            <span>1</span>
+            <div>
+              <strong>Set a schedule</strong>
+              <p>Choose frequency, campaigns and metrics.</p>
+            </div>
+          </li>
+          <li>
+            <span>2</span>
+            <div>
+              <strong>Get a prepared draft</strong>
+              <p>We notify you when it is ready.</p>
+            </div>
+          </li>
+          <li>
+            <span>3</span>
+            <div>
+              <strong>Review &amp; send</strong>
+              <p>Check the report and confirm recipients.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+      {view?.linked && !view.health.healthy && (
+        <aside
+          className="nre-schedule-service"
+          aria-label="Schedule service status"
+        >
+          <div>
+            <strong>
+              {view.health.configured
+                ? "Automatic preparation needs attention"
+                : "Automatic preparation is not enabled"}
+            </strong>
+            <p>
+              {view.health.configured
+                ? "The scheduling service has not checked in recently. New or resumed automatic schedules are unavailable until it reconnects."
+                : "The reporting service must be enabled before automatic schedules can run."}{" "}
+              You can still prepare an existing schedule manually or create a
+              one-off report.
+            </p>
+            {view.health.lastTickAt && (
+              <p className="text-xs">
+                Last service check-in:{" "}
+                {new Intl.DateTimeFormat("en", {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                  timeZone: view.timezone,
+                }).format(new Date(view.health.lastTickAt))}{" "}
+                · {view.timezone}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               disabled={busy}
-              className="min-h-11 underline disabled:opacity-50"
+              className={button}
               onClick={() => void load().catch((e) => setError(e.message))}
             >
-              Check again
+              Refresh status
             </button>
-          </p>
-        )}
-      </div>
+            <Link
+              className="nre-report-action-secondary"
+              href={`/clients/${clientId}/reports/new`}
+            >
+              Create one-off report
+            </Link>
+            <Link
+              href="/support"
+              className="inline-flex min-h-11 items-center text-sm font-medium text-dash-accent"
+            >
+              Get help with scheduling →
+            </Link>
+          </div>
+        </aside>
+      )}
       {!view && !error && (
         <p role="status" className="text-sm">
-          Loading automations…
+          Loading schedules…
         </p>
       )}
       {view && !view.linked && (
@@ -160,7 +232,6 @@ export function ScheduledReportsCard({
           {(["WEEKLY", "MONTHLY"] as const)
             .filter(
               (cadence) =>
-                view.health.healthy &&
                 !view.schedules.some((s) => s.settings.cadence === cadence),
             )
             .map((cadence) => (
@@ -176,12 +247,19 @@ export function ScheduledReportsCard({
                     ? "The last 7 days, on your chosen weekday."
                     : "Last month’s results, on your chosen day of the month."}
                 </p>
-                <Link
-                  href={`/clients/${clientId}/reports/new?automate=${cadence}`}
-                  className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-dash-accent px-4 py-2 text-sm font-semibold text-[#102033]"
-                >
-                  Set up {cadence === "WEEKLY" ? "weekly" : "monthly"} report →
-                </Link>
+                {view.health.healthy ? (
+                  <Link
+                    href={`/clients/${clientId}/reports/new?automate=${cadence}`}
+                    className="mt-4 nre-report-action-primary"
+                  >
+                    Set up {cadence === "WEEKLY" ? "weekly" : "monthly"} report
+                    →
+                  </Link>
+                ) : (
+                  <p className="mt-4 text-sm text-dash-ink-secondary">
+                    Available when automatic preparation is connected.
+                  </p>
+                )}
               </div>
             ))}
         </div>
@@ -204,7 +282,7 @@ export function ScheduledReportsCard({
       )}
       {!!view?.schedules.length && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-lg font-semibold">Your automations</h3>
+          <h3 className="text-lg font-semibold">Saved schedules</h3>
           <button
             type="button"
             className={`${button} gap-2`}
@@ -228,7 +306,7 @@ export function ScheduledReportsCard({
               <h3 className="font-semibold">
                 {cadenceLabel(s.settings.cadence)} report{" "}
                 <span className="ml-2 rounded-full border border-dash-border px-2 py-1 text-xs font-medium text-dash-ink-secondary">
-                  {s.enabled ? "On" : "Paused"}
+                  {s.enabled ? "Active" : "Paused"}
                 </span>
               </h3>
               <p className="mt-3 text-sm">
@@ -242,8 +320,18 @@ export function ScheduledReportsCard({
                   ({s.settings.timezone})
                 </span>
               </p>
+              {s.enabled && (
+                <p className="mt-2 text-sm text-dash-ink-secondary">
+                  Next preparation:{" "}
+                  {new Intl.DateTimeFormat("en", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                    timeZone: s.settings.timezone,
+                  }).format(new Date(s.nextRunAt))}
+                </p>
+              )}
               <p className="mt-2 break-words text-sm text-dash-ink-secondary">
-                Send to: {s.settings.recipients.join(", ")}
+                Recipients after approval: {s.settings.recipients.join(", ")}
               </p>
               <p className="mt-1 text-xs text-dash-ink-secondary">
                 {s.settings.campaignNames.length
@@ -299,7 +387,12 @@ export function ScheduledReportsCard({
             </div>
           </div>
           <p className="mt-4 border-t border-dash-border pt-4 text-sm text-dash-ink-secondary">
-            Prepared drafts and delivery history are in Scheduled reports.
+            <Link
+              href="/reports?tab=scheduled"
+              className="font-medium text-dash-accent"
+            >
+              View prepared drafts and delivery history →
+            </Link>
           </p>
         </div>
       ))}

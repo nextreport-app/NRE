@@ -5,27 +5,52 @@ export function ReportAreaNavigation({
   current: "history" | "scheduled" | "automation";
 }) {
   return (
-    <nav aria-label="Report area" className="mb-5 flex flex-wrap gap-2">
+    <nav aria-label="Report area" className="nre-report-area-nav mb-6">
       {[
-        { key: "history", href: "/reports", label: "Report library" },
+        {
+          key: "history",
+          href: "/reports",
+          label: "Report library",
+          description: "Completed reports",
+          path: "M4 5h16v15H4z M8 2v6 M16 2v6 M8 12h8 M8 16h5",
+        },
         {
           key: "scheduled",
           href: "/reports?tab=scheduled",
-          label: "Scheduled reports",
+          label: "Review & send",
+          description: "Scheduled report drafts",
+          path: "M4 4h16v16H4z M8 12l3 3 5-6",
         },
         {
           key: "automation",
           href: "/reports?tab=automation",
-          label: "Automations",
+          label: "Schedules",
+          description: "Recurring preparation",
+          path: "M4 5h16v15H4z M8 2v6 M16 2v6 M8 12h3v3H8z",
         },
       ].map((item) => (
         <Link
           key={item.key}
           href={item.href}
           aria-current={current === item.key ? "page" : undefined}
-          className={`inline-flex min-h-11 items-center rounded-xl border px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-dash-accent ${current === item.key ? "border-dash-accent bg-dash-accent text-[#102033]" : "border-dash-border bg-dash-card text-dash-ink-secondary hover:text-dash-ink"}`}
         >
-          {item.label}
+          <svg
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d={item.path} />
+          </svg>
+          <span>
+            <strong>{item.label}</strong>
+            <small>{item.description}</small>
+          </span>
         </Link>
       ))}
     </nav>
