@@ -796,3 +796,38 @@ html[data-site-area="workspace"] .nre-app-shell .nre-investigation-hero .nre-inv
 .nre-meta-trend-plot text[data-axis="secondary"] {fill:#9333ea;}
 html[data-site-theme="dark"] .nre-meta-trend-plot text[data-axis="primary"] {fill:#93c5fd;}
 html[data-site-theme="dark"] .nre-meta-trend-plot text[data-axis="secondary"] {fill:#d8b4fe;}
+/* Guided investigation: result-specific scope and progressive learning. */
+html[data-site-area="workspace"] .nre-app-shell .nre-investigation-hero {padding:20px 24px;}
+html[data-site-area="workspace"] .nre-app-shell .nre-investigation-hero h3 {font-size:clamp(22px,2.5vw,28px);margin:14px 0 8px;letter-spacing:-.4px;}
+html[data-site-area="workspace"] .nre-app-shell .nre-investigation-hero p {font-size:14px;}
+.nre-investigation-steps {margin-top:16px;}
+html[data-site-area="workspace"] .nre-app-shell .nre-investigation-hero .nre-investigation-open {margin-top:16px;}
+.nre-investigation-goals {display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 12px;}
+.nre-investigation-goals button {display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-height:62px;padding:12px 18px;border:1px solid var(--nre-dash-border,#cbd7eb);border-radius:12px;font-size:14px;font-weight:650;cursor:pointer;}
+.nre-investigation-goals button[aria-pressed="true"] {border-color:#6366f1;background:#6366f10f;box-shadow:inset 0 0 0 1px #6366f1;}
+.nre-investigation-goals button span {font-size:11px;font-weight:450;opacity:.75;}
+.nre-investigation-goals button:disabled {cursor:default;opacity:.6;}
+.nre-investigation-scope-note {font-size:12px;line-height:1.7;opacity:.9;margin-bottom:16px;}
+.nre-investigation-scope-note summary {cursor:pointer;text-decoration:underline;text-underline-offset:3px;margin-top:5px;}
+.nre-investigation-scope-note details>p {margin-top:8px;max-width:750px;}
+.nre-investigation-scope-note label {display:flex;align-items:center;gap:8px;margin-top:10px;}
+.nre-investigation-result-story {border-radius:14px;padding:18px 20px;background:#14b8a60b;border:1px solid #14b8a638;margin:15px 0;}
+.nre-investigation-result-story h4 {font-size:20px;line-height:1.5;}
+.nre-investigation-result-story p {font-size:13px;line-height:1.7;margin-top:5px;opacity:.8;}
+.nre-investigation-learning {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 20px;}
+.nre-investigation-learning>details {border:1px solid #6366f130;border-radius:13px;background:#6366f106;padding:16px;}
+.nre-investigation-learning summary {display:flex;align-items:center;gap:12px;font-size:14px;font-weight:650;cursor:pointer;list-style:none;}
+.nre-investigation-learning summary::-webkit-details-marker {display:none;}
+.nre-investigation-learning summary>span {display:flex;align-items:center;justify-content:center;width:28px;height:28px;flex-shrink:0;border-radius:9px;background:#6366f11a;color:#6366f1;}
+.nre-investigation-learning summary::after {content:"+";margin-left:auto;font-size:20px;font-weight:400;}
+.nre-investigation-learning details[open]>summary::after {content:"\2212";}
+.nre-investigation-learning p {font-size:13px;line-height:1.8;margin:14px 0;opacity:.85;}
+.nre-investigation-learning button {margin-top:5px;}
+.nre-investigation-small-sample {font-size:12px;line-height:1.7;padding:10px 14px;background:#f59e0b0f;border-radius:9px;margin-top:12px;}
+.nre-investigation-table {max-height:430px;overflow:auto;}
+.nre-investigation-table thead {position:sticky;top:0;z-index:1;background:var(--nre-dash-card,#fff);}
+html[data-site-theme="dark"] .nre-investigation-learning summary>span {color:#c7c9ff;}
+@media(max-width:700px){.nre-investigation-learning{grid-template-columns:1fr;}.nre-investigation-goals button{flex:1;min-width:125px;}.nre-investigation-result-story{padding:15px;}.nre-investigation-result-story h4{font-size:18px;}}
+.nre-investigation-table.is-single table {min-width:0;table-layout:fixed;}
+.nre-investigation-table.is-single tr>:first-child {width:43%;}
+@media(max-width:700px){.nre-investigation-table.is-single :is(th,td){padding:10px 8px;font-size:11px;}.nre-investigation-table.is-single td:last-child{min-width:0;}.nre-investigation-table.is-single th{overflow-wrap:anywhere;}}
