@@ -11,7 +11,7 @@ import {
   insightPreset,
   type InsightDateRange,
 } from "@/lib/performance-monitor/insight-periods";
-import { MetaDailyTrend } from "./meta-daily-trend";
+import { MetaDailyExplorer } from "./meta-daily-explorer";
 import { MetaPlacementComparison } from "./meta-placement-comparison";
 import { MetaInsightStories } from "./meta-insight-stories";
 import { trendStory } from "@/lib/performance-monitor/insight-stories";
@@ -418,13 +418,11 @@ function AnalysisPanel({
                       ),
                     ]}
                   />
-                  <MetaDailyTrend
+                  <MetaDailyExplorer
                     data={data}
                     metric={metric}
                     currency={currency}
-                    compact
-                    comparison={false}
-                    shade
+                    metrics={catalog}
                   />
                 </>
               )}
