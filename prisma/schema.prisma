@@ -13,6 +13,7 @@ datasource db {
 // ─────────────────────────── AUTH (Auth.js v5) ────────────────────────────
 
 model User {
+  performanceInvestigations PerformanceInvestigation[]
   performanceExperiments PerformanceExperiment[]
   socialConnections SocialConnection[]
   sharedMetaProfiles SharedMetaProfile[]
@@ -303,6 +304,7 @@ enum Platform {
 }
 
 model Client {
+  performanceInvestigations PerformanceInvestigation[]
   crmSource CrmSource?
   performanceExperiments PerformanceExperiment[]
   templateConversionRequests TemplateConversionRequest[]
@@ -1014,4 +1016,21 @@ model CrmSource {
   updatedAt     DateTime @updatedAt
 
   @@index([autoSync, lastAttemptAt], map: "CrmSource_auto_scan_idx")
+}
+
+// Evidence and decision are immutable; one optimistic, final learning review.
+model PerformanceInvestigation {
+  id String @id
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId String
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  sourceKey String
+  status String @default("observing")
+  version Int @default(1)
+  baselineJson String @db.Text
+  reviewJson String? @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([userId, clientId, sourceKey, createdAt], map: "PerformanceInvestigation_owner_source_idx")
 }

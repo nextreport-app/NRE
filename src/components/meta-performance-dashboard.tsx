@@ -1,4 +1,5 @@
 "use client";
+import { MetaInvestigationWorkspace } from "./meta-investigation-workspace";
 import { CampaignPerformanceSummary } from "./campaign-performance-summary";
 import { searchDateRange } from "@/lib/search-console/presentation";
 import { hasComparisonActivity } from "@/lib/performance-monitor/campaign-activity";
@@ -122,6 +123,20 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
         </div>
       </details>
 
+
+      {c.performance?.config.metaAdAccountId && (
+        <MetaInvestigationWorkspace
+          key={`${c.id}:${c.performance.config.metaAdAccountId}`}
+          clientId={c.id}
+          sourceKey={c.performance.config.metaAdAccountId.replace(/^act_/, "")}
+          facts={sourceFacts}
+          checkedAt={sourceCheckedAt}
+          currency={c.currency}
+          timezone={c.timezone}
+          fresh={fresh}
+          onRefreshComparison={onRefreshComparison}
+        />
+      )}
 
       <section
         aria-label="Campaign results"
