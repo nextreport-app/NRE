@@ -4,12 +4,10 @@ import { ScheduledReportsCard } from "@/components/scheduled-reports-card";
 import { redirect, notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { ReportLibraryActions } from "@/components/report-library-actions";
+import { ReportLibraryGroups } from "@/components/report-library-groups";
 import { INBOX_VIEWS, type InboxView } from "@/lib/report-schedules/inbox";
 import { ReportInbox } from "@/components/report-inbox";
 import { ReportAreaNavigation } from "@/components/report-area-navigation";
-import { formatReportGeneratedAt } from "@/lib/report-list-shared";
-import { defaultReportDisplayName } from "@/lib/nre/report-display-name";
 const PAGE_SIZE = 20;
 export default async function ReportsPage({
   searchParams,
@@ -24,6 +22,7 @@ export default async function ReportsPage({
     type?: string;
     from?: string;
     to?: string;
+    resumeReport?: string;
   }>;
 }) {
   const session = await auth();
@@ -42,8 +41,9 @@ export default async function ReportsPage({
           select: {
             id: true,
             accountName: true,
+            reportSchedules: { select: { enabled: true } },
             _count: {
-              select: { reportSchedules: { where: { enabled: true } } },
+              select: { reportSchedules: true },
             },
           },
         })
@@ -60,8 +60,13 @@ export default async function ReportsPage({
     "HISTORICAL",
     "CREATIVE",
     "BREAKDOWN",
+    "WEBSITE",
+    "QUARTER",
+    "YTD",
   ] as const;
-  const type = types.find((t) => t === sp.type);
+  const type = types.find(
+    (t) => t === (sp.type === "DAY_BREAKDOWN" ? "DAILY" : sp.type),
+  );
   const date = (raw: string | undefined, end = false) =>
     raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) && !Number.isNaN(Date.parse(raw))
       ? new Date(`${raw}T${end ? "23:59:59.999" : "00:00:00"}Z`)
@@ -141,6 +146,11 @@ export default async function ReportsPage({
       ...(from ? { from: sp.from } : {}),
       ...(to ? { to: sp.to } : {}),
       ...(selectedClient ? { client: selectedClient } : {}),
+      ...(sp.resumeReport &&
+      selectedClient &&
+      /^[a-z0-9-]+$/i.test(sp.resumeReport)
+        ? { resumeReport: sp.resumeReport }
+        : {}),
       ...(n > 1 ? { page: String(n) } : {}),
     });
     return `/reports${params.size ? "?" + params.toString() : ""}`;
@@ -157,13 +167,13 @@ export default async function ReportsPage({
             {choosing
               ? "Create a report for one client."
               : automation
-                ? "Manage recurring weekly and monthly reports."
+                ? "Set when recurring reports are prepared. You review each report before sending."
                 : scheduled
-                  ? "Review prepared drafts, then approve and send."
-                  : "All completed reports across your clients, newest first."}
+                  ? "Review reports prepared by your schedules and send them when ready."
+                  : "Find, open and share completed reports for every client."}
           </p>
         </div>
-        {library && (
+        {!choosing && (
           <Link
             href="/reports?task=create"
             className="nre-report-action-primary"
@@ -177,6 +187,16 @@ export default async function ReportsPage({
           automation ? "automation" : scheduled ? "scheduled" : "history"
         }
       />
+      {sp.resumeReport &&
+        selectedClient &&
+        /^[a-z0-9-]+$/i.test(sp.resumeReport) && (
+          <Link
+            className="mb-4 inline-block text-sm font-semibold text-dash-accent"
+            href={`/clients/${selectedClient}/reports/new?resumeReport=${encodeURIComponent(sp.resumeReport)}`}
+          >
+            ← Back to your report
+          </Link>
+        )}
       {selectedClient && (
         <div className="mb-5 flex flex-wrap items-center gap-3">
           <strong>{activeClient?.accountName}</strong>
@@ -199,7 +219,10 @@ export default async function ReportsPage({
           <ReportClientChooser
             clients={clients.map((c) => ({
               ...c,
-              activeSchedules: c._count.reportSchedules,
+              activeSchedules:
+                c.reportSchedules?.filter((s) => s.enabled).length ??
+                c._count.reportSchedules,
+              totalSchedules: c._count.reportSchedules,
             }))}
           />
         </>
@@ -215,7 +238,10 @@ export default async function ReportsPage({
             automation
             clients={clients.map((c) => ({
               ...c,
-              activeSchedules: c._count.reportSchedules,
+              activeSchedules:
+                c.reportSchedules?.filter((s) => s.enabled).length ??
+                c._count.reportSchedules,
+              totalSchedules: c._count.reportSchedules,
             }))}
           />
         )
@@ -239,12 +265,19 @@ export default async function ReportsPage({
             {selectedClient && (
               <input type="hidden" name="client" value={selectedClient} />
             )}
+            {sp.resumeReport && (
+              <input
+                type="hidden"
+                name="resumeReport"
+                value={sp.resumeReport}
+              />
+            )}
             <label className="min-w-0 flex-1">
               <span className="sr-only">Search reports or clients</span>
               <input
                 name="q"
                 defaultValue={q}
-                placeholder="Search all completed reports…"
+                placeholder="Search by client or report name…"
                 maxLength={100}
                 className="min-h-11 w-full rounded-xl border border-dash-border bg-dash-bg px-4 py-2 text-sm"
               />
@@ -257,11 +290,22 @@ export default async function ReportsPage({
                 className="block min-h-11 rounded-xl border border-dash-border bg-dash-bg px-3 text-sm"
               >
                 <option value="">All types</option>
-                {types.map((t) => (
-                  <option key={t} value={t}>
-                    {t.replaceAll("_", " ")}
-                  </option>
-                ))}
+                {types
+                  .filter((t) => t !== "DAY_BREAKDOWN")
+                  .map((t) => (
+                    <option key={t} value={t}>
+                      {(
+                        {
+                          WEBSITE: "Website traffic",
+                          QUARTER: "Quarterly",
+                          YTD: "Year to date",
+                          HISTORICAL: "Multi-month",
+                        } as Record<string, string>
+                      )[t] ??
+                        t.charAt(0) +
+                          t.slice(1).replaceAll("_", " ").toLowerCase()}
+                    </option>
+                  ))}
               </select>
             </label>
             <label className="text-xs">
@@ -298,76 +342,53 @@ export default async function ReportsPage({
               </Link>
             )}
           </form>
-          <p className="mb-3 text-xs text-dash-ink-secondary">
-            {total} report{total === 1 ? "" : "s"} completed · {from || to ? "selected dates" : "all dates"} · newest first
-          </p>
-          {reports.length ? (
-            <div className="space-y-3">
-              {reports.map((report) => {
-                const pendingApproval =
-                  report.status === "COMPLETE" &&
-                  report.requiresApproval &&
-                  !report.approvedAt;
-                const historyHref = `/reports?client=${encodeURIComponent(report.client.id)}`;
-                return (
-                  <article key={report.id} className="nre-report-library-card">
-                    <div className="min-w-0">
-                      <div className="nre-report-library-meta">
-                        <Link
-                          href={historyHref}
-                          title={`All reports for ${report.client.accountName}`}
-                        >
-                          {report.client.accountName}{" "}
-                          <span aria-hidden="true">›</span>
-                        </Link>
-                        <span>{report.reportType.replaceAll("_", " ")}</span>
-                      </div>
-                      <h2 className="mt-1 break-words text-base font-semibold">
-                        {report.displayName ??
-                          defaultReportDisplayName(
-                            report.reportType,
-                            report.weekStart,
-                            report.weekEnd,
-                          )}
-                      </h2>
-                      <p className="mt-2 text-[13px] text-dash-ink-secondary">
-                        <time
-                          dateTime={report.createdAt.toISOString()}
-                          title={report.client.timezone}
-                        >
-                          Generated{" "}
-                          {formatReportGeneratedAt(
-                            report.createdAt.toISOString(),
-                            report.client.timezone,
-                          )}
-                        </time>{" "}
-                        ·{" "}
-                        <span className="nre-report-status">
-                          {pendingApproval
-                            ? "Awaiting approval"
-                            : {
-                                COMPLETE: "Ready",
-                                PENDING: "Queued",
-                                GENERATING: "Generating",
-                                FAILED: "Failed",
-                              }[report.status]}
-                        </span>
-                      </p>
-                    </div>
-                    <ReportLibraryActions
-                      clientId={report.client.id}
-                      reportId={report.id}
-                      shareToken={pendingApproval ? null : report.shareToken}
-                      pending={pendingApproval}
-                      hasFile={!!report.filePath}
-                      back={returnHref}
-                      slidesUrl={report.slidesUrl}
-                      editable={report.reportType !== "COMPARISON"}
-                    />
-                  </article>
-                );
-              })}
+          <div className="nre-library-results-heading">
+            <div>
+              <h2 className="font-semibold">
+                {selectedClient
+                  ? "Client report library"
+                  : "All completed reports"}
+              </h2>
+              <p className="mt-1 text-sm text-dash-ink-secondary">
+                {total
+                  ? `Showing ${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, total)} of ${total} reports`
+                  : "0 reports"}{" "}
+                · {from || to ? "selected dates" : "all dates"} · grouped by
+                client
+              </p>
             </div>
+            <div className="text-xs text-dash-ink-secondary">
+              <p>Deleted and expired reports are excluded.</p>
+              {pages > 1 && (
+                <nav
+                  aria-label="Browse report pages"
+                  className="mt-2 flex flex-wrap items-center gap-3"
+                >
+                  {page > 1 && (
+                    <Link
+                      href={pageHref(page - 1)}
+                      className="font-semibold text-dash-accent"
+                    >
+                      ← Newer reports
+                    </Link>
+                  )}
+                  <span>
+                    Page {page} of {pages}
+                  </span>
+                  {page < pages && (
+                    <Link
+                      href={pageHref(page + 1)}
+                      className="font-semibold text-dash-accent"
+                    >
+                      Older reports →
+                    </Link>
+                  )}
+                </nav>
+              )}
+            </div>
+          </div>
+          {reports.length ? (
+            <ReportLibraryGroups reports={reports} back={returnHref} />
           ) : (
             <div className="rounded-xl border border-dash-border bg-dash-card p-6 text-sm">
               <p>

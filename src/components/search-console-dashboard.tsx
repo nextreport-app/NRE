@@ -899,11 +899,6 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
               kind="device"
             />
           </div>
-          <section aria-label="Internal and external links" className="mt-5 rounded-xl border border-dash-border bg-dash-card p-4">
-            <h2 className="text-lg font-semibold">Internal &amp; external links</h2>
-            <p className="mt-2 text-sm text-dash-ink-secondary">Google does not make its Links report available through the Search Console API. View linked pages, linking sites and anchor text directly in Search Console.</p>
-            <a className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-dash-accent" href={`https://search.google.com/search-console/links?resource_id=${encodeURIComponent(data.siteUrl)}`} target="_blank" rel="noopener noreferrer">Open Links in Search Console ↗</a>
-          </section>
           <a
             href={`https://search.google.com/search-console/performance/search-analytics?resource_id=${encodeURIComponent(data.siteUrl)}`}
             target="_blank"

@@ -7,7 +7,7 @@ import type { InboxItem, InboxView } from "@/lib/report-schedules/inbox";
 const button =
   "rounded-lg border border-dash-border px-3 py-2 text-sm disabled:opacity-50";
 const views: { key: InboxView; label: string }[] = [
-  { key: "todo", label: "Active drafts" },
+  { key: "todo", label: "All active" },
   { key: "ready", label: "Awaiting review" },
   { key: "approved", label: "Ready to send" },
   { key: "working", label: "In progress" },
@@ -170,89 +170,102 @@ export function ReportInbox({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           {embedded ? (
-            <h2 className="text-xl font-semibold">Review → approve → send</h2>
+            <h2 className="text-xl font-semibold">Scheduled report drafts</h2>
           ) : (
-            <h1 className="text-2xl font-bold">Scheduled reports</h1>
+            <h1 className="text-2xl font-bold">Review &amp; send</h1>
           )}
           <p className="mt-2 text-sm text-dash-ink-secondary">
-            Review reports across your clients, confirm the recipients, then
-            click Send.
+            Open a prepared report, check the recipients, then approve and send.
+            Completed reports stay in the Report library.
           </p>
         </div>
-        {!embedded && (
-          <Link className={button} href="/reports?tab=automation">
-            Manage automations
-          </Link>
-        )}
+        <Link className={button} href="/reports?tab=automation">
+          Manage schedules
+        </Link>
       </div>
-      <nav
-        aria-label="Report inbox views"
-        className="mt-5 flex flex-wrap gap-2"
-      >
-        {views.map((v) => (
-          <button
-            key={v.key}
-            aria-pressed={view === v.key}
+      <div className="nre-inbox-controls">
+        <label className="nre-review-status-filter">
+          <span className="text-xs font-medium text-dash-ink-secondary">
+            Status
+          </span>
+          <select
+            aria-label="Report status"
+            value={view}
             disabled={!!busy}
-            className={`${button} ${view === v.key ? "border-dash-accent text-dash-accent font-semibold" : ""}`}
-            onClick={() => {
-              if (view === v.key && page === 1) {
-                void load().catch((e) => setError(e.message));
-                return;
-              }
-              setView(v.key);
+            onChange={(e) => {
+              setView(e.target.value as InboxView);
               setPage(1);
               setData(null);
               setReviewed({});
             }}
+            className="min-h-11 w-full rounded-lg border border-dash-border bg-dash-bg px-3 text-sm"
           >
-            {v.label}
-            {data ? ` (${data.counts[v.key]})` : ""}
-          </button>
-        ))}
-      </nav>
-      <form
-        className="mt-4 flex flex-wrap gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (busy) return;
-          if (query === search.trim() && page === 1) {
-            void load().catch((e) => setError(e.message));
-            return;
-          }
-          setQuery(search.trim());
-          setPage(1);
-          setData(null);
-          setReviewed({});
-        }}
-      >
-        <input
-          disabled={!!busy}
-          aria-label="Find client"
-          placeholder="Find a client"
-          maxLength={100}
-          className="min-w-0 flex-1 rounded-lg border border-dash-border bg-dash-bg px-3 py-2 text-sm"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <button className={button} disabled={!!busy}>
-          Search
-        </button>
-        <button
-          type="button"
-          className={button}
-          disabled={!!busy || loading}
-          onClick={() => void load().catch((e) => setError(e.message))}
+            {views.map((v) => (
+              <option key={v.key} value={v.key}>
+                {v.label}
+                {data ? ` (${data.counts[v.key]})` : ""}
+              </option>
+            ))}
+          </select>
+        </label>
+        <form
+          className="flex min-w-0 flex-1 flex-wrap items-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (busy) return;
+            if (query === search.trim() && page === 1) {
+              void load().catch((e) => setError(e.message));
+              return;
+            }
+            setQuery(search.trim());
+            setPage(1);
+            setData(null);
+            setReviewed({});
+          }}
         >
-          Reload
-        </button>
-      </form>
-      {data && !data.health.healthy && (
-        <p className="mt-3 rounded-lg border border-dash-border p-3 text-xs text-dash-ink-secondary">
-          Automatic reporting is temporarily unavailable. Reports already here
-          can still be reviewed and sent.
-        </p>
-      )}
+          <label className="min-w-0 flex-1">
+            <span className="mb-1 block text-xs font-medium text-dash-ink-secondary">
+              Client
+            </span>
+            <input
+              disabled={!!busy}
+              aria-label="Find client"
+              placeholder="Find a client"
+              maxLength={100}
+              className="min-h-11 w-full min-w-0 rounded-lg border border-dash-border bg-dash-bg px-3 py-2 text-sm"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </label>
+          <button className={button} disabled={!!busy}>
+            Search
+          </button>
+          {query && (
+            <button
+              type="button"
+              className={button}
+              disabled={!!busy}
+              onClick={() => {
+                setSearch("");
+                setQuery("");
+                setPage(1);
+                setData(null);
+                setReviewed({});
+              }}
+            >
+              Clear
+            </button>
+          )}
+          <button
+            type="button"
+            className={button}
+            disabled={!!busy || loading}
+            onClick={() => void load().catch((e) => setError(e.message))}
+          >
+            Refresh
+          </button>
+        </form>
+      </div>
       {error && (
         <p role="alert" className="mt-3 text-sm text-amber-400">
           {error}
@@ -267,19 +280,35 @@ export function ReportInbox({
       {!loading && data && !data.items.length && (
         <div className="mt-5 rounded-xl border border-dash-border bg-dash-card p-5">
           <h2 className="font-semibold">
-            {query ? "No matching drafts" : "Nothing in this view"}
+            {query
+              ? "No matching drafts"
+              : view === "history"
+                ? "No sent or skipped reports yet"
+                : view === "todo"
+                  ? "You’re all caught up"
+                  : `No reports ${view === "ready" ? "awaiting review" : view === "approved" ? "ready to send" : view === "working" ? "in progress" : "needing attention"}`}
           </h2>
           <p className="mt-2 text-sm text-dash-ink-secondary">
-            Choose a client and save a schedule, then use Prepare now or enable
-            recurring preparation. Client emails always require approval and an
-            explicit send.
+            {query
+              ? "Try another client name or clear the search."
+              : view === "todo"
+                ? "Reports prepared by your schedules will appear here for review. Set up a schedule to get started, or create a one-off report."
+                : "Use All active to see current drafts, or manage your schedules."}
           </p>
           <Link
             href="/reports?tab=automation"
             className="mt-3 inline-block text-sm text-dash-accent"
           >
-            Choose a client to schedule →
+            Manage report schedules →
           </Link>
+          {!query && view === "todo" && (
+            <Link
+              href="/reports?task=create"
+              className="ml-4 mt-3 inline-block text-sm text-dash-accent"
+            >
+              Create a one-off report →
+            </Link>
+          )}
         </div>
       )}
       <div className="mt-4 space-y-4" aria-label="Scheduled report drafts">
@@ -334,7 +363,18 @@ export function ReportInbox({
                     target="_blank"
                     rel="noreferrer"
                   >
-                    Review draft ↗
+                    Review draft{" "}
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      aria-hidden="true"
+                    >
+                      <path d="M14 3h7v7M21 3 10 14M10 3H3v18h18v-7" />
+                    </svg>
                   </a>
                   <a
                     className="nre-report-action-secondary"
@@ -373,7 +413,7 @@ export function ReportInbox({
               <Link
                 href={`/reports?tab=automation&client=${encodeURIComponent(item.clientId)}`}
               >
-                Client automation →
+                Manage schedule →
               </Link>
             </div>
             {item.canApprove && item.report?.digest && (
@@ -393,7 +433,7 @@ export function ReportInbox({
                   I reviewed this report and its recipients.
                 </label>
                 <button
-                  className={`${button} mt-3 bg-dash-accent text-black`}
+                  className={`${button} mt-3 nre-report-action-primary`}
                   disabled={!!busy || reviewed[item.id] !== item.report.digest}
                   onClick={() => void action(item, "sendReviewed")}
                 >
@@ -426,7 +466,7 @@ export function ReportInbox({
                   <ReportDraftDrive reportId={item.report.id} onSaved={load} />
                 )}
                 <button
-                  className={`${button} mt-3 bg-dash-accent text-black`}
+                  className={`${button} mt-3 nre-report-action-primary`}
                   disabled={!!busy}
                   onClick={() => void action(item, "send")}
                 >
@@ -461,7 +501,7 @@ export function ReportInbox({
           </article>
         ))}
       </div>
-      {data && data.total > 0 && (
+      {data && data.pages > 1 && (
         <div className="mt-5 flex flex-wrap items-center gap-3 text-sm">
           <button
             className={button}
@@ -474,8 +514,8 @@ export function ReportInbox({
             Previous
           </button>
           <span>
-            Page {data.page} of {data.pages} · {data.total} reports · Oldest
-            first
+            Page {data.page} of {data.pages} · {data.total} report
+            {data.total === 1 ? "" : "s"} · Oldest first
           </span>
           <button
             className={button}
