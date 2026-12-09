@@ -663,3 +663,13 @@ html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-performanc
 html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-performance-report :is(h1,h2,h3,h4,.text-ink) {color:#eff0f5;}
 html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-performance-report .text-ink-muted {color:#adb3c0;}
 html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-performance-report .text-accent-orange {color:#f5b45a;}
+
+html[data-site-area="workspace"] .nre-app-shell .nre-dashboard-report-cta {
+  background: #0f766e;
+  border-color: #0f766e;
+  color: #ffffff;
+}
+html[data-site-area="workspace"] .nre-app-shell .nre-dashboard-report-cta:hover {
+  background: #115e59;
+  border-color: #115e59;
+}

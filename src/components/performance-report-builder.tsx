@@ -459,12 +459,6 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
                     {designNotice}
                   </p>
                 )}
-                <Link
-                  className="inline-block text-sm font-semibold text-dash-accent"
-                  href={`/reports?client=${encodeURIComponent(clientId)}`}
-                >
-                  Reports from {data.accountName} →
-                </Link>
               </div>
             </section>
           ) : (

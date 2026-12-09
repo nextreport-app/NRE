@@ -18,12 +18,11 @@ import {
 } from "../pptx/shapes";
 import { backgroundImage } from "../pptx/shapes";
 import {
-  buildPerformanceMetricSlideXml,
   buildSimpleTableSlide,
   buildWebsiteSlideRels,
 } from "../pptx/website-slides";
 import { slideSurfacePalette } from "../pptx/slide-surface-palette";
-import { performanceMetricCards } from "./design";
+import { performanceMetricCards, performanceMetricGuide } from "./design";
 import { ptToEmu } from "../pptx/ooxml";
 import {
   chartGeometry,
@@ -129,7 +128,7 @@ export async function renderPerformancePptx(
     );
     slides.push({ xml: buildBlankSlideXml(shapes), rels });
   };
-  // Keep the wizard background, with source-specific artwork and generous text boxes.
+  // Keep the wizard background with a quiet, text-first cover.
   resetShapeIdCounter();
   const cover = [
     backgroundImage({ relId: "rId2", ...template.background }),
@@ -145,8 +144,8 @@ export async function renderPerformancePptx(
       true,
       accent,
     ),
-    text(data.accountName, 48, 108, 540, 115, 38, true),
-    text(data.title, 48, 236, 540, 64, 23, false, muted),
+    text(data.accountName, 48, 108, 850, 115, 38, true),
+    text(data.title, 48, 236, 850, 64, 23, false, muted),
     roundedCard({
       x: 48,
       y: 342,
@@ -169,31 +168,6 @@ export async function renderPerformancePptx(
       muted,
     ),
   ];
-  // Editable analytics bars replace the unrelated Facebook illustration.
-  cover.push(
-    roundedCard({
-      x: 662,
-      y: 114,
-      w: 220,
-      h: 186,
-      fillHex: card,
-      strokeHex: palette.cardStroke,
-      radiusPt: 20,
-    }),
-  );
-  [56, 92, 132].forEach((height, i) =>
-    cover.push(
-      roundedCard({
-        x: 700 + i * 48,
-        y: 270 - height,
-        w: 28,
-        h: height,
-        fillHex: data.source === "ga4" ? "F9AB00" : "4285F4",
-        strokeHex: data.source === "ga4" ? "F9AB00" : "4285F4",
-        radiusPt: 10,
-      }),
-    ),
-  );
   cover.push(
     text(
       `${data.propertyName} · ${data.timezone}`,
@@ -223,7 +197,7 @@ export async function renderPerformancePptx(
     );
   slides.push({ xml: buildBlankSlideXml(cover), rels });
   let shapes: string[];
-  shapes = base("Performance summary");
+  shapes = base("Performance overview");
   shapes.push(
     roundedCard({
       x: 36,
@@ -242,26 +216,34 @@ export async function renderPerformancePptx(
       for (let offset = 0; offset < section.rows.length; offset += 8) {
         const rows = section.rows.slice(offset, offset + 8),
           metrics = performanceMetricCards({ ...section, rows });
-        const cards = metrics.map((m) => ({
-          key: m.key,
-          label: m.label,
-          value: m.value,
-        }));
-        slides.push({
-          xml: buildPerformanceMetricSlideXml(
-            template.campaign,
-            section.title + (offset ? " · continued" : ""),
-            reportRange(data.current),
-            cards,
-            light,
-          ).replaceAll(
-            "YOUR WEBSITE TRAFFIC REPORT",
-            data.source === "ga4"
-              ? "YOUR WEBSITE ANALYTICS REPORT"
-              : "YOUR SEARCH PERFORMANCE REPORT",
-          ),
-          rels: template.campaign.rels,
+        shapes = base(section.title + (offset ? " · continued" : ""));
+        metrics.forEach((metric, index) => {
+          const x = 36 + (index % 2) * 452,
+            y = 149 + Math.floor(index / 2) * 85;
+          shapes.push(
+            roundedCard({
+              x,
+              y,
+              w: 436,
+              h: 76,
+              fillHex: card,
+              strokeHex: palette.cardStroke,
+              radiusPt: 12,
+            }),
+            buildPictureShapeXml({
+              id: nextShapeId(),
+              name: "Metric icon",
+              relId: "rId3",
+              x: ptToEmu(x + 16),
+              y: ptToEmu(y + 25),
+              cx: ptToEmu(26),
+              cy: ptToEmu(26),
+            }),
+            text(metric.label, x + 56, y + 8, 364, 24, 15, true, muted),
+            text(metric.value, x + 56, y + 35, 364, 32, 24, true),
+          );
         });
+        push(shapes);
       }
     }
     // The matching wizard table surface retains previous values and changes.
@@ -412,6 +394,15 @@ export async function renderPerformancePptx(
       );
     push(shapes);
   }
+  shapes = base("Metric guide");
+  performanceMetricGuide(data.source).forEach(([term, definition], i) => {
+    const y = 144 + i * 58;
+    shapes.push(
+      text(term, 36, y, 210, 44, 16, true, accent),
+      text(definition, 258, y, 666, 50, 15),
+    );
+  });
+  push(shapes);
   return {
     buffer: await assemblePptx(template, slides),
     slideCount: slides.length,

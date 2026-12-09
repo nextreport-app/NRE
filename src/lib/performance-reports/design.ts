@@ -1,6 +1,6 @@
 import type { PerformanceReport } from "./model";
 import type { DynamicMetricValue } from "../nre/dynamic-metrics";
-export const PERFORMANCE_REPORT_DESIGN_VERSION = 3;
+export const PERFORMANCE_REPORT_DESIGN_VERSION = 4;
 export function performanceMetricCards(
   section: PerformanceReport["sections"][number],
 ): DynamicMetricValue[] {
@@ -24,4 +24,58 @@ export function performanceMetricIcon(metric: {
   if (/impressions|page views|duration/.test(label)) return "impressions";
   if (/rate|ctr/.test(label)) return "ctr";
   return "results";
+}
+
+/** Shared definitions travel with browser, PPTX and converted Slides exports. */
+export function performanceMetricGuide(source: PerformanceReport["source"]) {
+  return source === "ga4"
+    ? [
+        [
+          "GA4",
+          "Google Analytics 4, the source of this website activity report.",
+        ],
+        [
+          "Sessions",
+          "Visits to your website. A visitor can start more than one session.",
+        ],
+        [
+          "Active users",
+          "Distinct users who engaged with your website during the selected period.",
+        ],
+        [
+          "Engagement rate",
+          "The percentage of sessions lasting over 10 seconds, recording a key event, or viewing at least two pages or screens.",
+        ],
+        [
+          "Key events",
+          "Actions marked as important in your Analytics property; these depend on your tracking setup.",
+        ],
+        [
+          "Percentage points",
+          "The difference between two percentages: 60% versus 50% is an increase of 10 percentage points.",
+        ],
+      ]
+    : [
+        [
+          "GSC",
+          "Google Search Console, the source of this organic Google Search report.",
+        ],
+        ["Clicks", "Clicks from Google Search results to your website."],
+        [
+          "Impressions",
+          "How often a link to your website appeared in Google Search results.",
+        ],
+        [
+          "CTR",
+          "Click-through rate: clicks divided by impressions, expressed as a percentage.",
+        ],
+        [
+          "Average position",
+          "The average position of your topmost result. A lower number means a higher ranking.",
+        ],
+        [
+          "Percentage points",
+          "The difference between two percentages: 5% versus 3% is an increase of 2 percentage points.",
+        ],
+      ];
 }
