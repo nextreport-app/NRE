@@ -1,4 +1,5 @@
 "use client";
+import {usePerformanceCache} from './performance-cache-provider';
 import {useEffect,useEffectEvent,useRef,useState,type ReactNode} from 'react';
 import type {OverviewRow} from '@/lib/agency-overview';
 import type {PerformanceFacts} from '@/lib/performance-monitor/facts';
@@ -12,6 +13,7 @@ const primary='cursor-pointer inline-flex min-h-11 items-center justify-center r
 const equal=(a:unknown,b:unknown)=>JSON.stringify(a,(_,value)=>Array.isArray(value)?[...value].sort():value)===JSON.stringify(b,(_,value)=>Array.isArray(value)?[...value].sort():value);
 export type MetaDateControls = ReactNode | ((controls:{beforeSave:()=>Promise<boolean>;busy:boolean;disabled:boolean;dirty:boolean;resetControl:ReactNode})=>ReactNode);
 export function MetaDashboardExplorer({client:c,children,dateControls}:{client:OverviewRow;dateControls?:MetaDateControls;children:(facts:PerformanceFacts,metricKeys:string[]|null,scope:string,sourceCheckedAt:string|undefined,details:(campaignId:string)=>ReactNode)=>ReactNode}){
+ const sessionCache=usePerformanceCache();
  const source=c.performance!.facts!,request=useRef(0),lifecycle=useRef({active:true}),pendingSelection=useRef<DashboardCustomization|null>(null);
  const [draft,setDraft]=useState<DashboardCustomization>(defaultCustomization),[applied,setApplied]=useState<DashboardCustomization>(defaultCustomization),[facts,setFacts]=useState(source),[checkedAt,setCheckedAt]=useState(c.performance!.checkedAt),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(true),[preferencesFailed,setPreferencesFailed]=useState(false),[restoreAttempt,setRestoreAttempt]=useState(0),[revision,setRevision]=useState(0);
  const catalog=metricCatalog(source),available=source.campaigns.filter(campaign=>campaign.current.spend>0),dirty=!equal(draft,applied),scope=applied.filters.campaignIds===null?'Account totals':'Selected campaigns totals';
@@ -19,14 +21,13 @@ export function MetaDashboardExplorer({client:c,children,dateControls}:{client:O
  const restoreCustomization=useEffectEvent(async(value:DashboardCustomization)=>{const next=reconcileCustomization(value,source);setDraft(next);await apply(next,false,false);});
  useEffect(()=>{
   let active=true;const state=lifecycle.current;state.active=true;
-  fetch(`${base}/dashboard-customization`,{cache:'no-store'}).then(async response=>{
-   const data=await response.json();if(!response.ok)throw Error(data.error??'Customization could not load.');
+  sessionCache.read<{customization:DashboardCustomization|null}>(`${base}/dashboard-customization`,restoreAttempt>0).then(async data=>{
    if(!active)return;
    if(data.customization)await restoreCustomization(data.customization);
   }).catch(e=>{if(active){setError(e.message);setPreferencesFailed(true);}}).finally(()=>{if(active)setLoading(false);});
   return()=>{active=false;state.active=false;};
   // The component is keyed by client/account. Source changes are handled separately below.
- },[base,restoreAttempt]);
+ },[base,restoreAttempt,sessionCache]);
  const epoch=`${c.performance!.checkedAt}:${source.periodA.startIso}:${source.periodA.endIso}`;
  const sourceMarker=useRef(epoch);
  const syncSource=useEffectEvent(()=>{const next=reconcileCustomization(pendingSelection.current??applied,source);setDraft(reconcileCustomization(draft,source));void apply(next,true,false);});
@@ -47,7 +48,7 @@ export function MetaDashboardExplorer({client:c,children,dateControls}:{client:O
     updated=data.facts;
    }else if(!stageOnly&&next.filters.campaignIds!==null){updated=facts;asOf=checkedAt;}
    if(sequence!==request.current||!lifecycle.current.active)return false;
-   if(save){const response=await fetch(`${base}/dashboard-customization`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({customization:next,checkedAt:asOf})});const data=await response.json();if(!response.ok)throw Error(data.error??'Customization could not save.');}
+   if(save){const response=await fetch(`${base}/dashboard-customization`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({customization:next,checkedAt:asOf})});const data=await response.json();if(!response.ok)throw Error(data.error??'Customization could not save.');await sessionCache.read(`${base}/dashboard-customization`,true);}
    if(sequence!==request.current||!lifecycle.current.active)return false;
    if(stageOnly){pendingSelection.current=next;return true;}
    pendingSelection.current=null;

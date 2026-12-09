@@ -42,7 +42,7 @@ export async function openMetaDashboard(
     );
     if (!response.ok) throw Error("Could not set the performance dates.");
   }
-  if (!matches || (!client.performanceFresh && refreshExisting)) {
+  if (!matches || refreshExisting) {
     const response = await fetch(
       `/api/clients/${encodeURIComponent(client.id)}/performance-monitor`,
       {
@@ -52,6 +52,36 @@ export async function openMetaDashboard(
       },
     );
     const result = await response.json();
+    if (response.status === 429) {
+      rows = await read(true);
+      let current = rows.find((c) => c.id === clientId);
+      for (
+        let attempt = 0;
+        attempt < 120 && current?.performanceRefreshing;
+        attempt++
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+        rows = await read(true);
+        current = rows.find((c) => c.id === clientId);
+      }
+      const matching =
+        current &&
+        (period.days === "custom"
+          ? current.comparison.customStart === period.start &&
+            current.comparison.customEnd === period.end
+          : current.comparison.days === period.days &&
+            !current.comparison.customStart);
+      if (
+        !current?.performanceFresh ||
+        current.performanceRefreshing ||
+        !matching
+      )
+        throw Error(
+          current?.performance?.error ??
+            "The account update is not complete. Try Update again shortly.",
+        );
+      return rows;
+    }
     if (!response.ok || result.snapshot?.error)
       throw Error(
         result.error ?? result.snapshot?.error ?? "Performance could not load.",

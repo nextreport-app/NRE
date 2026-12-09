@@ -69,11 +69,15 @@ export function useSocialCacheScope() {
   return useContext(SocialCacheScope);
 }
 
+const warmDays=new Map<string,string>();
 /** Prepare the owner's selected Page in parallel with the client dashboards. */
 export async function warmSocialPerformance(
   owner: string,
   period: import("@/lib/performance-navigation").PerformancePeriod,
 ) {
+  const day=new Date().toISOString().slice(0,10);
+  if(warmDays.has(owner)&&warmDays.get(owner)!==day)clearSocialCache(owner,true);
+  warmDays.set(owner,day);
   const response = await socialFetch(owner, "/api/social/properties", {
     cache: "no-store",
   });
@@ -97,19 +101,27 @@ export async function warmSocialPerformance(
     preference.platform === "instagram" && page.hasInstagram
       ? "instagram"
       : "facebook";
-  await socialFetch(
-    owner,
-    `/api/social/properties/${encodeURIComponent(page.id)}/insights`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        platform,
-        ...(period.days === "custom"
-          ? { days: 30, start: period.start, end: period.end }
-          : { days: period.days }),
-        force: false,
-      }),
-    },
-  );
+  const query = {
+    platform,
+    ...(period.days === "custom"
+      ? { days: 30, start: period.start, end: period.end }
+      : { days: period.days }),
+  };
+  const post = (endpoint: string, body: unknown) =>
+    socialFetch(
+      owner,
+      `/api/social/properties/${encodeURIComponent(page.id)}/${endpoint}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      },
+    );
+  await Promise.allSettled([
+    post("insights", { ...query, force: false }),
+    post("content", { ...query, stories: false, force: false }),
+    ...(platform === "instagram"
+      ? [post("audience", { platform: "instagram", breakdown: "country" })]
+      : []),
+  ]);
 }

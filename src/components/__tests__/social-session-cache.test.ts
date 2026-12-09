@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { clearSocialCache, socialFetch } from "../social/session-cache";
+import { clearSocialCache, socialFetch, warmSocialPerformance } from "../social/session-cache";
 afterEach(() => {
   vi.unstubAllGlobals();
   clearSocialCache("a");
@@ -45,3 +45,11 @@ it("does not cache a failed request or repopulate invalidated data from an older
   expect(fetcher).toHaveBeenCalledTimes(3);
 });
 it("shares an in-flight warmup request with the visible dashboard",async()=>{let resolve!:(response:Response)=>void;const fetcher=vi.fn(()=>new Promise<Response>(r=>resolve=r));vi.stubGlobal("fetch",fetcher);const a=socialFetch("a","/warm-insights"),b=socialFetch("a","/warm-insights");expect(fetcher).toHaveBeenCalledTimes(1);resolve(Response.json({value:7}));expect(await (await a).json()).toEqual({value:7});expect(await (await b).json()).toEqual({value:7})});
+
+it("prepares social overview and initial content before the dashboard opens",async()=>{
+ const fetcher=vi.fn(async(url:string)=>Response.json(url==="/api/social/properties"?{connections:[{properties:[{id:"page",hasInstagram:false}]}]}:{fetchedAt:"2026-12-09T12:00:00Z"}));vi.stubGlobal("fetch",fetcher);
+ await warmSocialPerformance("a",{days:7});await warmSocialPerformance("a",{days:7});
+ expect(fetcher).toHaveBeenCalledTimes(3);
+ await socialFetch("a","/api/social/properties/page/insights",{method:"POST",body:JSON.stringify({platform:"facebook",days:7,force:false})});
+ expect(fetcher).toHaveBeenCalledTimes(3);
+});

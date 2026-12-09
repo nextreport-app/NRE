@@ -85,3 +85,14 @@ it("does not run provider work again when returning to the loaded seven-day dash
   );
   expect(fetcher).not.toHaveBeenCalled();
 });
+it("checks the selected account once on entry even when a saved comparison is fresh",async()=>{
+ const saved={...client("selected",7),performanceEnabled:true,performanceFresh:true};
+ const post=vi.fn(async(_url:string,_options:RequestInit)=>Response.json({snapshot:{checkedAt:"now"}}));vi.stubGlobal("fetch",post);
+ await openMetaDashboard("selected",{days:7},async()=>[saved]as never);
+ expect(post).toHaveBeenCalledTimes(1);expect(JSON.parse(String(post.mock.calls[0][1].body))).toEqual({action:"check"});
+});
+it("does not mistake a cooldown with stale data for a completed update",async()=>{
+ vi.stubGlobal("fetch",vi.fn(async()=>Response.json({error:"recent attempt"},{status:429})));
+ const saved={...client("selected",7),performanceEnabled:true,performanceFresh:false,performanceRefreshing:false};
+ await expect(openMetaDashboard("selected",{days:7},async()=>[saved]as never)).rejects.toThrow("not complete");
+});

@@ -7,6 +7,8 @@ import {
   type BudgetSnapshot,
 } from "@/lib/budget-monitor-facts";
 import { usePerformanceCache } from "./performance-cache-provider";
+import { PerformanceUpdateControl } from "./performance-update-control";
+import { loadMetaBudget } from "@/lib/performance-jobs";
 import { PERFORMANCE_DATA_EVENT } from "@/lib/performance-jobs";
 interface BudgetView {
   approvedBudget: number | null;
@@ -38,6 +40,7 @@ export function MetaBudgetPanel({
   const [view, setView] = useState<BudgetView | null>(null),
     [draft, setDraft] = useState<string | null>(null),
     [busy, setBusy] = useState(false),
+    [preparing, setPreparing] = useState(true),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
   const cache = usePerformanceCache();
@@ -64,6 +67,20 @@ export function MetaBudgetPanel({
       window.removeEventListener("focus", refresh);
     };
   }, [load, revision, cache, clientId]);
+  useEffect(() => {
+    let active = true;
+    void loadMetaBudget(cache.owner, clientId)
+      .then(() => load())
+      .catch((e) => {
+        if (active) setError(e.message);
+      })
+      .finally(() => {
+        if (active) setPreparing(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [cache, clientId, load]);
   useEffect(() => {
     onActivity?.(busy);
     return () => onActivity?.(false);
@@ -177,14 +194,13 @@ export function MetaBudgetPanel({
           </p>
         </div>
         {view && (
-          <button
-            type="button"
-            className="min-h-11 rounded-xl border border-dash-border bg-dash-card px-4 text-sm font-semibold disabled:opacity-50"
-            disabled={blocked || !view.linked || view.refreshing}
+          <PerformanceUpdateControl
+            busy={busy || preparing || !!view.refreshing}
+            disabled={blocked || !view.linked}
+            valid={fresh && !error && !snapshot?.metaBudgetError}
+            checkedAt={snapshot?.checkedAt}
             onClick={() => void save({ action: "check" })}
-          >
-            {busy || view.refreshing ? "Syncing…" : "Sync from Meta"}
-          </button>
+          />
         )}
       </div>
       {!view && !error && (
@@ -336,10 +352,13 @@ export function MetaBudgetPanel({
             </label>
           </div>
           {!!plan?.rows.length && (
-            <details className="mt-4 rounded-xl border border-dash-border bg-dash-card p-3">
-              <summary className="cursor-pointer text-sm font-semibold">
+            <section
+              aria-label="Synced campaign and ad-set budgets"
+              className="mt-4 rounded-xl border border-dash-border bg-dash-card p-3"
+            >
+              <h3 className="text-sm font-semibold">
                 Synced campaign and ad-set budgets
-              </summary>
+              </h3>
               <ul className="mt-2 divide-y divide-dash-border">
                 {plan.rows.map((row) => (
                   <li
@@ -357,7 +376,7 @@ export function MetaBudgetPanel({
                   </li>
                 ))}
               </ul>
-            </details>
+            </section>
           )}
           {snapshot && (
             <p className="mt-3 text-xs text-dash-ink-secondary">
