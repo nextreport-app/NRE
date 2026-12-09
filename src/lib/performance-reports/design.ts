@@ -1,6 +1,6 @@
 import type { PerformanceReport } from "./model";
 import type { DynamicMetricValue } from "../nre/dynamic-metrics";
-export const PERFORMANCE_REPORT_DESIGN_VERSION = 2;
+export const PERFORMANCE_REPORT_DESIGN_VERSION = 3;
 export function performanceMetricCards(
   section: PerformanceReport["sections"][number],
 ): DynamicMetricValue[] {

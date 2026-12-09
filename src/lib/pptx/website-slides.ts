@@ -1,3 +1,4 @@
+import { ptToEmu } from "./ooxml";
 import { performanceMetricIcon } from "../performance-reports/design";
 /**
  * Website Traffic (GA4) slide builders — separate from Meta/Google Ads render path.
@@ -140,6 +141,7 @@ export function buildSimpleTableSlide(
   background: TemplateBackgroundImage,
   palette: SlideSurfacePalette,
   footnote?: string,
+  readable = false,
 ): string {
   resetShapeIdCounter();
   const shapes: string[] = [];
@@ -171,8 +173,8 @@ export function buildSimpleTableSlide(
   );
 
   const tableTop = 88;
-  const rowH = 34;
-  const headerH = 36;
+  const rowH = readable ? 43 : 34;
+  const headerH = readable ? 42 : 36;
   let x = MARGIN;
   const totalW = columns.reduce((sum, c) => sum + c.widthPt, 0);
 
@@ -193,9 +195,9 @@ export function buildSimpleTableSlide(
         x: x + 8,
         y: tableTop + 10,
         w: col.widthPt - 16,
-        h: 16,
+        h: readable ? 25 : 16,
         text: col.header,
-        sizePt: 11,
+        sizePt: readable ? 14 : 11,
         bold: true,
         colorHex: palette.tableHeaderLabel,
         align: col.align ?? "l",
@@ -226,9 +228,9 @@ export function buildSimpleTableSlide(
           x: colX + 8,
           y: y + 9,
           w: col.widthPt - 16,
-          h: 16,
+          h: readable ? 25 : 16,
           text: cell,
-          sizePt: 11,
+          sizePt: readable ? 14 : 11,
           colorHex: palette.text,
           align: col.align ?? "l",
         }),
@@ -673,6 +675,43 @@ export function buildPerformanceMetricSlideXml(
     isLightTemplate,
     true,
   )
+    .replace(/sz="1500"/g, 'sz="1700"')
+    .replace(/sz="1300"/g, 'sz="1500"')
+    .replaceAll("AVG. SESSION DURATION", "AVG. SESSION TIME")
     .replaceAll("CAMPAIGN SUMMARY", "PERIOD SUMMARY")
-    .replaceAll("KEY INSIGHTS", "COMPARISON NOTES");
+    .replaceAll("KEY INSIGHTS", "COMPARISON NOTES")
+    .replace(/<p:sp>[\s\S]*?<\/p:sp>/g, (shape) => {
+      const plain = [...shape.matchAll(/<a:t>([^<]*)<\/a:t>/g)]
+        .map((m) => m[1])
+        .join("");
+      if (
+        cards.some(
+          (card) =>
+            card.label.toUpperCase() === plain ||
+            (plain === "AVG. SESSION TIME" &&
+              card.label.toLowerCase().includes("duration")),
+        )
+      ) {
+        return shape.replace(
+          /<a:ext cx="(\d+)" cy="\d+"/,
+          `<a:ext cx="$1" cy="${ptToEmu(36)}"`,
+        );
+      }
+      if (plain.startsWith("Selected-period values")) {
+        return shape.replace(
+          /<a:ext cx="(\d+)" cy="\d+"/,
+          `<a:ext cx="$1" cy="${ptToEmu(80)}"`,
+        );
+      }
+      if (/^(?:[\d$]|No change)/.test(plain) && shape.includes('sz="2100"')) {
+        return shape.replace(
+          /<a:off x="(\d+)" y="\d+"/,
+          `<a:off x="$1" y="${ptToEmu(145)}"`,
+        );
+      }
+      if (!shape.includes("COMPARISON NOTES")) return shape;
+      return shape
+        .replace(/<a:ext cx="\d+"/, `<a:ext cx="${ptToEmu(410)}"`)
+        .replace(/wrap="square"/g, 'wrap="none"');
+    });
 }

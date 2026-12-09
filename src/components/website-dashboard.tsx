@@ -495,7 +495,7 @@ function WebsiteDashboardView({
           aria-label="Website filters"
           className="mt-5 rounded-2xl border border-dash-border bg-dash-card p-4 shadow-sm sm:p-5"
         >
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             <div className="w-full min-w-0 lg:w-auto lg:flex-1">
               <p className="text-xs font-medium text-dash-ink-secondary">
                 Website / client
@@ -504,6 +504,17 @@ function WebsiteDashboardView({
                 {selected?.name ?? "Loading client…"}
               </h2>
             </div>
+            {selected && data && !busy && !entry?.refreshing && !error && !entry?.error &&
+              (days === "custom"
+                ? applied.days === "custom" && applied.start === customStart && applied.end === customEnd
+                : applied.days === days) && (
+                <Link
+                  className="nre-report-action-primary w-fit sm:self-end"
+                  href={dashboardReportHref(selected.id, "ga4", data)}
+                >
+                  Generate Analytics Report →
+                </Link>
+              )}
             <div className="flex w-full flex-wrap items-center gap-2">
               <div
                 className="flex max-w-full flex-wrap gap-2"
@@ -752,7 +763,6 @@ function WebsiteDashboardView({
           )}
           {data && (
             <>
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-dash-ink-secondary">Share these results with your client.</p>{!busy && !entry?.refreshing && !error && !entry?.error && (days === "custom" ? applied.days === "custom" && applied.start === customStart && applied.end === customEnd : applied.days === days) && <Link className="nre-report-action-primary" href={dashboardReportHref(selected.id,"ga4",data)}>Generate client report →</Link>}</div>
               <ComparisonPeriod
                 current={data.currentPeriod}
                 previous={data.previousPeriod}
