@@ -279,7 +279,8 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
               </div>
               <div className="space-y-5 p-5 sm:p-6">
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <ReportDownloadLink circularProgress
+                  <ReportDownloadLink
+                    circularProgress
                     href={result.downloadUrl}
                     className={WIZARD_REPORT_ACTIONS.primary}
                   >
@@ -302,7 +303,7 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
                       type="button"
                       className={`${WIZARD_REPORT_ACTIONS.secondary} nre-report-access-action`}
                       disabled={saving || busy}
-                      aria-busy={saving||undefined}
+                      aria-busy={saving || undefined}
                       onClick={() => void saveDrive()}
                     >
                       {saving ? (
@@ -523,22 +524,18 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
               </p>
             </section>
           )}
-          <div className="mt-6 overflow-hidden rounded-2xl border border-dash-border">
-            <PerformanceReportView
-              embedded
-              data={
-                result
-                  ? data
-                  : {
-                      ...data,
-                      sections: data.sections.filter((s) =>
-                        chosen.includes(s.key),
-                      ),
-                      trend: chosen.includes("trend") ? data.trend : undefined,
-                    }
-              }
-            />
-          </div>
+          {!result && (
+            <div className="mt-6 overflow-hidden rounded-2xl border border-dash-border">
+              <PerformanceReportView
+                embedded
+                data={{
+                  ...data,
+                  sections: data.sections.filter((s) => chosen.includes(s.key)),
+                  trend: chosen.includes("trend") ? data.trend : undefined,
+                }}
+              />
+            </div>
+          )}
         </>
       )}
     </div>

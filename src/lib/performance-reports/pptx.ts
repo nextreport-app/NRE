@@ -17,7 +17,6 @@ import {
   ellipse,
 } from "../pptx/shapes";
 import { backgroundImage } from "../pptx/shapes";
-import { buildCoverSlideXml } from "../pptx/fill-tags";
 import {
   buildPerformanceMetricSlideXml,
   buildSimpleTableSlide,
@@ -130,51 +129,99 @@ export async function renderPerformancePptx(
     );
     slides.push({ xml: buildBlankSlideXml(shapes), rels });
   };
-  const coverTemplate = {
-    ...template.cover,
-    xml: template.cover.xml.replace(/<p:sp>[\s\S]*?<\/p:sp>/g, (block) => {
-      const text = [...block.matchAll(/<a:t>([^<]*)<\/a:t>/g)]
-        .map((m) => m[1])
-        .join(" ");
-      if (!/Google\s+Analytics/i.test(text)) return block;
-      let first = true;
-      return block.replace(/<a:t>[^<]*<\/a:t>/g, () => {
-        const value = first ? "<a:t>Meta ADS</a:t>" : "<a:t></a:t>";
-        first = false;
-        return value;
-      });
-    }),
-  };
-  slides.push({
-    xml: buildCoverSlideXml(
-      coverTemplate,
-      {
-        accountName: data.accountName,
-        reportDate: data.propertyName,
-        dateRange: reportRange(data.current),
-        healthBadge: "",
-        healthScore: 0,
-        budgetSummary: `Compared with ${reportRange(data.previous)}`,
-      },
-      {
-        reportType: "WEBSITE",
-        reportTitle: data.title,
-        isLightTemplate: light,
-        agencyName:
-          data.reportBranding?.mode === "agency"
-            ? data.reportBranding.agencyName
-            : data.reportBranding?.mode === "hidden"
-              ? null
-              : "NextReport",
-      },
-    ).replaceAll(
-      "META ADS REPORT",
+  // Keep the wizard background, with source-specific artwork and generous text boxes.
+  resetShapeIdCounter();
+  const cover = [
+    backgroundImage({ relId: "rId2", ...template.background }),
+    text(
       data.source === "ga4"
         ? "GOOGLE ANALYTICS REPORT"
         : "GOOGLE SEARCH CONSOLE REPORT",
+      48,
+      48,
+      850,
+      30,
+      18,
+      true,
+      accent,
     ),
-    rels: template.cover.rels,
-  });
+    text(data.accountName, 48, 108, 540, 115, 38, true),
+    text(data.title, 48, 236, 540, 64, 23, false, muted),
+    roundedCard({
+      x: 48,
+      y: 342,
+      w: 864,
+      h: 142,
+      fillHex: card,
+      strokeHex: palette.cardStroke,
+      radiusPt: 14,
+    }),
+    text("Reporting period", 70, 358, 810, 26, 16, true, muted),
+    text(reportRange(data.current), 70, 391, 810, 32, 24, true),
+    text(
+      `Compared with ${reportRange(data.previous)}`,
+      70,
+      439,
+      810,
+      28,
+      17,
+      false,
+      muted,
+    ),
+  ];
+  // Editable analytics bars replace the unrelated Facebook illustration.
+  cover.push(
+    roundedCard({
+      x: 662,
+      y: 114,
+      w: 220,
+      h: 186,
+      fillHex: card,
+      strokeHex: palette.cardStroke,
+      radiusPt: 20,
+    }),
+  );
+  [56, 92, 132].forEach((height, i) =>
+    cover.push(
+      roundedCard({
+        x: 700 + i * 48,
+        y: 270 - height,
+        w: 28,
+        h: height,
+        fillHex: data.source === "ga4" ? "F9AB00" : "4285F4",
+        strokeHex: data.source === "ga4" ? "F9AB00" : "4285F4",
+        radiusPt: 10,
+      }),
+    ),
+  );
+  cover.push(
+    text(
+      `${data.propertyName} · ${data.timezone}`,
+      48,
+      501,
+      680,
+      24,
+      13,
+      false,
+      muted,
+    ),
+  );
+  if (data.reportBranding?.mode !== "hidden")
+    cover.push(
+      text(
+        data.reportBranding?.mode === "agency"
+          ? (data.reportBranding.agencyName ?? "")
+          : "NextReport",
+        744,
+        501,
+        168,
+        24,
+        13,
+        false,
+        muted,
+      ),
+    );
+  slides.push({ xml: buildBlankSlideXml(cover), rels });
   let shapes: string[];
   shapes = base("Performance summary");
   shapes.push(
@@ -253,6 +300,7 @@ export async function renderPerformancePptx(
             .some((r, i) => r.some((v, j) => v !== rows[i][j]))
             ? "Long labels are abbreviated; the browser report retains full labels."
             : undefined,
+          true,
         ),
         rels,
       });

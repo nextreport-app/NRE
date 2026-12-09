@@ -130,6 +130,14 @@ describe("dashboard report accuracy and delivery", () => {
           "Client &amp; Co",
         ),
       ).toBe(true);
+      const cover = await zip.file("ppt/slides/slide1.xml")!.async("string");
+      expect(cover.includes("Reporting period")).toBe(true);
+      expect(cover.includes('sz="2400"')).toBe(true);
+      expect(cover.match(/<p:pic[ >]/g)).toHaveLength(1); // background only; no Facebook artwork
+      const metricXml = await zip.file("ppt/slides/slide3.xml")!.async("string");
+      const notesHeading = metricXml.match(/<p:sp>[\s\S]*?COMPARISON NOTES[\s\S]*?<\/p:sp>/)?.[0] ?? "";
+      expect(notesHeading.includes('cx="5207000"')).toBe(true);
+      expect(xml.includes('sz="1400"')).toBe(true);
       expect(xml).not.toContain("NaN");
       expect(xml).not.toContain("undefined");
       fs.writeFileSync(
