@@ -4,6 +4,7 @@ import { readPerformancePeriod } from "@/lib/performance-navigation";
 import type { PerformancePeriod } from "@/lib/performance-navigation";
 import {
   loadPerformanceRange,
+  performanceRangeReady,
   PERFORMANCE_DATA_EVENT,
 } from "@/lib/performance-jobs";
 import { usePerformanceCache } from "./performance-cache-provider";
@@ -136,10 +137,10 @@ function WebsiteDashboardView({
   const clientId = initialClientId;
   const cache = usePerformanceCache();
   const [calendarRequest, setCalendarRequest] = useState(0);
-  const [applied, setApplied] = useState<PerformancePeriod>({ days: 7 });
-  const [storedView, setView] = useState<View | null>(null),
+  const [applied, setApplied] = useState<PerformancePeriod>({ days: 30 });
+  const [storedView, setView] = useState<View | null>(()=>cache.peekRead<View>(`/api/website-overview${clientId ? `?clientId=${encodeURIComponent(clientId)}` : ""}`)??null),
     [search, setSearch] = useState(""),
-    [days, setDays] = useState<7 | 30 | "custom">(7),
+    [days, setDays] = useState<7 | 30 | "custom">(30),
     [customStart, setCustomStart] = useState(""),
     [customEnd, setCustomEnd] = useState(""),
     [error, setError] = useState(""),
@@ -269,6 +270,7 @@ function WebsiteDashboardView({
       : { days },
   ) {
     if (!selected || busy) return;
+    if(!force&&performanceRangeReady(cache.owner,"website",clientId,requested)){setApplied(requested);return;}
     if (
       requested.days === "custom" &&
       !customWebsiteRangeSchema.safeParse({
@@ -331,12 +333,12 @@ function WebsiteDashboardView({
   const autoLoad = useEffectEvent(refresh);
   const initialRange = useRef<PerformancePeriod | null>(
     typeof window !== "undefined"
-      ? (readPerformancePeriod(window.location.search) ?? { days: 7 })
-      : { days: 7 },
+      ? (readPerformancePeriod(window.location.search) ?? { days: 30 })
+      : { days: 30 },
   );
   useEffect(() => {
     const timer = window.setTimeout(
-      () => void autoLoad(false, initialRange.current ?? { days: 7 }),
+      () => void autoLoad(false, initialRange.current ?? { days: 30 }),
       0,
     );
     return () => window.clearTimeout(timer);
@@ -548,7 +550,7 @@ function WebsiteDashboardView({
                   Custom dates
                 </button>
               </div>
-              {days !== "custom" && refreshControl}
+              {days !== "custom" && <div className="mt-3 w-full">{refreshControl}</div>}
             </div>
           </div>
           {days === "custom" && (
@@ -594,7 +596,7 @@ function WebsiteDashboardView({
             </div>
           )}
           {days === "custom" && (
-            <div className="mt-3 flex justify-end">{refreshControl}</div>
+            <div className="mt-3">{refreshControl}</div>
           )}
           {selected?.propertyId && connected && (
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-dash-border pt-3 text-xs text-dash-ink-secondary">

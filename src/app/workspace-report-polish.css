@@ -582,3 +582,6 @@ html[data-site-theme="dark"] .nre-report-share :is(a,button) { font-weight:650; 
 .nre-report-wizard .nre-report-access-action[aria-busy="true"] .nre-operation-ring:not([aria-valuenow]) circle:last-child { stroke-dasharray:25 100; stroke-linecap:round; }
 @keyframes nre-drive-saving-spin { to { transform:rotate(360deg); } }
 @media(prefers-reduced-motion:reduce){.nre-report-wizard .nre-report-access-action[aria-busy="true"] .nre-operation-ring{animation:none;}}
+
+.nre-search-trend { --nre-search-clicks:#2563eb; --nre-search-impressions:#7c3aed; }
+html[data-site-theme="dark"] .nre-search-trend { --nre-search-clicks:#8bb4ff; --nre-search-impressions:#c1a5ff; }

@@ -1,3 +1,9 @@
+import {
+  MetaAdsBrandIcon,
+  Ga4BrandIcon,
+  SearchConsoleBrandIcon,
+} from "./platform-brand-icons";
+import { MetaPlatformIcon } from "./meta-platform-icon";
 import type { ReactNode } from "react";
 import { OverviewNavigation } from "./overview-navigation";
 import { performanceDestinations } from "@/lib/performance-navigation";
@@ -26,6 +32,23 @@ export function PerformancePageHeader({
   return (
     <header>
       <h1 className="nre-performance-page-title flex flex-wrap items-center gap-2">
+        <span
+          aria-hidden="true"
+          className="inline-flex shrink-0 items-center gap-1"
+        >
+          {view === "meta" ? (
+            <MetaAdsBrandIcon />
+          ) : view === "website" ? (
+            <Ga4BrandIcon />
+          ) : view === "seo" ? (
+            <SearchConsoleBrandIcon />
+          ) : (
+            <>
+              <MetaPlatformIcon platform="facebook" />
+              <MetaPlatformIcon platform="instagram" />
+            </>
+          )}
+        </span>
         {destination.label}
         {badge}
       </h1>

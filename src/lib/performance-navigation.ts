@@ -30,6 +30,7 @@ const validDate = (value: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   Number.isFinite(Date.parse(value)) &&
   new Date(value).toISOString().slice(0, 10) === value;
+export function defaultPerformanceDays(path:string):7|30 {return path.endsWith("/meta-ads")?7:30;}
 export function readPerformancePeriod(
   search: string,
 ): PerformancePeriod | null {
@@ -54,7 +55,7 @@ export function performanceHref(path: string, search = "", clientId?: string) {
   const client = clientId ?? p.get("client") ?? p.get("contextClient");
   if (client) next.set("client", client);
   const period = readPerformancePeriod(search);
-  if (period && period.days !== 7) {
+  if (period && period.days !== defaultPerformanceDays(path)) {
     next.set("period", String(period.days));
     if (period.days === "custom") {
       next.set("start", period.start);

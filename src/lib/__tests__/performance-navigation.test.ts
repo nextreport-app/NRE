@@ -33,7 +33,7 @@ it("accepts only known internal dashboard destinations for remembered links", ()
     expect(safePerformanceHref(bad)).toBeNull();
   expect(
     safePerformanceHref("/performance/social?period=7&access_token=secret"),
-  ).toBe("/performance/social");
+  ).toBe("/performance/social?period=7");
 });
 it("validates calendar ranges and preserves presets as rolling presets", () => {
   expect(readPerformancePeriod("?period=7")).toEqual({ days: 7 });
@@ -47,4 +47,10 @@ it("validates calendar ranges and preserves presets as rolling presets", () => {
     expect(readPerformancePeriod(query)).toBeNull();
 });
 
-it('keeps the default seven-day preset out of canonical dashboard URLs',()=>{expect(performanceHref('/performance/social','period=7')).toBe('/performance/social');expect(performanceHref('/performance/meta-ads','client=one&period=7')).toBe('/performance/meta-ads?client=one');expect(performanceHref('/performance/google-analytics','period=30')).toContain('period=30')});
+it('keeps per-dashboard defaults out of URLs while retaining explicit alternatives',()=>{
+ expect(performanceHref('/performance/social','period=30')).toBe('/performance/social');
+ expect(performanceHref('/performance/social','period=7')).toBe('/performance/social?period=7');
+ expect(performanceHref('/performance/meta-ads','client=one&period=7')).toBe('/performance/meta-ads?client=one');
+ expect(performanceHref('/performance/google-analytics','period=30')).toBe('/performance/google-analytics');
+ expect(performanceHref('/performance/search-console','period=30')).toBe('/performance/search-console');
+});

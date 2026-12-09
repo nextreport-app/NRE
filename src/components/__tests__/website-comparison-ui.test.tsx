@@ -11,7 +11,7 @@ it("keeps an actual negative bounce-rate delta green", () => {
     <WebsiteMetricChange metric="bounceRate" current={0.2} previous={0.3} />,
   );
   expect(html).toContain("text-emerald-400");
-  expect(html).toContain("−10 pp");
+  expect(html).toContain("−10 percentage points");
   expect(
     renderToStaticMarkup(
       <WebsiteMetricChange metric="bounceRate" current={0.4} previous={0.3} />,
@@ -60,7 +60,7 @@ it("keeps channel change badges in the Change column only", async () => {
   const html=renderToStaticMarkup(<WebsiteChannelComparison data={data} fresh/>);
   const table=html.slice(html.indexOf("<table"),html.indexOf("</table>"));expect(table.match(/\+100%/g)).toHaveLength(1);
   expect(html).not.toContain("+200%");
-  expect(html).not.toContain("+25 pp");
+  expect(html).not.toContain("+25 percentage points");
   expect(html).not.toContain("Previous:");
   expect(html).toContain("Page views");
   expect(html).toContain("Change compares sessions with the previous period");

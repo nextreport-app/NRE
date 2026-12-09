@@ -8,6 +8,7 @@ import {
 } from "react";
 import {
   readPerformanceSession,
+  peekPerformanceSession,
   attemptPerformanceOnce,
   clearPerformanceSession,
   firstPerformanceVisit,
@@ -47,6 +48,7 @@ export function usePerformanceCache() {
       remove: (key: string) => deletePerformanceValue(owner, key),
       forget: (key: string) => forgetPerformanceVisit(owner, key),
       first: (key: string) => firstPerformanceVisit(owner, key),
+      peekRead:<T,>(url:string)=>peekPerformanceSession<T>(owner,url),
       read: <T,>(url: string, force = false) =>
         readPerformanceSession<T>(owner, url, force),
       once: (key: string, run: () => Promise<unknown>) =>

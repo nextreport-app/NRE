@@ -69,15 +69,20 @@ export function useSocialCacheScope() {
   return useContext(SocialCacheScope);
 }
 
-const warmDays=new Map<string,string>();
+const warmDays = new Map<string, number>();
 /** Prepare the owner's selected Page in parallel with the client dashboards. */
 export async function warmSocialPerformance(
   owner: string,
   period: import("@/lib/performance-navigation").PerformancePeriod,
 ) {
-  const day=new Date().toISOString().slice(0,10);
-  if(warmDays.has(owner)&&warmDays.get(owner)!==day)clearSocialCache(owner,true);
-  warmDays.set(owner,day);
+  const day = Date.now();
+  if (warmDays.has(owner) && day - (warmDays.get(owner) ?? 0) >= 60 * 60 * 1000)
+    clearSocialCache(owner, true);
+  if (
+    !warmDays.has(owner) ||
+    day - (warmDays.get(owner) ?? 0) >= 60 * 60 * 1000
+  )
+    warmDays.set(owner, day);
   const response = await socialFetch(owner, "/api/social/properties", {
     cache: "no-store",
   });
@@ -124,4 +129,10 @@ export async function warmSocialPerformance(
       ? [post("audience", { platform: "instagram", breakdown: "country" })]
       : []),
   ]);
+  if (typeof window !== "undefined")
+    window.dispatchEvent(
+      new CustomEvent("nextreport:performance-data", {
+        detail: { owner, key: "social:prepared" },
+      }),
+    );
 }

@@ -106,10 +106,10 @@ function SocialDashboardContent({
       days: 7 | 30;
       start?: string;
       end?: string;
-    }>({ days: 7 }),
+    }>({ days: 30 }),
     [insightStatus,setInsightStatus]=useState<{busy:boolean;checkedAt?:string;error?:string}>({busy:true}),
     [calendarRequest,setCalendarRequest]=useState(0),
-    [draftDays,setDraftDays]=useState<7|30>(7),
+    [draftDays,setDraftDays]=useState<7|30>(30),
     [start, setStart] = useState(savedView?.start ?? ""),
     [end, setEnd] = useState(savedView?.end ?? ""),
     [custom, setCustom] = useState(false),
@@ -120,6 +120,7 @@ function SocialDashboardContent({
   useEffect(() => {
     writeSocialCache(viewerId, "view", { period, start, end, custom, mode });
   }, [viewerId, period, start, end, custom, mode]);
+  useEffect(()=>{const prepared=(event:Event)=>{const detail=(event as CustomEvent).detail;if(detail?.owner===viewerId&&detail.key==="social:prepared")setRevision(v=>v+1);};window.addEventListener("nextreport:performance-data",prepared);return()=>window.removeEventListener("nextreport:performance-data",prepared);},[viewerId]);
   const refreshConnections = useCallback(() => {
     clearSocialCache(viewerId);
     setReload((value) => value + 1);

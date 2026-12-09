@@ -31,6 +31,15 @@ export function PerformanceWarmup({
     return () =>
       window.removeEventListener("nextreport:connections-changed", changed);
   }, []);
+  useEffect(() => {
+    const timer = window.setInterval(
+      () => {
+        if (document.visibilityState === "visible") setRevision((v) => v + 1);
+      },
+      60 * 60 * 1000,
+    );
+    return () => window.clearInterval(timer);
+  }, []);
   const cache = usePerformanceCache(),
     path = usePathname(),
     search = usePerformanceSearch();
@@ -39,11 +48,13 @@ export function PerformanceWarmup({
       token = params.get("client") ?? params.get("contextClient"),
       slugs = performanceClientSlugs(clients),
       client = clients.find((c) => c.id === token || slugs.get(c.id) === token),
-      period = readPerformancePeriod(search) ?? { days: 7 };
+      period = readPerformancePeriod(search) ?? {
+        days: path.endsWith("/meta-ads") ? 7 : 30,
+      };
     const work: Promise<unknown>[] = [
       warmSocialPerformance(
         cache.owner,
-        path.endsWith("/social") ? period : { days: 7 },
+        path.endsWith("/social") ? period : { days: 30 },
       ),
     ];
     const targets = client
@@ -68,13 +79,15 @@ export function PerformanceWarmup({
             cache.owner,
             "website",
             c.id,
-            client && path.endsWith("/google-analytics") ? period : { days: 7 },
+            client && path.endsWith("/google-analytics")
+              ? period
+              : { days: 30 },
           ),
           loadPerformanceRange(
             cache.owner,
             "search",
             c.id,
-            client && path.endsWith("/search-console") ? period : { days: 7 },
+            client && path.endsWith("/search-console") ? period : { days: 30 },
           ),
         ]);
       }),
