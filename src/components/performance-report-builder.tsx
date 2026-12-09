@@ -1,5 +1,21 @@
 "use client";
 import Link from "next/link";
+import { WIZARD_REPORT_ACTIONS } from "./report-export-styles";
+import {
+  PptxDownloadIcon,
+  GoogleDriveIcon,
+  LinkIcon,
+  WhatsAppBrandIcon,
+  MailIcon,
+  CopyIcon,
+} from "./report-upload-wizard/ui/icons";
+import {
+  buildClientReportWhatsAppShareUrl,
+  buildClientReportMailtoShareUrl,
+  buildShareReportAbsoluteUrl,
+} from "./report-upload-wizard/utils";
+import { PERFORMANCE_REPORT_DESIGN_VERSION } from "@/lib/performance-reports/design";
+import { Ga4BrandIcon, SearchConsoleBrandIcon } from "./platform-brand-icons";
 import { safePerformanceHref } from "@/lib/performance-navigation";
 import { useEffect, useState } from "react";
 import { PerformanceReportView } from "./performance-report-view";
@@ -17,6 +33,7 @@ type Result = {
   downloadUrl: string;
   slidesUrl?: string | null;
   slideCount?: number;
+  designVersion?: number;
 };
 export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
   const [data, setData] = useState<PerformanceReport | null>(null),
@@ -28,7 +45,8 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
     [copied, setCopied] = useState(false),
     [folder, setFolder] = useState(""),
     [connected, setConnected] = useState(false),
-    [inputBack, setInputBack] = useState<string | null>(null);
+    [inputBack, setInputBack] = useState<string | null>(null),
+    [designNotice, setDesignNotice] = useState("");
   const endpoint = `/api/clients/${encodeURIComponent(clientId)}/performance-report`;
   useEffect(() => {
     const controller = new AbortController();
@@ -132,6 +150,34 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
       setBusy(false);
     }
   }
+  async function refreshDesign() {
+    if (!result || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "refreshDesign",
+          reportId: result.reportId,
+        }),
+      });
+      const value = await response.json();
+      if (!response.ok)
+        throw Error(value.error ?? "Could not refresh report design.");
+      setResult(value);
+      setDesignNotice(
+        "Design refreshed. Download the updated PPTX or save a new Google Slides copy. Existing Drive copies keep their original design.",
+      );
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "Could not refresh report design.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
   async function saveDrive() {
     if (!result || saving) return;
     const folderId = extractDriveFolderIdFromLink(folder);
@@ -161,7 +207,10 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
     }
   }
   return (
-    <div className="nre-performance-report-builder mx-auto max-w-5xl text-dash-ink">
+    <div
+      className="nre-performance-report-builder nre-report-wizard mx-auto max-w-5xl text-dash-ink"
+      data-wizard-step="4"
+    >
       <Link
         href={data || inputBack ? back : "/reports"}
         className="text-sm font-semibold text-dash-accent"
@@ -188,7 +237,7 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
               {data.title}
             </p>
             <h1 className="mt-2 text-2xl font-bold">
-              {result ? "Report ready" : "Review your client report"}
+              {result ? data.accountName : "Review your client report"}
             </h1>
             <p className="mt-2 text-sm text-dash-ink-secondary">
               {data.accountName} · {reportRange(data.current)} · versus{" "}
@@ -196,11 +245,11 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
             </p>
           </header>
           {result ? (
-            <section className="nre-performance-report-delivery rounded-2xl border border-dash-border bg-dash-card p-5 sm:p-6">
-              <div className="flex items-center gap-3">
+            <section className="nre-performance-report-delivery nre-wizard-generate-success overflow-hidden rounded-2xl border border-dash-border bg-dash-card">
+              <div className="nre-wizard-generate-success__header flex items-start gap-4 p-6">
                 <span
                   aria-hidden="true"
-                  className="nre-performance-report-ready-check flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+                  className="nre-performance-report-ready-check mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
                 >
                   <svg
                     width="24"
@@ -214,66 +263,167 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
                   </svg>
                 </span>
                 <div>
-                  <h2 className="text-xl font-bold">
-                    One less task. One client-ready report.
+                  <p className="nre-success-eyebrow mb-2 text-xs font-semibold uppercase tracking-widest text-emerald-700">
+                    Nicely done
+                  </p>
+                  <h2 className="nre-wizard-generate-success__title text-2xl font-bold">
+                    Report ready
                   </h2>
-                  <p className="mt-1 text-sm">
-                    Download, open in Google Slides, or share the browser
-                    report.
+                  <p className="mt-2 text-base text-dash-ink-secondary">
+                    One less task. One client-ready report.
+                  </p>
+                  <p className="mt-4 text-sm">
+                    {data.title} · {reportRange(data.current)}
                   </p>
                 </div>
               </div>
-              <div className="mt-5 flex flex-wrap gap-3">
-                <ReportDownloadLink
-                  href={result.downloadUrl}
-                  className="nre-report-action-primary"
-                >
-                  Download PPTX
-                </ReportDownloadLink>
+              <div className="space-y-5 p-5 sm:p-6">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <ReportDownloadLink circularProgress
+                    href={result.downloadUrl}
+                    className={WIZARD_REPORT_ACTIONS.primary}
+                  >
+                    <PptxDownloadIcon />
+                    Download PPTX
+                  </ReportDownloadLink>
+                  {result.slidesUrl ? (
+                    <a
+                      className={`${WIZARD_REPORT_ACTIONS.secondary} nre-report-access-action`}
+                      href={result.slidesUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <GoogleDriveIcon monochrome />
+                      Open in Google Slides
+                      <ReportExternalIcon />
+                    </a>
+                  ) : connected ? (
+                    <button
+                      type="button"
+                      className={`${WIZARD_REPORT_ACTIONS.secondary} nre-report-access-action`}
+                      disabled={saving || busy}
+                      aria-busy={saving||undefined}
+                      onClick={() => void saveDrive()}
+                    >
+                      {saving ? (
+                        <OperationProgressRing label="Saving report to Drive" />
+                      ) : (
+                        <GoogleDriveIcon monochrome />
+                      )}
+                      {saving ? "Saving…" : "Save as Google Slides"}
+                    </button>
+                  ) : (
+                    <Link
+                      href={`/api/google-drive/connect?clientId=${encodeURIComponent(clientId)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="nre-report-action-secondary"
+                    >
+                      <GoogleDriveIcon />
+                      Connect Google Drive
+                      <ReportExternalIcon />
+                    </Link>
+                  )}
+                </div>
+                <p className="text-xs text-dash-ink-secondary">
+                  Edit your downloaded PPTX in PowerPoint or your saved Google
+                  Slides copy in Slides.
+                </p>
                 {result.shareToken && (
-                  <a
-                    className="nre-report-action-secondary"
-                    href={`/r/${result.shareToken}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    View browser report <ReportExternalIcon />
-                  </a>
+                  <section className="nre-report-share space-y-4 rounded-xl border border-dash-border bg-dash-bg p-4 sm:p-5">
+                    <h3 className="flex items-center gap-2 font-semibold">
+                      <LinkIcon />
+                      Share browser report
+                    </h3>
+                    <p className="text-sm text-dash-ink-secondary">
+                      Anyone with this link can view the report.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <div className="flex min-w-0 flex-1 items-center rounded-lg border border-dash-border bg-dash-card px-3 py-3 font-mono text-xs text-dash-accent">
+                        <span className="break-all">
+                          {buildShareReportAbsoluteUrl(
+                            result.shareToken,
+                          ).replace(/^https?:\/\//, "")}
+                        </span>
+                      </div>
+                      <a
+                        className="nre-report-action-primary"
+                        href={`/r/${result.shareToken}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        View browser report
+                        <ReportExternalIcon />
+                      </a>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <a
+                        className={`${WIZARD_REPORT_ACTIONS.chip} nre-share-whatsapp`}
+                        href={buildClientReportWhatsAppShareUrl({
+                          clientName: data.accountName,
+                          reportTitle: data.title,
+                          reportTypeLabel: data.title,
+                          platformLabel:
+                            data.source === "ga4"
+                              ? "Google Analytics"
+                              : "Google Search Console",
+                          dateRangeLabel: reportRange(data.current),
+                          reportUrl: buildShareReportAbsoluteUrl(
+                            result.shareToken,
+                          ),
+                        })}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <WhatsAppBrandIcon />
+                        WhatsApp
+                      </a>
+                      <a
+                        className={`${WIZARD_REPORT_ACTIONS.chip} nre-share-email`}
+                        href={buildClientReportMailtoShareUrl({
+                          clientName: data.accountName,
+                          reportTitle: data.title,
+                          reportTypeLabel: data.title,
+                          platformLabel:
+                            data.source === "ga4"
+                              ? "Google Analytics"
+                              : "Google Search Console",
+                          dateRangeLabel: reportRange(data.current),
+                          reportUrl: buildShareReportAbsoluteUrl(
+                            result.shareToken,
+                          ),
+                        })}
+                      >
+                        <MailIcon />
+                        Email
+                      </a>
+                      <button
+                        type="button"
+                        className={`${WIZARD_REPORT_ACTIONS.chip} nre-share-copy`}
+                        onClick={async () => {
+                          try {
+                            await navigator.clipboard.writeText(
+                              buildShareReportAbsoluteUrl(result.shareToken!),
+                            );
+                            setCopied(true);
+                          } catch {
+                            setError("Could not copy the browser link.");
+                          }
+                        }}
+                      >
+                        <CopyIcon />
+                        {copied ? "Link copied ✓" : "Copy browser link"}
+                      </button>
+                    </div>
+                  </section>
                 )}
-                {result.shareToken && (
-                  <button
-                    type="button"
-                    className="nre-report-action-secondary"
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(
-                          `${location.origin}/r/${result.shareToken}`,
-                        );
-                        setCopied(true);
-                      } catch {
-                        setError("Could not copy the browser link.");
-                      }
-                    }}
-                  >
-                    {copied ? "Link copied ✓" : "Copy browser link"}
-                  </button>
-                )}
-              </div>
-              <div className="mt-5 border-t border-dash-border pt-4">
-                <h3 className="font-semibold">Google Slides</h3>
-                {result.slidesUrl ? (
-                  <a
-                    className="nre-report-action-primary mt-3"
-                    href={result.slidesUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Open in Google Slides <ReportExternalIcon />
-                  </a>
-                ) : connected ? (
-                  <>
+                {connected && !result.slidesUrl && (
+                  <details className="rounded-xl border border-dash-border p-4">
+                    <summary className="cursor-pointer text-sm font-medium">
+                      Google Drive save location · Change folder
+                    </summary>
                     <label className="mt-3 block text-sm">
-                      Save to Google Drive folder
+                      Google Drive folder link
                       <input
                         value={folder}
                         onChange={(e) => setFolder(e.target.value)}
@@ -281,38 +431,53 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
                         className="mt-2 min-h-11 w-full rounded-xl border border-dash-border bg-dash-bg px-3"
                       />
                     </label>
-                    <button
-                      className="nre-report-action-primary mt-3"
-                      disabled={saving}
-                      onClick={() => void saveDrive()}
-                    >
-                      {saving && (
-                        <OperationProgressRing label="Saving report to Drive" />
-                      )}
-                      {saving ? "Saving…" : "Save as Google Slides"}
-                    </button>
-                  </>
-                ) : (
-                  <Link
-                    className="nre-report-action-secondary mt-3"
-                    href={`/api/google-drive/connect?clientId=${encodeURIComponent(clientId)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Connect Google Drive <ReportExternalIcon />
-                  </Link>
+                  </details>
                 )}
+                {(result.designVersion ?? 1) <
+                  PERFORMANCE_REPORT_DESIGN_VERSION && (
+                  <div className="rounded-xl border border-dash-border p-4">
+                    <p className="text-sm">
+                      This deck uses the previous report design.
+                    </p>
+                    <button
+                      type="button"
+                      className="nre-report-action-secondary mt-3"
+                      disabled={busy || saving}
+                      onClick={() => void refreshDesign()}
+                    >
+                      {busy ? "Refreshing design…" : "Refresh report design"}
+                    </button>
+                    <p className="mt-2 text-xs text-dash-ink-secondary">
+                      Keeps the same saved data and dates. Save a new Slides
+                      copy after refreshing.
+                    </p>
+                  </div>
+                )}
+                {designNotice && (
+                  <p role="status" className="text-sm text-dash-ink-secondary">
+                    {designNotice}
+                  </p>
+                )}
+                <Link
+                  className="inline-block text-sm font-semibold text-dash-accent"
+                  href={`/reports?client=${encodeURIComponent(clientId)}`}
+                >
+                  Reports from {data.accountName} →
+                </Link>
               </div>
-              <Link
-                className="mt-5 inline-block text-sm font-semibold text-dash-accent"
-                href={`/reports?client=${encodeURIComponent(clientId)}`}
-              >
-                Reports from {data.accountName} →
-              </Link>
             </section>
           ) : (
             <section className="rounded-2xl border border-dash-border bg-dash-card p-5">
-              <h2 className="font-semibold">Choose report sections</h2>
+              <h2 className="flex items-center gap-3 text-lg font-semibold">
+                <span className="inline-flex">
+                  {data.source === "ga4" ? (
+                    <Ga4BrandIcon />
+                  ) : (
+                    <SearchConsoleBrandIcon />
+                  )}
+                </span>
+                Choose report sections
+              </h2>
               <p className="mt-2 text-sm text-dash-ink-secondary">
                 The preview uses the data you viewed. Unavailable sections are
                 omitted. Your report includes a summary and source notes.

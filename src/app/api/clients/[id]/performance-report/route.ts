@@ -1,3 +1,6 @@
+import { randomUUID } from "node:crypto";
+import { queueBlobDeletions } from "@/lib/blob-deletion-outbox";
+import { PERFORMANCE_REPORT_DESIGN_VERSION } from "@/lib/performance-reports/design";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -69,6 +72,7 @@ export async function GET(
             reportId: report.id,
             shareToken: report.shareToken,
             slidesUrl: report.slidesUrl,
+            designVersion: data.designVersion ?? 1,
             downloadUrl: `/api/reports/${report.id}/download`,
           },
         },
@@ -128,9 +132,84 @@ export async function POST(
   if (guard) return guard;
   const throttle = await enforceWizardLimits(session.user.id);
   if (throttle) return throttle;
-  const parsed = reportRequestSchema.safeParse(
-    await req.json().catch(() => null),
-  );
+  const body = await req.json().catch(() => null);
+  if (body?.action === "refreshDesign") {
+    try {
+      const { id } = await params;
+      const existing = await prisma.report.findFirst({
+        where: {
+          id: typeof body.reportId === "string" ? body.reportId : "",
+          clientId: id,
+          status: "COMPLETE",
+          requiresApproval: false,
+          client: { userId: session.user.id },
+        },
+        include: { client: true },
+      });
+      let data: unknown = null;
+      try {
+        data = JSON.parse(existing?.summaryJson ?? "null");
+      } catch {}
+      if (!existing || !isPerformanceReport(data))
+        return NextResponse.json(
+          { error: "Report not found" },
+          { status: 404 },
+        );
+      const refreshed = {
+        ...data,
+        designVersion: PERFORMANCE_REPORT_DESIGN_VERSION,
+      };
+      const { buffer, slideCount } = await renderPerformancePptx(
+        refreshed,
+        existing.client.template,
+      );
+      const filePath = await saveReportFile(
+        `${existing.id}_design_${randomUUID()}`,
+        buffer,
+      );
+      const saved = await prisma.$transaction(async (tx) => {
+        const updated = await tx.report.updateMany({
+          where: {
+            id: existing.id,
+            clientId: id,
+            status: "COMPLETE",
+            requiresApproval: false,
+            summaryJson: existing.summaryJson,
+            filePath: existing.filePath,
+            client: { userId: session.user.id },
+          },
+          data: {
+            filePath,
+            summaryJson: JSON.stringify(refreshed),
+            slidesUrl: null,
+          },
+        });
+        await queueBlobDeletions(
+          tx,
+          updated.count ? [existing.filePath] : [filePath],
+        );
+        return updated.count;
+      });
+      if (!saved)
+        return NextResponse.json(
+          {
+            error: "This report changed. Reload before refreshing its design.",
+          },
+          { status: 409 },
+        );
+      return NextResponse.json({
+        reportId: existing.id,
+        shareToken: existing.shareToken,
+        slidesUrl: null,
+        downloadUrl: `/api/reports/${existing.id}/download`,
+        slideCount,
+        designVersion: PERFORMANCE_REPORT_DESIGN_VERSION,
+      });
+    } catch (error) {
+      return apiErrorResponse(error, "performance-report:refresh-design");
+    }
+  }
+  const parsed = reportRequestSchema.safeParse(body);
   if (!parsed.success)
     return NextResponse.json(
       { error: "Choose valid dashboard dates and report sections." },
@@ -144,6 +223,7 @@ export async function POST(
         id,
         parsed.data,
       );
+    data.designVersion = PERFORMANCE_REPORT_DESIGN_VERSION;
     const name = `${data.title} — ${reportRange(data.current)}`,
       fileName =
         `${client.accountName} - ${data.title} - ${data.current.startIso} to ${data.current.endIso}.pptx`.replace(
@@ -179,6 +259,7 @@ export async function POST(
       shareToken: report.shareToken,
       downloadUrl: `/api/reports/${report.id}/download`,
       slideCount,
+      designVersion: PERFORMANCE_REPORT_DESIGN_VERSION,
     });
   } catch (e) {
     if (reportId)

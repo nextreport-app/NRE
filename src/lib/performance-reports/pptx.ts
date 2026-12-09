@@ -1,3 +1,6 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import { buildPictureShapeXml } from "../pptx/embed-image";
 import {
   loadTemplate,
   assemblePptx,
@@ -13,8 +16,16 @@ import {
   nextShapeId,
   ellipse,
 } from "../pptx/shapes";
+import { backgroundImage } from "../pptx/shapes";
+import { buildCoverSlideXml } from "../pptx/fill-tags";
+import {
+  buildPerformanceMetricSlideXml,
+  buildSimpleTableSlide,
+  buildWebsiteSlideRels,
+} from "../pptx/website-slides";
+import { slideSurfacePalette } from "../pptx/slide-surface-palette";
+import { performanceMetricCards } from "./design";
 import { ptToEmu } from "../pptx/ooxml";
-import { preparedByCoverLine } from "../report-branding";
 import {
   chartGeometry,
   reportRange,
@@ -31,12 +42,20 @@ export async function renderPerformancePptx(
     light = theme === "LIGHT";
   const ink = light ? "102C54" : "F0F5FF",
     muted = light ? "52647D" : "B8C7DD",
-    bg = light ? "F4F8FF" : "122033",
-    card = light ? "FFFFFF" : "1D3048",
-    accent = light ? "2563EB" : "8BB4FF";
+    card = light ? "FFFFFF" : "111F35",
+    accent = light ? "0D1B2E" : "F6AD55";
   const slides: SlideToInsert[] = [];
-  const rels =
-    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout2.xml"/></Relationships>';
+  const rels = buildWebsiteSlideRels(template.background.mediaTarget).replace(
+    "</Relationships>",
+    '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/performance-section-icon.png"/></Relationships>',
+  );
+  template.staticFiles.set(
+    "ppt/media/performance-section-icon.png",
+    await fs.readFile(
+      path.join(process.cwd(), "public", "metric-icons", "results.png"),
+    ),
+  );
+  const palette = slideSurfacePalette(light);
   const text = (
     text: string,
     x: number,
@@ -63,9 +82,27 @@ export async function renderPerformancePptx(
   const base = (title: string) => {
     resetShapeIdCounter();
     return [
-      rectangle({ x: 0, y: 0, w: 960, h: 540, fillHex: bg }),
+      backgroundImage({ relId: "rId2", ...template.background }),
       text(data.title.toUpperCase(), 36, 20, 700, 20, 10, true, accent),
-      text(title, 36, 53, 888, 50, 27, true),
+      roundedCard({
+        x: 36,
+        y: 56,
+        w: 30,
+        h: 30,
+        fillHex: "111F35",
+        strokeHex: palette.cardStroke,
+        radiusPt: 7,
+      }),
+      buildPictureShapeXml({
+        id: nextShapeId(),
+        name: "Section icon",
+        relId: "rId3",
+        x: ptToEmu(42),
+        y: ptToEmu(62),
+        cx: ptToEmu(18),
+        cy: ptToEmu(18),
+      }),
+      text(title, 78, 53, 846, 50, 27, true),
       text(
         `${reportRange(data.current)}  |  ${data.timezone}`,
         36,
@@ -93,35 +130,52 @@ export async function renderPerformancePptx(
     );
     slides.push({ xml: buildBlankSlideXml(shapes), rels });
   };
-  let shapes = base(data.title);
-  shapes.push(
-    text(
-      data.accountName.length > 120
-        ? data.accountName.slice(0, 117) + "…"
-        : data.accountName,
-      36,
-      175,
-      888,
-      85,
-      data.accountName.length > 45 ? 24 : 34,
-      true,
+  const coverTemplate = {
+    ...template.cover,
+    xml: template.cover.xml.replace(/<p:sp>[\s\S]*?<\/p:sp>/g, (block) => {
+      const text = [...block.matchAll(/<a:t>([^<]*)<\/a:t>/g)]
+        .map((m) => m[1])
+        .join(" ");
+      if (!/Google\s+Analytics/i.test(text)) return block;
+      let first = true;
+      return block.replace(/<a:t>[^<]*<\/a:t>/g, () => {
+        const value = first ? "<a:t>Meta ADS</a:t>" : "<a:t></a:t>";
+        first = false;
+        return value;
+      });
+    }),
+  };
+  slides.push({
+    xml: buildCoverSlideXml(
+      coverTemplate,
+      {
+        accountName: data.accountName,
+        reportDate: data.propertyName,
+        dateRange: reportRange(data.current),
+        healthBadge: "",
+        healthScore: 0,
+        budgetSummary: `Compared with ${reportRange(data.previous)}`,
+      },
+      {
+        reportType: "WEBSITE",
+        reportTitle: data.title,
+        isLightTemplate: light,
+        agencyName:
+          data.reportBranding?.mode === "agency"
+            ? data.reportBranding.agencyName
+            : data.reportBranding?.mode === "hidden"
+              ? null
+              : "NextReport",
+      },
+    ).replaceAll(
+      "META ADS REPORT",
+      data.source === "ga4"
+        ? "GOOGLE ANALYTICS REPORT"
+        : "GOOGLE SEARCH CONSOLE REPORT",
     ),
-    text(data.propertyName, 36, 254, 888, 50, 16, false, muted),
-    text(`Compared with ${reportRange(data.previous)}`, 36, 324, 888, 30, 17),
-    text(
-      preparedByCoverLine(
-        data.reportBranding ?? { mode: "nextreport", agencyName: null },
-      ) ?? "",
-      36,
-      400,
-      888,
-      35,
-      15,
-      false,
-      muted,
-    ),
-  );
-  push(shapes);
+    rels: template.cover.rels,
+  });
+  let shapes: string[];
   shapes = base("Performance summary");
   shapes.push(
     roundedCard({
@@ -137,47 +191,71 @@ export async function renderPerformancePptx(
   );
   push(shapes);
   for (const section of data.sections) {
-    for (let offset = 0; offset < section.rows.length; offset += 8) {
-      shapes = base(
-        section.title +
-          (section.rows.length > 8 ? ` · ${Math.floor(offset / 8) + 1}` : ""),
-      );
-      const n = section.columns.length,
-        labelW = n === 2 ? 650 : n === 5 ? 400 : 390,
-        widths = [labelW, ...Array(n - 1).fill((888 - labelW) / (n - 1))];
-      let x = 36;
-      section.columns.forEach((c, i) => {
-        shapes.push(text(c, x + 8, 150, widths[i] - 16, 30, 12, true, accent));
-        x += widths[i];
-      });
-      section.rows.slice(offset, offset + 8).forEach((row, i) => {
-        const y = 186 + i * 37;
-        shapes.push(
-          rectangle({
-            x: 36,
-            y,
-            w: 888,
-            h: 36,
-            fillHex: i % 2 === 0 ? card : bg,
-          }),
-        );
-        let cx = 36;
-        row.forEach((c, j) => {
-          const label = c.length > 125 ? c.slice(0, 122) + "…" : c;
-          shapes.push(
-            text(
-              label,
-              cx + 8,
-              y + 4,
-              widths[j] - 16,
-              30,
-              j === 0 ? 10.5 : 11.5,
-            ),
-          );
-          cx += widths[j];
+    if (section.key === "overview") {
+      for (let offset = 0; offset < section.rows.length; offset += 8) {
+        const rows = section.rows.slice(offset, offset + 8),
+          metrics = performanceMetricCards({ ...section, rows });
+        const cards = metrics.map((m) => ({
+          key: m.key,
+          label: m.label,
+          value: m.value,
+        }));
+        slides.push({
+          xml: buildPerformanceMetricSlideXml(
+            template.campaign,
+            section.title + (offset ? " · continued" : ""),
+            reportRange(data.current),
+            cards,
+            light,
+          ).replaceAll(
+            "YOUR WEBSITE TRAFFIC REPORT",
+            data.source === "ga4"
+              ? "YOUR WEBSITE ANALYTICS REPORT"
+              : "YOUR SEARCH PERFORMANCE REPORT",
+          ),
+          rels: template.campaign.rels,
         });
+      }
+    }
+    // The matching wizard table surface retains previous values and changes.
+    for (let offset = 0; offset < section.rows.length; offset += 8) {
+      const n = section.columns.length,
+        labelW = n === 2 ? 620 : n === 5 ? 350 : 360,
+        widths = [
+          labelW,
+          ...Array(n - 1).fill(Math.floor((880 - labelW) / (n - 1))),
+        ];
+      widths[n - 1] += 880 - widths.reduce((sum, value) => sum + value, 0);
+      const rows = section.rows
+        .slice(offset, offset + 8)
+        .map((row) =>
+          row.map((value, i) =>
+            value.length > (i === 0 ? Math.floor((widths[0] - 16) / 6) : 60)
+              ? value.slice(
+                  0,
+                  i === 0 ? Math.floor((widths[0] - 16) / 6) - 3 : 57,
+                ) + "…"
+              : value,
+          ),
+        );
+      slides.push({
+        xml: buildSimpleTableSlide(
+          section.title +
+            (section.key === "overview" ? " · period comparison" : "") +
+            (section.rows.length > 8 ? ` · ${Math.floor(offset / 8) + 1}` : ""),
+          reportRange(data.current),
+          section.columns.map((header, i) => ({ header, widthPt: widths[i] })),
+          rows,
+          template.background,
+          palette,
+          section.rows
+            .slice(offset, offset + 8)
+            .some((r, i) => r.some((v, j) => v !== rows[i][j]))
+            ? "Long labels are abbreviated; the browser report retains full labels."
+            : undefined,
+        ),
+        rels,
       });
-      push(shapes);
     }
   }
   if (data.trend) {

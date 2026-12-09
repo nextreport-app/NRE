@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-html-link-for-pages -- Client switching intentionally loads a fresh document so the completed wizard cannot survive navigation. */
 "use client";
+import {WIZARD_REPORT_ACTIONS} from "@/components/report-export-styles";
 import { OperationProgressRing } from "@/components/operation-progress-ring";
 import {ReportDownloadLink} from "@/components/report-download-link";
 import { formatClientTimestamp } from "@/lib/client-date-format";
@@ -32,14 +33,9 @@ import {
 import { formatRelativeReportDate } from "@/lib/client-display";
 import type { ReportTypeValue } from "../types";
 
-const chipClass =
-  "nre-wizard-success-secondary inline-flex items-center justify-center gap-1.5 rounded-lg border border-dash-border bg-dash-sidebar/60 px-3 py-2.5 text-[14px] font-medium text-dash-ink transition-colors hover:bg-dash-border/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent disabled:pointer-events-none disabled:opacity-50";
-
-const primaryActionClass =
-  "nre-wizard-success-primary inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg border border-dash-accent/45 px-3 py-2.5 text-[14px] font-semibold text-dash-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent";
-
-const secondaryExportClass =
-  "nre-wizard-success-secondary inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg border border-dash-border bg-dash-sidebar/60 px-3 py-2.5 text-[14px] font-medium text-dash-ink transition-colors hover:bg-dash-border/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent disabled:pointer-events-none disabled:opacity-50";
+const chipClass=WIZARD_REPORT_ACTIONS.chip;
+const primaryActionClass=WIZARD_REPORT_ACTIONS.primary;
+const secondaryExportClass=WIZARD_REPORT_ACTIONS.secondary;
 
 const sectionTitleClass =
   "text-sm font-semibold text-dash-ink";

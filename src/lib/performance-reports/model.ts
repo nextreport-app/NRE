@@ -55,6 +55,7 @@ const series = z.object({
 });
 export const performanceReportSchema = z.object({
   version: z.literal(1),
+  designVersion:z.number().int().optional(),
   kind: z.literal("performance"),
   source: z.enum(["ga4", "search-console"]),
   title: z.string(),

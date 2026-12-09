@@ -13,3 +13,11 @@ Generated files use the existing `WEBSITE` report family and capacity/trial/subs
 Public `/r/[token]` and authenticated report preview support this document kind. Existing publication/approval guards still apply. Unsupported ads copy editing is hidden and direct edit URLs redirect to the read-only preview. Users can choose included sections before generation, edit the downloaded deck, or edit a converted Google Slides copy. Reopening a generated result reads the saved report and does not generate a second copy. Drive connections are rechecked when returning focus from OAuth.
 
 Tests cover snapshot ownership and connection binding, exact dates including 30/90-day custom ranges, replacement conflicts, null/zero behavior, XML escaping, pagination, native chart paths, guards/refund on generation failure, library classification and public publication. Browser checks use mocked provider/delivery responses; live Drive conversion requires a connected Google account.
+
+## Wizard design parity (design version 2)
+
+The browser uses the wizard's `SlideCard` and `MetricGrid` components, canvas, cover treatment, icon assets, typography and public download header. Overview cards retain prior-period figures and changes. Other sections use the wizard table and bordered chart surfaces. Both report sources share metric-icon selection with their PPTX cards.
+
+Decks use the wizard's cover and metric-slide builders, shared table builder, source-appropriate labels and template backgrounds. Native comparisons remain on separate table slides so the metric-card presentation does not remove any data. Long labels are explicitly abbreviated only in the deck.
+
+Owner-only `POST { action: "refreshDesign", reportId }` on the performance-report endpoint regenerates a completed export from its frozen summary document. It reserves no generation credit and makes no provider request. A conditional update protects against concurrent report changes; old or unused blobs are queued for cleanup. Share tokens and figures remain unchanged. Browser reports inherit the new presentation after deployment; existing downloaded files do not. Refreshing clears the saved Slides URL so the owner can save an updated copy. Existing Google Drive files are not modified or deleted. The result page and authenticated report preview expose the refresh/export workflow.

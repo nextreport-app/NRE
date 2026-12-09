@@ -63,8 +63,8 @@ const ICON_FILE_BY_CATEGORY: Record<MetricIconId, string> = {
   cost: "cost-per-result",
 };
 
-function metricIconFile(metric: DynamicMetricValue): string {
-  return ICON_FILE_BY_CATEGORY[resolveMetricIconId(metric)];
+function metricIconFile(metric: DynamicMetricValue,iconId?:MetricIconId): string {
+  return ICON_FILE_BY_CATEGORY[iconId??resolveMetricIconId(metric)];
 }
 
 /** Share-page-only Metric Guide copy — more specific than the PPT legend's own dictionary explanations (lib/nre/meta-dictionary.ts / google-dictionary.ts), which stay untouched since they're shared with the actual deck. Keyed by the same uppercase term the guide already displays (ShareReportData["metricGuide"][number]["term"]). */
@@ -155,7 +155,7 @@ function StatusBadge({ status }: { status: DeliveryStatusIndicator }) {
   );
 }
 
-function MetricGrid({ metrics, assetBaseUrl = "", reachEstimated = false }: { metrics: DynamicMetricValue[]; assetBaseUrl?: string; reachEstimated?: boolean }) {
+export function MetricGrid({ metrics, assetBaseUrl = "", reachEstimated = false, comparisons, iconIds }: { metrics: DynamicMetricValue[]; assetBaseUrl?: string; reachEstimated?: boolean; comparisons?:Record<string,{previous:string;change:string}>;iconIds?:Record<string,MetricIconId> }) {
   if (metrics.length === 0) return null;
   const iconPrefix = assetBaseUrl.replace(/\/$/, "");
   return (
@@ -164,7 +164,7 @@ function MetricGrid({ metrics, assetBaseUrl = "", reachEstimated = false }: { me
         <div key={`${m.key}-${i}`} className="min-w-0 rounded-lg border border-navy-border bg-navy-panel px-3 py-4 text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={`${iconPrefix}/metric-icons/${metricIconFile(m)}.png`}
+            src={`${iconPrefix}/metric-icons/${metricIconFile(m,iconIds?.[m.key])}.png`}
             alt=""
             width={20}
             height={20}
@@ -174,6 +174,7 @@ function MetricGrid({ metrics, assetBaseUrl = "", reachEstimated = false }: { me
             {reachEstimated && m.key === "reach" ? "REACH (EST.)" : m.label}
           </p>
           <p className="mt-1 break-words text-[22px] font-bold text-ink [overflow-wrap:anywhere] sm:text-[28px]">{m.value}</p>
+          {comparisons?.[m.key] && <div className="mt-3 border-t border-navy-border pt-3 text-[12px] leading-relaxed text-ink-muted"><p>Previous {comparisons[m.key].previous}</p><p className="mt-1 font-semibold text-ink">{comparisons[m.key].change}</p></div>}
         </div>
       ))}
     </div>
@@ -211,7 +212,7 @@ function AiCopyBlock({ heading, text }: { heading: string; text: string }) {
   );
 }
 
-function SlideCard({ children }: { children: React.ReactNode }) {
+export function SlideCard({ children }: { children: React.ReactNode }) {
   return (
     <div className="overflow-hidden rounded-xl border border-navy-border bg-navy p-4 shadow-[0_8px_28px_rgba(0,0,0,0.18)] sm:p-6 md:p-8" style={{ backgroundImage: "radial-gradient(ellipse at top left, rgba(96,165,250,0.055), transparent 60%)", borderTopColor: "rgba(148,163,184,0.3)" }}>
       {children}

@@ -121,6 +121,15 @@ describe("dashboard report accuracy and delivery", () => {
       expect(xml).toContain("Nov 24");
       expect(xml).toContain("Daily impressions");
       expect(xml.includes("a:custGeom")).toBe(true);
+      expect(xml.includes("META ADS REPORT")).toBe(false);
+      expect(xml.includes("GOOGLE SEARCH CONSOLE REPORT")).toBe(true);
+      expect(xml.includes("YOUR SEARCH PERFORMANCE REPORT")).toBe(true);
+      expect(xml.match(/<p:pic[ >]/g)!.length).toBeGreaterThan(5);
+      expect(
+        (await zip.file("ppt/slides/slide1.xml")!.async("string")).includes(
+          "Client &amp; Co",
+        ),
+      ).toBe(true);
       expect(xml).not.toContain("NaN");
       expect(xml).not.toContain("undefined");
       fs.writeFileSync(
@@ -142,10 +151,26 @@ describe("dashboard report accuracy and delivery", () => {
   });
 });
 
-it("generates the GA4 deck from reviewed metrics and selected breakdowns",async()=>{
- const data=buildPerformanceReport(website,"ga4","Client",["overview","channels","pages","trend","countries","devices"]);
- const {buffer,slideCount}=await renderPerformancePptx(data,"LIGHT");
- const zip=await JSZip.loadAsync(buffer);let text="";for(const n of Object.keys(zip.files).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)))text+=await zip.file(n)!.async("string");
- expect(text).toContain("Audience &amp; engagement");expect(text).toContain("Organic Search");expect(text).toContain("Daily sessions");expect(text).toContain("-8.7 percentage points");expect(slideCount).toBeGreaterThan(7);
- fs.writeFileSync("/tmp/dashboard-ga4-report-light.pptx",buffer);
+it("generates the GA4 deck from reviewed metrics and selected breakdowns", async () => {
+  const data = buildPerformanceReport(website, "ga4", "Client", [
+    "overview",
+    "channels",
+    "pages",
+    "trend",
+    "countries",
+    "devices",
+  ]);
+  const { buffer, slideCount } = await renderPerformancePptx(data, "LIGHT");
+  const zip = await JSZip.loadAsync(buffer);
+  let text = "";
+  for (const n of Object.keys(zip.files).filter((n) =>
+    /^ppt\/slides\/slide\d+\.xml$/.test(n),
+  ))
+    text += await zip.file(n)!.async("string");
+  expect(text).toContain("Audience &amp; engagement");
+  expect(text).toContain("Organic Search");
+  expect(text).toContain("Daily sessions");
+  expect(text).toContain("-8.7 percentage points");
+  expect(slideCount).toBeGreaterThan(7);
+  fs.writeFileSync("/tmp/dashboard-ga4-report-light.pptx", buffer);
 });

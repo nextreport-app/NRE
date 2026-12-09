@@ -108,6 +108,11 @@ export function ReportLibraryGroups({
                     hasFile={!!report.filePath}
                     back={back}
                     slidesUrl={report.slidesUrl}
+                    formatsHref={
+                      report.reportType === "WEBSITE"
+                        ? `/clients/${client.id}/reports/${report.id}/view?back=${encodeURIComponent(back)}`
+                        : undefined
+                    }
                     editable={
                       report.reportType !== "WEBSITE" &&
                       report.reportType !== "COMPARISON"

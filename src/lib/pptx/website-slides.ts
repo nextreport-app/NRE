@@ -1,3 +1,4 @@
+import { performanceMetricIcon } from "../performance-reports/design";
 /**
  * Website Traffic (GA4) slide builders — separate from Meta/Google Ads render path.
  * Architecture: docs/ga4-reporting-architecture.md
@@ -131,13 +132,14 @@ function truncateCell(text: string, max = 42): string {
   return `${t.slice(0, max - 1)}…`;
 }
 
-function buildSimpleTableSlide(
+export function buildSimpleTableSlide(
   title: string,
   subtitle: string,
   columns: Array<{ header: string; widthPt: number; align?: "l" | "ctr" }>,
   rows: string[][],
   background: TemplateBackgroundImage,
   palette: SlideSurfacePalette,
+  footnote?: string,
 ): string {
   resetShapeIdCounter();
   const shapes: string[] = [];
@@ -234,6 +236,8 @@ function buildSimpleTableSlide(
       colX += col.widthPt;
     });
   });
+
+  if (footnote) shapes.push(textBox({x:40,y:490,w:880,h:28,text:footnote,sizePt:10,colorHex:palette.label,align:"l"}));
 
   // Footnote width guard — table should fit 960pt slide
   if (totalW > 880) {
@@ -640,3 +644,35 @@ export function buildWebsiteConversionEventsSlideXml(
 }
 
 export { buildWebsiteSlideRels };
+
+/** Dashboard reports use the same metric-card template as wizard decks. */
+export function buildPerformanceMetricSlideXml(
+  template: TemplateSlide,
+  title: string,
+  range: string,
+  cards: WebsiteReportData["overviewMetrics"],
+  isLightTemplate = false,
+) {
+  const slide = metricSlideData(title, range, cards);
+  slide.dynamicMetrics = slide.dynamicMetrics?.map((metric, index) =>
+    metric ? { ...metric, key: performanceMetricIcon(cards[index]) } : null,
+  );
+  return buildCampaignOrAdSetSlideXml(
+    template,
+    slide,
+    {
+      summary:
+        "Selected-period values are shown above. Previous-period values and changes are shown in the comparison table.",
+      insights:
+        "Compare changes with the preceding equal-length period, and review source notes before drawing conclusions.",
+    },
+    "WEBSITE",
+    "META",
+    false,
+    true,
+    isLightTemplate,
+    true,
+  )
+    .replaceAll("CAMPAIGN SUMMARY", "PERIOD SUMMARY")
+    .replaceAll("KEY INSIGHTS", "COMPARISON NOTES");
+}

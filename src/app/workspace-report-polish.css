@@ -653,10 +653,13 @@ html[data-site-theme="dark"] .nre-report-menu .text-dash-error {color:#ffb4b4;}
 .nre-performance-report-builder .nre-report-action-primary .nre-operation-ring circle:first-child {stroke:#ffffff66;}
 .nre-performance-report-builder .nre-report-action-primary .nre-operation-ring circle:last-child {stroke:#fff;stroke-dasharray:25 100;}
 .nre-performance-report-builder .nre-report-action-primary .nre-operation-ring {animation:nre-drive-saving-spin .9s linear infinite;}
-.nre-performance-report :is(h1,h2,h3,p,td,th,figcaption,summary) {color:inherit;}
 .nre-performance-report table {border-collapse:collapse;}
 @media(prefers-reduced-motion:reduce){.nre-performance-report-builder .nre-operation-ring {animation:none;}}
 html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-performance-report-ready-check {background:#139564;color:#fff;}
 html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-performance-report-ready-check svg path {stroke:#fff;}
 .nre-performance-report-chart {height:240px;}
 @media(max-width:639px){.nre-performance-report-chart{height:180px;}}
+/* Embedded reports keep the same client-facing colors as their public wizard counterparts. */
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-performance-report :is(h1,h2,h3,h4,.text-ink) {color:#eff0f5;}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-performance-report .text-ink-muted {color:#adb3c0;}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-performance-report .text-accent-orange {color:#f5b45a;}

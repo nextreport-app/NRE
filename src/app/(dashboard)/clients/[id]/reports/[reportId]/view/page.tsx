@@ -83,6 +83,7 @@ export default async function ReportPreview({
             approve or send it.
           </p>
         )}
+        {isPerformanceReport(data)&&<Link className="nre-report-action-primary" href={`/clients/${id}/reports/performance/new?reportId=${encodeURIComponent(reportId)}`}>Report formats &amp; design →</Link>}
         {report.status === "COMPLETE" && report.filePath && (
           <a
             href={`/api/reports/${reportId}/download`}
@@ -95,7 +96,8 @@ export default async function ReportPreview({
       {preview ?? (
         <section className="rounded-xl border border-dash-border bg-dash-card p-5">
           <p>A browser preview is unavailable for this report.</p>
-          {report.status === "COMPLETE" && report.filePath && (
+          {isPerformanceReport(data)&&<Link className="nre-report-action-primary" href={`/clients/${id}/reports/performance/new?reportId=${encodeURIComponent(reportId)}`}>Report formats &amp; design →</Link>}
+        {report.status === "COMPLETE" && report.filePath && (
             <p>Use Download PPTX to open the report in PowerPoint.</p>
           )}
         </section>
