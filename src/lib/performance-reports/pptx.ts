@@ -1,3 +1,4 @@
+import { metricGuideCardShapes } from "../pptx/legend-slide";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { buildPictureShapeXml } from "../pptx/embed-image";
@@ -22,14 +23,13 @@ import {
   buildWebsiteSlideRels,
 } from "../pptx/website-slides";
 import { slideSurfacePalette } from "../pptx/slide-surface-palette";
-import { performanceMetricCards, performanceMetricGuide } from "./design";
-import { ptToEmu } from "../pptx/ooxml";
 import {
-  chartGeometry,
-  reportRange,
-  reportCapturedAt,
-  type PerformanceReport,
-} from "./model";
+  performanceMetricCards,
+  performanceMetricGuide,
+  performanceOverviewPoints,
+} from "./design";
+import { ptToEmu } from "../pptx/ooxml";
+import { chartGeometry, reportRange, type PerformanceReport } from "./model";
 
 /** Shared slide package and fonts; native editable text/tables/charts, bounded pagination. */
 export async function renderPerformancePptx(
@@ -45,13 +45,18 @@ export async function renderPerformancePptx(
   const slides: SlideToInsert[] = [];
   const rels = buildWebsiteSlideRels(template.background.mediaTarget).replace(
     "</Relationships>",
-    '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/performance-section-icon.png"/></Relationships>',
+    '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/performance-section-icon.png"/><Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/performance-source-icon.png"/></Relationships>',
   );
   template.staticFiles.set(
     "ppt/media/performance-section-icon.png",
     await fs.readFile(
       path.join(process.cwd(), "public", "metric-icons", "results.png"),
     ),
+  );
+  // PNG copies of the dashboard source badges; no React renderer in export routes.
+  template.staticFiles.set(
+    "ppt/media/performance-source-icon.png",
+    await fs.readFile(path.join(process.cwd(), "public", "report-icons", `${data.source}.png`)),
   );
   const palette = slideSurfacePalette(light);
   const text = (
@@ -138,7 +143,7 @@ export async function renderPerformancePptx(
         : "GOOGLE SEARCH CONSOLE REPORT",
       48,
       48,
-      850,
+      800,
       30,
       18,
       true,
@@ -169,6 +174,17 @@ export async function renderPerformancePptx(
     ),
   ];
   cover.push(
+    buildPictureShapeXml({
+      id: nextShapeId(),
+      name: "Report source",
+      relId: "rId4",
+      x: ptToEmu(866),
+      y: ptToEmu(43),
+      cx: ptToEmu(38),
+      cy: ptToEmu(38),
+    }),
+  );
+  cover.push(
     text(
       `${data.propertyName} · ${data.timezone}`,
       48,
@@ -197,20 +213,33 @@ export async function renderPerformancePptx(
     );
   slides.push({ xml: buildBlankSlideXml(cover), rels });
   let shapes: string[];
-  shapes = base("Performance overview");
-  shapes.push(
-    roundedCard({
-      x: 36,
-      y: 155,
-      w: 888,
-      h: 325,
-      fillHex: card,
-      strokeHex: light ? "D7E3F3" : "3B526F",
-      radiusPt: 14,
-    }),
-    text(data.summary, 58, 177, 844, 275, 19),
-  );
-  push(shapes);
+  const overviewPoints = performanceOverviewPoints(data.summary);
+  for (let offset = 0; offset < overviewPoints.length; offset += 4) {
+    shapes = base("Performance overview" + (offset ? " · continued" : ""));
+    overviewPoints.slice(offset, offset + 4).forEach((point, i) => {
+      const y = 149 + i * 84;
+      shapes.push(
+        roundedCard({
+          x: 36,
+          y,
+          w: 888,
+          h: 76,
+          fillHex: card,
+          strokeHex: palette.cardStroke,
+          radiusPt: 12,
+        }),
+        ellipse({
+          x: 52,
+          y: y + 25,
+          d: 26,
+          fillHex: light ? "DCEAFF" : "243857",
+        }),
+        text(String(offset + i + 1), 59, y + 26, 18, 24, 15, true),
+        text(point, 94, y + 10, 810, 60, 17),
+      );
+    });
+    push(shapes);
+  }
   for (const section of data.sections) {
     if (section.key === "overview") {
       for (let offset = 0; offset < section.rows.length; offset += 8) {
@@ -373,35 +402,19 @@ export async function renderPerformancePptx(
       push(shapes);
     }
   }
-  for (let offset = 0; offset < data.warnings.length; offset += 5) {
-    shapes = base("About this report");
-    shapes.push(
-      text(
-        `Data captured ${reportCapturedAt(data.checkedAt, data.timezone)} · ${data.propertyName}`,
-        36,
-        150,
-        888,
-        45,
-        12,
-        false,
-        muted,
-      ),
-    );
-    data.warnings
-      .slice(offset, offset + 5)
-      .forEach((warning, i) =>
-        shapes.push(text(warning, 36, 210 + i * 54, 888, 49, 12)),
-      );
-    push(shapes);
-  }
-  shapes = base("Metric guide");
-  performanceMetricGuide(data.source).forEach(([term, definition], i) => {
-    const y = 144 + i * 58;
-    shapes.push(
-      text(term, 36, y, 210, 44, 16, true, accent),
-      text(definition, 258, y, 666, 50, 15),
-    );
-  });
+  shapes = base("Metric abbreviation guide");
+  shapes.push(
+    ...metricGuideCardShapes(
+      performanceMetricGuide(data.source).map(([term, explanation]) => ({
+        term,
+        explanation,
+      })),
+      light,
+      145,
+      170,
+      156,
+    ),
+  );
   push(shapes);
   return {
     buffer: await assemblePptx(template, slides),

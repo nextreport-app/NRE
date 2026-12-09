@@ -10,6 +10,7 @@ import {
 } from "../model";
 import { renderPerformancePptx } from "../pptx";
 import { PerformanceReportView } from "@/components/performance-report-view";
+import { performanceOverviewPoints } from "../design";
 import { website, search } from "./fixtures";
 import fs from "node:fs";
 
@@ -65,7 +66,8 @@ describe("dashboard report accuracy and delivery", () => {
     );
     expect(html).toContain("Client &lt;script&gt;");
     expect(html).not.toContain("<script>");
-    expect(html).toContain("anonymized");
+    expect(report.warnings.join(" ")).toContain("anonymized");
+    expect(html).not.toContain("About this report");
     expect(html).toContain("Daily impressions");
   });
   it("passes exact dates and rolling/custom dashboard context into review", () => {
@@ -123,7 +125,7 @@ describe("dashboard report accuracy and delivery", () => {
       expect(xml.includes("a:custGeom")).toBe(true);
       expect(xml.includes("META ADS REPORT")).toBe(false);
       expect(xml.includes("GOOGLE SEARCH CONSOLE REPORT")).toBe(true);
-      expect(xml.includes("Metric guide")).toBe(true);
+      expect(xml.includes("Metric abbreviation guide")).toBe(true);
       expect(xml.includes("Click-through rate")).toBe(true);
       expect(xml.match(/<p:pic[ >]/g)!.length).toBeGreaterThan(5);
       expect(
@@ -134,8 +136,13 @@ describe("dashboard report accuracy and delivery", () => {
       const cover = await zip.file("ppt/slides/slide1.xml")!.async("string");
       expect(cover.includes("Reporting period")).toBe(true);
       expect(cover.includes('sz="2400"')).toBe(true);
-      expect(cover.match(/<p:pic[ >]/g)).toHaveLength(1); // background only; no Facebook artwork
-      const metricXml = await zip.file("ppt/slides/slide3.xml")!.async("string");
+      expect(cover.match(/<p:pic[ >]/g)).toHaveLength(2); // background and compact source badge
+      expect(cover.includes('cx="482600" cy="482600"')).toBe(true);
+      expect(xml.includes("About this report")).toBe(false);
+      expect(xml.includes("<a:t>Impressions</a:t>")).toBe(true);
+      expect(xml.includes("How often a link to your website appeared")).toBe(true);
+      const slideXml = await Promise.all(files.map((file) => zip.file(file)!.async("string")));
+      const metricXml = slideXml.find((s) => s.includes('cx="5537200" cy="965200"'))!;
       const metricShapes = [...metricXml.matchAll(/<p:sp>[\s\S]*?<\/p:sp>/g)].map((m) => m[0]);
       const bounds = (shape: string) => {
         const m = shape.match(/<a:off x="(\d+)" y="(\d+)"\/><a:ext cx="(\d+)" cy="(\d+)"/)!;
@@ -156,6 +163,13 @@ describe("dashboard report accuracy and delivery", () => {
       );
     },
   );
+  it("keeps summary wording and decimal figures intact when making takeaway pointers", () => {
+    const summary = "CTR was 10.43% versus 13.92% previously. " + "Long sentence with preserved words and numbers 123.45 ".repeat(12);
+    const points = performanceOverviewPoints(summary);
+    expect(points.length).toBeGreaterThan(2);
+    expect(points.join(" ")).toBe(summary.trim());
+    expect(points.every((point) => point.length <= 210)).toBe(true);
+  });
   it("can render a 90-day custom chart with all-zero and missing observations", async () => {
     const report = buildPerformanceReport(website, "ga4", "Client", ["trend"]);
     report.current = { startIso: "2026-09-01", endIso: "2026-11-29" };
@@ -165,7 +179,7 @@ describe("dashboard report accuracy and delivery", () => {
     }));
     const result = await renderPerformancePptx(report, "LIGHT");
     expect(result.buffer.byteLength).toBeGreaterThan(1000);
-    expect(result.slideCount).toBe(6); // includes the metric guide
+    expect(result.slideCount).toBe(2 + Math.ceil(performanceOverviewPoints(report.summary).length / 4) + report.trend!.series.length);
   });
 });
 
