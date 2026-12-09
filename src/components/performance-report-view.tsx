@@ -15,6 +15,7 @@ import {
 } from "@/lib/performance-reports/model";
 import {
   performanceMetricCards,
+  performanceMetricGuide,
   performanceMetricIcon,
 } from "@/lib/performance-reports/design";
 
@@ -125,7 +126,7 @@ export function PerformanceReportView({
           {credit && <p className="mt-4 text-sm text-ink-muted">{credit}</p>}
         </header>
         <SlideCard>
-          <ReportSectionHeading title="Performance summary" />
+          <ReportSectionHeading title="Performance overview" />
           <p className="text-[17px] leading-[1.6] text-ink">{data.summary}</p>
         </SlideCard>
         {data.sections.map((section) => {
@@ -151,7 +152,9 @@ export function PerformanceReportView({
               {metrics.length ? (
                 <MetricGrid
                   metrics={metrics}
-                  iconIds={Object.fromEntries(metrics.map(m=>[m.key,performanceMetricIcon(m)]))}
+                  iconIds={Object.fromEntries(
+                    metrics.map((m) => [m.key, performanceMetricIcon(m)]),
+                  )}
                   comparisons={Object.fromEntries(
                     metrics.map((m, i) => [
                       m.key,
@@ -319,6 +322,22 @@ export function PerformanceReportView({
             </details>
           </SlideCard>
         )}
+        <SlideCard>
+          <ReportSectionHeading title="Metric guide" icon="impressions" />
+          <dl className="grid gap-4 sm:grid-cols-2">
+            {performanceMetricGuide(data.source).map(([term, definition]) => (
+              <div
+                key={term}
+                className="rounded-lg border border-navy-border p-4"
+              >
+                <dt className="font-semibold text-ink">{term}</dt>
+                <dd className="mt-2 text-sm leading-relaxed text-ink-muted">
+                  {definition}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </SlideCard>
         <SlideCard>
           <ReportSectionHeading title="About this report" icon="impressions" />
           <p className="text-sm leading-relaxed text-ink-muted">

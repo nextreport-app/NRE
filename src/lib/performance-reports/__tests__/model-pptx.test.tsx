@@ -123,7 +123,8 @@ describe("dashboard report accuracy and delivery", () => {
       expect(xml.includes("a:custGeom")).toBe(true);
       expect(xml.includes("META ADS REPORT")).toBe(false);
       expect(xml.includes("GOOGLE SEARCH CONSOLE REPORT")).toBe(true);
-      expect(xml.includes("YOUR SEARCH PERFORMANCE REPORT")).toBe(true);
+      expect(xml.includes("Metric guide")).toBe(true);
+      expect(xml.includes("Click-through rate")).toBe(true);
       expect(xml.match(/<p:pic[ >]/g)!.length).toBeGreaterThan(5);
       expect(
         (await zip.file("ppt/slides/slide1.xml")!.async("string")).includes(
@@ -135,8 +136,17 @@ describe("dashboard report accuracy and delivery", () => {
       expect(cover.includes('sz="2400"')).toBe(true);
       expect(cover.match(/<p:pic[ >]/g)).toHaveLength(1); // background only; no Facebook artwork
       const metricXml = await zip.file("ppt/slides/slide3.xml")!.async("string");
-      const notesHeading = metricXml.match(/<p:sp>[\s\S]*?COMPARISON NOTES[\s\S]*?<\/p:sp>/)?.[0] ?? "";
-      expect(notesHeading.includes('cx="5207000"')).toBe(true);
+      const metricShapes = [...metricXml.matchAll(/<p:sp>[\s\S]*?<\/p:sp>/g)].map((m) => m[0]);
+      const bounds = (shape: string) => {
+        const m = shape.match(/<a:off x="(\d+)" y="(\d+)"\/><a:ext cx="(\d+)" cy="(\d+)"/)!;
+        return m.slice(1).map(Number);
+      };
+      const cards = metricShapes.filter((s) => s.includes('cx="5537200"') && s.includes('cy="965200"')).map(bounds);
+      const values = metricShapes.filter((s) => s.includes('sz="2400"')).map(bounds);
+      expect(values.length).toBeGreaterThan(0);
+      for (const [x, y, w, h] of values) {
+        expect(cards.some(([cx, cy, cw, ch]) => x >= cx && y >= cy && x + w <= cx + cw && y + h <= cy + ch)).toBe(true);
+      }
       expect(xml.includes('sz="1400"')).toBe(true);
       expect(xml).not.toContain("NaN");
       expect(xml).not.toContain("undefined");
@@ -155,7 +165,7 @@ describe("dashboard report accuracy and delivery", () => {
     }));
     const result = await renderPerformancePptx(report, "LIGHT");
     expect(result.buffer.byteLength).toBeGreaterThan(1000);
-    expect(result.slideCount).toBe(5);
+    expect(result.slideCount).toBe(6); // includes the metric guide
   });
 });
 

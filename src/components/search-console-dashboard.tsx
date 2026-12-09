@@ -588,8 +588,8 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
             aria-label="Search Console controls"
             className="mt-5 rounded-2xl border border-dash-border bg-dash-card p-3 sm:p-5"
           >
-            <div className="flex flex-col gap-3">
-              <div className="min-w-0">
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+              <div className="min-w-0 flex-1">
                 <p className="text-xs text-dash-ink-secondary">
                   Website / client
                 </p>
@@ -597,8 +597,21 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
                   {selected.name}
                 </h2>
               </div>
+              {data && !busy && !entry?.refreshing && !error && !entry?.error &&
+                (days === "custom"
+                  ? applied.days === "custom" && applied.start === start && applied.end === end
+                  : applied.days === days) && (
+                  <Link
+                    className="nre-report-action-primary nre-dashboard-report-cta w-fit sm:self-end"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    href={dashboardReportHref(selected.id, "search-console", data)}
+                  >
+                    Generate Search Report ↗
+                  </Link>
+                )}
               {selected.connected && selected.siteUrl && (
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex w-full flex-wrap items-center gap-2">
                   <div
                     className="flex flex-wrap gap-2"
                     role="group"
@@ -787,7 +800,6 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
         )}
       {selected && data && (
         <>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-dash-ink-secondary">Share these results with your client.</p>{!busy && !entry?.refreshing && !error && !entry?.error && (days === "custom" ? applied.days === "custom" && applied.start === start && applied.end === end : applied.days === days) && <Link className="nre-report-action-primary" href={dashboardReportHref(selected.id,"search-console",data)}>Generate client report →</Link>}</div>
           <ComparisonPeriod
             current={data.currentPeriod}
             previous={data.previousPeriod}

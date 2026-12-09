@@ -509,10 +509,12 @@ function WebsiteDashboardView({
                 ? applied.days === "custom" && applied.start === customStart && applied.end === customEnd
                 : applied.days === days) && (
                 <Link
-                  className="nre-report-action-primary w-fit sm:self-end"
+                  className="nre-report-action-primary nre-dashboard-report-cta w-fit sm:self-end"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   href={dashboardReportHref(selected.id, "ga4", data)}
                 >
-                  Generate Analytics Report →
+                  Generate Analytics Report ↗
                 </Link>
               )}
             <div className="flex w-full flex-wrap items-center gap-2">

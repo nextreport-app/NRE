@@ -244,7 +244,7 @@ it("refreshes an existing deck from frozen data without another generation credi
   expect(response.status).toBe(200);
   expect(await response.json()).toMatchObject({
     shareToken: "same-token",
-    designVersion: 3,
+    designVersion: 4,
     slidesUrl: null,
   });
   expect(m.create).not.toHaveBeenCalled();
