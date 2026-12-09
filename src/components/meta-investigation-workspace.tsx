@@ -29,7 +29,6 @@ import {
   type JournalEntry,
 } from "@/lib/investigations/model";
 import type { PerformanceFacts } from "@/lib/performance-monitor/facts";
-import { campaignKey } from "@/lib/performance-monitor/explorer";
 import { searchDateRange } from "@/lib/search-console/presentation";
 
 const number = (n: number | null) =>
@@ -70,8 +69,7 @@ export function MetaInvestigationWorkspace({
   const chosen = outcomes.includes(outcome)
     ? outcome
     : (outcomes[0] ?? "metaLeads");
-  const [includeOtherGoals, setIncludeOtherGoals] = useState(false);
-  const selectedScope = outcomeScope(facts, chosen, includeOtherGoals);
+  const selectedScope = outcomeScope(facts, chosen);
   const breakdownRef = useRef<HTMLDetailsElement>(null);
   const [highlight, setHighlight] = useState<string[]>([]),
     tableRef = useRef<HTMLDivElement>(null);
@@ -149,6 +147,18 @@ export function MetaInvestigationWorkspace({
     evidence?.complete &&
     evidence.current !== null &&
     evidence.current > 0;
+  const validTarget =
+    Number.isInteger(Number(target)) &&
+    Number(target) >= 1 &&
+    Number(target) <= (success === "lower-cost" ? 99 : 200);
+  const stepsReady = [
+    change.trim().length >= 10,
+    hypothesis.trim().length >= 10,
+    validTarget,
+  ].filter(Boolean).length;
+  const goalPreview = validTarget
+    ? `${target}% ${success === "more-outcomes" ? `more ${outcomeLabels[chosen].toLowerCase()}` : `lower ${costLabels[chosen].toLowerCase()}`}`
+    : "Choose your improvement target";
   async function saveDecision(e: React.FormEvent) {
     e.preventDefault();
     if (!canSave || draftKey !== identity) return;
@@ -423,7 +433,6 @@ export function MetaInvestigationWorkspace({
                       disabled={busy || formOpen}
                       onClick={() => {
                         setOutcome(key);
-                        setIncludeOtherGoals(false);
                         setHighlight([]);
                       }}
                     >
@@ -446,33 +455,11 @@ export function MetaInvestigationWorkspace({
                     included · {searchDateRange(facts.periodA)} vs{" "}
                     {searchDateRange(facts.periodB)}
                   </p>
-                  {(selectedScope.excluded.length > 0 || includeOtherGoals) && (
-                    <details>
-                      <summary>Why these campaigns?</summary>
-                      <p>
-                        We start with campaigns whose primary goal matches{" "}
-                        {outcomeLabels[chosen].toLowerCase()}. Campaigns with
-                        different goals have their own result view.
-                      </p>
-                      {selectedScope.excluded.map((c) => (
-                        <p key={campaignKey(c)}>
-                          {c.name} · {c.objective.toLowerCase()}
-                        </p>
-                      ))}
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={includeOtherGoals}
-                          disabled={busy || formOpen}
-                          onChange={(e) => {
-                            setIncludeOtherGoals(e.target.checked);
-                            setHighlight([]);
-                          }}
-                        />{" "}
-                        Include campaigns with other goals
-                      </label>
-                      <p>A dash means the result was not reported.</p>
-                    </details>
+                  {selectedScope.excluded.length > 0 && (
+                    <p>
+                      Campaigns are grouped by goal. Other goals are shown
+                      separately above.
+                    </p>
                   )}
                 </div>
                 <div
@@ -490,16 +477,34 @@ export function MetaInvestigationWorkspace({
                 {evidence.complete && (
                   <div className="nre-investigation-scorecards">
                     <div>
+                      <span
+                        className="nre-investigation-card-icon"
+                        aria-hidden="true"
+                      >
+                        <Search size={17} />
+                      </span>
                       <span>Selected period</span>
                       <strong>{number(evidence.current)}</strong>
                       <small>{outcomeLabels[chosen]}</small>
                     </div>
                     <div>
+                      <span
+                        className="nre-investigation-card-icon"
+                        aria-hidden="true"
+                      >
+                        <History size={17} />
+                      </span>
                       <span>Previous period</span>
                       <strong>{number(evidence.previous)}</strong>
                       <small>Same number of days</small>
                     </div>
                     <div>
+                      <span
+                        className="nre-investigation-card-icon"
+                        aria-hidden="true"
+                      >
+                        <ArrowRight size={17} />
+                      </span>
                       <span>Change</span>
                       <strong>{signed(evidence.delta)}</strong>
                       <small>
@@ -509,6 +514,12 @@ export function MetaInvestigationWorkspace({
                       </small>
                     </div>
                     <div>
+                      <span
+                        className="nre-investigation-card-icon"
+                        aria-hidden="true"
+                      >
+                        <Compass size={17} />
+                      </span>
                       <span>{costLabels[chosen]}</span>
                       <strong>{money(evidence.cost)}</strong>
                       <small>Previously {money(evidence.previousCost)}</small>
@@ -660,55 +671,37 @@ export function MetaInvestigationWorkspace({
                 </div>
                 <details
                   ref={breakdownRef}
-                  className="nre-investigation-detail"
+                  className="nre-investigation-detail nre-investigation-context"
+                  open
                 >
-                  <summary>Explore spend and efficiency</summary>
+                  <summary>Spend and cost, side by side</summary>
+                  <div className="nre-investigation-factor-grid">
+                    <div>
+                      <span>Amount spent</span>
+                      <strong>
+                        {money(evidence.previousSpend)} →{" "}
+                        {money(evidence.spend)}
+                      </strong>
+                      <small>Previous → current period</small>
+                    </div>
+                    <div>
+                      <span>{costLabels[chosen]}</span>
+                      <strong>
+                        {money(evidence.previousCost)} → {money(evidence.cost)}
+                      </strong>
+                      <small>For the included campaigns</small>
+                    </div>
+                  </div>
                   <p>
-                    Change = all increases ({number(evidence.increases)}) − all
-                    decreases ({number(evidence.decreases)}). Shares use
-                    increases or decreases separately, so an offsetting campaign
-                    is not hidden.
+                    Compare spending with results before adjusting the budget.
+                    These figures show what changed; they do not prove what
+                    caused it.
                   </p>
-                  {evidence.decomposition && (
-                    <>
-                      <div className="nre-investigation-factor-grid">
-                        {[
-                          ["Spending changes", evidence.decomposition.spending],
-                          [
-                            "Results for your spend",
-                            evidence.decomposition.efficiency,
-                          ],
-                          [
-                            "Campaigns with a zero-spend period",
-                            evidence.decomposition.entryExit,
-                          ],
-                        ].map(([label, value]) => (
-                          <div key={label}>
-                            <span>{label}</span>
-                            <strong>{signed(value as number)}</strong>
-                            <small>
-                              {outcomeLabels[chosen].toLowerCase()} contributed
-                            </small>
-                          </div>
-                        ))}
-                      </div>
-                      <details className="nre-investigation-detail">
-                        <summary>How this is calculated</summary>
-                        <p>
-                          For campaigns spending in both periods, we split the
-                          result movement symmetrically between spend and
-                          results-per-spend changes, then add
-                          new/zero-spend-period movements. The three terms sum
-                          to the outcome change before rounding. Spending
-                          includes budget allocation between campaigns; it is
-                          not an isolated budget experiment. Efficiency can
-                          reflect many unmeasured factors.
-                        </p>
-                      </details>
-                    </>
-                  )}
                 </details>
-                <details className="nre-investigation-detail">
+                <details
+                  className="nre-investigation-detail nre-investigation-context"
+                  open
+                >
                   <summary>Look at clicks and page visits</summary>
                   <p>
                     {chosen === "metaLeads"
@@ -758,14 +751,12 @@ export function MetaInvestigationWorkspace({
                         ? "A useful question before your next move"
                         : "Two useful questions before your next move"}
                     </h4>
-                    <p>
-                      Open a question to explore what the numbers can tell you.
-                    </p>
+                    <p>Use these prompts to decide what to check next.</p>
                   </div>
                 </div>
                 <div className="nre-investigation-learning">
                   {learningPrompts(evidence).map((prompt, index) => (
-                    <details key={`${chosen}:${prompt.id}`}>
+                    <details key={`${chosen}:${prompt.id}`} open>
                       <summary>
                         <span aria-hidden="true">{index + 1}</span>
                         {prompt.title}
@@ -807,37 +798,6 @@ export function MetaInvestigationWorkspace({
                     </details>
                   ))}
                 </div>
-                <details className="nre-investigation-detail">
-                  <summary>
-                    About these numbers
-                    {!evidence.complete
-                      ? " · some data unavailable"
-                      : evidence.lowVolume
-                        ? " · small sample"
-                        : ""}
-                  </summary>
-                  <p>
-                    Both periods are available for {evidence.covered} of{" "}
-                    {evidence.rows.length} included campaigns.
-                  </p>
-                  <ul>
-                    {evidence.limitations.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                  <p>
-                    Snapshot:{" "}
-                    {checkedAt
-                      ? new Intl.DateTimeFormat("en", {
-                          timeZone: timezone,
-                          dateStyle: "medium",
-                          timeStyle: "short",
-                        }).format(new Date(checkedAt))
-                      : "Unavailable"}{" "}
-                    · {timezone}. Attribution or tracking-setting changes
-                    require a separate check in Meta.
-                  </p>
-                </details>
                 {!formOpen ? (
                   <div className="nre-investigation-next">
                     <div>
@@ -875,11 +835,50 @@ export function MetaInvestigationWorkspace({
                     className="nre-investigation-form"
                     onSubmit={saveDecision}
                   >
-                    <h4>Save a change you made today</h4>
-                    <p>
-                      Make the change in Meta or your website first. NextReport
-                      does not change campaigns. Keep personal lead information
-                      out of these notes.
+                    <div className="nre-investigation-form-heading">
+                      <span
+                        className="nre-investigation-form-symbol"
+                        aria-hidden="true"
+                      >
+                        <FlaskConical size={24} />
+                      </span>
+                      <div>
+                        <span className="nre-investigation-tag">
+                          YOUR NEXT LEARNING
+                        </span>
+                        <h4>Save a change you made today</h4>
+                        <p>
+                          Capture what you tried. We’ll keep the starting
+                          figures ready for your follow-up.
+                        </p>
+                      </div>
+                    </div>
+                    <ol
+                      className="nre-investigation-form-progress"
+                      aria-label="Change form progress"
+                    >
+                      {[
+                        ["Describe the change", change.trim().length >= 10],
+                        [
+                          "Explain your expectation",
+                          hypothesis.trim().length >= 10,
+                        ],
+                        ["Set your goal", validTarget],
+                      ].map(([label, done], i) => (
+                        <li
+                          key={String(label)}
+                          data-complete={done ? "true" : "false"}
+                        >
+                          <span aria-hidden="true">
+                            {done ? <Check size={15} /> : i + 1}
+                          </span>
+                          {label}
+                        </li>
+                      ))}
+                    </ol>
+                    <p className="nre-investigation-form-note">
+                      Record a change already made in Meta or your website. Keep
+                      personal lead details out of these notes.
                     </p>
                     <label className="nre-investigation-field">
                       What did you change?
@@ -947,6 +946,34 @@ export function MetaInvestigationWorkspace({
                         />
                       </label>
                     </div>
+                    <div
+                      className="nre-investigation-goal-preview"
+                      aria-live="polite"
+                    >
+                      <span className="nre-investigation-tag">
+                        YOUR FOLLOW-UP PLAN
+                      </span>
+                      <h5>{goalPreview}</h5>
+                      <p>
+                        Starting from {number(evidence.current)}{" "}
+                        {outcomeLabels[chosen].toLowerCase()} at{" "}
+                        {money(evidence.cost)} per result, across{" "}
+                        {selectedScope.ids.length}{" "}
+                        {selectedScope.ids.length === 1
+                          ? "campaign"
+                          : "campaigns"}
+                        .
+                      </p>
+                      <p>
+                        Follow-up: {searchDateRange(plannedReview)} · {timezone}
+                      </p>
+                      <small>
+                        {stepsReady} of 3 steps ready
+                        {stepsReady === 3 && canSave && draftKey === identity
+                          ? " · Ready to save"
+                          : ""}
+                      </small>
+                    </div>
                     <p>
                       Starting figures: {searchDateRange(facts.periodA)}.
                       Follow-up: {searchDateRange(plannedReview)} ({timezone}),
@@ -962,6 +989,7 @@ export function MetaInvestigationWorkspace({
                     )}
                     <div className="flex flex-wrap gap-3">
                       <button
+                        type="submit"
                         className={`${action} is-primary`}
                         disabled={busy || !canSave || draftKey !== identity}
                       >

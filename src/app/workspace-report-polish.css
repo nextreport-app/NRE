@@ -831,3 +831,70 @@ html[data-site-theme="dark"] .nre-investigation-learning summary>span {color:#c7
 .nre-investigation-table.is-single table {min-width:0;table-layout:fixed;}
 .nre-investigation-table.is-single tr>:first-child {width:43%;}
 @media(max-width:700px){.nre-investigation-table.is-single :is(th,td){padding:10px 8px;font-size:11px;}.nre-investigation-table.is-single td:last-child{min-width:0;}.nre-investigation-table.is-single th{overflow-wrap:anywhere;}}
+/* A visible navy-tinted boundary around the complete investigations workspace. */
+html[data-site-area="workspace"] .nre-app-shell .nre-investigations {border-color:#8ba5cc;box-shadow:0 10px 30px #1938630f;}
+html[data-site-area="workspace"] .nre-app-shell .nre-investigation-body {background:linear-gradient(160deg,#edf3ff,#e5edf9);border-top:1px solid #9ab0d3;border-bottom:4px solid #849fc7;}
+html[data-site-area="workspace"] .nre-app-shell .nre-investigations .nre-investigation-action {color:#183c6b;background:#dce7f9;border-color:#819ec7;font-weight:700;}
+html[data-site-area="workspace"] .nre-app-shell .nre-investigations .nre-investigation-action:hover {background:#c9dbf6;border-color:#375d95;box-shadow:0 3px 10px #15386615;}
+html[data-site-area="workspace"] .nre-app-shell .nre-investigations .nre-investigation-action.is-primary {color:#fff;background:#254879;border-color:#254879;box-shadow:0 4px 12px #16345d20;}
+html[data-site-area="workspace"] .nre-app-shell .nre-investigations .nre-investigation-action.is-primary:hover {background:#18355f;}
+html[data-site-area="workspace"] .nre-app-shell .nre-investigations .nre-investigation-action:disabled {box-shadow:none;opacity:.5;}
+html[data-site-area="workspace"] .nre-app-shell .nre-investigation-tabs button {border:1px solid #9eb4d5;background:#dfe9fa;color:#1b3d6a;}
+html[data-site-area="workspace"] .nre-app-shell .nre-investigation-tabs button[aria-selected="true"] {background:#254879;color:#fff;border-color:#254879;}
+html[data-site-area="workspace"] .nre-app-shell .nre-investigation-tabs button[aria-selected="true"] span {background:#ffffff24;}
+html[data-site-area="workspace"] .nre-app-shell .nre-investigation-goals button {background:#f7faff;border-color:#8da7ce;color:#203d66;}
+html[data-site-area="workspace"] .nre-app-shell .nre-investigation-goals button[aria-pressed="true"] {background:#315888;border-color:#315888;box-shadow:0 3px 9px #1b3d6a1a;color:white;}
+html[data-site-area="workspace"] .nre-app-shell .nre-investigation-goals button[aria-pressed="true"] span {opacity:1;color:#e1edff;}
+.nre-investigation-scorecards>div {position:relative;overflow:hidden;background:linear-gradient(145deg,#fff,#f6f9ff);border-color:#a3b7d6;box-shadow:0 4px 14px #203e6907;padding-top:18px;}
+.nre-investigation-scorecards>div::before {content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#254879,#91b3e3);}
+.nre-investigation-scorecards>div:nth-child(2)::before {background:linear-gradient(90deg,#587095,#b8c9e2);}
+.nre-investigation-scorecards>div:nth-child(3)::before {background:linear-gradient(90deg,#187e89,#97d5d8);}
+.nre-investigation-scorecards>div:nth-child(4)::before {background:linear-gradient(90deg,#4b5893,#b2bae4);}
+.nre-investigation-scorecards .nre-investigation-card-icon {display:flex;align-items:center;justify-content:center;opacity:1;width:32px;height:32px;border-radius:9px;background:#e1eafa;color:#254879;margin-bottom:12px;}
+.nre-investigation-scorecards>div:nth-child(3) .nre-investigation-card-icon {background:#dff1f0;color:#156b75;}
+.nre-investigation-context {padding:18px;border:1px solid #b0c1dc;border-radius:13px;background:#f8fbff;margin-top:15px;}
+.nre-investigation-context summary {font-size:14px;color:#1c3e6c;}
+.nre-investigation-context .nre-investigation-factor-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+.nre-investigation-context .nre-investigation-factor-grid>div {background:white;border-color:#d0dced;}
+.nre-investigation-context:has(.nre-investigation-factor-grid>div:nth-child(3)) .nre-investigation-factor-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
+.nre-investigation-learning>details {background:#f9fbff;border-color:#9eb5dc;box-shadow:0 4px 12px #203e6906;}
+.nre-investigation-learning summary {color:#1b3e6c;}
+.nre-investigation-learning summary>span {background:#254879;color:white;}
+.nre-investigation-next {background:#dbe7f9;border-color:#9bb4da;}
+html[data-site-area="workspace"] .nre-app-shell .nre-investigation-form {background:linear-gradient(140deg,#fafdff,#e2ecfb);border:1px solid #8da8d0;border-top:4px solid #254879;box-shadow:0 8px 24px #15335e0b;gap:20px;}
+.nre-investigation-form-heading {display:flex;align-items:flex-start;gap:15px;}
+.nre-investigation-form-heading p {font-size:13px;line-height:1.6;margin-top:6px;opacity:.8;}
+.nre-investigation-form-symbol {display:flex;align-items:center;justify-content:center;width:48px;height:48px;flex-shrink:0;background:#254879;color:white;border-radius:13px;}
+.nre-investigation-form-progress {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+.nre-investigation-form-progress li {display:flex;align-items:center;gap:9px;border:1px solid #b0c2df;border-radius:10px;padding:10px;font-size:12px;background:#edf3ff;}
+.nre-investigation-form-progress li>span {display:flex;align-items:center;justify-content:center;flex-shrink:0;width:25px;height:25px;background:#d3e0f3;color:#254879;border-radius:50%;font-weight:700;}
+.nre-investigation-form-progress li[data-complete="true"] {border-color:#719b9b;background:#e7f3ef;}
+.nre-investigation-form-progress li[data-complete="true"]>span {background:#187768;color:#fff;}
+.nre-investigation-form .nre-investigation-field {font-size:13px;}
+html[data-site-area="workspace"] .nre-app-shell .nre-investigation-form .nre-investigation-field :is(input,select,textarea) {background:#fff;border-color:#8fa9cf;box-shadow:0 1px 3px #25487908;}
+.nre-investigation-form .nre-investigation-field :is(input,select,textarea):focus {border-color:#315f9d;}
+.nre-investigation-goal-preview {border:1px solid #9db5d9;background:#dbe7f9;border-radius:12px;padding:17px;}
+.nre-investigation-goal-preview h5 {font-size:18px;line-height:1.5;}
+.nre-investigation-goal-preview p {font-size:13px;line-height:1.7;margin-top:6px;}
+.nre-investigation-goal-preview small {display:block;margin-top:10px;font-size:12px;font-weight:650;color:#1c5270;}
+html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-investigation-body {background:linear-gradient(145deg,#1c304e,#14253e);border-color:#526f99;}
+html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-investigations .nre-investigation-action {background:#304d77;border-color:#7f9fc9;color:#f2f7ff;}
+html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-investigations .nre-investigation-action.is-primary {background:#8cb5f1;color:#102b50;border-color:#a7c8f8;}
+html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-investigation-tabs button,html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-investigation-goals button {background:#263e62;border-color:#5f7fae;color:#e5eeff;}
+html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-investigation-tabs button[aria-selected="true"],html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-investigation-goals button[aria-pressed="true"] {background:#8cb5f1;border-color:#afcef9;color:#102b50;}
+html[data-site-theme="dark"] .nre-investigation-goals button[aria-pressed="true"] span {color:#183656;}
+html[data-site-theme="dark"] .nre-investigation-scorecards>div {background:linear-gradient(145deg,#203450,#1b2d46);border-color:#577399;}
+html[data-site-theme="dark"] .nre-investigation-scorecards .nre-investigation-card-icon {background:#34527c;color:#d2e5ff;}
+html[data-site-theme="dark"] .nre-investigation-context,html[data-site-theme="dark"] .nre-investigation-learning>details {background:#1e334f;border-color:#516f97;}
+html[data-site-theme="dark"] .nre-investigation-context summary,html[data-site-theme="dark"] .nre-investigation-learning summary {color:#e1edff;}
+html[data-site-theme="dark"] .nre-investigation-context .nre-investigation-factor-grid>div {background:#243c5b;border-color:#516d92;}
+html[data-site-theme="dark"] .nre-investigation-next {background:#243e62;border-color:#5c7da8;}
+html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-investigation-form {background:linear-gradient(145deg,#233c5e,#1a2d47);border-color:#6d8fbf;}
+html[data-site-theme="dark"] .nre-investigation-form-progress li {background:#263e5f;border-color:#56749b;}
+html[data-site-theme="dark"] .nre-investigation-form-progress li>span {background:#3b5980;color:#e3eeff;}
+html[data-site-theme="dark"] .nre-investigation-form-progress li[data-complete="true"] {background:#1d493f;border-color:#538d7b;}
+html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-investigation-form .nre-investigation-field :is(input,select,textarea) {background:#172a43;border-color:#7191bd;color:#edf4ff;}
+html[data-site-theme="dark"] .nre-investigation-goal-preview {background:#29466e;border-color:#6e90bd;}
+html[data-site-theme="dark"] .nre-investigation-goal-preview small {color:#b9e5db;}
+@media(max-width:700px){.nre-investigation-form-progress{grid-template-columns:1fr;gap:7px;}.nre-investigation-context .nre-investigation-factor-grid,.nre-investigation-context:has(.nre-investigation-factor-grid>div:nth-child(3)) .nre-investigation-factor-grid{grid-template-columns:1fr;}.nre-investigation-context{padding:15px;}.nre-investigation-context .nre-investigation-factor-grid strong{font-size:19px;overflow-wrap:anywhere;}}
+html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-investigation-goals button[aria-pressed="true"] span {color:#183656;}

@@ -15,9 +15,10 @@ The **NextReport Investigations** entry sits between account totals and campaign
 
 **What changed** now starts with goal buttons. Within the dashboard's selected campaigns, Meta form leads, website leads, purchases and link clicks default to campaigns with the matching primary goal. If no campaign has that primary goal but the source reports that explicit event, the view keeps the selected campaigns rather than guessing which one produced it. Unrelated zero-only metric choices are hidden.
 
-**Why these campaigns?** lists excluded campaigns and offers an explicit option to include other goals. Unknown counts remain unknown in that broader selection. A missing count on a campaign with the selected primary goal still blocks totals; the source-wide incomplete-data warning is never cleared. Included campaign IDs are sent to the existing server-validated save endpoint. The goal view only changes new investigations: saved baselines and final reviews retain their original IDs and cannot be silently narrowed later.
+The included campaign count and a short grouping note explain the selection without an extra campaign-settings menu. New investigations use this explicit matching-goal scope; saved baselines and final reviews retain their original campaign IDs. Actual missing counts and the source-wide incomplete-data warning still block totals.
 
-The single-campaign view omits the redundant 100% ranking and contribution bar. Change summaries come before source figures. Two expandable learning questions replace the generic checklist; spend calculations, traffic context and source notes are available on demand. The journal is labeled **My changes**.
+The single-campaign view omits the redundant 100% ranking and contribution bar. The expanded workspace has a navy-tinted boundary, accented metric cards and high-contrast actions. Spend/cost comparisons, traffic context and learning questions are open by default, with optional collapse. The separate source-notes accordion and nested formula explanation are removed. The underlying arithmetic, snapshot validation and copied evidence limits remain unchanged. The save-change form has field-completion progress and a live percentage-goal/follow-up preview; it records an actual change rather than making one automatically.
+
 
 ## Calculations and interpretation
 

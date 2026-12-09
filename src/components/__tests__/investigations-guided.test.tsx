@@ -19,7 +19,16 @@ it("renders a compact, complete lead view for a mixed lead/traffic account witho
   expect(html).not.toContain("100% of the increases");
   expect(html).not.toContain("Totals withheld");
   expect(html).not.toContain("Resolve missing source counts");
-  expect(html).toContain("Why these campaigns?");
+  expect(html).not.toContain("Why these campaigns?");
+  expect(html).not.toContain("About these numbers");
+  expect(html).toContain("Other goals are shown separately above");
+  const details = [...html.matchAll(/<details[^>]*>/g)].map(
+    (match) => match[0],
+  );
+  expect(details.length).toBeGreaterThan(0);
+  expect(details.every((tag) => tag.includes('open=""'))).toBe(true);
+  expect(html).toContain("Amount spent");
+  expect(html).toContain("nre-investigation-card-icon");
   expect(html).toContain("My changes");
   expect(html).toContain("Do more leads mean better leads?");
   const table = html.match(/<tbody>([\s\S]*?)<\/tbody>/)?.[1] ?? "";
