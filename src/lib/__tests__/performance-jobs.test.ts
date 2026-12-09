@@ -194,3 +194,13 @@ it("reloads a custom range when another custom report has replaced its server sn
     fetcher.mock.calls.filter((c) => c[1]?.method === "POST"),
   ).toHaveLength(3);
 });
+it("prepares the new reporting day once instead of reusing yesterday's completed job forever",async()=>{
+ vi.useFakeTimers();vi.setSystemTime(new Date("2026-12-09T12:00:00Z"));
+ try{
+  const fetcher=vi.fn(async(_url:string,options?:RequestInit)=>Response.json(options?.method?{ok:true}:{clients:[{id:"daily-client",connected:true,propertyId:"123"}],snapshots:[{days:7,data:{property:{timezone:"UTC"}},fresh:true}]}));vi.stubGlobal("fetch",fetcher);
+  await loadPerformanceRange("job-owner","website","daily-client",{days:7});await loadPerformanceRange("job-owner","website","daily-client",{days:7});
+  expect(fetcher.mock.calls.filter(([,o])=>o?.method==="POST")).toHaveLength(1);
+  vi.setSystemTime(new Date("2026-12-10T12:00:00Z"));await loadPerformanceRange("job-owner","website","daily-client",{days:7});
+  expect(fetcher.mock.calls.filter(([,o])=>o?.method==="POST")).toHaveLength(2);
+ }finally{vi.useRealTimers();}
+});

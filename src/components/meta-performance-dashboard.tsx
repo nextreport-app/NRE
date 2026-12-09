@@ -179,7 +179,7 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
           );
         })}
       </section>
-      <MetaPerformanceInsights onRefreshComparison={onRefreshComparison} clientId={c.id} currency={c.currency} timezone={c.timezone} checkedAt={sourceCheckedAt} campaignIds={scope==="Account totals"?null:sourceFacts.campaigns.map(row=>row.id!).filter(Boolean)} metricKeys={metricKeys} sourceCurrent={sourceCheckedAt===c.performance?.checkedAt} period={facts.periodA} kinds={["trends","placements","creatives"]} campaigns={campaigns.flatMap(row=>row.id&&/^\d+$/.test(row.id)?[{id:row.id,name:row.name}]:[])}/>
+      <MetaPerformanceInsights onRefreshComparison={onRefreshComparison} clientId={c.id} currency={c.currency} timezone={c.timezone} checkedAt={sourceCheckedAt} campaignIds={scope==="Account totals"?null:sourceFacts.campaigns.map(row=>row.id!).filter(Boolean)} metricKeys={metricKeys} sourceCurrent={c.performanceFresh&&sourceCheckedAt===c.performance?.checkedAt} period={facts.periodA} kinds={["trends","placements","creatives"]} campaigns={campaigns.flatMap(row=>row.id&&/^\d+$/.test(row.id)?[{id:row.id,name:row.name}]:[])}/>
     </div>
   );
 }

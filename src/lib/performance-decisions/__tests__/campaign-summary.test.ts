@@ -52,13 +52,13 @@ it("summarises only the supplied campaign and pairs cost decline evidence with a
     "USD",
   );
   expect(result.text).toContain(
-    "160 meta form leads vs 200 previously (20% fewer)",
+    "160 leads from Meta forms compared with 200 in the previous 7 days, a 20% decrease",
   );
-  expect(result.text).toContain("Cost per lead: $9.23 vs $7.58");
-  expect(result.text).toContain("CPC (all clicks): $1.50 vs $1.00");
-  expect(result.text).toContain("CTR (all): 2% vs 3%");
+  expect(result.text).toContain("cost per lead rose from $7.58 to $9.23");
+  expect(result.text).toContain("Clicks also became more expensive, at $1.50 per click compared with $1.00 previously.");
+  expect(result.text).toContain("share of impressions that led to a click fell from 3% to 2%");
   expect(result.text).not.toContain("99,999");
-  expect(result.strategy).toBeTruthy();
+  expect(result.strategy).toBeNull();
 });
 it("does not compare incompatible goal definitions or unequal dates", () => {
   const mismatch = campaignSummary(
@@ -66,7 +66,7 @@ it("does not compare incompatible goal definitions or unequal dates", () => {
     { ...campaign, targetMismatch: true },
     "USD",
   );
-  expect(mismatch.text).not.toContain("160 meta form leads vs");
+  expect(mismatch.text).not.toContain("160 leads from Meta forms vs");
   expect(mismatch.strategy).toBeNull();
   expect(mismatch.guidance).toContain("tracking");
   const unequal = campaignSummary(
@@ -86,7 +86,7 @@ it("preserves zero results without making up a zero cost or missing click metric
     },
     "USD",
   );
-  expect(result.text).toContain("0 meta form leads");
+  expect(result.text).toContain("0 leads from Meta forms");
   expect(result.text).not.toContain("Cost per lead:");
   expect(result.text).not.toContain("CPC");
   expect(result.text).not.toContain("CTR");
@@ -108,4 +108,12 @@ it("withholds a strategy for small samples or stable performance", () => {
   expect(
     campaignSummary(facts, { ...campaign, current: previous }, "USD").strategy,
   ).toBeNull();
+});
+
+it("explains the supplied growth example without attributing a cause or dumping metrics",()=>{
+ const result=campaignSummary(facts,{...campaign,costLabel:"COST PER LEAD",current:{...current,results:47,spend:346.81,cpr:7.38,cpc:1.10,ctr:2.9},previous:{...previous,results:30,spend:344.57,cpr:11.49,cpc:1.31,ctr:3.2}},"USD");
+ expect(result.text).toContain("56.7% increase");expect(result.text).toContain("Spending was broadly unchanged");expect(result.text).toContain("cost per lead fell from $11.49 to $7.38");expect(result.text).toContain("even as overall result volume increased");expect(result.text).not.toContain("COST PER LEAD:");
+});
+it("uses the chosen range, not an assumed week",()=>{
+ const result=campaignSummary({...facts,periodA:{startIso:"2026-11-01",endIso:"2026-11-30"},periodB:{startIso:"2026-10-02",endIso:"2026-10-31"}},campaign,"USD");expect(result.text).toContain("30-day period");expect(result.text).toContain("previous 30 days");
 });

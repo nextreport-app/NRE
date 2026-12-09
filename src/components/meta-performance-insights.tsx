@@ -1,4 +1,5 @@
 "use client";
+import { loadMetaAnalysis } from "@/lib/meta-section-preparation";
 import { usePerformanceCache } from "./performance-cache-provider";
 import { useEffect, useRef, useState } from "react";
 import type { MetaAnalysisKind } from "@/lib/meta-api";
@@ -15,10 +16,7 @@ import { MetaPlacementComparison } from "./meta-placement-comparison";
 import { MetaInsightStories } from "./meta-insight-stories";
 import { trendStory } from "@/lib/performance-monitor/insight-stories";
 import { MetaCreativeExplorer } from "./meta-creative-explorer";
-import {
-  ComparisonChangedError,
-  checkedAnalysisResponse,
-} from "@/lib/performance-monitor/analysis-response";
+import { ComparisonChangedError } from "@/lib/performance-monitor/analysis-response";
 const button =
   "nre-meta-insight-action min-h-11 cursor-pointer rounded-lg border border-dash-border bg-dash-card px-3 py-2 text-sm font-semibold text-dash-accent disabled:cursor-not-allowed disabled:opacity-50";
 const names: Record<
@@ -131,13 +129,6 @@ function AnalysisPanel({
   const cache = useRef(new Map<string, AnalysisResponse>());
   const forceRequest = useRef(false);
   const sessionCache = usePerformanceCache();
-  const [state, setState] = useState<{
-    key: string;
-    data: AnalysisResponse | null;
-    busy: boolean;
-    error: string;
-    requiresRefresh: boolean;
-  }>({ key: "", data: null, busy: false, error: "", requiresRefresh: false });
   const trendCampaign =
     kind === "trends"
       ? campaigns.find((campaign) => campaign.id === trendCampaignId)
@@ -150,14 +141,46 @@ function AnalysisPanel({
     ...(dateRange ? { dateRange } : {}),
     ...(kind === "creatives" ? { page } : {}),
   });
+  const [state, setState] = useState<{
+    key: string;
+    data: AnalysisResponse | null;
+    busy: boolean;
+    error: string;
+    requiresRefresh: boolean;
+  }>(() => {
+    const cached = sessionCache.peek<AnalysisResponse>(
+      `insights:${clientId}:${body}`,
+    );
+    return {
+      key: body,
+      data: cached ?? null,
+      busy: !cached,
+      error: "",
+      requiresRefresh: false,
+    };
+  });
   const data = state.key === body ? state.data : null,
     busy = enabled && (state.key !== body || state.busy),
     error = state.key === body ? state.error : "";
   useEffect(() => {
     if (!enabled) return;
-    const controller = new AbortController();
     let active = true;
     async function load() {
+      const ready =
+        !forceRequest.current &&
+        (cache.current.get(body) ??
+          sessionCache.peek<AnalysisResponse>(`insights:${clientId}:${body}`));
+      if (ready) {
+        setState({
+          key: body,
+          data: ready,
+          busy: false,
+          error: "",
+          requiresRefresh: false,
+        });
+        return;
+      }
+
       setState({
         key: body,
         data: null,
@@ -166,7 +189,8 @@ function AnalysisPanel({
         requiresRefresh: false,
       });
       try {
-        let result = forceRequest.current
+        const force = forceRequest.current;
+        let result = force
           ? undefined
           : (cache.current.get(body) ??
             sessionCache.peek<AnalysisResponse>(
@@ -174,27 +198,12 @@ function AnalysisPanel({
             ));
         forceRequest.current = false;
         if (!result) {
-          const response = await fetch(
-            `/api/clients/${encodeURIComponent(clientId)}/performance-insights`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body,
-              signal: controller.signal,
-            },
+          result = await loadMetaAnalysis(
+            sessionCache.owner,
+            clientId,
+            body,
+            force,
           );
-          const value = await response.json();
-          if (response.status === 409)
-            throw new ComparisonChangedError(
-              "The dashboard comparison was updated. Update it and retry this section.",
-            );
-          if (!response.ok)
-            throw Error(value.error ?? "This analysis could not load.");
-          result = checkedAnalysisResponse(value, {
-            kind,
-            checkedAt,
-            range: JSON.parse(body).dateRange,
-          });
           cache.current.set(body, result);
           if (active)
             sessionCache.store(`insights:${clientId}:${body}`, result);
@@ -222,7 +231,6 @@ function AnalysisPanel({
     void load();
     return () => {
       active = false;
-      controller.abort();
     };
   }, [enabled, body, clientId, kind, checkedAt, attempt, sessionCache]);
   const catalog = (data?.metrics ?? []).filter(

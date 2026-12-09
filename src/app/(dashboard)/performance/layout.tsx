@@ -12,7 +12,7 @@ export default async function PerformanceLayout({
   if (!session?.user?.id) redirect("/login");
   const clients = await prisma.client.findMany({
     where: { userId: session.user.id },
-    select: { id: true, accountName: true },
+    select: { id: true, accountName: true, metaAdAccountId: true, ga4PropertyId: true, gscSiteUrl: true },
   });
   return (
     <>

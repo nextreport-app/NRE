@@ -2,28 +2,38 @@ import type {
   CampaignPerformance,
   PerformanceFacts,
 } from "../performance-monitor/facts";
-import { metaDecisions } from "./model";
 const known = (n: unknown): n is number =>
   typeof n === "number" && Number.isFinite(n) && n >= 0;
-function comparable(facts: PerformanceFacts) {
-  const { periodA: a, periodB: b } = facts;
-  const valid = (s: string) =>
-    /^\d{4}-\d{2}-\d{2}$/.test(s) &&
-    Number.isFinite(Date.parse(s)) &&
-    new Date(s).toISOString().slice(0, 10) === s;
-  if (![a.startIso, a.endIso, b.startIso, b.endIso].every(valid)) return false;
-  const length = (p: typeof a) => Date.parse(p.endIso) - Date.parse(p.startIso);
-  return length(a) >= 0 && length(a) === length(b) && b.endIso < a.startIso;
+function length(p: PerformanceFacts["periodA"]) {
+  for (const day of [p.startIso, p.endIso])
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
+      !Number.isFinite(Date.parse(day)) ||
+      new Date(day).toISOString().slice(0, 10) !== day
+    )
+      return NaN;
+  return (Date.parse(p.endIso) - Date.parse(p.startIso)) / 86400000 + 1;
 }
+function comparable(f: PerformanceFacts) {
+  const a = length(f.periodA),
+    b = length(f.periodB);
+  return (
+    Number.isInteger(a) &&
+    a > 0 &&
+    a === b &&
+    f.periodB.endIso < f.periodA.startIso
+  );
+}
+/** Grounded prose: describe outcomes and efficiency without inventing causes or lead quality. */
 export function campaignSummary(
   facts: PerformanceFacts,
   campaign: CampaignPerformance,
   currency: string,
 ) {
-  const { current: a, previous: b } = campaign;
-  const periods = comparable(facts);
-  const resultsComparable =
-    periods && campaign.comparableResults && !campaign.targetMismatch;
+  const { current: a, previous: b } = campaign,
+    periods = comparable(facts),
+    resultsComparable =
+      periods && campaign.comparableResults && !campaign.targetMismatch;
   const money = (n: number) =>
     new Intl.NumberFormat("en", {
       style: "currency",
@@ -32,66 +42,103 @@ export function campaignSummary(
     }).format(n);
   const number = (n: number) =>
     new Intl.NumberFormat("en", { maximumFractionDigits: 1 }).format(n);
+  const date = (s: string) =>
+    new Intl.DateTimeFormat("en", {
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(s + "T12:00Z"));
+  const days = length(facts.periodA),
+    range =
+      Number.isInteger(days) && days > 0
+        ? `Over the ${days}-day period (${date(facts.periodA.startIso)}–${date(facts.periodA.endIso)})`
+        : "During the selected period";
+  const goal =
+    campaign.objective.toLowerCase() === "meta form leads"
+      ? "leads from Meta forms"
+      : campaign.objective.toLowerCase();
   const parts: string[] = [];
   if (known(a.results)) {
-    let text = `${number(a.results)} ${campaign.objective.toLowerCase()}`;
+    let sentence = `${range}, this campaign generated ${number(a.results)} ${goal}`;
     if (resultsComparable && known(b.results)) {
-      text += ` vs ${number(b.results)} previously`;
+      sentence += ` compared with ${number(b.results)} in the previous ${days} days`;
       if (b.results > 0) {
-        const pct = (a.results / b.results - 1) * 100;
-        text +=
-          Math.abs(pct) < 0.05
-            ? " (unchanged)"
-            : ` (${number(Math.abs(pct))}% ${pct > 0 ? "more" : "fewer"})`;
+        const change = (a.results / b.results - 1) * 100;
+        sentence +=
+          Math.abs(change) < 0.05
+            ? ", keeping the volume steady"
+            : `, a ${number(Math.abs(change))}% ${change > 0 ? "increase" : "decrease"}`;
       }
     }
-    parts.push(text + ".");
-  } else parts.push("Campaign results are unavailable.");
-  if (known(a.cpr) && known(a.results) && a.results > 0)
+    parts.push(sentence + ".");
+  } else
     parts.push(
-      `${campaign.costLabel}: ${money(a.cpr)}${resultsComparable && known(b.cpr) && known(b.results) && b.results > 0 ? ` vs ${money(b.cpr)} previously` : ""}.`,
+      `${range}, campaign results are unavailable, so the change in outcome volume cannot yet be assessed.`,
     );
-  if (known(a.spend))
+  if (known(a.spend)) {
+    if (periods && known(b.spend) && b.spend > 0) {
+      const change = (a.spend / b.spend - 1) * 100;
+      parts.push(
+        Math.abs(change) < 3
+          ? `Spending was broadly unchanged at ${money(a.spend)}, compared with ${money(b.spend)} previously.`
+          : `Spending ${change > 0 ? "rose" : "fell"} from ${money(b.spend)} to ${money(a.spend)} (${number(Math.abs(change))}% ${change > 0 ? "higher" : "lower"}).`,
+      );
+    } else parts.push(`Total spending was ${money(a.spend)}.`);
+  }
+  const costLabel = campaign.costLabel.toLowerCase();
+  if (known(a.cpr) && known(a.results) && a.results > 0) {
+    if (
+      resultsComparable &&
+      known(b.cpr) &&
+      b.cpr > 0 &&
+      known(b.results) &&
+      b.results > 0
+    ) {
+      const change = (a.cpr / b.cpr - 1) * 100;
+      parts.push(
+        Math.abs(change) < 0.05
+          ? `The average ${costLabel} stayed at ${money(a.cpr)}.`
+          : `The average ${costLabel} ${change < 0 ? "fell" : "rose"} from ${money(b.cpr)} to ${money(a.cpr)}, so each reported result cost ${number(Math.abs(change))}% ${change < 0 ? "less" : "more"} to acquire.`,
+      );
+    } else parts.push(`The average ${costLabel} was ${money(a.cpr)}.`);
+  }
+  if (
+    periods &&
+    known(a.cpc) &&
+    known(b.cpc) &&
+    b.cpc > 0 &&
+    Math.abs(a.cpc - b.cpc) > 0.005
+  )
     parts.push(
-      `Spend: ${money(a.spend)}${periods && known(b.spend) ? ` vs ${money(b.spend)} previously` : ""}.`,
+      `Clicks also became ${a.cpc < b.cpc ? "less" : "more"} expensive, at ${money(a.cpc)} per click compared with ${money(b.cpc)} previously.`,
     );
-  if (known(a.cpc))
+  if (periods && known(a.ctr) && known(b.ctr) && Math.abs(a.ctr - b.ctr) > 0.05)
     parts.push(
-      `CPC (all clicks): ${money(a.cpc)}${periods && known(b.cpc) ? ` vs ${money(b.cpc)}` : ""}.`,
-    );
-  if (known(a.ctr))
-    parts.push(
-      `CTR (all): ${number(a.ctr)}%${periods && known(b.ctr) ? ` vs ${number(b.ctr)}%` : ""}.`,
+      `The share of impressions that led to a click ${a.ctr < b.ctr ? "fell" : "rose"} from ${number(b.ctr)}% to ${number(a.ctr)}%${resultsComparable && known(a.results) && known(b.results) && a.results > b.results && a.ctr < b.ctr ? ", even as overall result volume increased" : ""}.`,
     );
   if (!resultsComparable)
     parts.push(
-      "Result comparisons are unavailable for this goal or date range.",
+      "Result comparisons are unavailable for this goal or date range. Confirm the goal, tracking and comparable dates before drawing conclusions.",
     );
-  const decision = metaDecisions(
-    { ...facts, campaigns: [campaign] },
-    currency,
-  )[0];
-  let strategy =
-    decision && decision.kind !== "measurement"
-      ? `${decision.checks[0] ?? ""} ${decision.experiment}`.trim()
-      : null;
-  if (
-    decision?.title ===
-    "Result cost rose—separate auction and conversion effects"
-  ) {
-    const conversionGoal = /lead|purchase|sale|registration|conversion/i.test(
-      campaign.objective,
+  else if (known(a.results) && a.results === 0)
+    parts.push(
+      "No results were recorded in this period; verify tracking and delivery before making further changes.",
     );
-    strategy = `Compare ads and placements before increasing spend. If click response has weakened, test one new creative; if clicks are steady, ${conversionGoal ? "check the form or landing page" : "review delivery costs and placement mix"}. Compare result volume and ${campaign.costLabel.toLowerCase()} before keeping the change.`;
-  }
+  else if (known(a.results) && a.results < 5)
+    parts.push(
+      "The result count is still small, so treat the change as an early indication rather than a dependable trend.",
+    );
+  else if (/lead|purchase|sale/i.test(campaign.objective))
+    parts.push(
+      /lead/i.test(campaign.objective)
+        ? "These figures describe reported lead volume and cost; lead quality and sales outcomes still need to be reviewed separately."
+        : "These are attributed campaign results; they do not establish profit or incremental sales.",
+    );
   return {
     text: parts.join(" "),
-    strategy,
-    guidance:
-      !periods || !resultsComparable
-        ? "Confirm the goal, tracking and comparable dates before changing the campaign."
-        : decision?.title === "Build a dependable baseline"
-          ? "Collect more results and verify tracking before changing the campaign."
-          : null,
+    strategy: null,
+    guidance: !resultsComparable
+      ? "Confirm the goal, tracking and comparable dates before changing the campaign."
+      : null,
   };
 }

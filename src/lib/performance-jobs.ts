@@ -2,6 +2,9 @@ import { readPerformanceSession } from "./performance-session-cache";
 import { openMetaDashboard } from "./performance-monitor/dashboard-entry";
 import type { OverviewRow } from "./agency-overview";
 import type { PerformancePeriod } from "./performance-navigation";
+function calendarDay(timezone="UTC",at=new Date()) {
+  try{return new Intl.DateTimeFormat("en-CA",{timeZone:timezone,year:"numeric",month:"2-digit",day:"2-digit"}).format(at);}catch{return at.toISOString().slice(0,10);}
+}
 export const PERFORMANCE_DATA_EVENT = "nextreport:performance-data";
 const jobs = new Map<string, { pending: boolean; promise: Promise<unknown> }>();
 export function runPerformanceJob<T>(
@@ -93,7 +96,7 @@ export async function loadPerformanceRange(
       view.snapshots.some((s) => s.days === 0));
   return runPerformanceJob(
     owner,
-    `${kind}:${clientId}:${kind === "website" ? client.propertyId : client.siteUrl}:${JSON.stringify(period)}`,
+    `${kind}:${clientId}:${kind === "website" ? client.propertyId : client.siteUrl}:${JSON.stringify(period)}:${calendarDay(kind === "search" ? "America/Los_Angeles" : (selectedEntry?.data as {property?:{timezone?:string}}|undefined)?.property?.timezone)}`,
     async () => {
       const response = await fetch(
         `/api/clients/${encodeURIComponent(clientId)}/${endpoint}`,
@@ -161,7 +164,7 @@ export async function loadMetaRange(
           !!client.comparison.customStart);
   await runPerformanceJob(
     owner,
-    `meta:${clientId}:${JSON.stringify(period)}`,
+    `meta:${clientId}:${JSON.stringify(period)}:${calendarDay(client?.timezone)}`,
     () => openMetaDashboard(clientId, period, read, true),
     force || (!background && !!mismatch),
   );
@@ -188,11 +191,12 @@ export async function loadMetaBudget(owner: string, clientId: string) {
   }).format(new Date());
   return runPerformanceJob(
     owner,
-    `budget:${clientId}:${view.approvedBudget}:${month}:${Math.floor(Date.now() / 300000)}`,
+    `budget:${clientId}:${view.approvedBudget}:${month}:${calendarDay(view.timezone)}`,
     async () => {
       if (
         view.snapshot &&
         !view.snapshot.error &&
+        calendarDay(view.timezone,new Date(view.snapshot.checkedAt))===calendarDay(view.timezone) &&
         Date.now() - Date.parse(view.snapshot.checkedAt) < 5 * 60000
       )
         return view;
@@ -203,8 +207,15 @@ export async function loadMetaBudget(owner: string, clientId: string) {
       });
       const data = await response.json();
       if (!response.ok) {
-        if (response.status === 429)
-          return readPerformanceSession(owner, url, true);
+        if (response.status === 429) {
+          let updated=await readPerformanceSession<typeof view>(owner,url,true);
+          for(let attempt=0;attempt<120&&updated.refreshing;attempt++){
+            await new Promise(resolve=>setTimeout(resolve,3000));
+            updated=await readPerformanceSession<typeof view>(owner,url,true);
+          }
+          if(updated.refreshing||updated.snapshot?.error||!updated.snapshot)throw Error(updated.snapshot?.error??"Budget sync is not complete. Try Update again shortly.");
+          return updated;
+        }
         throw Error(data.error ?? "Budget could not sync.");
       }
       if (data.snapshot?.error) throw Error(data.snapshot.error);
