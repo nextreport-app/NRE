@@ -456,12 +456,6 @@ export function MetaInvestigationWorkspace({
                     included · {searchDateRange(facts.periodA)} vs{" "}
                     {searchDateRange(facts.periodB)}
                   </p>
-                  {selectedScope.excluded.length > 0 && (
-                    <p>
-                      Campaigns are grouped by goal. Other goals are shown
-                      separately above.
-                    </p>
-                  )}
                 </div>
                 <div
                   className="nre-investigation-result-story"
@@ -513,7 +507,7 @@ export function MetaInvestigationWorkspace({
                         {signed(evidence.delta)}
                       </strong>
                       <div className="nre-investigation-percentage">
-                        <Change metric={{key: chosen, label: outcomeLabels[chosen], current: evidence.current, previous: evidence.previous}} fresh={fresh} />
+                        <Change metric={{key: "results", label: outcomeLabels[chosen], current: evidence.current, previous: evidence.previous}} fresh={fresh} />
                       </div>
                       <small>
                         {evidence.complete
@@ -648,7 +642,7 @@ export function MetaInvestigationWorkspace({
                               {signed(row.delta)}
                             </strong>
                             <div className="nre-investigation-percentage">
-                              <Change metric={{key: chosen, label: outcomeLabels[chosen], current: row.current, previous: row.previous}} fresh={fresh} />
+                              <Change metric={{key: "results", label: outcomeLabels[chosen], current: row.current, previous: row.previous}} fresh={fresh} />
                             </div>
                           </td>
                           {evidence.rows.length > 1 && (
@@ -1046,18 +1040,7 @@ export function MetaInvestigationWorkspace({
                   follow-up result.
                 </p>
               </div>
-              <button
-                className={action}
-                disabled={busy || historyBusy}
-                onClick={() => void loadHistory()}
-              >
-                {historyBusy ? (
-                  <LoaderCircle size={16} className="animate-spin" />
-                ) : (
-                  <History size={16} />
-                )}
-                Refresh saved changes
-              </button>
+
             </div>
             {!entries.length && !historyBusy && !error && (
               <div className="nre-investigation-empty">

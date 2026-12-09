@@ -833,7 +833,7 @@ html[data-site-theme="dark"] .nre-investigation-learning summary>span {color:#c7
 @media(max-width:700px){.nre-investigation-table.is-single :is(th,td){padding:10px 8px;font-size:11px;}.nre-investigation-table.is-single td:last-child{min-width:0;}.nre-investigation-table.is-single th{overflow-wrap:anywhere;}}
 /* A visible navy-tinted boundary around the complete investigations workspace. */
 html[data-site-area="workspace"] .nre-app-shell .nre-investigations {border-color:#8ba5cc;box-shadow:0 10px 30px #1938630f;}
-html[data-site-area="workspace"] .nre-app-shell .nre-investigation-body {background:linear-gradient(160deg,#edf3ff,#e5edf9);border-top:1px solid #9ab0d3;border-bottom:4px solid #849fc7;}
+html[data-site-area="workspace"] .nre-app-shell .nre-investigation-body {background:linear-gradient(160deg,#edf3ff,#e5edf9);border-top:1px solid #9ab0d3;border-bottom:4px solid #111d3e;}
 html[data-site-area="workspace"] .nre-app-shell .nre-investigations .nre-investigation-action {color:#183c6b;background:#dce7f9;border-color:#819ec7;font-weight:700;}
 html[data-site-area="workspace"] .nre-app-shell .nre-investigations .nre-investigation-action:hover {background:#c9dbf6;border-color:#375d95;box-shadow:0 3px 10px #15386615;}
 html[data-site-area="workspace"] .nre-app-shell .nre-investigations .nre-investigation-action.is-primary {color:#fff;background:#254879;border-color:#254879;box-shadow:0 4px 12px #16345d20;}
@@ -902,3 +902,5 @@ html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-inv
 /* Reuse dashboard percentage pills without changing headline or metric colors. */
 .nre-investigation-percentage {margin:6px 0;}
 .nre-investigation-scorecards .nre-investigation-percentage span {display:inline-flex;font-size:14px;opacity:1;}
+
+html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-investigation-body {border-bottom-color:#111d3e;}
