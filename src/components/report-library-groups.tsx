@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { ReportType } from "@/generated/prisma/client";
 import { ReportLibraryActions } from "./report-library-actions";
 import { formatReportGeneratedAt } from "@/lib/report-list-shared";
@@ -55,12 +54,6 @@ export function ReportLibraryGroups({
                 · newest first
               </p>
             </div>
-            <Link
-              href={`/reports?client=${encodeURIComponent(client.id)}`}
-              className="text-sm font-semibold text-dash-accent"
-            >
-              All client reports →
-            </Link>
           </header>
           <div className="nre-report-group-rows">
             {rows.map((report) => {
@@ -108,11 +101,6 @@ export function ReportLibraryGroups({
                     hasFile={!!report.filePath}
                     back={back}
                     slidesUrl={report.slidesUrl}
-                    formatsHref={
-                      report.reportType === "WEBSITE"
-                        ? `/clients/${client.id}/reports/${report.id}/view?back=${encodeURIComponent(back)}`
-                        : undefined
-                    }
                     editable={
                       report.reportType !== "WEBSITE" &&
                       report.reportType !== "COMPARISON"

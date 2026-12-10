@@ -542,7 +542,7 @@ html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-tabs 
 html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-tabs .nre-dashboard-entry:hover {background:#d5e5ff;border-color:#6596e8;}
 html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-tabs .nre-dashboard-entry[aria-current="page"] {background:#2163dc;border-color:#2163dc;color:white;box-shadow:0 2px 4px #1d4f9e26;}
 html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-tabs .nre-dashboard-entry[aria-current="page"] :is(span,svg,path) {color:inherit;}
-html[data-site-area="workspace"][data-site-theme] .nre-reports-page nav[aria-label="Report area"] {grid-template-columns:repeat(3,minmax(0,1fr));}
+html[data-site-area="workspace"][data-site-theme] .nre-reports-page nav[aria-label="Report area"] {grid-template-columns:repeat(2,minmax(0,1fr));}
 .nre-report-library-search {align-items:end;}
 .nre-report-library-search input[type="date"] {max-width:100%;min-width:0;}
 .nre-report-client-chooser li>div {min-width:0;flex:1 1 180px;}
@@ -588,7 +588,7 @@ html[data-site-theme="dark"] .nre-search-trend { --nre-search-clicks:#8bb4ff; --
 
 /* Reports: one library, a review queue, and recurring preparation. */
 html[data-site-area="workspace"][data-site-theme] .nre-reports-page > .nre-report-area-nav {
-  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:100%; gap:8px; padding:0; border:0; background:transparent;
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; gap:8px; padding:0; border:0; background:transparent;
 }
 html[data-site-area="workspace"][data-site-theme] .nre-report-area-nav > a {
   display:flex; align-items:center; justify-content:flex-start; gap:12px; padding:15px 18px; border:1px solid var(--nre-dash-border); border-radius:14px; background:var(--nre-dash-card); color:var(--nre-dash-ink); text-align:left;
@@ -920,3 +920,33 @@ html[data-site-theme="dark"] .nre-investigation-timing {background:#233b5c;borde
 .nre-schedule-form p,.nre-automation-empty p,.nre-automation-offer p{line-height:1.7;}
 html[data-site-theme="dark"] :is(.nre-automation-start,.nre-automation-offer,.nre-schedule-form){background:#1d3455;border-color:#6485b4;}
 html[data-site-area="workspace"] .nre-app-shell .nre-automation-hero :is(h1,p){color:#f8faff;}
+/* A focused library: distinct client bands, filled navigation and consistent actions. */
+html[data-site-area="workspace"][data-site-theme] .nre-reports-page > .nre-report-area-nav {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-area-nav > a {background:#dce9ff;border-color:#9cb9e5;color:#173f78;transition:background .16s,border-color .16s,box-shadow .16s;}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-area-nav > a:hover {background:#cbdfff;border-color:#457ccc;box-shadow:0 4px 12px #1c47891c;}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-area-nav > a[aria-current="page"] {background:#225fc8;border-color:#225fc8;color:#fff;box-shadow:0 4px 12px #225fc825;}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-area-nav > a[aria-current="page"] :is(strong,small,svg) {color:#fff;}
+html[data-site-area="workspace"] .nre-app-shell .nre-report-group-heading {background:linear-gradient(110deg,#cbdfff,#e2edff);border-bottom-color:#94b4e4;border-left:4px solid #3566ac;}
+.nre-report-library-actions > :is(a,button),.nre-report-menu > summary {min-height:42px;padding:10px 13px;font-size:13px;border-radius:10px;}
+html[data-site-area="workspace"] .nre-app-shell .nre-report-copy-link,html[data-site-area="workspace"] .nre-app-shell .nre-report-menu > summary {display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #a7bfe3;background:#eef4ff;color:#2459aa;font-weight:600;white-space:nowrap;}
+.nre-report-copy-link:hover,.nre-report-menu > summary:hover {filter:brightness(.96);}
+.nre-report-menu-chevron {transition:transform .16s;flex-shrink:0;}
+.nre-report-menu[open] .nre-report-menu-chevron {transform:rotate(180deg);}
+.nre-library-date-filters {display:grid;grid-template-columns:repeat(2,minmax(160px,1fr));gap:10px;position:relative;align-items:end;}
+.nre-library-date-filters > div > button {min-height:44px;}
+.nre-library-clear-dates {grid-column:1/-1;justify-self:end;min-height:32px;padding:4px 8px;color:#2459aa;font-size:12px;font-weight:600;text-decoration:underline;}
+html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-report-area-nav > a {background:#253f65;border-color:#698dbd;color:#e8f1ff;}
+html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-report-area-nav > a:hover {background:#315181;}
+html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-report-area-nav > a[aria-current="page"] {background:#346fcf;border-color:#8db6f5;color:#fff;}
+html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-report-group-heading {background:linear-gradient(110deg,#294c78,#213b60);border-color:#6e92bf;}
+html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell :is(.nre-report-copy-link,.nre-report-menu > summary) {background:#253f65;border-color:#7090b9;color:#e1eeff;}
+html[data-site-theme="dark"] .nre-library-clear-dates {color:#a9cbff;}
+@media(max-width:600px){.nre-library-date-filters{width:100%;grid-template-columns:repeat(2,minmax(0,1fr));}.nre-report-library-actions{align-items:stretch;}.nre-report-menu{margin-left:0;}.nre-report-group-heading{padding:16px;}}
+.nre-library-date-filters {grid-template-columns:repeat(2,minmax(150px,1fr)) auto;}
+.nre-library-clear-dates {grid-column:auto;min-height:44px;padding:8px;align-self:end;}
+html[data-site-area="workspace"][data-site-theme="light"] .nre-app-shell .nre-report-library-actions > .nre-report-action-secondary {border-color:#a7bfe3;}
+@media(max-width:600px){.nre-library-date-filters{grid-template-columns:repeat(2,minmax(0,1fr));}.nre-library-clear-dates{grid-column:1/-1;min-height:32px;padding:4px 8px;}}
+/* Narrow filter triggers use a viewport-centered calendar so the day grid cannot clip off-screen. */
+@media(max-width:600px){.nre-library-date-filters [role="dialog"]{position:fixed;left:16px;right:16px;top:50%;bottom:auto;width:calc(100vw - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;transform:translateY(-50%);margin:0;z-index:100;}}
+html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-report-library-actions > .nre-report-action-secondary {background:#253f65;border-color:#7090b9;color:#e1eeff;}
+html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-report-area-nav > a svg {color:#9bc1ff;}
