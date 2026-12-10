@@ -14,7 +14,7 @@ const settings = scheduleSettingsSchema.parse({
 describe("scheduled calendar", () => {
   it("normalizes and deduplicates recipients", () =>
     expect(settings.recipients).toEqual(["client@example.com"]));
-  it.each([0, 29, 31])("rejects unsupported monthly day %s", (monthDay) =>
+  it.each([0, 32])("rejects unsupported monthly day %s", (monthDay) =>
     expect(
       scheduleSettingsSchema.safeParse({ ...settings, monthDay }).success,
     ).toBe(false),
@@ -168,4 +168,23 @@ it.each([
   ["Australia/Sydney", "2026-11-23T22:00:00.000Z"],
 ])("uses the actual account timezone %s for the same 09:00 daily setting", (timezone, expected) => {
   expect(nextScheduledAt({ ...settings, cadence: "DAILY", timezone }, new Date("2026-11-23T00:00:00Z")).toISOString()).toBe(expected);
+});
+it("honors an explicit first date and independent custom preparation/report windows", () => {
+  const custom=scheduleSettingsSchema.parse({...settings,anchorDate:"2026-12-20",intervalDays:3,reportDays:7});
+  expect(nextScheduledAt(custom,new Date("2026-12-10T12:00Z")).toISOString()).toBe("2026-12-20T03:30:00.000Z");
+  expect(nextScheduledAt(custom,new Date("2026-12-20T03:30Z")).toISOString()).toBe("2026-12-23T03:30:00.000Z");
+  expect(periodForOccurrence(custom,new Date("2026-12-23T03:30Z"))).toEqual({startIso:"2026-12-16",endIso:"2026-12-22"});
+  expect(scheduleSettingsSchema.safeParse({...custom,intervalDays:0}).success).toBe(false);
+  expect(scheduleSettingsSchema.safeParse({...custom,intervalDays:32}).success).toBe(false);
+  expect(scheduleSettingsSchema.safeParse({...custom,anchorDate:undefined}).success).toBe(false);
+});
+it("does not prepare a calendar-month report before its chosen first date",()=>{
+ const monthly=scheduleSettingsSchema.parse({...settings,cadence:"MONTHLY",anchorDate:"2027-02-10",monthDay:10});
+ expect(nextScheduledAt(monthly,new Date("2026-12-01T00:00Z")).toISOString()).toBe("2027-02-10T03:30:00.000Z");
+ expect(periodForOccurrence(monthly,new Date("2027-02-10T03:30Z"))).toEqual({startIso:"2027-01-01",endIso:"2027-01-31"});
+});
+
+it("keeps month-end schedules running in shorter months",()=>{
+ const monthEnd=scheduleSettingsSchema.parse({...settings,cadence:"MONTHLY",anchorDate:"2027-01-31",monthDay:31});
+ expect(nextScheduledAt(monthEnd,new Date("2027-01-31T04:00Z")).toISOString()).toBe("2027-02-28T03:30:00.000Z");
 });

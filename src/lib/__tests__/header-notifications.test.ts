@@ -78,7 +78,7 @@ it("includes report actions, not upcoming runs, with account-specific destinatio
     schedule: { client: { id: "client&one", accountName: "Example" } },
   });
   expect(item.severity).toBe("warning");
-  expect(item.href).toBe("/reports?tab=scheduled&q=Example");
+  expect(item.href).toBe("/clients/client%26one/schedules");
 });
 
 it("opens budget warnings at the budget section and keeps the monitored performance period",()=>{const items=monitoringNotifications([row({comparison:{days:30,customStart:"",customEnd:""},budgetFresh:true,budgetAttention:true,budgetCritical:false,budgetLabel:"Projected overspend",budget:{checkedAt:"2026-12-08T10:00Z",facts:{spent:120}} as OverviewRow["budget"]})]);expect(items.find(i=>i.id==="budget:one")?.href).toBe("/performance/meta-ads?client=one&period=30&section=budget#meta-budget-one");expect(items.find(i=>i.id==="performance:one")?.href).toContain("period=30&section=performance");});

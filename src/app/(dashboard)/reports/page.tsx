@@ -1,3 +1,4 @@
+import {automationHref} from "@/lib/report-schedules/navigation";
 import Link from "next/link";
 import { ReportClientChooser } from "@/components/report-client-chooser";
 import { ScheduledReportsCard } from "@/components/scheduled-reports-card";
@@ -157,13 +158,14 @@ export default async function ReportsPage({
     return `/reports${params.size ? "?" + params.toString() : ""}`;
   };
   const returnHref = pageHref(page);
+  if (automation && activeClient) redirect(automationHref(activeClient.id,activeClient.accountName));
   const button =
     "inline-flex min-h-11 items-center justify-center rounded-xl border border-dash-border px-4 py-2 text-sm font-medium hover:bg-dash-card focus-visible:outline-2 focus-visible:outline-dash-accent";
   return (
     <div className="nre-reports-page mx-auto max-w-5xl text-dash-ink">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Reports</h1>
+          <h1 className="text-2xl font-bold">{automation ? "Automate reporting" : "Reports"}</h1>
           <p className="mt-2 text-sm text-dash-ink-secondary">
             {choosing
               ? "Create a report for one client."
@@ -174,7 +176,7 @@ export default async function ReportsPage({
                   : "Find, open and share completed reports for every client."}
           </p>
         </div>
-        {!choosing && (
+        {!choosing && !automation && (
           <Link
             href="/reports?task=create"
             className="nre-report-action-primary"
@@ -183,11 +185,11 @@ export default async function ReportsPage({
           </Link>
         )}
       </div>
-      <ReportAreaNavigation
+      {!automation && <ReportAreaNavigation
         current={
           automation ? "automation" : scheduled ? "scheduled" : "history"
         }
-      />
+      />}
       {sp.resumeReport &&
         selectedClient &&
         /^[a-z0-9-]+$/i.test(sp.resumeReport) && (

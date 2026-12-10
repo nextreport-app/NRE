@@ -95,6 +95,14 @@ export async function deliverQueuedEmail(key: string, now = new Date()): Promise
     const payload = JSON.parse(row.payloadJson) as QueuedEmail;
     const {templateSource,...message}=payload;
     let attachments;
+    if (row.kind === "SCHEDULE_CLIENT") {
+      const run=await prisma.scheduledReportRun.findUnique({where:{id:row.key.split(":")[1]},include:{report:true,schedule:{include:{client:{include:{user:true}}}}}});
+      if(!scheduledDeliveryIsCurrent(row.kind,row.key,row.userId,message.to,run)||!run?.report?.filePath)throw Error("The approved report is no longer available for delivery.");
+      const bytes=await readReportFile(run.report.filePath);
+      if(bytes.length>20*1024*1024)throw Error("This report is too large to attach. Contact support before sending.");
+      const filename=(run.report.fileName??"Performance report.pptx").replace(/[\\/\r\n"<>]/g,"_");
+      attachments=[{filename,content:bytes.toString("base64"),contentType:"application/vnd.openxmlformats-officedocument.presentationml.presentation"}];
+    }
     if (["TEMPLATE_RECEIPT","TEMPLATE_TEAM"].includes(row.kind)) {
       const request=templateSource ? await prisma.templateConversionRequest.findFirst({where:{id:templateSource,userId:row.userId??"",status:{not:"UPLOADING"}},include:{user:{select:{email:true}}}}) : null;
       if(!request || (row.kind==="TEMPLATE_RECEIPT" && (message.to.length!==1 || message.to[0]!==request.user.email))) {

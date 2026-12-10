@@ -22,3 +22,21 @@ export function scheduledReportType(cadence: ScheduleCadence) {
     ? cadence
     : "DAY_BREAKDOWN";
 }
+/** Presentation follows the saved report layout, independently of preparation frequency. */
+export function scheduleReportLabel(settings: {
+  reportType?: string;
+  cadence: ScheduleCadence;
+}) {
+  if (!settings.reportType) return cadenceLabel(settings.cadence);
+  const type = settings.reportType;
+  return (
+    (
+      {
+        WEEKLY: "Weekly",
+        MONTHLY: "Monthly",
+        DAY_BREAKDOWN: "Daily tables",
+        COMPARISON: "Comparison",
+      } as Record<string, string>
+    )[type] ?? cadenceLabel(settings.cadence)
+  );
+}

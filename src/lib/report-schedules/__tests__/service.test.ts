@@ -22,7 +22,7 @@ const mocks = vi.hoisted(() => ({
       update: vi.fn(),
       upsert: vi.fn(),
     },
-    client: { findUnique: vi.fn(), updateMany: vi.fn() },
+    client: { findFirst: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn() },
     reportReminder: {
       findUnique: vi.fn().mockResolvedValue(null),
       updateMany: vi.fn(),
@@ -40,6 +40,7 @@ const mocks = vi.hoisted(() => ({
   queue: vi.fn(),
   deliver: vi.fn(),
   health: vi.fn(),
+  source: vi.fn(),
 }));
 vi.mock("../../prisma", () => ({ prisma: mocks.db }));
 vi.mock("../../subscription", () => ({
@@ -83,6 +84,7 @@ vi.mock("../../nre/dispatch-report-generation-job", () => ({
   dispatchReportGenerationJob: mocks.dispatch,
 }));
 vi.mock("../../nre/wizard-upload-session", () => ({
+  loadWizardUploadSession: mocks.source,
   saveWizardUploadSession: vi.fn().mockResolvedValue("source"),
   hashUploadBuffer: () => "hash",
 }));
@@ -98,6 +100,7 @@ import {
   createManualDraft,
   saveReportSchedule,
   saveAutomationSchedule,
+  saveWizardSchedule,
   enqueueDueSchedules,
 } from "../service";
 import { reportApprovalDigest } from "../approval";
@@ -595,4 +598,40 @@ it("passes frozen campaign objectives, metrics and ad sets to both report genera
   );
   expect(mocks.verify.mock.calls[0][0].formData).toBe(form);
   expect(mocks.deliver).not.toHaveBeenCalled();
+});
+
+it("saves a reviewed API setup while service is offline, but rejects CSV and rebound sources",async()=>{
+  mocks.db.client.findFirst.mockResolvedValue(client);
+  mocks.source.mockResolvedValue({platform:"META",metaAdAccountId:"account",rows:[{campaign_name:"Campaign"}]});
+  const config={...settings,anchorDate:"2099-01-02",intervalDays:3,reportDays:7,reportType:"WEEKLY",campaignNames:["Campaign"],wizardOptions};
+  await saveWizardSchedule("client","owner",config,"session");
+  expect(mocks.db.reportSchedule.upsert).toHaveBeenCalledWith(expect.objectContaining({create:expect.objectContaining({enabled:true,settingsJson:expect.stringContaining('"intervalDays":3')})}));
+  mocks.source.mockResolvedValue({platform:"META",rows:[{campaign_name:"Campaign"}]});
+  await expect(saveWizardSchedule("client","owner",config,"csv-session")).rejects.toMatchObject({status:400});
+  mocks.source.mockResolvedValue({platform:"META",metaAdAccountId:"other",rows:[{campaign_name:"Campaign"}]});
+  await expect(saveWizardSchedule("client","owner",config,"foreign-session")).rejects.toMatchObject({status:400});
+});
+it("prepares a comparison using adjacent rolling windows and the saved metric choices",async()=>{
+ const config={...settings,reportType:"COMPARISON",intervalDays:3,reportDays:7,anchorDate:"2026-11-23",campaignNames:["Campaign"],wizardOptions:{...wizardOptions,comparisonMetricKeys:["spend","impressions"]}};
+ mocks.db.scheduledReportRun.findUnique.mockResolvedValue({...run,settingsJson:JSON.stringify({settings:config,accountId:"account",currency:"USD",timezone:"UTC"})});
+ mocks.fetch.mockResolvedValue({rowCount:2,csvText:"Campaign name,Day,Amount spent (USD),Results,Result type,Impressions,Clicks (all),Link clicks\nCampaign,2026-11-22,50,5,On-Facebook leads,1000,30,20\nCampaign,2026-11-15,40,4,On-Facebook leads,800,25,15"});
+ await processScheduledRun("run");
+ expect(mocks.fetch).toHaveBeenCalledWith(expect.objectContaining({sinceIso:"2026-11-09",untilIso:"2026-11-22"}));
+ expect(mocks.capacity).toHaveBeenCalled();
+ const created=mocks.capacity.mock.calls[0][1].data;
+ expect(created.reportType).toBe("COMPARISON");
+ const payload=JSON.parse(created.jobPayload);
+ expect(payload.kind).toBe("COMPARISON");
+ expect(payload.comparisonData.periodALabel).toBe("Nov 16 - Nov 22, 2026");
+ expect(payload.comparisonData.periodBLabel).toBe("Nov 9 - Nov 15, 2026");
+});
+it("edits the same schedule when cadence changes and refuses another existing cadence",async()=>{
+ mocks.db.client.findFirst.mockResolvedValue(client);
+ mocks.source.mockResolvedValue({platform:"META",metaAdAccountId:"account",rows:[{campaign_name:"Campaign"}]});
+ mocks.db.reportSchedule.findUnique.mockImplementation(async({where})=>where.id?{id:"previous",clientId:"client"}:null);
+ const config={...settings,cadence:"MONTHLY",anchorDate:"2099-01-02",monthDay:2,reportType:"MONTHLY",campaignNames:["Campaign"],wizardOptions};
+ await saveWizardSchedule("client","owner",config,"session","previous");
+ expect(mocks.db.reportSchedule.update).toHaveBeenCalledWith(expect.objectContaining({where:{id:"previous"},data:expect.objectContaining({cadence:"MONTHLY"})}));
+ mocks.db.reportSchedule.findUnique.mockImplementation(async({where})=>where.id?{id:"previous",clientId:"client"}:{id:"other",clientId:"client"});
+ await expect(saveWizardSchedule("client","owner",config,"session","previous")).rejects.toMatchObject({status:409});
 });

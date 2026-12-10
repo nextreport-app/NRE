@@ -5,6 +5,11 @@ import { getCalendarDateInTimezone } from "../nre/dates";
 export const scheduleSettingsSchema = z
   .object({
     cadence: z.enum(SCHEDULE_CADENCES),
+    intervalDays: z.number().int().min(1).max(31).optional(),
+    reportDays: z.number().int().min(1).max(31).optional(),
+    reportType: z
+      .enum(["WEEKLY", "MONTHLY", "DAY_BREAKDOWN", "COMPARISON"])
+      .optional(),
     anchorDate: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -16,7 +21,7 @@ export const scheduleSettingsSchema = z
       )
       .optional(),
     weekday: z.number().int().min(0).max(6).default(1),
-    monthDay: z.number().int().min(1).max(28).default(1),
+    monthDay: z.number().int().min(1).max(31).default(1),
     time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
     timezone: z.string().refine((value) => {
       try {
@@ -31,6 +36,7 @@ export const scheduleSettingsSchema = z
       .max(100)
       .default([]),
     showBudget: z.boolean().default(false),
+    includePreviousMonthComparison: z.boolean().default(false),
     wizardOptions: scheduledWizardOptionsSchema.optional(),
     recipients: z
       .array(z.string().trim().toLowerCase().email())
@@ -39,7 +45,9 @@ export const scheduleSettingsSchema = z
       .transform((values) => [...new Set(values)]),
   })
   .refine(
-    (settings) => settings.cadence !== "FORTNIGHTLY" || !!settings.anchorDate,
+    (settings) =>
+      (!settings.intervalDays && settings.cadence !== "FORTNIGHTLY") ||
+      !!settings.anchorDate,
     {
       message: "Choose the first preparation date for a fortnightly schedule.",
       path: ["anchorDate"],
@@ -105,10 +113,27 @@ export function localTimeToUtc(
 }
 function scheduledDay(settings: ScheduleSettings, date: string) {
   const d = new Date(date + "T12:00Z");
+  if (settings.anchorDate && date < settings.anchorDate) return false;
+  if (settings.intervalDays && settings.anchorDate)
+    return (
+      Math.round(
+        (Date.parse(date) - Date.parse(settings.anchorDate)) / 86400000,
+      ) %
+        settings.intervalDays ===
+      0
+    );
   if (settings.cadence === "DAILY") return true;
   if (settings.cadence === "WEEKLY") return d.getUTCDay() === settings.weekday;
   if (settings.cadence === "MONTHLY")
-    return d.getUTCDate() === settings.monthDay;
+    return (
+      d.getUTCDate() ===
+      Math.min(
+        settings.monthDay,
+        new Date(
+          Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0),
+        ).getUTCDate(),
+      )
+    );
   if (!settings.anchorDate) throw Error("Choose a fortnightly anchor date.");
   return (
     date >= settings.anchorDate &&
@@ -125,9 +150,7 @@ export function nextScheduledAt(
 ): Date {
   const today = localDate(after, settings.timezone);
   const start =
-    settings.cadence === "FORTNIGHTLY" &&
-    settings.anchorDate &&
-    settings.anchorDate > today
+    settings.anchorDate && settings.anchorDate > today
       ? settings.anchorDate
       : today;
   for (let i = 0; i < 370; i++) {
@@ -158,13 +181,14 @@ export function latestScheduledAt(
 }
 export function periodForOccurrence(settings: ScheduleSettings, dueAt: Date) {
   const date = localDate(dueAt, settings.timezone);
-  if (settings.cadence !== "MONTHLY") {
+  if (settings.reportDays || settings.cadence !== "MONTHLY") {
     const days =
-      settings.cadence === "DAILY"
+      settings.reportDays ??
+      (settings.cadence === "DAILY"
         ? 1
         : settings.cadence === "FORTNIGHTLY"
           ? 14
-          : 7;
+          : 7);
     return { startIso: dayShift(date, -days), endIso: dayShift(date, -1) };
   }
   const end = new Date(date.slice(0, 7) + "-01T12:00Z");

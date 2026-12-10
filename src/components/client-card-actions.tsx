@@ -12,7 +12,7 @@ export function clientCardActions(clientId: string, scheduling = false) {
       icon: "performance" as ActionIcon,
     },
     {
-      href: scheduling ? `/clients/${clientId}/reports/new` : `/reports?tab=automation&client=${encodeURIComponent(clientId)}`,
+      href: scheduling ? `/clients/${clientId}/reports/new` : `/clients/${clientId}/schedules`,
       label: scheduling ? "Generate report" : "Automate reporting",
       description: scheduling ? "Create a one-off client report" : "Set up recurring reports with your saved choices",
       icon: (scheduling ? "report" : "schedule") as ActionIcon,
