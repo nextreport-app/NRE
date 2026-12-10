@@ -3,6 +3,7 @@ vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     client: { findMany: vi.fn() },
+    performanceInvestigation: { findMany: vi.fn() },
     scheduledReportRun: { findMany: vi.fn(), count: vi.fn() },
   },
 }));
@@ -18,6 +19,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(auth).mockResolvedValue({ user: { id: "owner" } } as never);
   vi.mocked(prisma.client.findMany).mockResolvedValue([]);
+  vi.mocked(prisma.performanceInvestigation.findMany).mockResolvedValue([]);
   vi.mocked(prisma.scheduledReportRun.findMany).mockResolvedValue([]);
   vi.mocked(prisma.scheduledReportRun.count).mockResolvedValue(0);
 });
@@ -86,4 +88,14 @@ it("supports loading more without reading an unbounded report history", async ()
   vi.clearAllMocks();
   expect((await GET("?limit=999999")).status).toBe(400);
   expect(prisma.client.findMany).not.toHaveBeenCalled();
+});
+it("returns due investigation reminders only from the owner's active saved changes", async () => {
+  vi.mocked(prisma.performanceInvestigation.findMany).mockResolvedValue([{
+    id:"entry", sourceKey:"123", client:{id:"client",accountName:"Client",metaAdAccountId:"act_123"},
+    baselineJson:JSON.stringify({timezone:"UTC",reviewPeriod:{startIso:"2020-01-01",endIso:"2020-01-03"},decision:{change:"Changed the form introduction"}}),
+  }] as never);
+  const body = await (await GET()).json();
+  expect(body.total).toBe(1);
+  expect(body.items[0]).toMatchObject({id:"investigation:entry",severity:"action"});
+  expect(prisma.performanceInvestigation.findMany).toHaveBeenCalledWith(expect.objectContaining({where:{userId:"owner",client:{userId:"owner"},status:"observing"}}));
 });
