@@ -1,4 +1,5 @@
 import {automationHref} from "@/lib/report-schedules/navigation";
+import { ReportLibraryDateFilters } from "@/components/report-library-date-filters";
 import Link from "next/link";
 import { ReportClientChooser } from "@/components/report-client-chooser";
 import { ScheduledReportsCard } from "@/components/scheduled-reports-card";
@@ -176,14 +177,6 @@ export default async function ReportsPage({
                   : "Find, open and share completed reports for every client."}
           </p>
         </div>
-        {!choosing && !automation && (
-          <Link
-            href="/reports?task=create"
-            className="nre-report-action-primary"
-          >
-            Create report
-          </Link>
-        )}
       </div>
       {!automation && <ReportAreaNavigation
         current={
@@ -311,24 +304,7 @@ export default async function ReportsPage({
                   ))}
               </select>
             </label>
-            <label className="text-xs">
-              Generated from
-              <input
-                type="date"
-                name="from"
-                defaultValue={from ? sp.from : ""}
-                className="block min-h-11 rounded-xl border border-dash-border bg-dash-bg px-3 text-sm"
-              />
-            </label>
-            <label className="text-xs">
-              Generated to
-              <input
-                type="date"
-                name="to"
-                defaultValue={to ? sp.to : ""}
-                className="block min-h-11 rounded-xl border border-dash-border bg-dash-bg px-3 text-sm"
-              />
-            </label>
+            <ReportLibraryDateFilters key={`${sp.from ?? ""}:${sp.to ?? ""}`} initialFrom={from ? sp.from : ""} initialTo={to ? sp.to : ""} />
             <button className={button} type="submit">
               Search
             </button>
@@ -361,7 +337,6 @@ export default async function ReportsPage({
               </p>
             </div>
             <div className="text-xs text-dash-ink-secondary">
-              <p>Deleted and expired reports are excluded.</p>
               {pages > 1 && (
                 <nav
                   aria-label="Browse report pages"
@@ -399,12 +374,6 @@ export default async function ReportsPage({
                   ? "No reports match these filters."
                   : "No reports generated yet."}
               </p>
-              <Link
-                href="/reports?task=create"
-                className="mt-3 inline-block font-medium text-dash-accent"
-              >
-                Choose a client to generate a report →
-              </Link>
             </div>
           )}
           {pages > 1 && (

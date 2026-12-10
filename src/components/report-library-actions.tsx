@@ -13,7 +13,6 @@ export function ReportLibraryActions({
   back,
   slidesUrl,
   editable = true,
-  formatsHref,
 }: {
   clientId: string;
   reportId: string;
@@ -23,7 +22,6 @@ export function ReportLibraryActions({
   back: string;
   slidesUrl?: string | null;
   editable?: boolean;
-  formatsHref?: string;
 }) {
   const [copied, setCopied] = useState(false),
     [error, setError] = useState(false);
@@ -103,12 +101,23 @@ export function ReportLibraryActions({
       )}
       <details ref={menuRef} className="nre-report-menu">
         <summary aria-label="Manage report">
-          Manage <span aria-hidden="true">⌄</span>
+          Manage{" "}
+          <svg
+            className="nre-report-menu-chevron"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
         </summary>
         <div>
-          {formatsHref && (
-            <Link href={formatsHref}>Report formats &amp; design</Link>
-          )}
           {editable && (
             <Link
               href={`/clients/${clientId}/reports/${reportId}/copy?from=${pending ? "scheduled" : "reports"}&back=${encodeURIComponent(back)}`}
