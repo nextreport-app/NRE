@@ -1,3 +1,4 @@
+import { investigationReminders } from "@/lib/investigations/reminders";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -44,7 +45,7 @@ export async function GET(request: Request) {
           },
         },
       });
-    const [clients, warningRuns, actionRuns, reportCount] = await Promise.all([
+    const [clients, warningRuns, actionRuns, reportCount, investigations] = await Promise.all([
       prisma.client.findMany({
         where: {
           userId: session.user.id,
@@ -75,18 +76,24 @@ export async function GET(request: Request) {
       loadRuns(["FAILED", "REVIEW"]),
       loadRuns(["READY", "APPROVED"]),
       prisma.scheduledReportRun.count({ where: scope }),
+      prisma.performanceInvestigation.findMany({
+        where: { userId: session.user.id, client: {userId: session.user.id}, status: "observing" },
+        select: { id: true, sourceKey: true, baselineJson: true, client: {select: {id: true, accountName: true, metaAdAccountId: true}} },
+      }),
     ]);
     const now = new Date(),
       rows = clients.map((c) => overviewRow(c, now)),
-      alerts = monitoringNotifications(rows);
+      alerts = monitoringNotifications(rows),
+      reminders = investigationReminders(investigations, now);
     return NextResponse.json(
       {
         items: sortNotifications([
           ...alerts,
+          ...reminders,
           ...warningRuns.map(reportNotification),
           ...actionRuns.map(reportNotification),
         ]).slice(0, limit),
-        total: alerts.length + reportCount,
+        total: alerts.length + reportCount + reminders.length,
         staleAccounts: rows.filter((r) => r.unavailable).length,
         asOf: now.toISOString(),
       },

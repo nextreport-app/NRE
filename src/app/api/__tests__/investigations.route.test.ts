@@ -310,3 +310,13 @@ it("saves only the selected lead campaign for a mixed-objective account and neve
     ).status,
   ).toBe(409);
 });
+it("freezes a chosen three-day window and reminder preference, rejecting changed retries", async () => {
+  const body = {...payload(),reviewDays:3,reminderEnabled:false};
+  const response = await POST(request(body),context);
+  expect(response.status).toBe(200);
+  const entry = (await response.json()).entry;
+  expect(entry.baseline.reviewPeriod).toEqual({startIso:"2026-12-11",endIso:"2026-12-13"});
+  expect(entry.baseline.reminderEnabled).toBe(false);
+  expect((await POST(request({...body,reviewDays:4}),context)).status).toBe(409);
+  expect((await POST(request({...body,reminderEnabled:true}),context)).status).toBe(409);
+});

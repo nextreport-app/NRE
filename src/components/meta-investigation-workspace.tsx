@@ -26,6 +26,7 @@ import {
   localDay,
   periodDays,
   reviewPeriod,
+  shiftDay,
   assessReview,
   type JournalEntry,
 } from "@/lib/investigations/model";
@@ -93,6 +94,8 @@ export function MetaInvestigationWorkspace({
     ),
     [target, setTarget] = useState("15"),
     [learning, setLearning] = useState<Record<string, string>>({});
+  const [reviewDays, setReviewDays] = useState(String(periodDays(facts.periodA)));
+  const [reminderEnabled, setReminderEnabled] = useState(true);
   const endpoint = `/api/clients/${encodeURIComponent(clientId)}/investigations`,
     requestId = useRef<string | null>(null),
     historyRequest = useRef(0);
@@ -133,6 +136,17 @@ export function MetaInvestigationWorkspace({
     [endpoint, sourceKey],
   );
   useEffect(() => {
+    const openReminder = () => {
+      if (window.location.hash === `#journal-panel-${clientId}`) {
+        setWorkspaceOpen(true);
+        setTab("journal");
+      }
+    };
+    openReminder();
+    window.addEventListener("hashchange", openReminder);
+    return () => window.removeEventListener("hashchange", openReminder);
+  }, [clientId]);
+  useEffect(() => {
     const controller = new AbortController();
     queueMicrotask(() => {
       if (!controller.signal.aborted) void loadHistory(null, controller.signal);
@@ -140,7 +154,7 @@ export function MetaInvestigationWorkspace({
     return () => controller.abort();
   }, [loadHistory]);
   const today = localDay(timezone),
-    plannedReview = reviewPeriod(today, periodDays(facts.periodA));
+    plannedReview = reviewPeriod(today, Number(reviewDays) >= 1 && Number(reviewDays) <= 31 ? Number(reviewDays) : 1);
   const canSave =
     fresh &&
     selectedScope.ids.length <= 500 &&
@@ -158,7 +172,7 @@ export function MetaInvestigationWorkspace({
     validTarget,
   ].filter(Boolean).length;
   const goalPreview = validTarget
-    ? `${target}% ${success === "more-outcomes" ? `more ${outcomeLabels[chosen].toLowerCase()}` : `lower ${costLabels[chosen].toLowerCase()}`}`
+    ? `${target}% ${success === "more-outcomes" ? `more ${outcomeLabels[chosen].toLowerCase()} per day` : `lower ${costLabels[chosen].toLowerCase()}`}`
     : "Choose your improvement target";
   async function saveDecision(e: React.FormEvent) {
     e.preventDefault();
@@ -176,6 +190,8 @@ export function MetaInvestigationWorkspace({
           id: requestId.current,
           sourceKey,
           checkedAt,
+          reviewDays: Number(reviewDays),
+          reminderEnabled,
           outcome: chosen,
           campaignIds: selectedScope.ids,
           decision: {
@@ -197,7 +213,7 @@ export function MetaInvestigationWorkspace({
       setChange("");
       setHypothesis("");
       setNotice(
-        "Change saved with its starting figures. Your follow-up period starts tomorrow.",
+        "Change saved with its starting figures. Your follow-up period starts tomorrow. Your saved review date is shown below.",
       );
       setTab("journal");
     } catch (e) {
@@ -932,7 +948,7 @@ export function MetaInvestigationWorkspace({
                           }}
                         >
                           <option value="more-outcomes">
-                            More {outcomeLabels[chosen].toLowerCase()}
+                            More {outcomeLabels[chosen].toLowerCase()} per day
                           </option>
                           <option value="lower-cost">
                             Lower {costLabels[chosen].toLowerCase()}
@@ -956,6 +972,30 @@ export function MetaInvestigationWorkspace({
                         />
                       </label>
                     </div>
+                    <div className="nre-investigation-timing">
+                      <h5>When would you like to review?</h5>
+                      <div className="flex flex-wrap gap-4">
+                        <label className="nre-investigation-field">
+                          Complete days to observe (1–31)
+                          <input type="number" required min={1} max={31} step={1} value={reviewDays} disabled={busy}
+                            onChange={(e) => {setReviewDays(e.target.value); requestId.current = null;}} />
+                        </label>
+                        <label className="nre-investigation-field">
+                          Come back to review on
+                          <input type="date" required min={shiftDay(today, 2)} max={shiftDay(today, 32)}
+                            value={shiftDay(plannedReview.endIso, 1)} disabled={busy}
+                            onChange={(e) => {if(e.target.value) setReviewDays(String(periodDays({startIso: today, endIso: e.target.value}) - 2)); requestId.current = null;}} />
+                        </label>
+                      </div>
+                      <p>Observation starts tomorrow, excluding today’s partial day. Review opens the day after your last complete observation day, in {timezone}.</p>
+                      {Number(reviewDays) < 3 && <p role="status">A short test is an early signal. We’ll show the movement but withhold a target verdict with fewer than three complete days.</p>}
+                      <p>Volume targets compare outcomes per day so different window lengths remain comparable. Other changes can affect the result.</p>
+                      <label className="flex items-center gap-2">
+                        <input type="checkbox" checked={reminderEnabled} disabled={busy} onChange={(e) => {setReminderEnabled(e.target.checked); requestId.current = null;}} />
+                        Remind me in NextReport when this review is ready
+                      </label>
+                      <small>The reminder appears in your notification bell. It invites you to load fresh results; it does not automatically judge the change.</small>
+                    </div>
                     <div
                       className="nre-investigation-goal-preview"
                       aria-live="polite"
@@ -975,7 +1015,7 @@ export function MetaInvestigationWorkspace({
                         .
                       </p>
                       <p>
-                        Follow-up: {searchDateRange(plannedReview)} · {timezone}
+                        Follow-up: {searchDateRange(plannedReview)} · {timezone}. Review from {shiftDay(plannedReview.endIso, 1)}.
                       </p>
                       <small>
                         {stepsReady} of 3 steps ready
@@ -1104,7 +1144,7 @@ export function MetaInvestigationWorkspace({
                     <span>
                       Target: {b.decision.targetPercent}%{" "}
                       {b.decision.success === "more-outcomes"
-                        ? "more outcomes"
+                        ? "more outcomes per day"
                         : "lower cost"}
                     </span>
                     <span>
@@ -1112,8 +1152,13 @@ export function MetaInvestigationWorkspace({
                       {b.campaignIds.length}{" "}
                       {b.campaignIds.length === 1 ? "campaign" : "campaigns"}
                     </span>
-                    <span>Review {searchDateRange(p)}</span>
+                    <span>Observe {searchDateRange(p)} · Review from {shiftDay(p.endIso, 1)}</span>
+                    <span>{b.reminderEnabled === false ? "Reminder off" : "Notification bell reminder enabled"}</span>
                   </div>
+                  <p className="nre-investigation-review-basis">
+                    Starting window: {periodDays(b.evidence.period)} days · {number(b.evidence.current === null ? null : b.evidence.current / periodDays(b.evidence.period))} outcomes per day.
+                    Follow-up: {periodDays(p)} complete days. Volume targets use outcomes per day; cost targets use cost per outcome.
+                  </p>
                   <details className="nre-investigation-detail">
                     <summary>View starting figures</summary>
                     <p>
@@ -1152,7 +1197,7 @@ export function MetaInvestigationWorkspace({
                           : ""}{" "}
                         in{" "}
                         {b.decision.success === "more-outcomes"
-                          ? "outcome count"
+                          ? "outcomes per day"
                           : "cost per outcome"}
                         .
                       </p>

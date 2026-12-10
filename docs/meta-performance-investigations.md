@@ -47,3 +47,10 @@ All reads/writes validate the current owner and Meta binding. Writes are same-or
 - Route tests: authorization, source isolation, strict payloads, stale snapshots/leases, idempotency, cursor ownership, immutable baseline, review dates/settings and stale writes.
 - `src/lib/investigations/__tests__/workflow.postgres.test.ts` is opt-in. Set `INVESTIGATION_TEST_DATABASE_URL` and `DATABASE_URL` to the **same disposable localhost database**. It verifies concurrent retries, one final review, persistence, source separation and cascading deletion. It refuses other hosts or mismatched URLs.
 - Browser checks: collapsed entry, source-missing/stale/empty states, finding-to-evidence highlighting, keyboard tab navigation, form/save/reload, date-window loading, review preview and immutable final learning, at 390px/1440px in light/dark themes.
+
+### Flexible follow-up and in-app reminders
+New changes can save 1–31 complete observation days, independently of the dashboard's starting window. The form accepts a duration or review date: observation starts tomorrow in the saved account timezone; review opens after the last complete observation day. Existing records retain their saved dates. API retries cannot silently change the saved window or reminder preference.
+
+Volume targets compare outcomes per day across the frozen starting window and follow-up; cost targets still compare cost per outcome. Windows under three days show an early signal without a target verdict, alongside the existing minimum-volume guard. These comparisons do not establish causation.
+
+The optional notification-bell reminder is enabled by default for new changes and appears only once the saved account-local window has completed. It persists while observing and disappears after the final review. Owner and current connected-source checks apply; reminder links open My changes. The feed refreshes on focus and every minute in the existing header. No email is sent, no background data is fetched, and no verdict is fabricated before the user loads fresh results. No database migration or cron setup is required.

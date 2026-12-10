@@ -904,3 +904,8 @@ html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-inv
 .nre-investigation-scorecards .nre-investigation-percentage span {display:inline-flex;font-size:14px;opacity:1;}
 
 html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-investigation-body {border-bottom-color:#111d3e;}
+
+.nre-investigation-timing {padding:20px;border:1px solid #9db6db;border-radius:14px;background:#e5edfc;display:grid;gap:12px;}
+.nre-investigation-timing h5 {font-size:18px;font-weight:700;}
+.nre-investigation-timing p,.nre-investigation-timing small {line-height:1.6;}
+html[data-site-theme="dark"] .nre-investigation-timing {background:#233b5c;border-color:#7191bd;}

@@ -198,7 +198,9 @@ async function write(req: Request, context: Context, review: boolean) {
             b.evidence.outcome !== value.outcome ||
             JSON.stringify(b.campaignIds) !==
               JSON.stringify(value.campaignIds) ||
-            JSON.stringify(b.decision) !== JSON.stringify(value.decision)
+            JSON.stringify(b.decision) !== JSON.stringify(value.decision) ||
+            (value.reviewDays !== undefined && periodDays(b.reviewPeriod) !== value.reviewDays) ||
+            (b.reminderEnabled ?? true) !== (value.reminderEnabled ?? true)
           )
             throw new ServiceError(
               "This decision was already saved with different details.",
@@ -213,7 +215,8 @@ async function write(req: Request, context: Context, review: boolean) {
           currency: client.currency,
           timezone: client.timezone,
           actionDate: today,
-          reviewPeriod: reviewPeriod(today, periodDays(evidence.period)),
+          reviewPeriod: reviewPeriod(today, value.reviewDays ?? periodDays(evidence.period)),
+          reminderEnabled: value.reminderEnabled ?? true,
           decision: value.decision,
         };
         await tx.performanceInvestigation.createMany({

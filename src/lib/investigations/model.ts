@@ -20,6 +20,8 @@ export const createInvestigationSchema = z
     outcome: z.enum(["metaLeads", "websiteLeads", "purchases", "linkClicks"]),
     campaignIds: z.array(z.string().min(1).max(300)).min(1).max(500),
     decision: decisionSchema,
+    reviewDays: z.number().int().min(1).max(31).optional(),
+    reminderEnabled: z.boolean().optional(),
   })
   .strict();
 export const reviewInvestigationSchema = z
@@ -39,6 +41,7 @@ export type SavedBaseline = {
   currency: string;
   timezone: string;
   actionDate: string;
+  reminderEnabled?: boolean;
   reviewPeriod: { startIso: string; endIso: string };
   decision: Decision;
 };
@@ -83,9 +86,13 @@ export function assessReview(
   decision: Decision,
 ) {
   const before =
-    decision.success === "more-outcomes" ? baseline.current : baseline.cost;
+    decision.success === "more-outcomes"
+      ? baseline.current === null ? null : baseline.current / periodDays(baseline.period)
+      : baseline.cost;
   const after =
-    decision.success === "more-outcomes" ? observed.current : observed.cost;
+    decision.success === "more-outcomes"
+      ? observed.current === null ? null : observed.current / periodDays(observed.period)
+      : observed.cost;
   if (
     !baseline.complete ||
     !observed.complete ||
@@ -104,6 +111,8 @@ export function assessReview(
     decision.success === "more-outcomes"
       ? changePercent >= decision.targetPercent - 1e-8
       : changePercent <= -decision.targetPercent + 1e-8;
+  if (periodDays(observed.period) < 3)
+    return { state: "inconclusive" as const, changePercent, reason: "Fewer than three complete follow-up days. This is an early signal, not a reliable target verdict. Outcome comparisons use outcomes per day." };
   if (Math.min(baseline.current!, observed.current!) < 20)
     return {
       state: "inconclusive" as const,
@@ -115,6 +124,6 @@ export function assessReview(
     state: met ? ("target-met" as const) : ("target-not-met" as const),
     changePercent,
     reason:
-      "Observed against your saved target. This is not a controlled experiment or evidence of causation.",
+      "Observed against your saved target (outcomes per day for volume targets). This is not a controlled experiment or evidence of causation.",
   };
 }

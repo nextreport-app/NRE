@@ -130,7 +130,9 @@ export function HeaderNotifications() {
                     ? "Budget alert"
                     : item.id.startsWith("performance:")
                       ? "Performance alert"
-                      : "Report action";
+                      : item.id.startsWith("investigation:")
+                        ? "Review your changes"
+                        : "Report action";
                   if (!categories.has(type)) categories.set(type, item);
                 }
                 return (
@@ -141,6 +143,12 @@ export function HeaderNotifications() {
                         <Link
                           key={label}
                           href={item.href}
+                          onClick={(event) => {
+                            if (item.id.startsWith("investigation:") && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                              event.preventDefault();
+                              window.location.assign(item.href);
+                            }
+                          }}
                           className="nre-header-alert-chip"
                         >
                           <span
