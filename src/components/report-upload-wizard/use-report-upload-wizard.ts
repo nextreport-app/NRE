@@ -1,6 +1,5 @@
 "use client";
 import { readOperationResponse } from "@/lib/read-operation-response";
-import { automationSampleDateSelection } from "@/lib/report-schedules/wizard-options";
 import type { AutomationReportConfiguration, ScheduledWizardOptions } from "@/lib/report-schedules/wizard-options";
 import { campaignSpendRequestKey } from "@/lib/nre/campaign-selection-spend";
 import {metaReportTitle,type MetaReportSelection} from "@/lib/nre/meta-report-content/selection";
@@ -146,6 +145,7 @@ export function useReportUploadWizard({
   initialShowAgencyNameOnCover = false,
   accountDisplayName = null,
   userId,
+  automationScheduleId,
   automationCadence,
   automationSettings,
 }: ReportUploadWizardProps) {
@@ -198,6 +198,7 @@ export function useReportUploadWizard({
   const generateStatusRef = useRef<GenerateStatus>("idle");
 
   function invalidateDownstreamFromStep(target: Step) {
+    setScheduleSaved(false);
     if (target <= 3) {
       resetGenerateState();
       resetPreviewState();
@@ -453,7 +454,7 @@ export function useReportUploadWizard({
   // only. Comparison (A1) hides both the weekly picker AND the MTD Period
   // card, showing its own Period A/B preset picker instead — see
   // fetchPreview/handleGenerate, which branch on this value.
-  const [reportType, setReportType] = useState<ReportTypeValue>(automationCadence ?? "WEEKLY");
+  const [reportType, setReportType] = useState<ReportTypeValue>(automationSettings?.reportType ?? automationCadence ?? "WEEKLY");
   const [reportSelection,setReportSelection]=useState<MetaReportSelection|null>(null);
   const [reportContentPrepared,setReportContentPrepared]=useState(false);
   function buildUploadFormData(file:File|null,extra:Record<string,unknown>={},id?:string|null){return baseBuildUploadFormData(file,{...extra,reportDesign:platform === "META" ? reportTemplate.selection ?? undefined : undefined,reportSelection:reportSelection??undefined},id);}
@@ -535,6 +536,7 @@ export function useReportUploadWizard({
 
   const resumeReportId = automationCadence ? null : searchParams.get("resumeReport");
   const [resumeBootstrapping, setResumeBootstrapping] = useState(() => !!resumeReportId);
+  const [scheduleSaved,setScheduleSaved] = useState(false);
   const [pendingLeaveHref, setPendingLeaveHref] = useState<string | null>(null);
   const wizardLeaveConfirmed = useRef(false);
 
@@ -656,7 +658,6 @@ export function useReportUploadWizard({
 
   function currentDateSelection(): DateSelection {
     if (dateMode === "custom") return { mode: "custom", customStart, customEnd };
-    if (automationCadence) return automationSampleDateSelection(automationCadence,new Date(),clientTimezone);
     return { mode: dateMode };
   }
 
@@ -1439,8 +1440,8 @@ export function useReportUploadWizard({
     applyAnalyzeResult(json, { preserveProgress });
     // Freeze the week actually imported. A midnight crossing between sync,
     // preview and generate must not silently request a different week.
-    if (reportType === "WEEKLY" && !reportSelection && (automationCadence === "WEEKLY" || syncedDateSelection?.mode !== "custom")) {
-      const range = json.weeklyOptions?.[automationCadence === "WEEKLY" ? "last7" : syncedDateSelection?.mode ?? "last7"];
+    if (reportType === "WEEKLY" && !reportSelection && (syncedDateSelection?.mode !== "custom")) {
+      const range = json.weeklyOptions?.[syncedDateSelection?.mode ?? "last7"];
       if (range?.startIso && range?.endIso) {
         setDateMode("custom"); setCustomStart(range.startIso); setCustomEnd(range.endIso);
         setLongRangeConfirmed(true);
@@ -2355,15 +2356,15 @@ export function useReportUploadWizard({
       setGenerateStatus("error"); return;
     }
     const pending = pendingGenerationRef.current;
-    const automationConfigAtGenerate: AutomationReportConfiguration | null = pending ? pending.config : automationCadence ? {
-      campaignNames: Array.from(selectedCampaigns), showBudget: showBudgetOnCover,
+    const automationConfigAtGenerate: AutomationReportConfiguration | null = pending ? pending.config : platform === "META" && dataSourceMode === "api" ? {
+      campaignNames: Array.from(selectedCampaigns), showBudget: showBudgetOnCover, includePreviousMonthComparison: reportType === "WEEKLY" && includePreviousMonthComparison,
       wizardOptions: {
         ...(reportTemplate.selection ? { reportDesign: reportTemplate.selection } : {}),
         selectedAdSets: supportsAdSetSlides(reportType) ? activeAdSetKeys(adSetGroups,selectedAdSets,selectedCampaigns) : [],
         selectedMetrics: currentSelectedMetricsPayload(),
         campaignObjectives: currentCampaignObjectivesPayload(),
         campaignMetricOverrides: currentCampaignMetricOverridesPayload(),
-        csvAlignResults,
+        csvAlignResults, comparisonMetricKeys, dailyMetricKeys, dailyExcludedMetricKeys,
       },
     } : null;
     if (!mtdFile && !uploadSessionId) return;
@@ -2671,6 +2672,7 @@ export function useReportUploadWizard({
 
   /** B3's "Generate Another Report for [Client Name]" — a full reset back to Step 1 for the same client, without leaving the wizard (no trip through My Clients). */
   function handleGenerateAnother() {
+    setScheduleSaved(false);
     setUploadSessionRecovery(null);
     setReanalyzeSessionStatus("idle");
     setCsvVerification(null);
@@ -2752,7 +2754,7 @@ export function useReportUploadWizard({
     setVisitedSteps(new Set([1]));
   }
 
-  const wizardLeaveGuardActive =
+  const wizardLeaveGuardActive = !scheduleSaved &&
     step >= 2 && step <= 4 && generateStatus !== "done" && generateStatus !== "loading";
 
   function requestWizardLeave(href: string) {
@@ -3042,7 +3044,18 @@ export function useReportUploadWizard({
       : null;
 
   return {
-    automationCadence, automationSettings, automationReportConfiguration,
+    automationScheduleId, automationCadence, automationSettings, automationReportConfiguration,
+    markScheduleSaved: () => setScheduleSaved(true),
+    schedulingDateSelection: currentDateSelection,
+    schedulingConfiguration: () => ({
+      campaignNames: Array.from(selectedCampaigns), showBudget: showBudgetOnCover, includePreviousMonthComparison: reportType === "WEEKLY" && includePreviousMonthComparison,
+      wizardOptions: {
+        ...(reportTemplate.selection ? {reportDesign: reportTemplate.selection} : {}),
+        selectedAdSets: supportsAdSetSlides(reportType) ? activeAdSetKeys(adSetGroups,selectedAdSets,selectedCampaigns) : [],
+        selectedMetrics: currentSelectedMetricsPayload(), campaignObjectives: currentCampaignObjectivesPayload(),
+        campaignMetricOverrides: currentCampaignMetricOverridesPayload(), comparisonMetricKeys, dailyMetricKeys, dailyExcludedMetricKeys, csvAlignResults,
+      },
+    }),
     clientId,
     clientName,
     linkedMetaAdAccountId,

@@ -12,6 +12,7 @@ export function StepIndicator({
   canNavigate,
   flow,
   contentReport=false,
+  scheduling=false,
 }: {
   step: Step;
   visitedSteps: Set<Step>;
@@ -19,6 +20,7 @@ export function StepIndicator({
   canNavigate?: (s: Step) => boolean;
   flow: "full" | "simple";
   contentReport?:boolean;
+  scheduling?:boolean;
 }) {
   const { locale } = useSiteTheme();
   const steps = getVisibleWizardSteps(flow).filter(step=>!contentReport||step!==3);
@@ -37,7 +39,7 @@ export function StepIndicator({
               className={`flex w-full items-center justify-center gap-1.5 rounded-full px-2 py-1.5 text-center sm:w-auto sm:px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent enabled:cursor-pointer disabled:cursor-not-allowed ${s === step ? "nre-wizard-step-current border font-semibold" : isCompleted ? "font-medium text-dash-ink-secondary hover:text-dash-ink" : "border border-dash-border text-dash-ink-secondary enabled:hover:border-dash-accent enabled:hover:text-dash-accent"}`}
             >
               {isCompleted && <span className="nre-wizard-completed-check inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-white" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4L19 6" /></svg></span>}
-              <span className="min-w-0 break-words">{wizardStepLabel(s, locale)}</span>
+              <span className="min-w-0 break-words">{scheduling && s===4 ? "Schedule" : wizardStepLabel(s, locale)}</span>
             </button>
             {i < steps.length - 1 && <span aria-hidden="true" className="hidden text-dash-ink-secondary sm:inline">→</span>}
           </div>

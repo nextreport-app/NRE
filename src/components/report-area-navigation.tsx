@@ -15,17 +15,10 @@ export function ReportAreaNavigation({
           path: "M4 5h16v15H4z M8 2v6 M16 2v6 M8 12h8 M8 16h5",
         },
         {
-          key: "scheduled",
-          href: "/reports?tab=scheduled",
-          label: "Review & send",
-          description: "Scheduled report drafts",
-          path: "M4 4h16v16H4z M8 12l3 3 5-6",
-        },
-        {
           key: "automation",
           href: "/reports?tab=automation",
-          label: "Schedules",
-          description: "Recurring preparation",
+          label: "Automate reporting",
+          description: "Set up reports and review drafts",
           path: "M4 5h16v15H4z M8 2v6 M16 2v6 M8 12h3v3H8z",
         },
       ].map((item) => (

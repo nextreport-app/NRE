@@ -1,4 +1,5 @@
 "use client";
+import {automationHref} from "@/lib/report-schedules/navigation";
 import Link from "next/link";
 import { useState } from "react";
 export function ReportClientChooser({
@@ -27,7 +28,7 @@ export function ReportClientChooser({
       </h2>
       <p className="mt-2 text-sm text-dash-ink-secondary">
         {automation
-          ? "Choose a client to set a weekly or monthly schedule. Prepared reports appear in Review & send; nothing is emailed without your approval."
+          ? "Choose a client, review the report settings in the wizard, then choose when to prepare it."
           : "Select the client for your new report."}
       </p>
       {automation && (
@@ -44,7 +45,6 @@ export function ReportClientChooser({
             </strong>{" "}
             active schedules
           </span>
-          <Link href="/reports?tab=scheduled">Review prepared reports →</Link>
         </div>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -93,7 +93,7 @@ export function ReportClientChooser({
               className="nre-report-action-secondary"
               href={
                 automation
-                  ? `/reports?tab=automation&client=${encodeURIComponent(c.id)}`
+                  ? automationHref(c.id,c.accountName)
                   : `/clients/${c.id}/reports/new`
               }
             >

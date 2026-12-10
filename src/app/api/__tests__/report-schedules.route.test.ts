@@ -17,6 +17,7 @@ vi.mock("next/server", async (original) => ({
 vi.mock("@/lib/report-schedules/service", () => ({
   saveReportSchedule: vi.fn(),
   saveAutomationSchedule: vi.fn(),
+  saveWizardSchedule: vi.fn(),
   createManualDraft: vi.fn(),
   processScheduledRun: vi.fn(),
   approveScheduledDraft: vi.fn(),
@@ -343,4 +344,10 @@ it("retries the same accepted or pending delivery without reapproving", async ()
   ).toBe(200);
   expect(service.approveScheduledDraft).not.toHaveBeenCalled();
   expect(service.sendApprovedDraft).toHaveBeenCalledWith("run", "owner");
+});
+
+it("saves the reviewed API wizard setup without generating a sample",async()=>{
+  const response=await POST(request({action:"saveWizardSchedule",uploadSessionId:"00000000-0000-4000-8000-000000000001",reviewed:true,settings:{...settings,intervalDays:3,anchorDate:"2027-01-01",reportDays:7,reportType:"WEEKLY"}}),params);
+  expect(response.status).toBe(200);
+  expect(service.saveWizardSchedule).toHaveBeenCalledWith("client","owner",expect.objectContaining({intervalDays:3,reportDays:7}),"00000000-0000-4000-8000-000000000001",undefined);
 });

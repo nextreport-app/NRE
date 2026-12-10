@@ -72,6 +72,7 @@ export type ApiSyncMeta = {
 };
 
 export interface ReportUploadWizardProps {
+  automationScheduleId?: string;
   automationCadence?: "WEEKLY" | "MONTHLY";
   automationSettings?: import("@/lib/report-schedules/calendar").ScheduleSettings | null;
   /** Scopes cross-client import preferences to the signed-in user. */

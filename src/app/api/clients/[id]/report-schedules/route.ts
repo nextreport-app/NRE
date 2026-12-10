@@ -10,6 +10,7 @@ import { scheduleSettingsSchema } from "@/lib/report-schedules/calendar";
 import { reportApprovalDigest } from "@/lib/report-schedules/approval";
 import {
   saveReportSchedule,
+  saveWizardSchedule,
   saveAutomationSchedule,
   createManualDraft,
   processScheduledRun,
@@ -19,6 +20,13 @@ import {
 } from "@/lib/report-schedules/service";
 export const maxDuration = 300;
 const schema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("saveWizardSchedule"),
+    replacesScheduleId: z.string().min(1).optional(),
+    settings: scheduleSettingsSchema,
+    uploadSessionId: z.string().uuid(),
+    reviewed: z.literal(true),
+  }),
   z.object({
     action: z.literal("saveAutomation"),
     settings: scheduleSettingsSchema,
@@ -159,6 +167,26 @@ export async function POST(
         "Check the schedule, recipient addresses and requested action.",
       );
     const input = parsed.data;
+    if (input.action === "saveWizardSchedule") {
+      const limited = await enforceRateLimit(
+        "schedule-setup",
+        session.user.id,
+        10,
+        60,
+      );
+      if (limited) return limited;
+      await saveWizardSchedule(
+        id,
+        session.user.id,
+        input.settings,
+        input.uploadSessionId,
+        input.replacesScheduleId,
+      );
+      return NextResponse.json({
+        ok: true,
+        waitingForService: !(await schedulerHealth()).healthy,
+      });
+    }
     if (input.action === "saveAutomation") {
       await saveAutomationSchedule(
         id,

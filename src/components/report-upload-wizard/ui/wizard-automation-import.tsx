@@ -1,5 +1,7 @@
 "use client";
-import { automationSampleDateSelection } from "@/lib/report-schedules/wizard-options";
+import { WizardReportSetupPanel } from "./wizard-report-setup-panel";
+import { WeeklyPeriodControls } from "./weekly-period-controls";
+import { ReportPeriodControls } from "./report-period-controls";
 import { WizardDataSourcePanel } from "@/components/wizard-data-source-panel";
 import { useWizardContext } from "../wizard-context";
 export function WizardAutomationImport() {
@@ -18,6 +20,19 @@ export function WizardAutomationImport() {
         Connect your Meta Ads account once. Future reports fetch fresh data
         automatically using the choices you save in this wizard.
       </p>
+      <WizardReportSetupPanel
+        source="api"
+        reportType={w.reportType}
+        reportTypeLabel={w.reportTypeLabel()}
+        platform="META"
+        clientTimezone={w.clientTimezone}
+        onReportTypeChange={w.handleReportTypeChange}
+      />
+      {w.reportType === "WEEKLY" ? (
+        <WeeklyPeriodControls />
+      ) : (
+        <ReportPeriodControls stage="import" />
+      )}
       <WizardDataSourcePanel
         clientId={w.clientId}
         clientName={w.clientName}
@@ -27,12 +42,10 @@ export function WizardAutomationImport() {
         onTimezoneUpdated={w.updateApiTimezone}
         platform="META"
         reportSelection={{
-          reportType: w.automationCadence,
-          dateSelection: automationSampleDateSelection(
-            w.automationCadence,
-            new Date(),
-            w.clientTimezone,
-          ),
+          reportType: w.reportType,
+          dateSelection: w.schedulingDateSelection(),
+          comparisonPeriodA: w.comparisonPeriodA ?? undefined,
+          comparisonPeriodB: w.comparisonPeriodB ?? undefined,
         }}
         metaConnected={w.metaConnected}
         metaConnectedName={w.metaConnectedName}

@@ -1,9 +1,8 @@
 "use client";
-import { RefreshIcon } from "./refresh-icon";
+import { scheduleReportLabel } from "@/lib/report-schedules/cadence";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { MetaClientAccountSelector } from "./meta-client-account-selector";
-import { cadenceLabel } from "@/lib/report-schedules/cadence";
 import type { ScheduleSettings } from "@/lib/report-schedules/calendar";
 interface Run {
   id: string;
@@ -49,6 +48,7 @@ export function ScheduledReportsCard({
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
+  const [reviewed, setReviewed] = useState<Record<string, string>>({});
   const url = `/api/clients/${encodeURIComponent(clientId)}/report-schedules`;
   const load = useCallback(async () => {
     const r = await fetch(url, { cache: "no-store" });
@@ -69,10 +69,16 @@ export function ScheduledReportsCard({
     return () => window.removeEventListener("focus", refresh);
   }, [load]);
   useEffect(() => {
-    if (!pending) return;
     const timer = setInterval(
-      () => void load().catch(() => setError("Refresh to check draft status.")),
-      8000,
+      () => {
+        if (document.visibilityState === "visible")
+          void load().catch(() =>
+            setError(
+              "Could not update draft status. Reopen this page to try again.",
+            ),
+          );
+      },
+      pending ? 8000 : 30000,
     );
     return () => clearInterval(timer);
   }, [load, pending]);
@@ -112,289 +118,222 @@ export function ScheduledReportsCard({
     }
   }
   return (
-    <section id="scheduled-reports" className="space-y-5 text-dash-ink">
-      <div className="nre-schedule-intro rounded-2xl border border-dash-border bg-dash-card p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold">
-              Schedules for {clientName}
-            </h2>
-            <p className="mt-2 text-sm text-dash-ink-secondary">
-              Prepare reports automatically. You decide when to send them.
-            </p>
-          </div>
-          <Link
-            href="/reports?tab=scheduled"
-            className="nre-report-action-secondary"
-          >
-            Review &amp; send →
-          </Link>
+    <section
+      id="scheduled-reports"
+      className="nre-client-automation space-y-5 text-dash-ink"
+    >
+      <div className="nre-automation-start">
+        <div>
+          <h2 className="text-xl font-semibold">
+            Choose the report. Set the time. Done.
+          </h2>
+          <p className="mt-2 text-sm">
+            Use the same report wizard to choose the report type, campaigns,
+            objectives, metrics and design. API data refreshes automatically;
+            CSV uploads are not used for schedules.
+          </p>
         </div>
-        <ol
-          className="nre-schedule-steps"
-          aria-label="How scheduled reports work"
+        <Link
+          href={`/clients/${clientId}/reports/new?automate=WEEKLY`}
+          className="nre-report-action-primary"
         >
-          <li>
-            <span>1</span>
-            <div>
-              <strong>Set a schedule</strong>
-              <p>Choose frequency, campaigns and metrics.</p>
-            </div>
-          </li>
-          <li>
-            <span>2</span>
-            <div>
-              <strong>Get a prepared draft</strong>
-              <p>We notify you when it is ready.</p>
-            </div>
-          </li>
-          <li>
-            <span>3</span>
-            <div>
-              <strong>Review &amp; send</strong>
-              <p>Check the report and confirm recipients.</p>
-            </div>
-          </li>
-        </ol>
+          Set up automated report →
+        </Link>
       </div>
-      {view?.linked && !view.health.healthy && (
-        <aside
-          className="nre-schedule-service"
-          aria-label="Schedule service status"
-        >
-          <div>
-            <strong>
-              {view.health.configured
-                ? "Automatic preparation needs attention"
-                : "Automatic preparation is not enabled"}
-            </strong>
-            <p>
-              {view.health.configured
-                ? "The scheduling service has not checked in recently. New or resumed automatic schedules are unavailable until it reconnects."
-                : "The reporting service must be enabled before automatic schedules can run."}{" "}
-              You can still prepare an existing schedule manually or create a
-              one-off report.
-            </p>
-            {view.health.lastTickAt && (
-              <p className="text-xs">
-                Last service check-in:{" "}
-                {new Intl.DateTimeFormat("en", {
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                  timeZone: view.timezone,
-                }).format(new Date(view.health.lastTickAt))}{" "}
-                · {view.timezone}
-              </p>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={busy}
-              className={button}
-              onClick={() => void load().catch((e) => setError(e.message))}
-            >
-              Refresh status
-            </button>
-            <Link
-              className="nre-report-action-secondary"
-              href={`/clients/${clientId}/reports/new`}
-            >
-              Create one-off report
-            </Link>
-            <Link
-              href="/support"
-              className="inline-flex min-h-11 items-center text-sm font-medium text-dash-accent"
-            >
-              Get help with scheduling →
-            </Link>
-          </div>
-        </aside>
+      {!view && !error && <p role="status">Loading your schedules…</p>}
+      {view && !view.linked && (
+        <MetaClientAccountSelector
+          clientId={clientId}
+          clientName={clientName}
+          busy={busy}
+          onLinked={load}
+          onActivity={setBusy}
+        />
       )}
-      {!view && !error && (
-        <p role="status" className="text-sm">
-          Loading schedules…
+      {view && !view.health.healthy && (
+        <p
+          className="rounded-xl border border-amber-400/50 bg-amber-100/20 p-4 text-sm"
+          role="status"
+        >
+          Automatic preparation is currently unavailable. New setups can be
+          saved, but drafts will not prepare until the scheduling service
+          reconnects. Existing drafts remain below.
         </p>
       )}
-      {view && !view.linked && (
-        <div className="rounded-2xl border border-dash-border bg-dash-card p-5">
-          <MetaClientAccountSelector
-            clientId={clientId}
-            clientName={clientName}
-            busy={busy}
-            onLinked={load}
-            onActivity={setBusy}
-          />
-        </div>
-      )}
-      {view?.linked && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {(["WEEKLY", "MONTHLY"] as const)
-            .filter(
-              (cadence) =>
-                !view.schedules.some((s) => s.settings.cadence === cadence),
-            )
-            .map((cadence) => (
-              <div
-                key={cadence}
-                className="rounded-2xl border border-dash-border bg-dash-card p-5"
-              >
-                <h3 className="font-semibold">
-                  {cadence === "WEEKLY" ? "Weekly report" : "Monthly report"}
-                </h3>
-                <p className="mt-2 text-sm text-dash-ink-secondary">
-                  {cadence === "WEEKLY"
-                    ? "The last 7 days, on your chosen weekday."
-                    : "Last month’s results, on your chosen day of the month."}
-                </p>
-                {view.health.healthy ? (
-                  <Link
-                    href={`/clients/${clientId}/reports/new?automate=${cadence}`}
-                    className="mt-4 nre-report-action-primary"
-                  >
-                    Set up {cadence === "WEEKLY" ? "weekly" : "monthly"} report
-                    →
-                  </Link>
-                ) : (
-                  <p className="mt-4 text-sm text-dash-ink-secondary">
-                    Available when automatic preparation is connected.
-                  </p>
-                )}
-              </div>
-            ))}
-        </div>
-      )}
       {error && (
-        <p
-          role="alert"
-          className="rounded-xl border border-dash-border bg-dash-card p-4 text-sm text-dash-error"
-        >
+        <p role="alert" className="text-dash-error">
           {error}
         </p>
       )}
       {notice && (
-        <p
-          role="status"
-          className="rounded-xl border border-dash-border bg-dash-card p-4 text-sm"
-        >
+        <p role="status" className="rounded-xl border border-dash-border p-4">
           {notice}
         </p>
       )}
-      {!!view?.schedules.length && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-lg font-semibold">Saved schedules</h3>
-          <button
-            type="button"
-            className={`${button} gap-2`}
-            disabled={busy}
-            onClick={() => {
-              setError("");
-              void load().catch((e) => setError(e.message));
-            }}
-          >
-            <RefreshIcon spinning={busy} /> Refresh schedules
-          </button>
-        </div>
+      {view && !view.schedules.length && (
+        <section className="nre-automation-empty">
+          <h3>No reports scheduled yet</h3>
+          <p>
+            Start with the setup above. When a draft is ready, we’ll email you
+            and show it here for review. No client email is sent automatically.
+          </p>
+        </section>
       )}
       {view?.schedules.map((s) => (
-        <div
-          key={s.id}
-          className="rounded-2xl border border-dash-border bg-dash-card p-5 sm:p-6"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="font-semibold">
-                {cadenceLabel(s.settings.cadence)} report{" "}
-                <span className="ml-2 rounded-full border border-dash-border px-2 py-1 text-xs font-medium text-dash-ink-secondary">
-                  {s.enabled ? "Active" : "Paused"}
-                </span>
-              </h3>
-              <p className="mt-3 text-sm">
-                {s.settings.cadence === "WEEKLY"
-                  ? `Every ${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][s.settings.weekday]}`
-                  : s.settings.cadence === "MONTHLY"
-                    ? `Day ${s.settings.monthDay} of each month`
-                    : cadenceLabel(s.settings.cadence)}{" "}
-                at {s.settings.time}{" "}
-                <span className="text-dash-ink-secondary">
-                  ({s.settings.timezone})
-                </span>
-              </p>
-              {s.enabled && (
-                <p className="mt-2 text-sm text-dash-ink-secondary">
-                  Next preparation:{" "}
-                  {new Intl.DateTimeFormat("en", {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                    timeZone: s.settings.timezone,
-                  }).format(new Date(s.nextRunAt))}
-                </p>
-              )}
-              <p className="mt-2 break-words text-sm text-dash-ink-secondary">
-                Recipients after approval: {s.settings.recipients.join(", ")}
-              </p>
-              <p className="mt-1 text-xs text-dash-ink-secondary">
-                {s.settings.campaignNames.length
-                  ? `${s.settings.campaignNames.length} selected campaigns`
-                  : "All campaigns"}
-                {s.settings.wizardOptions
-                  ? " · Saved objectives and metrics"
-                  : " · Default report settings"}
-              </p>
-              {s.settings.timezone !== view.timezone && (
-                <p className="mt-2 text-sm text-dash-error">
-                  This account’s time zone changed. Review and save the setup
-                  again.
-                </p>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {["WEEKLY", "MONTHLY"].includes(s.settings.cadence) && (
-                <Link
-                  href={`/clients/${clientId}/reports/new?automate=${s.settings.cadence}`}
-                  className={button}
-                >
-                  Change setup
-                </Link>
-              )}
-              <button
-                disabled={busy || (!s.enabled && !view.health.healthy)}
-                className={button}
-                onClick={() =>
-                  void action({
-                    action: "toggle",
-                    scheduleId: s.id,
-                    enabled: !s.enabled,
-                  })
-                }
-              >
-                {s.enabled ? "Pause" : "Resume"}
-              </button>
-              <button
-                disabled={
-                  busy ||
-                  s.runs.some((r) =>
-                    ["PENDING", "PREPARING", "GENERATING"].includes(r.status),
-                  )
-                }
-                className={button}
-                onClick={() =>
-                  void action({ action: "prepare", scheduleId: s.id })
-                }
-              >
-                Prepare draft now
-              </button>
-            </div>
-          </div>
-          <p className="mt-4 border-t border-dash-border pt-4 text-sm text-dash-ink-secondary">
-            <Link
-              href="/reports?tab=scheduled"
-              className="font-medium text-dash-accent"
-            >
-              View prepared drafts and delivery history →
-            </Link>
+        <article key={s.id} className="nre-automation-saved">
+          <header className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold">
+              {scheduleReportLabel(s.settings)} report
+            </h2>
+            <span className="rounded-full border border-dash-border px-3 py-1 text-sm">
+              {s.enabled
+                ? view.health.healthy
+                  ? "Scheduled"
+                  : "Waiting for service"
+                : "Paused"}
+            </span>
+          </header>
+          <p className="mt-3">
+            {s.settings.intervalDays
+              ? `Every ${s.settings.intervalDays} day${s.settings.intervalDays === 1 ? "" : "s"}`
+              : s.settings.cadence === "MONTHLY"
+                ? `On day ${s.settings.monthDay} each month`
+                : s.settings.cadence === "DAILY"
+                  ? "Every day"
+                  : s.settings.cadence === "FORTNIGHTLY"
+                    ? "Every 14 days"
+                    : `Every ${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][s.settings.weekday]}`}{" "}
+            at {s.settings.time} · {s.settings.timezone}
           </p>
-        </div>
+          <p className="mt-2 text-sm text-dash-ink-secondary">
+            {s.settings.reportDays
+              ? `Previous ${s.settings.reportDays} complete days`
+              : s.settings.cadence === "MONTHLY"
+                ? "Previous complete calendar month"
+                : s.settings.cadence === "DAILY"
+                  ? "Previous complete day"
+                  : s.settings.cadence === "FORTNIGHTLY"
+                    ? "Previous 14 complete days"
+                    : "Previous 7 complete days"}{" "}
+            ·{" "}
+            {s.settings.campaignNames.length
+              ? `${s.settings.campaignNames.length} selected campaigns`
+              : "All campaigns"}{" "}
+            ·{" "}
+            {s.settings.wizardOptions
+              ? "Saved objectives and metrics"
+              : "Default report settings"}
+          </p>
+          <p className="mt-2 text-sm">
+            Client recipients: {s.settings.recipients.join(", ")}
+          </p>
+          {s.enabled && (
+            <p className="mt-2 text-sm">
+              Next draft:{" "}
+              {new Intl.DateTimeFormat("en", {
+                dateStyle: "medium",
+                timeStyle: "short",
+                timeZone: s.settings.timezone,
+              }).format(new Date(s.nextRunAt))}
+            </p>
+          )}
+          <div className="mt-4 flex flex-wrap gap-3">
+            {["WEEKLY", "MONTHLY"].includes(s.settings.cadence) && (
+              <Link
+                className="nre-report-action-secondary"
+                href={`/clients/${clientId}/reports/new?automate=${s.settings.cadence === "MONTHLY" ? "MONTHLY" : "WEEKLY"}`}
+              >
+                Edit report & schedule
+              </Link>
+            )}
+            <button
+              className={button}
+              disabled={busy || (!s.enabled && !view.health.healthy)}
+              onClick={() =>
+                void action({
+                  action: "toggle",
+                  scheduleId: s.id,
+                  enabled: !s.enabled,
+                })
+              }
+            >
+              {s.enabled ? "Pause" : "Resume"}
+            </button>
+          </div>
+          <div className="mt-5 space-y-4 border-t border-dash-border pt-4">
+            <h3 className="font-semibold">Prepared reports</h3>
+            {!s.runs.length && (
+              <p className="text-sm text-dash-ink-secondary">
+                Your first draft will appear here when it is ready. We’ll also
+                email you.
+              </p>
+            )}
+            {s.runs.map((r) => (
+              <div key={r.id} className="nre-automation-run">
+                <p className="font-semibold">
+                  {r.report?.displayName ?? "Scheduled report"}
+                </p>
+                <p className="mt-1 text-sm">
+                  {r.status === "READY"
+                    ? "Ready to review"
+                    : r.status === "FAILED"
+                      ? "Needs attention"
+                      : r.status === "SENT"
+                        ? "Sent"
+                        : r.status.toLowerCase().replaceAll("_", " ")}
+                </p>
+                {r.error && (
+                  <p className="mt-2 text-sm text-dash-error">{r.error}</p>
+                )}
+                {r.report?.status === "COMPLETE" && (
+                  <a
+                    className="mt-3 nre-report-action-secondary"
+                    href={`/clients/${clientId}/reports/${r.report.id}/view`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Review draft ↗
+                  </a>
+                )}
+                {r.report?.digest &&
+                  ["READY", "APPROVED"].includes(r.status) && (
+                    <div className="mt-3 space-y-3">
+                      <p className="text-sm">
+                        Send to: {r.settings.recipients.join(", ")}
+                      </p>
+                      <label className="flex gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={reviewed[r.id] === r.report.digest}
+                          onChange={(e) =>
+                            setReviewed((v) => ({
+                              ...v,
+                              [r.id]: e.target.checked ? r.report!.digest! : "",
+                            }))
+                          }
+                        />
+                        I reviewed the draft and recipients.
+                      </label>
+                      <button
+                        disabled={busy || reviewed[r.id] !== r.report.digest}
+                        className="nre-report-action-primary"
+                        onClick={() =>
+                          void action({
+                            action: "sendReviewed",
+                            runId: r.id,
+                            digest: r.report!.digest,
+                            reviewed: true,
+                          })
+                        }
+                      >
+                        Send to client
+                      </button>
+                    </div>
+                  )}
+              </div>
+            ))}
+          </div>
+        </article>
       ))}
     </section>
   );

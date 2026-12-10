@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { clientCardActions } from "../client-card-actions";
 import { ClientList } from "../client-list";
+import AutomationPage from "@/app/(dashboard)/reports/automation/[clientName]/page";
 import ClientSchedulesPage from "@/app/(dashboard)/clients/[id]/schedules/page";
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
@@ -52,26 +53,26 @@ describe("Scheduling navigation and ownership", () => {
       );
       expect(html).toContain(
         scheduling
-          ? `href="/reports?tab=automation&amp;client=client-1"`
+          ? `href="/clients/client-1/schedules"`
           : `href="/clients/client-1/reports/new"`,
       );
       expect(html).toContain('aria-label="Client settings for Example"');
       expect(html).toContain(
-        'href="/reports?tab=automation&amp;client=client-1"',
+        'href="/clients/client-1/schedules"',
       );
       expect(html).toContain('href="/performance/social?client=client-1"');
       expect(clientCardActions(client.id).map((a) => a.href)).toContain(
-        "/reports?tab=automation&client=client-1",
+        "/clients/client-1/schedules",
       );
     },
   );
-  it("redirects an owned legacy automation route into Reports", async () => {
+  it("redirects an owned legacy automation route into the named client workspace", async () => {
     await expect(
       ClientSchedulesPage({ params: Promise.resolve({ id: client.id }) }),
-    ).rejects.toThrow("REDIRECT:/reports?tab=automation&client=client-1");
+    ).rejects.toThrow("REDIRECT:/reports/automation/Example?client=client-1");
     expect(mocks.findFirst).toHaveBeenCalledWith({
       where: { id: client.id, userId: "owner-1" },
-      select: { id: true },
+      select: { id: true, accountName: true },
     });
   });
   it("rejects an unauthenticated request without querying clients", async () => {
@@ -87,4 +88,16 @@ describe("Scheduling navigation and ownership", () => {
       ClientSchedulesPage({ params: Promise.resolve({ id: "other-client" }) }),
     ).rejects.toThrow("NOT_FOUND");
   });
+});
+
+it("renders one named, owner-scoped automation workspace without report-library navigation",async()=>{
+ const result=await AutomationPage({params:Promise.resolve({clientName:"Example"}),searchParams:Promise.resolve({client:client.id})});
+ const html=renderToStaticMarkup(result);
+ expect(html).toContain("Example");expect(html).toContain("Schedule form");expect(html).not.toContain("Report library");expect(html).not.toContain("Create report");
+ expect(mocks.findFirst).toHaveBeenCalledWith({where:{id:client.id,userId:"owner-1"},select:{id:true,accountName:true}});
+});
+it("canonicalizes renamed clients without trusting the name to authorize access",async()=>{
+ await expect(AutomationPage({params:Promise.resolve({clientName:"Old Name"}),searchParams:Promise.resolve({client:client.id})})).rejects.toThrow("REDIRECT:/reports/automation/Example?client=client-1");
+ mocks.findFirst.mockResolvedValue(null);
+ await expect(AutomationPage({params:Promise.resolve({clientName:"Example"}),searchParams:Promise.resolve({client:"foreign"})})).rejects.toThrow("NOT_FOUND");
 });

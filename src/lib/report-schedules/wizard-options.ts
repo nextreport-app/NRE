@@ -12,6 +12,15 @@ import {
 /** The same explicit choices sent by the report wizard, frozen per automation. */
 export const scheduledWizardOptionsSchema = z
   .object({
+    dailyMetricKeys: z.array(z.string().min(1).max(256)).max(128).optional(),
+    dailyExcludedMetricKeys: z
+      .array(z.string().min(1).max(256))
+      .max(128)
+      .optional(),
+    comparisonMetricKeys: z
+      .array(z.string().min(1).max(100))
+      .max(100)
+      .optional(),
     selectedAdSets: selectedAdSetsSchema.max(500).default([]),
     selectedMetrics: selectedMetricsSchema.optional(),
     campaignObjectives: campaignObjectivesSchema.optional(),
@@ -26,6 +35,7 @@ export type ScheduledWizardOptions = z.infer<
 export interface AutomationReportConfiguration {
   campaignNames: string[];
   showBudget: boolean;
+  includePreviousMonthComparison?: boolean;
   wizardOptions: ScheduledWizardOptions;
 }
 export function applyScheduledWizardOptions(
@@ -37,6 +47,9 @@ export function applyScheduledWizardOptions(
     return;
   }
   for (const key of [
+    "dailyMetricKeys",
+    "dailyExcludedMetricKeys",
+    "comparisonMetricKeys",
     "selectedAdSets",
     "selectedMetrics",
     "campaignObjectives",

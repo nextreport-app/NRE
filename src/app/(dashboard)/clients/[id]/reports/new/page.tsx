@@ -77,7 +77,7 @@ export default async function NewReportPage({
         where: {
           clientId_cadence: { clientId: id, cadence: automationCadence },
         },
-        select: { settingsJson: true },
+        select: { id: true, settingsJson: true },
       })
     : null;
   let automationSettings = null;
@@ -136,10 +136,10 @@ export default async function NewReportPage({
     <div className="mx-auto max-w-3xl">
       {automationCadence && (
         <Link
-          href={`/reports?tab=automation&client=${encodeURIComponent(id)}`}
+          href={`/clients/${id}/schedules`}
           className="mb-4 inline-flex min-h-11 items-center text-sm text-dash-ink-secondary hover:text-dash-ink"
         >
-          ← Automate reporting
+          ← Back to {client.accountName}’s automation
         </Link>
       )}
       <Suspense
@@ -150,6 +150,7 @@ export default async function NewReportPage({
         <ReportUploadWizard
           key={`${client.id}:${automationCadence ?? "report"}`}
           automationCadence={automationCadence}
+          automationScheduleId={savedAutomation?.id}
           automationSettings={automationSettings}
           userId={session.user.id}
           clientId={client.id}

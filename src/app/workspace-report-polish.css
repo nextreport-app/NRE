@@ -909,3 +909,14 @@ html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-inv
 .nre-investigation-timing h5 {font-size:18px;font-weight:700;}
 .nre-investigation-timing p,.nre-investigation-timing small {line-height:1.6;}
 html[data-site-theme="dark"] .nre-investigation-timing {background:#233b5c;border-color:#7191bd;}
+
+/* One client, one automation workspace. */
+.nre-automation-hero{padding:28px;border-radius:22px;background:linear-gradient(120deg,#111d3e,#253266);color:#f8faff;}
+.nre-automation-start,.nre-automation-offer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px;padding:24px;background:#eaf1ff;border:1px solid #a1b8db;border-left:4px solid #315888;border-radius:18px;}
+.nre-automation-start>div,.nre-automation-offer>div{flex:1;min-width:min(100%,260px);}
+.nre-automation-empty,.nre-automation-saved,.nre-schedule-form,.nre-automation-success{padding:24px;border:1px solid var(--nre-dash-border,#b7c9e3);border-radius:18px;background:var(--nre-dash-card,#fff);}
+.nre-automation-run{padding:18px;border:1px solid var(--nre-dash-border,#b7c9e3);border-radius:14px;}
+.nre-schedule-form{background:linear-gradient(140deg,#f8fbff,#eaf1ff);border-top:4px solid #253266;}
+.nre-schedule-form p,.nre-automation-empty p,.nre-automation-offer p{line-height:1.7;}
+html[data-site-theme="dark"] :is(.nre-automation-start,.nre-automation-offer,.nre-schedule-form){background:#1d3455;border-color:#6485b4;}
+html[data-site-area="workspace"] .nre-app-shell .nre-automation-hero :is(h1,p){color:#f8faff;}

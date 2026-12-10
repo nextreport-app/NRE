@@ -8,13 +8,19 @@ import {
   updateResolvedProviderUser,
 } from "@/lib/client-provider-connections";
 import { timezonesEquivalent } from "@/lib/timezone-equivalence";
-import { scheduledReportType, cadenceLabel } from "./cadence";
+import { normalizeCampaignName } from "../nre/objective";
+import { createReportEngine } from "../nre/report-engine/report-engine-impl";
+import { reconcileComparisonReportWithCsv } from "../nre/csv-report-reconciliation";
+import { resolveReportCurrencySymbol } from "../nre/csv-currency";
+import { CURRENCY_SYMBOLS } from "../nre/format";
+import { scheduledReportType, scheduleReportLabel } from "./cadence";
 import { buildScheduledTableDraft } from "./table-draft";
 import { prisma } from "../prisma";
 import { ServiceError } from "../service-error";
 import {
   scheduleSettingsSchema,
   nextScheduledAt,
+  localTimeToUtc,
   latestScheduledAt,
   periodForOccurrence,
   type ScheduleSettings,
@@ -40,6 +46,7 @@ import { createReportWithinCapacity } from "../report-capacity";
 import { serializeReportGenerationJob } from "../nre/report-generation-job-payload";
 import { dispatchReportGenerationJob } from "../nre/dispatch-report-generation-job";
 import {
+  loadWizardUploadSession,
   saveWizardUploadSession,
   hashUploadBuffer,
 } from "../nre/wizard-upload-session";
@@ -54,6 +61,9 @@ export async function saveReportSchedule(
   userId: string,
   input: unknown,
   enabled: boolean,
+  allowPendingService = false,
+  expectedAccountId?: string,
+  replacesScheduleId?: string,
 ) {
   const settings = scheduleSettingsSchema.parse(input);
   const client = await prisma.client.findUnique({
@@ -62,13 +72,22 @@ export async function saveReportSchedule(
   });
   if (!client || client.userId !== userId)
     throw new ServiceError("Not found", 404);
+  if (
+    expectedAccountId &&
+    client.metaAdAccountId?.replace(/^act_/, "") !==
+      expectedAccountId.replace(/^act_/, "")
+  )
+    throw new ServiceError(
+      "The connected Meta account changed. Sync again before scheduling.",
+      409,
+    );
   if (!client.metaAdAccountId)
     throw new ServiceError("Link the client's Meta ad account first.");
   if (!timezonesEquivalent(settings.timezone, client.timezone))
     throw new ServiceError("Use the client account timezone.");
   if (getSubscriptionStatus(client.user).isBlocked)
     throw new ServiceError("An active trial or subscription is required.", 403);
-  if (enabled && !(await schedulerHealth()).healthy)
+  if (enabled && !allowPendingService && !(await schedulerHealth()).healthy)
     throw new ServiceError(
       "Scheduled reporting is temporarily unavailable. Your automation has not been activated. Please try again later or contact support.",
       503,
@@ -76,6 +95,46 @@ export async function saveReportSchedule(
   const nextRunAt = nextScheduledAt(settings);
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(734019)`;
+    await tx.$queryRaw`SELECT "id" FROM "Client" WHERE "id" = ${clientId} AND "userId" = ${userId} FOR SHARE`;
+    const current = await tx.client.findUnique({ where: { id: clientId } });
+    if (
+      !current ||
+      current.userId !== userId ||
+      current.metaAdAccountId !== client.metaAdAccountId ||
+      current.currency !== client.currency ||
+      current.timezone !== client.timezone
+    )
+      throw new ServiceError(
+        "Client account settings changed. Reload the setup before scheduling.",
+        409,
+      );
+    if (replacesScheduleId) {
+      const previous = await tx.reportSchedule.findUnique({
+        where: { id: replacesScheduleId },
+      });
+      if (!previous || previous.clientId !== clientId)
+        throw new ServiceError("Schedule not found", 404);
+      const target = await tx.reportSchedule.findUnique({
+        where: { clientId_cadence: { clientId, cadence: settings.cadence } },
+      });
+      if (target && target.id !== previous.id)
+        throw new ServiceError(
+          "A schedule already uses this recurrence. Edit that schedule or choose another frequency.",
+          409,
+        );
+      return tx.reportSchedule.update({
+        where: { id: previous.id },
+        data: {
+          cadence: settings.cadence,
+          settingsJson: JSON.stringify(settings),
+          accountId: client.metaAdAccountId!,
+          currency: client.currency,
+          timezone: client.timezone,
+          enabled,
+          nextRunAt,
+        },
+      });
+    }
     return tx.reportSchedule.upsert({
       where: { clientId_cadence: { clientId, cadence: settings.cadence } },
       create: {
@@ -133,6 +192,102 @@ export async function saveAutomationSchedule(
       400,
     );
   return saveReportSchedule(clientId, userId, settings, true);
+}
+/** Freeze the reviewed API wizard configuration without generating an extra sample. */
+export async function saveWizardSchedule(
+  clientId: string,
+  userId: string,
+  input: unknown,
+  uploadSessionId: string,
+  replacesScheduleId?: string,
+) {
+  const settings = scheduleSettingsSchema.parse(input);
+  if (!settings.reportType || !settings.anchorDate || (settings.cadence !== "MONTHLY" && !settings.intervalDays))
+    throw new ServiceError("Choose a report type, first date and repetition before scheduling.",400);
+  const client = await prisma.client.findFirst({
+    where: { id: clientId, userId },
+  });
+  if (!client) throw new ServiceError("Not found", 404);
+  const source = await loadWizardUploadSession(
+    userId,
+    clientId,
+    uploadSessionId,
+  );
+  if (
+    !source ||
+    source.platform !== "META" ||
+    !source.metaAdAccountId ||
+    source.metaAdAccountId.replace(/^act_/, "") !==
+      client.metaAdAccountId?.replace(/^act_/, "") ||
+    source.reportSelection
+  )
+    throw new ServiceError(
+      "Sync fresh Meta Ads API data for this client's connected account before scheduling.",
+      400,
+    );
+  const tableOrComparison =
+    settings.reportType === "COMPARISON" ||
+    settings.reportType === "DAY_BREAKDOWN";
+  if (
+    !settings.campaignNames.length ||
+    (!tableOrComparison && !hasCompleteAutomationConfiguration(settings)) ||
+    (settings.reportType === "COMPARISON" &&
+      !settings.wizardOptions?.comparisonMetricKeys?.length)
+  )
+    throw new ServiceError(
+      "Review campaign objectives and metrics in the wizard before scheduling.",
+      400,
+    );
+  if (
+    tableOrComparison &&
+    settings.campaignNames.some(
+      (name) =>
+        !settings.wizardOptions?.campaignObjectives?.[
+          normalizeCampaignName(name)
+        ],
+    )
+  )
+    throw new ServiceError(
+      "Confirm an objective for every selected campaign.",
+      400,
+    );
+  if (
+    settings.campaignNames.some(
+      (name) => !source.rows.some((row) => row.campaign_name === name),
+    )
+  )
+    throw new ServiceError(
+      "A selected campaign is not in the synced API source. Sync again.",
+      400,
+    );
+  if (
+    !settings.intervalDays &&
+    settings.cadence === "MONTHLY" &&
+    settings.anchorDate &&
+    Number(settings.anchorDate.slice(-2)) !== settings.monthDay
+  )
+    throw new ServiceError(
+      "Choose a first date that matches the monthly preparation day.",
+      400,
+    );
+  if (
+    settings.anchorDate &&
+    localTimeToUtc(settings.anchorDate, settings.time, settings.timezone) <=
+      new Date()
+  )
+    throw new ServiceError(
+      "Choose a first preparation date and time in the future.",
+      400,
+    );
+  return saveReportSchedule(
+    clientId,
+    userId,
+    settings,
+    true,
+    true,
+    source.metaAdAccountId,
+    replacesScheduleId,
+  );
 }
 export async function createManualDraft(scheduleId: string, userId: string) {
   const schedule = await prisma.reportSchedule.findUnique({
@@ -212,7 +367,7 @@ async function notifyOwner(runId: string) {
   });
   if (!run || !["READY", "FAILED"].includes(run.status)) return;
   const client = run.schedule.client;
-  const text = `${client.accountName}: ${run.status === "READY" ? "your scheduled report draft is ready for review" : "your scheduled report draft needs attention"}.\n${run.error ?? "Nothing has been sent to the client. Review the report and recipients, then click Send."}\nhttps://nextreport.in/reports?tab=scheduled&q=${encodeURIComponent(client.accountName)}`;
+  const text = `${client.accountName}: ${run.status === "READY" ? "your scheduled report draft is ready for review" : "your scheduled report draft needs attention"}.\n${run.error ?? "Nothing has been sent to the client. Review the report and recipients, then click Send."}\nhttps://nextreport.in/clients/${client.id}/schedules`;
   const key = `schedule-notice:${run.id}:${run.status}`;
   await queueEmail({
     key,
@@ -359,7 +514,21 @@ export async function processScheduledRun(runId: string) {
         "Meta account currency/timezone no longer matches the schedule.",
       );
     const period = periodForOccurrence(settings, run.dueAt),
-      type = scheduledReportType(settings.cadence);
+      type = settings.reportType ?? scheduledReportType(settings.cadence);
+    const comparisonDays =
+      Math.round(
+        (Date.parse(period.endIso) - Date.parse(period.startIso)) / 86400000,
+      ) + 1;
+    const periodB = {
+      startIso: new Date(
+        Date.parse(period.startIso) - comparisonDays * 86400000,
+      )
+        .toISOString()
+        .slice(0, 10),
+      endIso: new Date(Date.parse(period.startIso) - 86400000)
+        .toISOString()
+        .slice(0, 10),
+    };
     const dateSelection = {
       mode: "custom" as const,
       customStart: period.startIso,
@@ -368,8 +537,10 @@ export async function processScheduledRun(runId: string) {
     const range = metaApiImportRange(
       {
         reportType: type,
+        comparisonPeriodA: type === "COMPARISON" ? period : undefined,
+        comparisonPeriodB: type === "COMPARISON" ? periodB : undefined,
         dateSelection,
-        includePreviousMonthComparison: false,
+        includePreviousMonthComparison: settings.includePreviousMonthComparison,
       },
       run.dueAt,
       settings.timezone,
@@ -417,11 +588,17 @@ export async function processScheduledRun(runId: string) {
     const form = new FormData();
     form.set("reportType", JSON.stringify(type));
     form.set("dateSelection", JSON.stringify(dateSelection));
-    form.set("includePreviousMonthComparison", "false");
+    form.set(
+      "includePreviousMonthComparison",
+      String(settings.includePreviousMonthComparison),
+    );
     form.set("showBudgetPacingOnCover", String(settings.showBudget));
     applyScheduledWizardOptions(form, settings.wizardOptions);
     if (settings.campaignNames.length)
       form.set("selectedCampaigns", JSON.stringify(settings.campaignNames));
+    let comparisonData:
+      | import("../nre/report-data").ComparisonReportData
+      | undefined;
     let standardData: import("../nre/report-data").ReportData | undefined;
     let tableData:
       | import("../nre/day-breakdown-report-data").DayBreakdownReportData
@@ -439,6 +616,41 @@ export async function processScheduledRun(runId: string) {
       });
       tableData = result.data;
       verification = result.verification;
+    } else if (type === "COMPARISON") {
+      const currencySymbol = resolveReportCurrencySymbol(
+        parsed.headers,
+        parsed.rows,
+        CURRENCY_SYMBOLS[config.currency as keyof typeof CURRENCY_SYMBOLS] ??
+          config.currency,
+      );
+      comparisonData = createReportEngine("META").buildComparison({
+        now: run.dueAt,
+        accountName: client.accountName,
+        currencySymbol,
+        timezone: settings.timezone,
+        mtdDailyRows: parsed.rows,
+        selectedCampaigns: settings.campaignNames,
+        periodA: period,
+        periodB,
+        platform: "META",
+        campaignObjectives: settings.wizardOptions?.campaignObjectives,
+        csvHeaders: parsed.headers,
+        comparisonMetricKeys: settings.wizardOptions?.comparisonMetricKeys,
+      });
+      verification = reconcileComparisonReportWithCsv({
+        report: comparisonData,
+        mtdDailyRows: parsed.rows,
+        selectedCampaigns: settings.campaignNames,
+        periodA: period,
+        periodB,
+        currencySymbol,
+        platform: "META",
+        campaignObjectives: settings.wizardOptions?.campaignObjectives,
+      });
+      if (verification.status !== "ok")
+        throw new ServiceError(
+          "Source verification did not pass. Review this comparison before preparing another draft.",
+        );
     } else {
       const standard = await buildStandardReportForWizard({
         client,
@@ -500,7 +712,9 @@ export async function processScheduledRun(runId: string) {
     let report = await prisma.report.findUnique({ where: { id: reportId } });
     if (!report)
       report = await createReportWithinCapacity(user.id, {
-        ...(settings.wizardOptions?.reportDesign ? { design: settings.wizardOptions.reportDesign } : {}),
+        ...(settings.wizardOptions?.reportDesign
+          ? { design: settings.wizardOptions.reportDesign }
+          : {}),
         data: {
           id: reportId,
           clientId: client.id,
@@ -509,31 +723,41 @@ export async function processScheduledRun(runId: string) {
           reportType: type,
           weekStart: period.startIso,
           weekEnd: period.endIso,
-          fileName: `Meta Ads ${settings.cadence.toLowerCase()} report - ${period.startIso} to ${period.endIso}.pptx`,
-          displayName: `${cadenceLabel(settings.cadence)} — ${period.startIso}–${period.endIso}`,
+          fileName: `Meta Ads ${scheduleReportLabel(settings).toLowerCase()} report - ${period.startIso} to ${period.endIso}.pptx`,
+          displayName: `${scheduleReportLabel(settings)} — ${period.startIso}–${period.endIso}`,
           shareToken,
           requiresApproval: true,
           scheduleRunId: run.id,
           jobPayload: serializeReportGenerationJob(
-            tableData
+            comparisonData
               ? {
                   version: 1,
-                  kind: "DAY_BREAKDOWN",
+                  kind: "COMPARISON",
                   userId: user.id,
                   clientId: client.id,
                   platform: "META",
-                  dayBreakdownData: tableData,
-                  shareToken,
-                  reportTitle: `${cadenceLabel(settings.cadence)} Performance Report`,
+                  comparisonData,
+                  reportTitle: "Comparison Performance Report",
                 }
-              : {
-                  version: 1,
-                  kind: "STANDARD",
-                  userId: user.id,
-                  clientId: client.id,
-                  platform: "META",
-                  reportData: standardData!,
-                },
+              : tableData
+                ? {
+                    version: 1,
+                    kind: "DAY_BREAKDOWN",
+                    userId: user.id,
+                    clientId: client.id,
+                    platform: "META",
+                    dayBreakdownData: tableData,
+                    shareToken,
+                    reportTitle: `${scheduleReportLabel(settings)} Performance Report`,
+                  }
+                : {
+                    version: 1,
+                    kind: "STANDARD",
+                    userId: user.id,
+                    clientId: client.id,
+                    platform: "META",
+                    reportData: standardData!,
+                  },
           ),
         },
       });
@@ -711,7 +935,7 @@ export async function retryScheduledDelivery(runId: string) {
   const settings = scheduleSettingsSchema.parse(
     JSON.parse(run.settingsJson).settings,
   );
-  const text = `${run.schedule.client.accountName} — ${run.report.displayName ?? "Performance report"}\nBrowser report: https://nextreport.in/r/${run.report.shareToken}\nPowerPoint: https://nextreport.in/api/r/${run.report.shareToken}/download\n${run.report.slidesUrl ? `Google Slides: ${run.report.slidesUrl}\n` : ""}`;
+  const text = `Hi,\n\nHere is your latest performance report for ${run.schedule.client.accountName}. The PowerPoint is attached.\n\nBrowser report: https://nextreport.in/r/${run.report.shareToken}\nPowerPoint: https://nextreport.in/api/r/${run.report.shareToken}/download\n${run.report.slidesUrl ? `Google Slides: ${run.report.slidesUrl}\n` : ""}`;
   const key = `scheduled-client:${run.id}`;
   // Reconstruct an intent after a crash between explicit send approval and queue creation. Never creates a new message key.
   await queueEmail({
