@@ -17,6 +17,7 @@ def commands(release, commit):
         ('Download code', ['git', 'clone', '--no-checkout', REPOSITORY, str(release)]),
         ('Select tested commit', ['git', '-C', str(release), 'checkout', '--detach', commit]),
         ('Install locked dependencies', ['/opt/nextreport/node/bin/npm', '--prefix', str(release), 'ci', '--no-audit', '--no-fund']),
+        ('Check database migration status without applying changes', [NODE, str(release / 'node_modules/prisma/build/index.js'), 'migrate', 'status']),
         ('Build without migrations', [NODE, str(release / 'node_modules/next/dist/bin/next'), 'build', '--webpack']),
     ]
 
@@ -50,11 +51,11 @@ def main():
         for index, (label, command) in enumerate(commands(release, args.commit)):
             print(label + '...', flush=True)
             env = {**os.environ, 'PATH': '/opt/nextreport/node/bin:/usr/bin:/bin'}
-            if index == 3:
+            if index >= 3:
                 env.update(settings)
                 env.update(NEXT_TELEMETRY_DISABLED='1', NODE_OPTIONS='--max-old-space-size=4096', PGOPTIONS='-c default_transaction_read_only=on')
             try:
-                result = subprocess.run(['/usr/sbin/runuser', '-u', 'nextreport', '--', *command], cwd=str(release), env=env, stdout=log, stderr=log, timeout=900 if index == 3 else 300)
+                result = subprocess.run(['/usr/sbin/runuser', '-u', 'nextreport', '--', *command], cwd=str(release), env=env, stdout=log, stderr=log, timeout=900 if index == 4 else 300)
                 if result.returncode:
                     raise RuntimeError()
             except (OSError, RuntimeError, subprocess.TimeoutExpired):

@@ -1,0 +1,55 @@
+name: Deploy to Hostinger
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hostinger-production-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '22'
+      - name: Verify deployment and backup tooling
+        run: |
+          node --test scripts/deploy/tests/*.test.*
+          PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/deploy/tests -p 'test_*.py'
+      # No third-party deployment action and no production application secrets on GitHub.
+      - name: Deploy the current main revision through the restricted SSH account
+        env:
+          DEPLOY_COMMIT: ${{ github.sha }}
+          HOSTINGER_DEPLOY_KEY: ${{ secrets.NEXTREPORT_HOSTINGER_DEPLOY_KEY }}
+          HOSTINGER_KNOWN_HOSTS: ${{ secrets.NEXTREPORT_HOSTINGER_KNOWN_HOSTS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          if [[ -z "$HOSTINGER_DEPLOY_KEY" || -z "$HOSTINGER_KNOWN_HOSTS" ]]; then
+            echo 'Configure the two Hostinger deployment secrets before deploying.'
+            exit 1
+          fi
+          key_dir=$(mktemp -d "$RUNNER_TEMP/nextreport-ssh.XXXXXX")
+          trap 'rm -rf -- "$key_dir"' EXIT
+          printf '%s\n' "$HOSTINGER_DEPLOY_KEY" | tr -d '\r' > "$key_dir/id_ed25519"
+          printf '%s\n' "$HOSTINGER_KNOWN_HOSTS" | tr -d '\r' > "$key_dir/known_hosts"
+          ssh-keygen -y -f "$key_dir/id_ed25519" > /dev/null
+          ssh-keygen -lf "$key_dir/known_hosts" -E sha256 | grep -Fq 'SHA256:gjRw95MNPgwQF1At4A5oIKlF+KZcW+/wOivDgBOv46c'
+          ssh -F /dev/null -i "$key_dir/id_ed25519" \
+            -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$key_dir/known_hosts" \
+            -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=6 \
+            nextreport-deploy@82.25.105.109 "deploy $DEPLOY_COMMIT"
