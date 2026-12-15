@@ -36,7 +36,7 @@ export function WizardStickyFooter({
   extra?: ReactNode;
 }) {
   return (
-    <div className="nre-wizard-sticky-footer pointer-events-none fixed inset-x-0 bottom-0 z-40 border-t border-dash-border bg-dash-sidebar/95 px-4 py-3 backdrop-blur-sm md:hidden">
+    <div style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom, 0px))" }} className="nre-wizard-sticky-footer pointer-events-none fixed inset-x-0 bottom-0 z-40 border-t border-dash-border bg-dash-sidebar/95 px-4 py-3 backdrop-blur-sm md:hidden">
       <div className="pointer-events-auto mx-auto flex max-w-3xl items-center gap-3">
         {showBack && onBack ? (
           <button

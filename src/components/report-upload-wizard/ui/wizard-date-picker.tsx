@@ -1,4 +1,5 @@
 "use client";
+import { useCalendarPlacement } from "./use-calendar-placement";
 import { formatClientCalendarDate } from "@/lib/client-date-format";
 
 import { useEffectEvent,useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
@@ -28,6 +29,7 @@ export function WizardDatePicker({ value, onChange, minIso, maxIso, label, place
   const first = new Date(Date.UTC(year, number - 1, 1));
   const days = new Date(Date.UTC(year, number, 0)).getUTCDate();
   const enabled = (day: string) => (!minIso || day >= minIso) && (!maxIso || day <= maxIso);
+  useCalendarPlacement(root, open, id);
   function close() { setOpen(false); trigger.current?.focus(); }
   function show() {
     const box = trigger.current?.getBoundingClientRect();

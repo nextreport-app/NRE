@@ -621,7 +621,7 @@ function WebsiteDashboardView({
                 · {selected.propertyId}
               </span>
               <Link
-                className="font-medium text-dash-accent hover:underline"
+                className="nre-dashboard-connection-link font-medium text-dash-accent hover:underline"
                 href={`/clients/${selected.id}#website-analytics`}
               >
                 Change property

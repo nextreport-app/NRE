@@ -686,7 +686,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
                 </span>
                 <Link
                   href={`/clients/${selected.id}#search-console`}
-                  className="font-medium text-dash-accent hover:underline"
+                  className="nre-dashboard-connection-link font-medium text-dash-accent hover:underline"
                 >
                   Change site
                 </Link>

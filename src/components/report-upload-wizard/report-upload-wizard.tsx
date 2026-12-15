@@ -54,8 +54,8 @@ function WizardClientLine({
   const copy = useWizardCopy();
   const accountId = normalizeMetaAccountId(metaAdAccountId);
   return (
-    <div className="nre-wizard-client-bar mb-6 flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-dash-card/60 px-4 py-3 sm:px-5">
-      <div className="min-w-0 flex-1">
+    <div className="nre-wizard-client-bar mb-6 flex flex-col items-start sm:flex-row sm:flex-wrap justify-between gap-3 rounded-lg border bg-dash-card/60 px-4 py-3 sm:px-5">
+      <div className="w-full min-w-0 sm:flex-1">
         <p className="nre-wizard-client-bar__label flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em]">
           {showMetaIcon && <span aria-hidden="true" className="shrink-0"><MetaAdsBrandIcon /></span>}
           <span>

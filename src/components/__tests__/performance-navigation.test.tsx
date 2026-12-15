@@ -22,15 +22,13 @@ describe("client performance discovery", () => {
   it.each([false, true])("links client cards directly to performance without losing existing actions (%s)", scheduling => {
     const html = renderToStaticMarkup(<ClientList clients={[client]} totalCount={1} scheduling={scheduling} />);
     const actions = clientCardActions(client.id, scheduling);
-    expect(actions.map(a => a.href)).toEqual(["/performance/social?client=client-1", scheduling ? "/clients/client-1/reports/new" : "/reports?tab=automation&client=client-1", "/clients/client-1"]);
+    expect(actions.map(a => a.href)).toEqual(["/performance/social?client=client-1", scheduling ? "/clients/client-1/reports/new" : "/clients/client-1/schedules", "/clients/client-1"]);
     expect(actions[0].label).toBe("View performance");
     expect(html).toContain('aria-label="Client settings for Example"');
     expect(html).toContain('href="/clients/client-1/reports/new"');
-    expect(html).toContain('href="/reports?tab=automation&amp;client=client-1"');
+    expect(html).toContain(scheduling ? 'href="/clients/client-1/reports/new"' : 'href="/clients/client-1/schedules"');
     expect(html).not.toContain("Client tasks");
     expect(html).toContain('href="/performance/social?client=client-1"');
-    expect(html).toContain(scheduling ? 'href="/reports?tab=automation&amp;client=client-1"' : 'href="/clients/client-1/reports/new"');
-
   });
   it.each(["meta", "website", "seo"] as const)("keeps the client when switching from %s", current => {
     const html = renderToStaticMarkup(<OverviewNavigation current={current} clientId="client&one" />);

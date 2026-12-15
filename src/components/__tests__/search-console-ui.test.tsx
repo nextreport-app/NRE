@@ -84,14 +84,15 @@ describe("Search Console presentation", () => {
     );
     expect(empty).toContain("No rows reported");
   });
-  it("matches the shaded GA4 chart, preserves zero and separates missing-day segments", () => {
+  it("preserves zero and missing-day gaps in the combined clicks and impressions chart", () => {
     const html = renderToStaticMarkup(<SearchConsoleTrend data={data} />);
-    expect(html).toContain('aria-label="Nov 2: 0 clicks"');
+    expect(html).toContain('aria-label="Nov 2: 0 clicks, 20 impressions"');
     expect(html).not.toContain('aria-label="Nov 3:');
-    expect(html.match(/stroke-linejoin="round"/g)).toHaveLength(2);
+    expect(html.match(/stroke-linejoin="round"/g)?.length).toBeGreaterThanOrEqual(2);
     expect(html.match(/role="button"/g)).toHaveLength(3);
-    expect(html).toContain("linearGradient");
-    expect(html).toContain("text-emerald-400");
+    expect(html).toContain("Daily clicks and impressions");
+    expect(html).toContain("Separate scales for clicks and impressions.");
+    expect(html).toContain("<title>Nov 2: 0 clicks; 20 impressions</title>");
     expect(html).toContain("Nov 7");
     expect(
       renderToStaticMarkup(

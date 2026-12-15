@@ -53,6 +53,15 @@ export function SearchConsoleCombinedTrend({
       bottom - (value / max(key)) * (bottom - top);
   const selected = rows.find((r) => r.iso === focused) ?? rows.at(-1);
   const color = { clicks: "var(--nre-search-clicks,#2563eb)", impressions: "var(--nre-search-impressions,#7c3aed)" };
+  function inspectAt(clientX: number, element: SVGSVGElement) {
+    if (!rows.length) return;
+    const box = element.getBoundingClientRect();
+    if (!box.width) return;
+    const at = (clientX - box.left) / box.width * width;
+    setFocused(rows.reduce((best, row) =>
+      Math.abs(x(row.day) - at) < Math.abs(x(best.day) - at) ? row : best,
+      rows[0]).iso);
+  }
   function paths(key: "clicks" | "impressions") {
     const groups: (typeof rows)[] = [];
     for (const row of rows) {
@@ -147,7 +156,8 @@ export function SearchConsoleCombinedTrend({
           className="mt-3 block w-full"
           viewBox={`0 0 ${width} 256`}
           role="group"
-          onPointerMove={event=>{if(event.pointerType!=="mouse"||!rows.length)return;const box=event.currentTarget.getBoundingClientRect(),at=(event.clientX-box.left)/box.width*width;setFocused(rows.reduce((best,row)=>Math.abs(x(row.day)-at)<Math.abs(x(best.day)-at)?row:best,rows[0]).iso);}}
+          onPointerMove={event => { if (event.pointerType === "mouse") inspectAt(event.clientX, event.currentTarget); }}
+          onClick={event => { if (event.detail > 0) inspectAt(event.clientX, event.currentTarget); }}
           aria-label="Daily clicks and impressions. Blue clicks use the left scale; purple impressions use the right scale."
         >
           <text x={left} y="16" fontSize="11" fill={color.clicks}>
@@ -250,11 +260,7 @@ export function SearchConsoleCombinedTrend({
                   }
                 }}
               >
-                <title>
-                  {searchDate(row.iso)}: {formatGscMetric("clicks", row.clicks)}{" "}
-                  clicks; {formatGscMetric("impressions", row.impressions)}{" "}
-                  impressions
-                </title>
+                <title>{`${searchDate(row.iso)}: ${formatGscMetric("clicks", row.clicks)} clicks; ${formatGscMetric("impressions", row.impressions)} impressions`}</title>
               </circle>
             </g>
           ))}

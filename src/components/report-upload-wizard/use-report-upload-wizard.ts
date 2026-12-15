@@ -2286,7 +2286,7 @@ export function useReportUploadWizard({
   // report was already generated naturally clears the stale download links
   // and brings the Generate button back — no separate "back to dates"
   // navigation needed.
-  const previousMonthSelectionFingerprint = previousMonthSelectedCampaigns?.join("\0") ?? "";
+  const previousMonthSelectionFingerprint = JSON.stringify(previousMonthSelectedCampaigns);
   const selectedCampaignsFingerprint = useMemo(
     () => Array.from(selectedCampaigns).sort().join("\0"),
     [selectedCampaigns],
@@ -2369,6 +2369,7 @@ export function useReportUploadWizard({
     comparisonPeriodB?.endIso,
     historicalMonthCount,
     includePreviousMonthComparison,
+    previousMonthHasFile,
     previousMonthUpdatedAt,
     previousMonthSelectionFingerprint,
     csvAlignResults,

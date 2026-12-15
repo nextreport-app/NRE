@@ -312,7 +312,7 @@ export function WizardGenerateStep() {
   }
 
   return (
-        <div className={`nre-wizard-review-stage space-y-6 ${showGenerateFooter ? "pb-28 md:pb-6" : ""}`}>
+        <div className={`nre-wizard-review-stage space-y-6 ${showGenerateFooter ? "pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:pb-6" : ""}`}>
           <h2 className="text-xl font-semibold text-dash-ink">Report overview</h2>
           {usesFullAdWizard(platform) && (
             <div className="space-y-5">

@@ -920,3 +920,16 @@ html[data-site-theme="dark"] .nre-investigation-timing {background:#233b5c;borde
 .nre-schedule-form p,.nre-automation-empty p,.nre-automation-offer p{line-height:1.7;}
 html[data-site-theme="dark"] :is(.nre-automation-start,.nre-automation-offer,.nre-schedule-form){background:#1d3455;border-color:#6485b4;}
 html[data-site-area="workspace"] .nre-app-shell .nre-automation-hero :is(h1,p){color:#f8faff;}
+
+/* Phone controls remain readable and tappable without changing desktop layouts. */
+@media (max-width:639px) {
+  .nre-workspace-header .nre-header-brand { display:flex; align-items:center; min-height:44px; }
+  .nre-workspace-header :is(.nre-top-link,.nre-header-menu-trigger) { min-height:44px; }
+  .nre-workspace-header .nre-header-account-area .nre-header-menu-trigger { min-width:44px; justify-content:center; }
+  .nre-app-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,textarea) { font-size:16px; }
+  .nre-app-shell select { min-height:44px; }
+  .nre-app-shell .nre-dashboard-connection-link { display:inline-flex; align-items:center; min-height:44px; }
+}
+@media (max-width:359px) {
+  .nre-report-wizard .nre-wizard-report-type { flex-direction:column; gap:4px; text-align:center; }
+}

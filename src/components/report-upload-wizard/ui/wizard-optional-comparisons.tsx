@@ -14,6 +14,10 @@ export function WizardOptionalComparisons({ embedded = false }: { embedded?: boo
       clientId={w.clientId}
       uploadSessionId={w.uploadSessionId}
       onAvailabilityChange={ready => {
+        // Mount/focus checks commonly repeat the current availability. Marking
+        // an unchanged value as refreshing leaves no dependency change to
+        // trigger a replacement preview, blocking Generate indefinitely.
+        if (ready === w.previousMonthHasFile) return;
         w.onPreviousMonthSettingsChanged();
         w.setPreviousMonthHasFile(ready);
       }}
@@ -26,6 +30,7 @@ export function WizardOptionalComparisons({ embedded = false }: { embedded?: boo
       initialCampaignSpend={w.previousMonthCampaignSpend}
       includeInReport={w.includePreviousMonthComparison}
       onIncludeInReportChange={include => {
+        if (include === w.includePreviousMonthComparison) return;
         w.onPreviousMonthSettingsChanged();
         w.setIncludePreviousMonthComparison(include);
       }}
@@ -41,9 +46,14 @@ export function WizardOptionalComparisons({ embedded = false }: { embedded?: boo
         }
       }}
       onCampaignsChange={meta => {
-        w.onPreviousMonthSettingsChanged();
-        w.setPreviousMonthCampaigns(meta.campaigns);
-        w.setPreviousMonthSelectedCampaigns(meta.selectedCampaigns);
+        const selectionChanged = JSON.stringify(meta.selectedCampaigns) !== JSON.stringify(w.previousMonthSelectedCampaigns);
+        if (selectionChanged) {
+          w.onPreviousMonthSettingsChanged();
+          w.setPreviousMonthSelectedCampaigns(meta.selectedCampaigns);
+        }
+        if (meta.campaigns.join("\0") !== w.previousMonthCampaigns.join("\0")) {
+          w.setPreviousMonthCampaigns(meta.campaigns);
+        }
       }}
     />
   );

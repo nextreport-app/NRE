@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 const menuEvent = "nextreport:header-menu-open";
 export function DropdownArrow() {
@@ -49,7 +49,7 @@ export function HeaderPopover({
     window.addEventListener(menuEvent, closeOther);
     return () => window.removeEventListener(menuEvent, closeOther);
   }, [id]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     const place = () => {
       const panel = root.current?.querySelector<HTMLElement>(
@@ -59,7 +59,7 @@ export function HeaderPopover({
       panel.style.transform = "";
       const rect = panel.getBoundingClientRect();
       const shift =
-        Math.max(12, Math.min(rect.left, innerWidth - rect.width - 12)) -
+        Math.max(12, Math.min(rect.left, document.documentElement.clientWidth - rect.width - 12)) -
         rect.left;
       panel.style.transform = `translateX(${shift}px)`;
     };

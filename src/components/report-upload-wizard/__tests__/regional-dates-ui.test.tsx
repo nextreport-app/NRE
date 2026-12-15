@@ -12,8 +12,8 @@ describe("regional dates across report controls", () => {
   it.each([["INR", "06/11/2026", "12/11/2026"], ["USD", "11/06/2026", "11/12/2026"]])("shows %s dates in the weekly summary and date controls", (currency, start, end) => {
     state.clientCurrency = currency;
     const html = renderToStaticMarkup(<WeeklyPeriodControls />);
-    const header = html.match(/<summary[^>]*>([\s\S]*?)<\/summary>/)?.[1];
-    expect(header).toContain(start); expect(header).toContain(end);
+    expect(html).toContain('aria-live="polite"');
+    expect(html).toContain(start); expect(html).toContain(end);
     expect(html).not.toContain(">2026-11-06<");
   });
   it("uses the same regional dates for comparisons", () => {

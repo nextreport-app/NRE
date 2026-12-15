@@ -1,4 +1,5 @@
 "use client";
+import { useCalendarPlacement } from "./use-calendar-placement";
 
 import { CALENDAR_TRIGGER, CALENDAR_PANEL, CALENDAR_NAV, CalendarIcon } from "./calendar-style";
 import { useEffect, useId, useRef, useState } from "react";
@@ -20,6 +21,7 @@ export function ReportMonthPicker({ value, maxMonth, currentMonth, label, partia
   const [year, setYear] = useState(Number(value.slice(0, 4)));
   const maxYear = Number(maxMonth.slice(0, 4));
   const previousMonth = new Date(Date.UTC(Number(currentMonth.slice(0, 4)), Number(currentMonth.slice(5, 7)) - 1, 0)).toISOString().slice(0, 7);
+  useCalendarPlacement(root, open, `${id}-calendar`);
   function close() { setOpen(false); trigger.current?.focus(); }
   function choose(month: string) { if (month <= maxMonth) { close(); onChange(month); } }
   function show() {

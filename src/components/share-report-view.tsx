@@ -791,7 +791,7 @@ export function ShareReportView({
                 key={shareToken}
                 href={`/api/r/${shareToken}/download`}
                 ariaLabel="Download PowerPoint report"
-                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#f5b45a] bg-[#f5b45a] px-3 py-2 text-[12px] font-semibold leading-none text-[#0b1728] transition-colors hover:bg-[#e9a447] sm:px-4 sm:py-2.5 sm:text-[14px]"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[#f5b45a] bg-[#f5b45a] px-3 py-2 text-[12px] font-semibold leading-none text-[#0b1728] transition-colors hover:bg-[#e9a447] sm:min-h-0 sm:px-4 sm:py-2.5 sm:text-[14px]"
               >
                 <span className="hidden min-[400px]:inline">Download</span><span>PPTX</span>
               </ReportDownloadLink>

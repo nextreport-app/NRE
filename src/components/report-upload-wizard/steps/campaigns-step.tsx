@@ -151,7 +151,7 @@ export function WizardCampaignsStep() {
   }).length;
 
   return (
-    <div className="space-y-5 pb-24 md:pb-0">
+    <div className="space-y-5 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:pb-0">
       {w.reportType === "WEEKLY" && csvDateGuidance && csvDateGuidance.warnings.length > 0 && !csvWarningDismissed ? (
         <CsvDateGuidanceBanner
               currency={w.clientCurrency}
