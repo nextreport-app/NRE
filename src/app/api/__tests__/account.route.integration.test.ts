@@ -5,6 +5,8 @@ import { jsonBody, mockSession } from "@/test/api-route-harness";
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+    client: { findUnique: vi.fn() },
+    clientProviderConnection: { findMany: vi.fn() },
     user: {
       findUnique: vi.fn(),
       update: vi.fn(),
@@ -103,5 +105,36 @@ describe("PATCH /api/account", () => {
       where: { id: "user_1" },
       data: { agencyName: "New Agency", reportRetentionDays: 60 },
     });
+  });
+});
+
+
+describe("Drive status for an active wizard", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockRouteAuth(auth).mockResolvedValue(mockSession("owner"));
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({
+      email: "owner@example.test", googleDriveEnabled: false,
+      googleRefreshToken: "private-shared-token", googleConnectedEmail: "shared@example.test",
+      planId: "professional", paidThrough: new Date("2099-01-01"), trialEndsAt: new Date("2026-01-01"), emailVerified: new Date(),
+    } as never);
+  });
+  it("reports a usable shared grant consistently without returning tokens", async () => {
+    const res=await GET(new Request("https://nextreport.in/api/account"));
+    const body=await res.json();
+    expect(body.googleDriveEnabled).toBe(true);
+    expect(body.driveConnection).toMatchObject({connected:true,source:"shared",sharedAvailable:true});
+    expect(JSON.stringify(body)).not.toContain("private-shared-token");
+    expect(prisma.user.findUnique).toHaveBeenCalledWith(expect.objectContaining({select:expect.objectContaining({googleRefreshToken:true})}));
+  });
+  it("shows a broken client override separately from the working shared grant", async () => {
+    vi.mocked(prisma.client.findUnique).mockResolvedValue({id:"client",userId:"owner",hasProviderConnections:true} as never);
+    vi.mocked(prisma.clientProviderConnection.findMany).mockResolvedValue([{id:"override",provider:"google-drive",credentials:"unreadable-old-grant"}] as never);
+    const res=await GET(new Request("https://nextreport.in/api/account?clientId=client"));
+    const body=await res.json();
+    expect(body.googleDriveEnabled).toBe(false);
+    expect(body.driveConnection).toMatchObject({connected:false,source:"client",sharedAvailable:true});
+    expect(JSON.stringify(body)).not.toContain("private-shared-token");
+    expect(JSON.stringify(body)).not.toContain("unreadable-old-grant");
   });
 });

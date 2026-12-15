@@ -85,6 +85,7 @@ export interface ReportUploadWizardProps {
   clientCurrency?: string;
   currencySymbol: string;
   hasGoogleDriveConnected: boolean;
+  initialDriveConnection?: import("@/lib/drive-connection-status").DriveConnectionStatus;
   initialLastDriveFolderId: string | null;
   initialLastDriveFolderName: string | null;
   hasPreviousMonthData: boolean;

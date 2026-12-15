@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-html-link-for-pages -- Client switching intentionally loads a fresh document so the completed wizard cannot survive navigation. */
 "use client";
+import type { DriveConnectionStatus } from "@/lib/drive-connection-status";
 import {WIZARD_REPORT_ACTIONS} from "@/components/report-export-styles";
 import { OperationProgressRing } from "@/components/operation-progress-ring";
 import {ReportDownloadLink} from "@/components/report-download-link";
@@ -72,6 +73,10 @@ type WizardGenerateSuccessPanelProps = {
   onCopyShareLink: () => void;
   persistGenerateSnapshot: (args: { reportId: string; downloadUrl: string; shareToken: string }) => void;
   hasGoogleDriveConnected: boolean;
+  driveConnection?: DriveConnectionStatus;
+  driveSwitching?: boolean;
+  driveSwitchError?: string | null;
+  onUseSharedDrive?: () => void;
   driveView: DriveView;
   driveSaving: boolean;
   driveProgress?: number;
@@ -109,6 +114,7 @@ export function WizardGenerateSuccessPanel({
   onCopyShareLink,
   persistGenerateSnapshot,
   hasGoogleDriveConnected,
+  driveConnection, driveSwitching, driveSwitchError, onUseSharedDrive,
   driveView,
   driveSaving,
   driveProgress,
@@ -125,6 +131,10 @@ export function WizardGenerateSuccessPanel({
   children,
 }: WizardGenerateSuccessPanelProps) {
   const copy = useWizardCopy();
+  const connectDriveHref = driveConnection?.source === "shared"
+    ? "/api/google-drive/connect"
+    : `/api/google-drive/connect?clientId=${encodeURIComponent(clientId)}`;
+  const canUseSharedDrive = !hasGoogleDriveConnected && driveConnection?.source === "client" && driveConnection.sharedAvailable && onUseSharedDrive;
   const reportUrl = shareToken ? buildShareReportAbsoluteUrl(shareToken) : null;
   const shareDateLabel = dateRangeLabel || "this period";
   const showDriveCollapsed = !!(hasGoogleDriveConnected && (driveView === "collapsed" || driveView === "success"));
@@ -244,8 +254,20 @@ export function WizardGenerateSuccessPanel({
                 {driveSaving ? <OperationProgressRing progress={driveProgress} label="Saving report to Drive" /> : <GoogleDriveIcon monochrome />}
                 {driveSaving ? "Saving…" : "Save to Drive"}
               </button>
-            ) : <Link href={`/api/google-drive/connect?clientId=${encodeURIComponent(clientId)}`} target="_blank" rel="noopener noreferrer" onClick={persistSnapshotIfReady} className={secondaryExportClass}><GoogleDriveIcon />Connect Google Drive ↗</Link>}
+            ) : canUseSharedDrive ? (
+              <button type="button" onClick={onUseSharedDrive} disabled={driveSwitching} className={secondaryExportClass}>
+                <GoogleDriveIcon />{driveSwitching ? "Updating Drive…" : "Use shared Google Drive"}
+              </button>
+            ) : <Link href={connectDriveHref} target="_blank" rel="noopener noreferrer" onClick={persistSnapshotIfReady} className={secondaryExportClass}><GoogleDriveIcon />{driveConnection?.source === "client" ? "Reconnect client Drive" : "Connect Google Drive"} ↗</Link>}
           </div>
+          {driveConnection && (
+            <p className="mt-2 text-xs text-dash-ink-secondary">
+              {driveConnection.source === "shared" ? "Shared Google Drive" : "Client-specific Google Drive"}
+              {driveConnection.email ? ` · ${driveConnection.email}` : ""}
+              {!hasGoogleDriveConnected && driveConnection.source === "client" ? ". This client’s connection needs attention; your shared Drive is unchanged." : ""}
+            </p>
+          )}
+          {driveSwitchError && <p role="alert" className="mt-2 text-sm text-red-600">{driveSwitchError}</p>}
           <p className="mt-3 text-xs leading-relaxed text-dash-ink-secondary">Edit your downloaded PPTX in PowerPoint or your saved Google Slides copy in Slides.</p>
         </section>
 
@@ -388,8 +410,8 @@ export function WizardGenerateSuccessPanel({
           ) : (
             <div className="rounded-lg border border-dash-border bg-dash-bg/30 px-4 py-3">
               <h3 id="success-drive-heading" className="text-sm font-semibold text-dash-ink">Google Slides</h3>
-              <p className="mt-2 text-sm leading-relaxed text-dash-ink-secondary">Connect Google Drive to save an editable Google Slides copy and choose its destination folder.</p>
-              <Link href={`/api/google-drive/connect?clientId=${encodeURIComponent(clientId)}`} target="_blank" rel="noopener noreferrer" onClick={persistSnapshotIfReady} className="mt-3 inline-block text-sm font-medium text-dash-accent hover:underline">Connect Google Drive ↗</Link>
+              <p className="mt-2 text-sm leading-relaxed text-dash-ink-secondary">{canUseSharedDrive ? "Your shared Drive is connected. Use it above, or reconnect this client’s separate Drive below." : driveConnection?.source === "shared" ? "Connect your shared Google Drive once to use it across clients and save editable Google Slides copies." : "Connect Google Drive to save an editable Google Slides copy and choose its destination folder."}</p>
+              <Link href={connectDriveHref} target="_blank" rel="noopener noreferrer" onClick={persistSnapshotIfReady} className="mt-3 inline-block text-sm font-medium text-dash-accent hover:underline">{driveConnection?.source === "client" ? "Reconnect client Drive" : "Connect shared Google Drive"} ↗</Link>
             </div>
           )}
         </section>

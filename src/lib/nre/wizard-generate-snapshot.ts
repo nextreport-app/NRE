@@ -120,3 +120,11 @@ export function invalidateGenerateSnapshotDrive(clientId: string, reportId: stri
     driveSaveUrl: null,
   });
 }
+
+/** Keep completed report links recoverable on refresh; unfinished imports are not persisted. */
+export function wizardReportResumeUrl(currentUrl: string, reportId: string | null): string {
+  const url = new URL(currentUrl);
+  if (reportId) url.searchParams.set("resumeReport", reportId);
+  else url.searchParams.delete("resumeReport");
+  return url.pathname + url.search + url.hash;
+}

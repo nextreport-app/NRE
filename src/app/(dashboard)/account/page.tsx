@@ -77,6 +77,7 @@ export default async function AccountSettingsPage({
         defaultReportTemplate: true,
         showAgencyNameOnCover: true,
         googleConnectedEmail: true,
+        googleRefreshToken: true,
         metaConnectedName: true,
         metaAdsEnabled: true,
         metaConnectedUserId: true,
@@ -220,11 +221,11 @@ export default async function AccountSettingsPage({
       <section id="google-drive" className="mb-10 scroll-mt-6">
         <SectionHeading>Shared Google Drive</SectionHeading>
         <p className="mb-4 text-sm text-dash-ink-secondary">
-          Use this Drive across clients, or connect a different Drive in Client
-          settings.
+          Connect once to use this Drive across clients. Only choose a separate
+          Drive in Client settings when that client needs a different account.
         </p>
         <GoogleDriveSettings
-          initialConnectedEmail={user.googleConnectedEmail}
+          initialConnectedEmail={user.googleRefreshToken ? user.googleConnectedEmail : null}
           justConnected={google_drive_connected === "1"}
           connectError={google_drive_error ?? null}
         />

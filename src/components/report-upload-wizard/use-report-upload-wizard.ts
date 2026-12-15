@@ -1,4 +1,7 @@
 "use client";
+import { wizardReportResumeUrl } from "@/lib/nre/wizard-generate-snapshot";
+import type { DriveConnectionStatus } from "@/lib/drive-connection-status";
+import { announceConnectionChange } from "@/components/connection-workflow";
 import { readOperationResponse } from "@/lib/read-operation-response";
 import type { AutomationReportConfiguration, ScheduledWizardOptions } from "@/lib/report-schedules/wizard-options";
 import { campaignSpendRequestKey } from "@/lib/nre/campaign-selection-spend";
@@ -119,6 +122,7 @@ export function useReportUploadWizard({
   clientCurrency,
   currencySymbol: initialCurrencySymbol,
   hasGoogleDriveConnected: initialHasGoogleDriveConnected,
+  initialDriveConnection,
   initialLastDriveFolderId,
   initialLastDriveFolderName,
   hasPreviousMonthData,
@@ -153,6 +157,9 @@ export function useReportUploadWizard({
   const automationMetricsRestored = useRef(false);
   const [automationReportConfiguration, setAutomationReportConfiguration] = useState<AutomationReportConfiguration | null>(null);
   const [providerStatus,setProviderStatus]=useState({metaConnected,metaConnectedName,googleAdsConnected,tiktokConnected,ga4Connected});
+  const [driveConnection, setDriveConnection] = useState<DriveConnectionStatus | undefined>(initialDriveConnection);
+  const [driveSwitching, setDriveSwitching] = useState(false);
+  const [driveSwitchError, setDriveSwitchError] = useState<string | null>(null);
   const [hasGoogleDriveConnected, setHasGoogleDriveConnected] = useState(initialHasGoogleDriveConnected);
   const [linkedMetaAdAccountId, setLinkedMetaAdAccountId] = useState(initialLinkedMetaAdAccountId);
   const [linkedMetaAdAccountName, setLinkedMetaAdAccountName] = useState(initialLinkedMetaAdAccountName);
@@ -543,6 +550,7 @@ export function useReportUploadWizard({
   /** After a successful generate, any config edit should bring the Generate CTA back. */
   function acknowledgePostGenerateEdit() {
     if (generateStatusRef.current !== "done") return;
+    window.history.replaceState(window.history.state, "", wizardReportResumeUrl(window.location.href, null));
     resetGenerateState();
     clearWizardGenerateSnapshot(clientId);
   }
@@ -893,6 +901,8 @@ export function useReportUploadWizard({
     >,
   ) {
     saveWizardGenerateSnapshot(clientId, buildGenerateSnapshot(core, extras));
+    if (!automationCadence)
+      window.history.replaceState(window.history.state, "", wizardReportResumeUrl(window.location.href, core.reportId));
   }
 
   // Return from "Review before sharing" — restore the exact post-generate screen via session snapshot.
@@ -904,7 +914,6 @@ export function useReportUploadWizard({
       applyGenerateSnapshot(snapshot);
       setStepState(4);
       setVisitedSteps(new Set([1, 2, 3, 4]));
-      router.replace(window.location.pathname);
       setResumeBootstrapping(false);
       return;
     }
@@ -939,7 +948,6 @@ export function useReportUploadWizard({
       );
       setStepState(4);
       setVisitedSteps(new Set([1, 2, 3, 4]));
-      router.replace(window.location.pathname);
       setResumeBootstrapping(false);
       showToast("Download links restored. Open report history if the full screen looks incomplete.");
     })();
@@ -968,7 +976,8 @@ export function useReportUploadWizard({
         .then((res) => (res.ok ? res.json() : null))
         .then((json) => {
           if (!json || !active || requestRevision !== revision) return;
-          setHasGoogleDriveConnected(json.googleDriveEnabled === true);
+          setHasGoogleDriveConnected(json.driveConnection?.connected ?? json.googleDriveEnabled === true);
+          if (json.driveConnection) setDriveConnection(json.driveConnection);
           if(json.providerStatus) setProviderStatus(json.providerStatus);
           const name = typeof json.agencyName === "string" ? json.agencyName.trim() : "";
           const mode = normalizeReportBrandingMode(json.reportBrandingMode);
@@ -990,6 +999,7 @@ export function useReportUploadWizard({
         .catch(() => undefined);
     };
 
+    refreshAccountBranding(new Event("mount"));
     window.addEventListener("nextreport:connections-changed", refreshAccountBranding);
     window.addEventListener("focus", refreshAccountBranding);
     const onVisibility = () => {
@@ -1004,6 +1014,30 @@ export function useReportUploadWizard({
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [showToast, clientId]);
+
+  async function handleUseSharedDrive() {
+    setDriveSwitching(true);
+    setDriveSwitchError(null);
+    try {
+      const res = await fetch(`/api/clients/${clientId}/connections/google-drive`, { method: "DELETE" });
+      if (!res.ok) throw new Error("Could not switch to your shared Drive. Please retry.");
+      // Removing an override also clears its folder on the server. Preserve the
+      // generated report and wizard, but never reuse another Drive's folder.
+      setRememberedFolder(null);
+      setDriveSaveUrl(null);
+      setDriveView("collapsed");
+      const account = await fetch(`/api/account?clientId=${encodeURIComponent(clientId)}`, { cache: "no-store" });
+      if (!account.ok) throw new Error("Drive changed, but its status could not refresh. Return to this tab to retry.");
+      const json = await account.json();
+      setHasGoogleDriveConnected(json.driveConnection?.connected ?? json.googleDriveEnabled === true);
+      if (json.driveConnection) setDriveConnection(json.driveConnection);
+      announceConnectionChange();
+    } catch (error) {
+      setDriveSwitchError(error instanceof Error ? error.message : "Could not update Drive.");
+    } finally {
+      setDriveSwitching(false);
+    }
+  }
 
   /** Populates campaigns/date state from a successful /analyze response — shared by handleAnalyze (natural detection) and handleMismatchContinueAnyway (forced platform). */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -2672,6 +2706,7 @@ export function useReportUploadWizard({
 
   /** B3's "Generate Another Report for [Client Name]" — a full reset back to Step 1 for the same client, without leaving the wizard (no trip through My Clients). */
   function handleGenerateAnother() {
+    window.history.replaceState(window.history.state, "", wizardReportResumeUrl(window.location.href, null));
     setScheduleSaved(false);
     setUploadSessionRecovery(null);
     setReanalyzeSessionStatus("idle");
@@ -3067,6 +3102,7 @@ export function useReportUploadWizard({
     updateApiTimezone,
     currencySymbol,
     hasGoogleDriveConnected,
+    driveConnection, driveSwitching, driveSwitchError, handleUseSharedDrive,
     clientTemplate,
     reportDesign: reportTemplate.selection,
     reportDesignReady: reportTemplate.ready,

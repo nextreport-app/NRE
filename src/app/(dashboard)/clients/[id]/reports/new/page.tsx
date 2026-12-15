@@ -1,7 +1,8 @@
 import { resolveReportWizardClient } from "@/lib/report-wizard-client-route";
 import Link from "next/link";
 import { scheduleSettingsSchema } from "@/lib/report-schedules/calendar";
-import { resolveClientUser } from "@/lib/client-provider-connections";
+import { driveConnectionStatus } from "@/lib/drive-connection-status";
+import { clientProviderIsScoped, resolveClientUser } from "@/lib/client-provider-connections";
 import { isAdPlatformApiSyncEnabled } from "@/lib/ad-platform-api-sync";
 import { redirect } from "next/navigation";
 import { isLaunchReportTypeEnabled } from "@/lib/meta-launch-scope";
@@ -51,6 +52,7 @@ export default async function NewReportPage({
         paidThrough: true,
         emailVerified: true,
         googleRefreshToken: true,
+        googleConnectedEmail: true,
         metaConnectedName: true,
         metaAccessToken: true,
         googleAdsRefreshToken: true,
@@ -161,6 +163,7 @@ export default async function NewReportPage({
           clientCurrency={client.currency}
           currencySymbol={CURRENCY_SYMBOLS[client.currency] ?? "$"}
           hasGoogleDriveConnected={!!user.googleRefreshToken}
+          initialDriveConnection={driveConnectionStatus(rawUser!, user, clientProviderIsScoped(user, "google-drive"))}
           initialLastDriveFolderId={client.lastDriveFolderId}
           initialLastDriveFolderName={client.lastDriveFolderName}
           hasPreviousMonthData={!!client.previousMonthDataUrl}
