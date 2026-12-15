@@ -542,7 +542,7 @@ html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-tabs 
 html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-tabs .nre-dashboard-entry:hover {background:#d5e5ff;border-color:#6596e8;}
 html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-tabs .nre-dashboard-entry[aria-current="page"] {background:#2163dc;border-color:#2163dc;color:white;box-shadow:0 2px 4px #1d4f9e26;}
 html[data-site-area="workspace"][data-site-theme="light"] .nre-performance-tabs .nre-dashboard-entry[aria-current="page"] :is(span,svg,path) {color:inherit;}
-html[data-site-area="workspace"][data-site-theme] .nre-reports-page nav[aria-label="Report area"] {grid-template-columns:repeat(3,minmax(0,1fr));}
+html[data-site-area="workspace"][data-site-theme] .nre-reports-page nav[aria-label="Report area"] {grid-template-columns:repeat(2,minmax(0,1fr));}
 .nre-report-library-search {align-items:end;}
 .nre-report-library-search input[type="date"] {max-width:100%;min-width:0;}
 .nre-report-client-chooser li>div {min-width:0;flex:1 1 180px;}
@@ -588,7 +588,7 @@ html[data-site-theme="dark"] .nre-search-trend { --nre-search-clicks:#8bb4ff; --
 
 /* Reports: one library, a review queue, and recurring preparation. */
 html[data-site-area="workspace"][data-site-theme] .nre-reports-page > .nre-report-area-nav {
-  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:100%; gap:8px; padding:0; border:0; background:transparent;
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; gap:8px; padding:0; border:0; background:transparent;
 }
 html[data-site-area="workspace"][data-site-theme] .nre-report-area-nav > a {
   display:flex; align-items:center; justify-content:flex-start; gap:12px; padding:15px 18px; border:1px solid var(--nre-dash-border); border-radius:14px; background:var(--nre-dash-card); color:var(--nre-dash-ink); text-align:left;
@@ -933,3 +933,21 @@ html[data-site-area="workspace"] .nre-app-shell .nre-automation-hero :is(h1,p){c
 @media (max-width:359px) {
   .nre-report-wizard .nre-wizard-report-type { flex-direction:column; gap:4px; text-align:center; }
 }
+
+/* Report library: clear tabs, client sections and consistent touch controls. */
+html[data-site-area="workspace"][data-site-theme] .nre-report-area-nav > a {background:#eef3ff;border-color:#c9d8f5;transition:background .15s,border-color .15s;}
+html[data-site-area="workspace"][data-site-theme] .nre-report-area-nav > a:hover {background:#dfeaff;border-color:#7ba4ed;}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-area-nav > a[aria-current="page"] {background:#205ed7;border-color:#205ed7;color:#fff;box-shadow:0 3px 10px #205ed724;}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-area-nav > a[aria-current="page"] small,html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-area-nav > a[aria-current="page"] svg {color:#e8efff;}
+html[data-site-theme="dark"] .nre-reports-page .nre-report-area-nav > a {background:#1c2e49;border-color:#37547a;}
+html[data-site-theme="dark"] .nre-reports-page .nre-report-area-nav > a:hover {background:#294468;}
+.nre-report-group-heading {background:#e7eeff;border-bottom-color:#c6d7fa;}
+html[data-site-theme="dark"] .nre-report-group-heading {background:#233b60;border-bottom-color:#43638f;}
+.nre-report-library-actions :is(.nre-report-action-primary,.nre-report-action-secondary,.nre-report-copy-link),.nre-report-menu > summary {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:10px 13px;border-radius:10px;font-size:13px;font-weight:600;line-height:20px;white-space:nowrap;}
+.nre-report-copy-link,.nre-report-menu > summary {border:1px solid var(--nre-dash-border);background:var(--nre-dash-card);color:var(--nre-dash-ink);cursor:pointer;}
+.nre-report-copy-link:hover,.nre-report-menu > summary:hover {background:var(--nre-dash-bg);border-color:#7ba4ed;}
+.nre-report-library-actions :is(a,button,summary):focus-visible,.nre-report-area-nav > a:focus-visible {outline:3px solid #7ba4ed;outline-offset:3px;}
+.nre-report-menu > summary svg {transition:transform .15s;}
+.nre-report-menu[open] > summary svg {transform:rotate(180deg);}
+.nre-report-library-search {align-items:flex-end;}
+@media(max-width:480px) {.nre-report-library-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;}.nre-report-menu {margin-left:0;}.nre-report-menu > summary {width:100%;}.nre-report-menu > div {width:min(260px,calc(100vw - 48px));}.nre-report-library-actions > a,.nre-report-copy-link {white-space:normal;text-align:center;}}

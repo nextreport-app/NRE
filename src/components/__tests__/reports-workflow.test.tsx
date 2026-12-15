@@ -105,7 +105,7 @@ describe("Reports workflow and client navigation", () => {
     );
     expect(html).toContain("Generated");
     expect(html).toContain('href="/r/browser-token"');
-    expect(html).toContain('href="/reports?tab=scheduled"');
+    expect(html).toContain('href="/reports?tab=automation"');
     expect(html).not.toContain("PRIVATE_STORAGE_PATH");
   });
   it("opens the main Reports view across clients without inheriting a previous client", async () => {
@@ -132,7 +132,11 @@ describe("Reports workflow and client navigation", () => {
       }),
     );
     expect(html).toContain("Other client");
-    expect(html).toContain('href="/reports?client=other-client"');
+    expect(html).toContain('id="reports-other-client"');
+    expect(html).not.toContain("All client reports");
+    expect(html).not.toContain("Report formats &amp; design");
+    expect(html).not.toContain("Deleted and expired reports");
+    expect(html).not.toContain('href="/reports?task=create"');
   });
   it("keeps private scheduled drafts on the review/approval path", async () => {
     m.reports.mockResolvedValue([{ ...record, requiresApproval: true }]);
@@ -158,7 +162,7 @@ describe("Reports workflow and client navigation", () => {
   it("offers client tasks from the client chooser with scoped destinations", () => {
     expect(clientCardActions("client").map((action) => action.href)).toEqual([
       "/performance/social?client=client",
-      "/reports?tab=automation&client=client",
+      "/clients/client/schedules",
       "/clients/client",
     ]);
   });

@@ -25,7 +25,7 @@ export function ReportAreaNavigation({
         <Link
           key={item.key}
           href={item.href}
-          aria-current={current === item.key ? "page" : undefined}
+          aria-current={(current === "scheduled" ? "automation" : current) === item.key ? "page" : undefined}
         >
           <svg
             viewBox="0 0 24 24"

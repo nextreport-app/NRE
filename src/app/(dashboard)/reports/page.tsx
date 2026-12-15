@@ -1,3 +1,4 @@
+import { ClientDateInput } from "@/components/client-date-input";
 import {automationHref} from "@/lib/report-schedules/navigation";
 import Link from "next/link";
 import { ReportClientChooser } from "@/components/report-client-chooser";
@@ -176,20 +177,12 @@ export default async function ReportsPage({
                   : "Find, open and share completed reports for every client."}
           </p>
         </div>
-        {!choosing && !automation && (
-          <Link
-            href="/reports?task=create"
-            className="nre-report-action-primary"
-          >
-            Create report
-          </Link>
-        )}
       </div>
-      {!automation && <ReportAreaNavigation
+      <ReportAreaNavigation
         current={
           automation ? "automation" : scheduled ? "scheduled" : "history"
         }
-      />}
+      />
       {sp.resumeReport &&
         selectedClient &&
         /^[a-z0-9-]+$/i.test(sp.resumeReport) && (
@@ -311,24 +304,18 @@ export default async function ReportsPage({
                   ))}
               </select>
             </label>
-            <label className="text-xs">
-              Generated from
-              <input
-                type="date"
-                name="from"
-                defaultValue={from ? sp.from : ""}
-                className="block min-h-11 rounded-xl border border-dash-border bg-dash-bg px-3 text-sm"
-              />
-            </label>
-            <label className="text-xs">
-              Generated to
-              <input
-                type="date"
-                name="to"
-                defaultValue={to ? sp.to : ""}
-                className="block min-h-11 rounded-xl border border-dash-border bg-dash-bg px-3 text-sm"
-              />
-            </label>
+            <ClientDateInput
+              key={`from-${sp.from ?? ""}`}
+              name="from"
+              label="Generated from"
+              defaultValue={from ? sp.from : ""}
+            />
+            <ClientDateInput
+              key={`to-${sp.to ?? ""}`}
+              name="to"
+              label="Generated to"
+              defaultValue={to ? sp.to : ""}
+            />
             <button className={button} type="submit">
               Search
             </button>
@@ -361,7 +348,6 @@ export default async function ReportsPage({
               </p>
             </div>
             <div className="text-xs text-dash-ink-secondary">
-              <p>Deleted and expired reports are excluded.</p>
               {pages > 1 && (
                 <nav
                   aria-label="Browse report pages"
