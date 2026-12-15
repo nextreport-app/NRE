@@ -42,16 +42,24 @@ export async function fetchMetaCampaignPeriodReachMaps(input: {
     uniqueRanges.set(metaCampaignPeriodReachRangeKey(range.startIso, range.endIso), range);
   }
 
-  for (const range of uniqueRanges.values()) {
-    const rows = await fetchMetaAdAccountCampaignPeriodInsights({
-      accessToken: input.accessToken,
-      adAccountId: input.adAccountId,
-      sinceIso: range.startIso,
-      untilIso: range.endIso,
-    });
-    byRangeKey[metaCampaignPeriodReachRangeKey(range.startIso, range.endIso)] =
-      campaignPeriodReachMapFromInsights(rows);
+  // Two independent reporting windows can overlap without unbounded fan-out
+  // against Meta's rate limits. Preserve exact range keys and accounting data.
+  const pending = [...uniqueRanges.values()];
+  let next = 0;
+  async function worker() {
+    while (next < pending.length) {
+      const range = pending[next++];
+      const rows = await fetchMetaAdAccountCampaignPeriodInsights({
+        accessToken: input.accessToken,
+        adAccountId: input.adAccountId,
+        sinceIso: range.startIso,
+        untilIso: range.endIso,
+      });
+      byRangeKey[metaCampaignPeriodReachRangeKey(range.startIso, range.endIso)] =
+        campaignPeriodReachMapFromInsights(rows);
+    }
   }
+  await Promise.all(Array.from({ length: Math.min(2, pending.length) }, worker));
 
   return { byRangeKey };
 }

@@ -1,3 +1,4 @@
+import "../workspace-report-polish.css";
 import {isVerifiedAdminAccount} from "@/lib/admin-access";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";

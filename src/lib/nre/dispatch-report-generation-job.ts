@@ -14,6 +14,16 @@ import { after } from "next/server";
 const WORKER_FETCH_TIMEOUT_MS = 90_000;
 
 function internalBaseUrl(): string {
+  // Hostinger can dispatch directly to the same loopback listener. Keep the
+  // public NEXTAUTH_URL for browser/OAuth links, never for this internal hop.
+  const internal = process.env.NEXTREPORT_INTERNAL_URL?.trim();
+  if (internal) {
+    const url = new URL(internal);
+    if (url.protocol !== "http:" || url.hostname !== "127.0.0.1" || url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
+      throw new Error("NEXTREPORT_INTERNAL_URL must be an HTTP loopback origin.");
+    }
+    return url.origin;
+  }
   const vercel = process.env.VERCEL_URL?.trim();
   if (vercel) return vercel.startsWith("http") ? vercel : `https://${vercel}`;
   const authUrl = process.env.NEXTAUTH_URL?.trim();
@@ -46,6 +56,7 @@ async function invokeReportGenerationWorker(reportId: string): Promise<void> {
       },
       body: JSON.stringify({ reportId }),
       signal: controller.signal,
+      redirect: "error",
     });
   } catch (err) {
     console.error("[report-generation] worker fetch failed:", err);
@@ -56,8 +67,8 @@ async function invokeReportGenerationWorker(reportId: string): Promise<void> {
   }
 
   if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    console.error("[report-generation] worker HTTP", res.status, body);
+    void res.body?.cancel().catch(() => {});
+    console.error("[report-generation] worker HTTP", res.status);
     await inlineProcessReportGeneration(reportId);
   }
 }
