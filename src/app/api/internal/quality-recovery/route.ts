@@ -1,3 +1,4 @@
+import {currentDeployment} from "@/lib/deployment-runtime";
 import {NextResponse} from 'next/server';
 import {z} from 'zod';
 import {prisma} from '@/lib/prisma';
@@ -11,7 +12,7 @@ const schema=z.discriminatedUnion('action',[
  z.object({action:z.literal('deployed'),incidentId:id,prNumber:positive,revision:z.string().regex(/^[a-f\d]{40}$/)}),
 ]);
 function denied(request:Request){const secret=process.env.QUALITY_AGENT_WORKER_TOKEN;const headers={'Cache-Control':'private, no-store'};if(!secret||secret.length<32)return NextResponse.json({error:'Recovery worker is not configured'},{status:503,headers});if(!qualityAgentAuthorized(request,secret))return NextResponse.json({error:'Unauthorized'},{status:401,headers});return null;}
-export async function GET(request:Request){const denial=denied(request);if(denial)return denial;const sha=process.env.VERCEL_GIT_COMMIT_SHA;return NextResponse.json({revision:sha&&/^[a-f\d]{40}$/.test(sha)?sha:null,production:process.env.VERCEL_ENV==='production'},{headers:{'Cache-Control':'private, no-store'}});}
+export async function GET(request:Request){const denial=denied(request);if(denial)return denial;return NextResponse.json(currentDeployment(),{headers:{'Cache-Control':'private, no-store'}});}
 export async function POST(request:Request){
  const denial=denied(request);if(denial)return denial;
  const parsed=schema.safeParse(await request.json().catch(()=>null));if(!parsed.success)return NextResponse.json({error:'Invalid recovery update'},{status:400});

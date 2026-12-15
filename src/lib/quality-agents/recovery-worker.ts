@@ -1,3 +1,4 @@
+import {currentDeployment} from "@/lib/deployment-runtime";
 import {prisma} from '@/lib/prisma';
 import {safeDiagnosticProfile} from './recovery-diagnostics';
 export class RecoveryWorkerError extends Error{constructor(public status:number,message:string){super(message)}}
@@ -27,8 +28,8 @@ export async function finishRepairAttempt(input:{runId:string;runAttempt:number;
  return{updated:result.count===1};
 }
 export async function markProductionUpdate(input:{incidentId:string;prNumber:number;revision:string}){
- const current=process.env.VERCEL_GIT_COMMIT_SHA;
- if(process.env.VERCEL_ENV!=='production'||!current||input.revision!==current)throw new RecoveryWorkerError(409,'Production revision has not been verified');
+ const deployment=currentDeployment(),current=deployment.revision;
+ if(!deployment.production||!current||input.revision!==current)throw new RecoveryWorkerError(409,'Production revision has not been verified');
  const result=await prisma.reportQualityIncident.updateMany({where:{id:input.incidentId,state:'FIX_PROPOSED',fixPrNumber:input.prNumber},data:{state:'READY_TO_RECHECK',deployedRevision:current,stateUpdatedAt:new Date()}});
  return{updated:result.count===1};
 }

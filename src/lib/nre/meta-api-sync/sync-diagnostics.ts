@@ -1,3 +1,4 @@
+import {currentDeployment} from "@/lib/deployment-runtime";
 import type { MetaInsightRow } from "@/lib/meta-api";
 import {
   hasMeaningfulConversionFields,
@@ -145,6 +146,6 @@ export function buildMetaSyncDiagnostics(
     sampleCostedResultIndicators: sampleCostedResultIndicatorsList,
     usedCampaignLevelConversionFallback: options?.usedCampaignLevelConversionFallback ?? false,
     blankMapperSamples,
-    deployCommit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? null,
+    deployCommit: currentDeployment().revision?.slice(0, 7) ?? null,
   };
 }

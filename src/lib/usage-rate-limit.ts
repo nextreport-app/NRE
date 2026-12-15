@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { getSubscriptionStatus } from "./subscription";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
@@ -15,8 +16,15 @@ export async function takeRateLimit(scope: string, subject: string, limit: numbe
 }
 
 export function requestAddress(req: Request): string {
-  // Use the platform-authenticated forwarding header in production; never trust caller X-Forwarded-For there.
-  return process.env.VERCEL ? req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || "unknown" : "local";
+  // Nginx must overwrite X-Real-IP, and the app listener must remain loopback
+  // only, before this explicit self-hosted option is enabled.
+  const address = process.env.VERCEL
+    ? req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim()
+    : process.env.NEXTREPORT_TRUST_NGINX === "true"
+      ? req.headers.get("x-real-ip")?.trim()
+      : null;
+  if (!process.env.VERCEL && process.env.NEXTREPORT_TRUST_NGINX !== "true") return "local";
+  return address && isIP(address) ? address.toLowerCase() : "unknown";
 }
 
 export async function enforceRateLimit(scope: string, subject: string, limit: number, windowSeconds: number): Promise<NextResponse | null> {

@@ -1,3 +1,4 @@
+import {currentDeployment} from "@/lib/deployment-runtime";
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import type { CsvVerificationResult } from "@/lib/nre/csv-report-reconciliation";
@@ -8,7 +9,7 @@ export async function recordQualityIncident(input: Context & { kind: IncidentKin
   if (process.env.REPORT_QUALITY_CAPTURE_ENABLED === "false" || !input.signalCodes.length) return null;
   const signalCodes = [...new Set(input.signalCodes.filter(code => (SIGNAL_CODES as readonly string[]).includes(code)))].sort();
   if (!signalCodes.length) return null;
-  const revision = process.env.VERCEL_GIT_COMMIT_SHA;
+  const revision = currentDeployment().revision;
   const fingerprint = incidentFingerprint({ ...input, contextKey: `${input.contextKey}:${revision ?? "local"}`, signalCodes });
   try {
     const record = await prisma.reportQualityIncident.upsert({

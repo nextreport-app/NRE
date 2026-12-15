@@ -60,6 +60,12 @@ describe('worker safety gates',()=>{
   vi.mocked(prisma.reportRepairAttempt.findUnique).mockResolvedValue(null);await expect(finishRepairAttempt({runId:'1',runAttempt:1,state:'FIX_PROPOSED',prNumber:3})).rejects.toMatchObject({status:404});
   vi.mocked(prisma.reportRepairAttempt.findUnique).mockResolvedValue({incidentId:'case'} as never);await expect(finishRepairAttempt({runId:'1',runAttempt:1,state:'FIX_PROPOSED'})).rejects.toMatchObject({status:400});
  });
+ it('accepts a verified self-hosted production revision without Vercel variables',async()=>{
+  vi.stubEnv('VERCEL_ENV',undefined);vi.stubEnv('VERCEL_GIT_COMMIT_SHA',undefined);vi.stubEnv('NEXTREPORT_DEPLOYMENT_SHA','a'.repeat(40));vi.stubEnv('NODE_ENV','production');
+  vi.mocked(prisma.reportQualityIncident.updateMany).mockResolvedValue({count:1});
+  await expect(markProductionUpdate({incidentId:'case',prNumber:3,revision:'a'.repeat(40)})).resolves.toEqual({updated:true});
+  expect(prisma.reportQualityIncident.updateMany).toHaveBeenCalledWith(expect.objectContaining({data:expect.objectContaining({deployedRevision:'a'.repeat(40),state:'READY_TO_RECHECK'})}));
+ });
  it('rejects a preview deployment or mismatched production revision',async()=>{
   vi.stubEnv('VERCEL_ENV','preview');vi.stubEnv('VERCEL_GIT_COMMIT_SHA','a'.repeat(40));await expect(markProductionUpdate({incidentId:'case',prNumber:3,revision:'a'.repeat(40)})).rejects.toMatchObject({status:409});
   vi.stubEnv('VERCEL_ENV','production');await expect(markProductionUpdate({incidentId:'case',prNumber:3,revision:'b'.repeat(40)})).rejects.toMatchObject({status:409});expect(prisma.reportQualityIncident.updateMany).not.toHaveBeenCalled();
