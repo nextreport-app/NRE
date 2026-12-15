@@ -1,0 +1,7 @@
+# Google Drive connection behavior
+
+Account settings provide one shared Google Drive grant. Clients inherit it unless the owner explicitly connects another Drive for that client. A disconnected or unreadable client override stays disconnected rather than silently using a different identity. Client settings identify the effective Drive and provide **Use shared Google Drive** to explicitly remove only the Drive override. This also clears that override's remembered folder; other client connections and stored reports are preserved.
+
+The report-ready screen identifies the effective shared/client Drive and offers Save to Drive when a refresh token is available. A broken client override with a usable shared grant offers an explicit shared-Drive switch without leaving the generated report. Connecting a missing shared Drive from this screen creates an account-level grant, rather than accidentally creating a new override. Provider calls still verify credentials; token presence does not prove that Google will accept an expired or revoked grant.
+
+Connection status is fetched on wizard mount and refreshed on connection events, focus and visibility changes without replacing the wizard route. Tokens remain server-only. Completed report URLs retain a resume marker and a session snapshot; refresh restores the saved result, using the ownership-checked report endpoint when the snapshot is absent. Creating another report or editing a completed setup clears that marker. Unfinished imports are not restored by this mechanism.

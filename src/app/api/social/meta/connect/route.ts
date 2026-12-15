@@ -1,3 +1,4 @@
+import { oauthAppOrigin } from "@/lib/app-base-url";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -5,16 +6,16 @@ import { getSubscriptionStatus } from "@/lib/subscription";
 import { socialOAuthStart, SOCIAL_STATE_COOKIE } from "@/lib/social/oauth";
 export async function GET(req: NextRequest) {
   const session = await auth();
-  if (!session?.user) return NextResponse.redirect(new URL("/login", req.url));
+  if (!session?.user) return NextResponse.redirect(new URL("/login", oauthAppOrigin(req.url)));
   const user = await prisma.user.findUnique({ where: { id: session.user.id } });
   if (!user?.emailVerified || getSubscriptionStatus(user).isBlocked)
     return NextResponse.redirect(
-      new URL("/performance/social?social_error=access_required", req.url),
+      new URL("/performance/social?social_error=access_required", oauthAppOrigin(req.url)),
     );
   try {
     const redirectUri = new URL(
         "/api/social/meta/callback",
-        process.env.NEXTAUTH_URL ?? req.url,
+        oauthAppOrigin(req.url),
       ).toString(),
       flow = socialOAuthStart(session.user.id, redirectUri),
       response = NextResponse.redirect(flow.url);
@@ -28,7 +29,7 @@ export async function GET(req: NextRequest) {
     return response;
   } catch {
     return NextResponse.redirect(
-      new URL("/performance/social?social_error=not_configured", req.url),
+      new URL("/performance/social?social_error=not_configured", oauthAppOrigin(req.url)),
     );
   }
 }

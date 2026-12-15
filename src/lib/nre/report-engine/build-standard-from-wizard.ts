@@ -3,6 +3,7 @@ import {buildMetaContentPresentation} from "../meta-report-content/data";
 import {metaContentRanges,standaloneMetaRange} from "../meta-report-content/range";
 import { metaApiSelectionCoverageError } from "../meta-api-selection-coverage";
 import { decryptMetaToken } from "@/lib/meta-token-storage";
+import { ServiceError } from "@/lib/service-error";
 import { detectCsvCurrency, resolveReportCurrencySymbol, sourceHeaders } from "../csv-currency";
 import { getCalendarDateInTimezone } from "../dates";
 import { alignCsvReportFormData, csvReportNow, csvReportingCalendar } from "../csv-reporting-calendar";
@@ -174,8 +175,9 @@ export async function buildStandardReportForWizard(
   const periodRows = includePreviousMonthComparison ? await resolveWeeklyPreviousMonthRows(mtdParsed.rows, client, previousSelection, now) : undefined;
   if (includePreviousMonthComparison && !periodRows) return { error: "Your import does not cover the full previous month. Upload a CSV covering that month to include its totals." };
 
+  const metaAdAccountId = parseMetaAdAccountIdFromForm(formData) ?? metaAdAccountIdFromSession;
   let metaAccessToken: string | null = null;
-  if (platform === "META" && !mtdParsed.reportSelection) {
+  if (platform === "META" && !mtdParsed.reportSelection && metaAdAccountId) {
     const reachRanges = collectReportReachDateRanges({
       mtdDailyRows: mtdParsed.rows,
       timezone: client.timezone,
@@ -189,16 +191,26 @@ export async function buildStandardReportForWizard(
         select: { metaAccessToken: true, metaTokenExpiresAt: true, metaAdsEnabled: true },
       }), client);
       if (user?.metaAdsEnabled && user.metaAccessToken) {
-        const fresh = await ensureFreshMetaAccessToken({
-          accessToken: decryptMetaToken(user.metaAccessToken),
-          tokenExpiresAt: user.metaTokenExpiresAt,
-        });
-        metaAccessToken = fresh.accessToken;
+        let decrypted: string | null = null;
+        try {
+          decrypted = decryptMetaToken(user.metaAccessToken);
+        } catch (error) {
+          // Live reach enrichment is optional for uploaded CSVs. A missing or
+          // replaced token-protection key must not prevent source reporting.
+          // Keep the grant untouched; API connection flows still require reconnect.
+          if (!(error instanceof ServiceError && [409, 503].includes(error.status))) throw error;
+        }
+        if (decrypted) {
+          const fresh = await ensureFreshMetaAccessToken({
+            accessToken: decrypted,
+            tokenExpiresAt: user.metaTokenExpiresAt,
+          });
+          metaAccessToken = fresh.accessToken;
+        }
       }
     }
   }
 
-  const metaAdAccountId = parseMetaAdAccountIdFromForm(formData) ?? metaAdAccountIdFromSession;
   const metaCampaignPeriodReach = await resolveMetaCampaignPeriodReachForWizard({
     platform,
     mtdDailyRows: mtdParsed.rows,

@@ -1,5 +1,6 @@
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import {
+  wizardReportResumeUrl,
   clearWizardGenerateSnapshot,
   invalidateGenerateSnapshotDrive,
   loadWizardGenerateSnapshot,
@@ -113,4 +114,11 @@ describe("wizard-generate-snapshot", () => {
     expect(loadWizardGenerateSnapshot(clientId,"report-1")?.reportDesign).toEqual({kind:"agency",id:"approved-design"});
   });
 
+});
+
+
+it("keeps completed reports recoverable on refresh without losing other URL choices", () => {
+ const url=wizardReportResumeUrl("https://nextreport.in/clients/example/reports/new?view=full#report", "saved-report");
+ expect(url).toBe("/clients/example/reports/new?view=full&resumeReport=saved-report#report");
+ expect(wizardReportResumeUrl("https://nextreport.in"+url,null)).toBe("/clients/example/reports/new?view=full#report");
 });

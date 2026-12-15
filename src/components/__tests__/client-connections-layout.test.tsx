@@ -61,3 +61,15 @@ it.each(["meta", "ga4", "gsc", "google-drive", "google-ads", "tiktok"] as const)
     expect(link).toContain('rel="noopener noreferrer"');
   }
 });
+
+
+it("explains shared Drive inheritance and labels overriding connections explicitly",()=>{
+ const shared=renderToStaticMarkup(<ClientProviderSettings clientId="client" sharedDriveAvailable connections={[{provider:"google-drive",scoped:false,connected:true,label:"shared@example.test",configured:true}]}/>);
+ expect(shared).toContain("Shared Drive");
+ expect(shared).toContain("No separate client connection is needed");
+ expect(shared).toContain("Use a different Drive for this client");
+ const overridden=renderToStaticMarkup(<ClientProviderSettings clientId="client" sharedDriveAvailable connections={[{provider:"google-drive",scoped:true,connected:false,label:null,configured:true}]}/>);
+ expect(overridden).toContain("Use shared Google Drive");
+ expect(overridden).toContain("Reconnect client Drive");
+ expect(overridden).toContain("takes precedence over the shared Drive");
+});

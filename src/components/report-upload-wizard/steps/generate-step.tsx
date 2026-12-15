@@ -183,6 +183,10 @@ export function WizardGenerateStep() {
           onCopyShareLink={handleCopyShareLink}
           persistGenerateSnapshot={persistGenerateSnapshot}
           hasGoogleDriveConnected={hasGoogleDriveConnected}
+          driveConnection={w.driveConnection}
+          driveSwitching={w.driveSwitching}
+          driveSwitchError={w.driveSwitchError}
+          onUseSharedDrive={w.handleUseSharedDrive}
           driveView={driveView}
           driveSaving={driveSaving} driveProgress={w.driveProgress}
           handleSaveButtonClick={handleSaveButtonClick}

@@ -1,4 +1,5 @@
-import { resolveClientUserById } from "@/lib/client-provider-connections";
+import { driveConnectionStatus } from "@/lib/drive-connection-status";
+import { clientProviderIsScoped, resolveClientUserById } from "@/lib/client-provider-connections";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -16,13 +17,14 @@ export async function GET(req: Request) {
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
-    const user = await resolveClientUserById(await prisma.user.findUnique({
+    const sharedUser = await prisma.user.findUnique({
       where: { id: session.user.id },
       select: {
         agencyName: true,
         reportBrandingMode: true,
         showAgencyNameOnCover: true,
         googleDriveEnabled: true,
+        googleRefreshToken: true,
         metaAdsEnabled:true, metaAccessToken:true, metaConnectedName:true,
         googleAdsRefreshToken:true, tiktokAccessToken:true, ga4RefreshToken:true,
         googleConnectedEmail: true,
@@ -31,8 +33,9 @@ export async function GET(req: Request) {
         trialEndsAt: true, paidThrough: true, emailVerified: true,
         email: true,
       },
-    }), session.user.id, req ? new URL(req.url).searchParams.get("clientId") : null);
-    if (!user) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    });
+    const user = await resolveClientUserById(sharedUser, session.user.id, new URL(req.url).searchParams.get("clientId"));
+    if (!user || !sharedUser) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
     const status = getSubscriptionStatus(user);
     const retentionOptions = allowedReportRetentionOptions(status.planId);
@@ -41,7 +44,8 @@ export async function GET(req: Request) {
       agencyName: user.agencyName ?? null,
       reportBrandingMode: normalizeReportBrandingMode(user.reportBrandingMode),
       showAgencyNameOnCover: user.showAgencyNameOnCover ?? true,
-      googleDriveEnabled: user.googleDriveEnabled ?? false,
+      googleDriveEnabled: !!user.googleRefreshToken,
+      driveConnection: driveConnectionStatus(sharedUser, user, clientProviderIsScoped(user, "google-drive")),
       providerStatus: { metaConnected:!!user.metaAdsEnabled && !!user.metaAccessToken, metaConnectedName:user.metaConnectedName, googleAdsConnected:!!user.googleAdsRefreshToken, tiktokConnected:!!user.tiktokAccessToken, ga4Connected:!!user.ga4RefreshToken },
       googleConnectedEmail: user.googleConnectedEmail ?? null,
       reportRetentionDays: normalizeReportRetentionDays(user.reportRetentionDays, status.planId),

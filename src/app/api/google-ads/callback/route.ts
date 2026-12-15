@@ -1,3 +1,4 @@
+import { oauthAppOrigin } from "@/lib/app-base-url";
 import { persistOAuthProvider, providerScopeCookie, providerOAuthReturn, providerOAuthContext } from "@/lib/client-provider-oauth";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
@@ -14,7 +15,7 @@ function redirectToAccount(req: NextRequest, query: string) {
 /** Completes the "Connect Google Ads" OAuth flow started by /api/google-ads/connect. */
 export async function GET(req: NextRequest) {
   const session = await auth();
-  if (!session?.user) return NextResponse.redirect(new URL("/login", req.url));
+  if (!session?.user) return NextResponse.redirect(new URL("/login", oauthAppOrigin(req.url)));
 
   const url = new URL(req.url);
   const expectedState = req.cookies.get(GOOGLE_ADS_OAUTH_STATE_COOKIE)?.value;
@@ -47,7 +48,7 @@ export async function GET(req: NextRequest) {
 
   try {
     providerOAuthContext(req, "google-ads", session.user.id);
-    const redirectUri = new URL("/api/google-ads/callback", req.url).toString();
+    const redirectUri = new URL("/api/google-ads/callback", oauthAppOrigin(req.url)).toString();
     const tokens = await exchangeGoogleAdsAuthCode(code, redirectUri, verifier);
 
     if (!tokens.refresh_token) {

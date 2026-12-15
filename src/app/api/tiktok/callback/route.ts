@@ -1,3 +1,4 @@
+import { oauthAppOrigin } from "@/lib/app-base-url";
 import { persistOAuthProvider, providerScopeCookie, providerOAuthReturn, providerOAuthContext } from "@/lib/client-provider-oauth";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
@@ -10,7 +11,7 @@ function redirectToAccount(req: NextRequest, query: string) {
 /** Completes the "Connect TikTok Ads" OAuth flow started by /api/tiktok/connect. */
 export async function GET(req: NextRequest) {
   const session = await auth();
-  if (!session?.user) return NextResponse.redirect(new URL("/login", req.url));
+  if (!session?.user) return NextResponse.redirect(new URL("/login", oauthAppOrigin(req.url)));
 
   const url = new URL(req.url);
   const expectedState = req.cookies.get(TIKTOK_OAUTH_STATE_COOKIE)?.value;

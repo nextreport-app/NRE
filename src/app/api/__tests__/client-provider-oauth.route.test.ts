@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 const m = vi.hoisted(() => ({
   auth: vi.fn(),
@@ -227,4 +227,17 @@ it("returns an explicit lead connection to the same client dashboard using signe
   expect(location.searchParams.get("client")).toBe("client-a");
   expect(location.searchParams.get("meta_ads_connected")).toBe("1");
   expect(location.hash).toBe("#instant-form-leads");
+});
+
+
+afterEach(() => vi.unstubAllEnvs());
+it.each(cases)("uses the public origin for %s callbacks behind a loopback proxy", async (provider, callback, cookie) => {
+  vi.stubEnv("NEXTAUTH_URL", "https://nextreport.in");
+  const original = await request(provider, cookie);
+  const loopback = new NextRequest(original.url.replace("https://app.test", "https://localhost:3001"), { headers: original.headers });
+  const response = await callback(loopback);
+  expect(new URL(response.headers.get("location")!).origin).toBe("https://nextreport.in");
+  expect(new URL(response.headers.get("location")!).search).not.toContain("error=");
+  if (provider !== "tiktok")
+    expect(m.exchange.mock.calls[0][1]).toBe(`https://nextreport.in/api/${provider}/callback`);
 });

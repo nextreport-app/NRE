@@ -1,3 +1,4 @@
+import { oauthAppOrigin } from "@/lib/app-base-url";
 import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
@@ -10,7 +11,7 @@ import {
 } from "@/lib/search-console/api";
 export async function GET(req: NextRequest) {
   const session = await auth();
-  if (!session?.user) return NextResponse.redirect(new URL("/login", req.url));
+  if (!session?.user) return NextResponse.redirect(new URL("/login", oauthAppOrigin(req.url)));
   if (!isGscConfigured())
     return NextResponse.json(
       { error: "Search Console is not configured. Contact support." },
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest) {
     state = randomBytes(24).toString("hex");
   const response = NextResponse.redirect(
     buildGscConnectUrl(
-      new URL("/api/gsc/callback", req.url).toString(),
+      new URL("/api/gsc/callback", oauthAppOrigin(req.url)).toString(),
       state,
       pkce.challenge,
     ),

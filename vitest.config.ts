@@ -9,8 +9,8 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    // These use node:test and run via test:quality-agents / test:all.
+    // These use node:test and run separately from Vitest.
     // Importing them into Vitest executes them outside its suite lifecycle.
-    exclude: [...configDefaults.exclude, "scripts/agents/**/*.test.mjs"],
+    exclude: [...configDefaults.exclude, "scripts/agents/**/*.test.mjs", "scripts/deploy/tests/**"],
   },
 });

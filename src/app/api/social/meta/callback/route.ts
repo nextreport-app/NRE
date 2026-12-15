@@ -1,3 +1,4 @@
+import { oauthAppOrigin } from "@/lib/app-base-url";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -10,10 +11,10 @@ import {
 } from "@/lib/social/oauth";
 export async function GET(req: NextRequest) {
   const session = await auth();
-  if (!session?.user) return NextResponse.redirect(new URL("/login", req.url));
+  if (!session?.user) return NextResponse.redirect(new URL("/login", oauthAppOrigin(req.url)));
   const finish = (query: string) => {
     const response = NextResponse.redirect(
-      new URL(`/performance/social?${query}`, req.url),
+      new URL(`/performance/social?${query}`, oauthAppOrigin(req.url)),
     );
     response.cookies.set(SOCIAL_STATE_COOKIE, "", {
       path: "/api/social/meta",
@@ -38,7 +39,7 @@ export async function GET(req: NextRequest) {
       return finish("social_error=access_required");
     const redirectUri = new URL(
         "/api/social/meta/callback",
-        process.env.NEXTAUTH_URL ?? req.url,
+        oauthAppOrigin(req.url),
       ).toString(),
       grant = await completeSocialOAuth(code, redirectUri);
     await prisma.$transaction(async (tx) => {

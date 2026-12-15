@@ -1,3 +1,4 @@
+import { oauthAppOrigin } from "@/lib/app-base-url";
 import { bindProviderOAuth } from "@/lib/client-provider-oauth";
 import { isIndiaCountryCode } from "@/lib/visitor-geo";
 import { randomBytes } from "node:crypto";
@@ -10,18 +11,18 @@ const STATE_COOKIE_MAX_AGE_SECONDS = 600;
 /** Starts the account settings "Connect TikTok Ads" OAuth flow. */
 export async function GET(req: NextRequest) {
   const session = await auth();
-  if (!session?.user) return NextResponse.redirect(new URL("/login", req.url));
+  if (!session?.user) return NextResponse.redirect(new URL("/login", oauthAppOrigin(req.url)));
 
   if (isIndiaCountryCode(req.headers.get("x-vercel-ip-country"))) {
-    return NextResponse.redirect(new URL("/account?tiktok_ads_error=region_unavailable", req.url));
+    return NextResponse.redirect(new URL("/account?tiktok_ads_error=region_unavailable", oauthAppOrigin(req.url)));
   }
 
   if (!isTikTokOAuthConfigured()) {
-    return NextResponse.redirect(new URL("/account?tiktok_ads_error=not_configured", req.url));
+    return NextResponse.redirect(new URL("/account?tiktok_ads_error=not_configured", oauthAppOrigin(req.url)));
   }
 
   const state = randomBytes(24).toString("hex");
-  const redirectUri = new URL("/api/tiktok/callback", req.url).toString();
+  const redirectUri = new URL("/api/tiktok/callback", oauthAppOrigin(req.url)).toString();
   const authUrl = buildTikTokConnectUrl(redirectUri, state);
 
   const res = NextResponse.redirect(authUrl);

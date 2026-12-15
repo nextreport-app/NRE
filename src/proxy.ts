@@ -1,3 +1,4 @@
+import { oauthAppOrigin } from "@/lib/app-base-url";
 import { safeAuthRedirect } from "@/lib/safe-auth-redirect";
 import NextAuth from "next-auth";
 import { NextResponse } from "next/server";
@@ -90,13 +91,13 @@ export default auth((req) => {
   // Unknown document URLs must reach Next's genuine 404, not a login redirect.
   const protectedPath = ["/clients", "/performance", "/overview", "/websites", "/reports", "/account", "/billing", "/support", "/admin", "/dashboard"].some(path => pathname === path || pathname.startsWith(`${path}/`)) || pathname.startsWith("/api/");
   if (!req.auth && !isPublic && protectedPath) {
-    const loginUrl = new URL(pathname === "/admin" || pathname.startsWith("/admin/") ? "/admin/login" : "/login", req.nextUrl.origin);
+    const loginUrl = new URL(pathname === "/admin" || pathname.startsWith("/admin/") ? "/admin/login" : "/login", oauthAppOrigin(req.url));
     loginUrl.searchParams.set("callbackUrl", pathname + req.nextUrl.search);
     return NextResponse.redirect(loginUrl);
   }
 
   if (req.auth && (pathname === "/login" || pathname === "/signup")) {
-    return NextResponse.redirect(new URL(safeAuthRedirect(req.nextUrl.searchParams.get("callbackUrl")), req.nextUrl.origin));
+    return NextResponse.redirect(new URL(safeAuthRedirect(req.nextUrl.searchParams.get("callbackUrl")), oauthAppOrigin(req.url)));
   }
 
   return NextResponse.next();
