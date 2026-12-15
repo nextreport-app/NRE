@@ -1,3 +1,4 @@
+import { oauthAppOrigin } from "@/lib/app-base-url";
 import { bindProviderOAuth } from "@/lib/client-provider-oauth";
 import { createPkce } from "@/lib/oauth-pkce";
 import { randomBytes } from "node:crypto";
@@ -10,15 +11,15 @@ const STATE_COOKIE_MAX_AGE_SECONDS = 600;
 /** Starts the account settings "Connect Google Ads" OAuth flow. */
 export async function GET(req: NextRequest) {
   const session = await auth();
-  if (!session?.user) return NextResponse.redirect(new URL("/login", req.url));
+  if (!session?.user) return NextResponse.redirect(new URL("/login", oauthAppOrigin(req.url)));
 
   if (!isGoogleAdsOAuthConfigured()) {
-    return NextResponse.redirect(new URL("/account?google_ads_error=not_configured", req.url));
+    return NextResponse.redirect(new URL("/account?google_ads_error=not_configured", oauthAppOrigin(req.url)));
   }
 
   const pkce = createPkce();
   const state = randomBytes(24).toString("hex");
-  const redirectUri = new URL("/api/google-ads/callback", req.url).toString();
+  const redirectUri = new URL("/api/google-ads/callback", oauthAppOrigin(req.url)).toString();
   const authUrl = buildGoogleAdsConnectUrl(redirectUri, state, pkce.challenge);
 
   const res = NextResponse.redirect(authUrl);

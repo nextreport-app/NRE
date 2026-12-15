@@ -1,3 +1,4 @@
+import { oauthAppOrigin } from "@/lib/app-base-url";
 import { bindProviderOAuth } from "@/lib/client-provider-oauth";
 import { createPkce } from "@/lib/oauth-pkce";
 import { randomBytes } from "node:crypto";
@@ -20,11 +21,11 @@ const STATE_COOKIE_MAX_AGE_SECONDS = 600;
  */
 export async function GET(req: NextRequest) {
   const session = await auth();
-  if (!session?.user) return NextResponse.redirect(new URL("/login", req.url));
+  if (!session?.user) return NextResponse.redirect(new URL("/login", oauthAppOrigin(req.url)));
 
   const pkce = createPkce();
   const state = randomBytes(24).toString("hex");
-  const redirectUri = new URL("/api/google-drive/callback", req.url).toString();
+  const redirectUri = new URL("/api/google-drive/callback", oauthAppOrigin(req.url)).toString();
   const authUrl = buildGoogleDriveConnectUrl(redirectUri, state, pkce.challenge);
 
   const res = NextResponse.redirect(authUrl);

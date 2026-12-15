@@ -1,3 +1,4 @@
+import { oauthAppOrigin } from "@/lib/app-base-url";
 import { persistOAuthProvider, providerScopeCookie, providerOAuthReturn, providerOAuthContext } from "@/lib/client-provider-oauth";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
@@ -14,7 +15,7 @@ function redirectToAccount(req: NextRequest, query: string) {
 /** Completes the "Connect Google Drive" flow started by /api/google-drive/connect — see that route's comment for why this isn't NextAuth's own Google callback. */
 export async function GET(req: NextRequest) {
   const session = await auth();
-  if (!session?.user) return NextResponse.redirect(new URL("/login", req.url));
+  if (!session?.user) return NextResponse.redirect(new URL("/login", oauthAppOrigin(req.url)));
 
   const url = new URL(req.url);
   const expectedState = req.cookies.get(GOOGLE_DRIVE_OAUTH_STATE_COOKIE)?.value;
@@ -49,7 +50,7 @@ export async function GET(req: NextRequest) {
 
   try {
     providerOAuthContext(req, "google-drive", session.user.id);
-    const redirectUri = new URL("/api/google-drive/callback", req.url).toString();
+    const redirectUri = new URL("/api/google-drive/callback", oauthAppOrigin(req.url)).toString();
     const tokens = await exchangeGoogleAuthCode(code, redirectUri, verifier);
 
     // access_type=offline + prompt=consent (see buildGoogleDriveConnectUrl)

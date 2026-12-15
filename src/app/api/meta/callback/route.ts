@@ -1,3 +1,4 @@
+import { oauthAppOrigin } from "@/lib/app-base-url";
 import { persistOAuthProvider, providerScopeCookie, providerOAuthReturn, providerOAuthContext } from "@/lib/client-provider-oauth";
 import { META_OAUTH_RETURN_COOKIE } from "@/lib/meta-oauth-return";
 import { NextRequest, NextResponse } from "next/server";
@@ -17,7 +18,7 @@ function redirectToAccount(req: NextRequest, query: string) {
 /** Completes the "Connect Meta Ads" OAuth flow started by /api/meta/connect. */
 export async function GET(req: NextRequest) {
   const session = await auth();
-  if (!session?.user) return NextResponse.redirect(new URL("/login", req.url));
+  if (!session?.user) return NextResponse.redirect(new URL("/login", oauthAppOrigin(req.url)));
 
   const url = new URL(req.url);
   const expectedState = req.cookies.get(META_OAUTH_STATE_COOKIE)?.value;
@@ -46,7 +47,7 @@ export async function GET(req: NextRequest) {
 
   try {
     providerOAuthContext(req, "meta", session.user.id);
-    const redirectUri = new URL("/api/meta/callback", req.url).toString();
+    const redirectUri = new URL("/api/meta/callback", oauthAppOrigin(req.url)).toString();
     const shortLived = await exchangeMetaAuthCode(code, redirectUri);
     const longLived = await exchangeForLongLivedToken(shortLived.access_token);
     const profile = await fetchMetaUserProfile(longLived.access_token);

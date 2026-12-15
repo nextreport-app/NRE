@@ -1,3 +1,4 @@
+import { oauthAppOrigin } from "./app-base-url";
 import {
   META_OAUTH_RETURN_COOKIE,
   safeMetaOAuthReturnTo,
@@ -118,7 +119,7 @@ export function providerOAuthReturn(
         : clientId
           ? `/clients/${encodeURIComponent(clientId)}`
           : "/account",
-    req.url,
+    oauthAppOrigin(req.url),
   );
   const q = new URL(query, "https://nextreport.local");
   url.search = q.search;

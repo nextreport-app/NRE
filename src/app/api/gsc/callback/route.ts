@@ -1,3 +1,4 @@
+import { oauthAppOrigin } from "@/lib/app-base-url";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import {
@@ -15,7 +16,7 @@ import {
 } from "@/lib/search-console/api";
 export async function GET(req: NextRequest) {
   const session = await auth();
-  if (!session?.user) return NextResponse.redirect(new URL("/login", req.url));
+  if (!session?.user) return NextResponse.redirect(new URL("/login", oauthAppOrigin(req.url)));
   const finish = (query: string) => {
     const response = NextResponse.redirect(
       providerOAuthReturn(req, "gsc", query),
@@ -44,7 +45,7 @@ export async function GET(req: NextRequest) {
     if (!code) return finish("?gsc_error=missing_code");
     const tokens = await exchangeGscCode(
       code,
-      new URL("/api/gsc/callback", req.url).toString(),
+      new URL("/api/gsc/callback", oauthAppOrigin(req.url)).toString(),
       pkce.slice(session.user.id.length + 1),
     );
     if (

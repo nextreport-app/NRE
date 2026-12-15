@@ -1,3 +1,4 @@
+import { oauthAppOrigin } from "@/lib/app-base-url";
 import { bindProviderOAuth } from "@/lib/client-provider-oauth";
 import { createPkce } from "@/lib/oauth-pkce";
 import { randomBytes } from "node:crypto";
@@ -9,15 +10,15 @@ const STATE_COOKIE_MAX_AGE_SECONDS = 600;
 
 export async function GET(req: NextRequest) {
   const session = await auth();
-  if (!session?.user) return NextResponse.redirect(new URL("/login", req.url));
+  if (!session?.user) return NextResponse.redirect(new URL("/login", oauthAppOrigin(req.url)));
 
   if (!isGa4OAuthConfigured()) {
-    return NextResponse.redirect(new URL("/account?ga4_error=not_configured", req.url));
+    return NextResponse.redirect(new URL("/account?ga4_error=not_configured", oauthAppOrigin(req.url)));
   }
 
   const pkce = createPkce();
   const state = randomBytes(24).toString("hex");
-  const redirectUri = new URL("/api/ga4/callback", req.url).toString();
+  const redirectUri = new URL("/api/ga4/callback", oauthAppOrigin(req.url)).toString();
   const res = NextResponse.redirect(buildGa4ConnectUrl(redirectUri, state, pkce.challenge));
   res.cookies.set(GA4_OAUTH_STATE_COOKIE, state, {
     httpOnly: true,

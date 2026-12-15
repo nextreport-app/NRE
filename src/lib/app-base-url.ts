@@ -13,3 +13,12 @@ export function appBaseUrl(): string {
   if (vercel) return `https://${vercel.replace(/\/$/, "")}`;
   return "http://127.0.0.1:3000";
 }
+
+/** OAuth URLs must use the public origin, not Next's loopback listener behind a proxy. */
+export function oauthAppOrigin(requestUrl: string): string {
+  const configured = process.env.NEXTAUTH_URL?.trim() || process.env.AUTH_URL?.trim();
+  const url = new URL(configured || requestUrl);
+  if (url.protocol !== "https:" && url.protocol !== "http:")
+    throw new Error("OAuth app origin must use HTTP or HTTPS.");
+  return url.origin;
+}
