@@ -133,6 +133,7 @@ export function WizardScheduleReport({
         </Link>
       </section>
     );
+  const configurationReady = !!configuration?.campaignNames.length;
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -141,7 +142,7 @@ export function WizardScheduleReport({
       const config = afterGeneration
         ? w.automationReportConfiguration
         : w.schedulingConfiguration();
-      if (!config || !w.uploadSessionId)
+      if (!config?.campaignNames.length || !w.uploadSessionId)
         throw Error(
           "Sync current Meta Ads data and review the campaign and metric steps first.",
         );
@@ -213,7 +214,15 @@ export function WizardScheduleReport({
           recurring reports.
         </p>
       ) : null}
-      <section className="rounded-xl border border-dash-border p-4 text-sm">
+      {!configurationReady && (
+        <div role="alert" className="rounded-xl border border-dash-border p-4 text-sm">
+          <p>This report’s automation settings could not be restored. Your generated report is safe. Review the setup before scheduling.</p>
+          <button type="button" className="nre-report-action-secondary mt-3" onClick={() => w.setStep(w.uploadSessionId ? 2 : 1)}>
+            {w.uploadSessionId ? "Review campaigns and metrics" : "Return to Import"}
+          </button>
+        </div>
+      )}
+      {configurationReady && <section className="rounded-xl border border-dash-border p-4 text-sm">
         <h3 className="font-semibold">Your report settings</h3>
         <p>
           {w.reportTypeLabel()} · {configuration?.campaignNames.length ?? 0}{" "}
@@ -235,7 +244,7 @@ export function WizardScheduleReport({
                 .join(", ")}
         </p>
         <p>Campaign objectives and design are saved with this schedule.</p>
-      </section>
+      </section>}
       <div className="grid gap-4 sm:grid-cols-2">
         <WizardDatePicker
           label="First report date"
@@ -354,7 +363,7 @@ export function WizardScheduleReport({
         <button
           className="nre-report-action-primary"
           disabled={
-            busy || !reviewed || !supported || w.dataSourceMode !== "api"
+            busy || !reviewed || !supported || !configurationReady || w.dataSourceMode !== "api"
           }
         >
           {busy ? "Saving schedule…" : "Schedule report"}

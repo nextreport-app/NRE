@@ -71,6 +71,24 @@ describe("wizard-generate-snapshot", () => {
     expect(loadWizardGenerateSnapshot(clientId, "other")).toBeNull();
   });
 
+  it("preserves the exact automation choices across refresh and later Drive snapshot updates", () => {
+    const automationReportConfiguration: NonNullable<WizardGenerateSnapshot["automationReportConfiguration"]> = {
+      campaignNames: ["Campaign A"], showBudget: true,
+      wizardOptions: {
+        selectedAdSets: ["ad-set-a"],
+        selectedMetrics: [{ key: "spend", label: "AD SPEND", format: "currency", csvName: "Amount spent" }],
+        campaignObjectives: { "campaign a": { resultLabel: "LEADS", costLabel: "COST PER LEAD" } },
+        campaignMetricOverrides: { "campaign a": ["spend"] },
+        csvAlignResults: false,
+      },
+    };
+    saveWizardGenerateSnapshot(clientId, { ...snapshot, automationReportConfiguration });
+    const restored = loadWizardGenerateSnapshot(clientId, snapshot.reportId)!;
+    expect(restored.automationReportConfiguration).toEqual(automationReportConfiguration);
+    updateGenerateSnapshotAfterPublish(clientId, snapshot.reportId, "2026-12-17T10:00:00Z");
+    expect(loadWizardGenerateSnapshot(clientId, snapshot.reportId)?.automationReportConfiguration).toEqual(automationReportConfiguration);
+  });
+
   it("clear removes stored snapshot", () => {
     saveWizardGenerateSnapshot(clientId, snapshot);
     clearWizardGenerateSnapshot(clientId);

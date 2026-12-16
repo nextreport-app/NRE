@@ -351,6 +351,7 @@ export function useReportUploadWizard({
   const [campaignSpendLabel, setCampaignSpendLabel] = useState("Reporting-period spend");
   const [campaignSpendResolvedKey, setCampaignSpendResolvedKey] = useState("");
   const campaignChoiceOverrides = useRef(new Map<string, boolean>());
+  const restoredCampaignSelection = useRef<Set<string> | null>(null);
   const [zeroSpendCampaigns, setZeroSpendCampaigns] = useState<string[]>([]);
   const [selectedCampaigns, setSelectedCampaigns] = useState<Set<string>>(new Set());
   const [campaignSearch, setCampaignSearch] = useState("");
@@ -815,12 +816,14 @@ export function useReportUploadWizard({
   function buildGenerateSnapshot(
     core: Pick<WizardGenerateSnapshot, "reportId" | "downloadUrl" | "shareToken">,
     extras?: Partial<
-      Pick<WizardGenerateSnapshot, "driveView" | "driveSaveUrl" | "rememberedFolder" | "publishedAt">
+      Pick<WizardGenerateSnapshot, "driveView" | "driveSaveUrl" | "rememberedFolder" | "publishedAt" | "automationReportConfiguration">
     >,
   ): WizardGenerateSnapshot {
     return {
       version: 1,
       ...core,
+      automationReportConfiguration: extras && "automationReportConfiguration" in extras
+        ? extras.automationReportConfiguration ?? null : automationReportConfiguration,
       uploadSessionId: dataSourceMode === "api" ? uploadSessionId : null,
       dataSourceMode,
       platform,
@@ -853,6 +856,7 @@ export function useReportUploadWizard({
   }
 
   function applyGenerateSnapshot(snapshot: WizardGenerateSnapshot) {
+    setAutomationReportConfiguration(snapshot.automationReportConfiguration ?? null);
     if (snapshot.reportDesign) reportTemplate.choose(snapshot.reportDesign);
     setReportId(snapshot.reportId);
     if (snapshot.uploadSessionId) setUploadSessionId(snapshot.uploadSessionId);
@@ -885,7 +889,9 @@ export function useReportUploadWizard({
     setComparisonData(snapshot.comparisonData);
     setHistoricalData(snapshot.historicalData ?? null);
     setDayBreakdownData(snapshot.dayBreakdownData ?? null);
+    restoredCampaignSelection.current = new Set(snapshot.selectedCampaigns);
     setSelectedCampaigns(new Set(snapshot.selectedCampaigns));
+    setCampaigns(snapshot.selectedCampaigns);
     setDriveView(snapshot.driveView);
     setDriveSaveUrl(snapshot.driveSaveUrl);
     setRememberedFolder(snapshot.rememberedFolder);
@@ -897,7 +903,7 @@ export function useReportUploadWizard({
   function persistGenerateSnapshot(
     core: Pick<WizardGenerateSnapshot, "reportId" | "downloadUrl" | "shareToken">,
     extras?: Partial<
-      Pick<WizardGenerateSnapshot, "driveView" | "driveSaveUrl" | "rememberedFolder" | "publishedAt">
+      Pick<WizardGenerateSnapshot, "driveView" | "driveSaveUrl" | "rememberedFolder" | "publishedAt" | "automationReportConfiguration">
     >,
   ) {
     saveWizardGenerateSnapshot(clientId, buildGenerateSnapshot(core, extras));
@@ -1057,7 +1063,7 @@ export function useReportUploadWizard({
     if (json.currencySymbol && json.currencySymbol !== initialCurrencySymbol) setClientMonthlyBudget(null);
     setCampaignSpendLabel(json.campaignSpendLabel ?? "Reporting-period spend");
     setZeroSpendCampaigns(json.zeroSpendCampaigns ?? Object.keys(json.campaignSpend ?? {}).filter(name => json.campaignSpend[name] === 0));
-    if (!preserve) campaignChoiceOverrides.current.clear();
+    if (!preserve) { campaignChoiceOverrides.current.clear(); restoredCampaignSelection.current = null; }
     setCampaignSpendResolvedKey(typeof json.uploadSessionId === "string" && typeof json.campaignSpendRequestKey === "string" ? `${json.uploadSessionId}\0${json.campaignSpendRequestKey}` : "");
 
     if (preserve) {
@@ -1324,6 +1330,7 @@ export function useReportUploadWizard({
     setCampaignSpend({});
     setZeroSpendCampaigns([]);
     campaignChoiceOverrides.current.clear();
+    restoredCampaignSelection.current = null;
     setCampaignSpendResolvedKey("");
     setSelectedCampaigns(new Set());
     setAdSetGroups([]);
@@ -1570,7 +1577,7 @@ export function useReportUploadWizard({
       setDetailCampaigns(Array.isArray(context.detailCampaigns) ? context.detailCampaigns : null);
       setZeroSpendCampaigns(context.zeroSpendCampaigns ?? Object.keys(context.campaignSpend).filter(name => context.campaignSpend[name] === 0));
       setCampaignSpendLabel(context.campaignSpendLabel ?? "Reporting-period spend");
-      const defaults = new Set<string>(context.selectedCampaigns);
+      const defaults = restoredCampaignSelection.current ?? new Set<string>(context.selectedCampaigns);
       setSelectedCampaigns(new Set<string>((context.campaigns as string[]).filter(name => campaignChoiceOverrides.current.get(name) ?? defaults.has(name))));
     }).catch(() => {
       if (controller.signal.aborted) return;
@@ -2522,7 +2529,7 @@ export function useReportUploadWizard({
         downloadUrl: `/api/reports/${json.reportId}/download`,
         shareToken: finalShareToken,
       },
-      { publishedAt: null },
+      { publishedAt: null, automationReportConfiguration: automationConfigAtGenerate },
     );
 
   }
