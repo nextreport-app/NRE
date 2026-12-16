@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useWizardContext } from "../wizard-context";
 import { localDate } from "@/lib/report-schedules/calendar";
+import { WizardDatePicker } from "./wizard-date-picker";
 const dayCount = (p: { startIso: string; endIso: string } | null) =>
   p
     ? Math.min(
@@ -234,24 +235,15 @@ export function WizardScheduleReport({
                 .join(", ")}
         </p>
         <p>Campaign objectives and design are saved with this schedule.</p>
-        <p className="mt-2">
-          Saving updates this client’s{" "}
-          {frequency === "monthly" ? "calendar-month" : "recurring"} schedule if
-          one already exists. Prepared drafts keep their original settings.
-        </p>
       </section>
       <div className="grid gap-4 sm:grid-cols-2">
-        <label>
-          First report date
-          <input
-            className={field}
-            type="date"
-            required
-            min={localDate(new Date(), w.clientTimezone)}
-            value={first}
-            onChange={(e) => setFirst(e.target.value)}
-          />
-        </label>
+        <WizardDatePicker
+          label="First report date"
+          value={first}
+          onChange={setFirst}
+          minIso={localDate(new Date(), w.clientTimezone)}
+          showYear
+        />
         <label>
           Preparation time
           <input
