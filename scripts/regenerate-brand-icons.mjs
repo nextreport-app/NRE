@@ -14,8 +14,8 @@ const stops = values => values.map(stop => `<stop offset="${stop.offset}" stop-c
 const iconPaths = `<defs><linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">${stops(mark.gradientStops)}</linearGradient><linearGradient id="facet" x1="0" y1="0" x2="1" y2="1">${stops(mark.facetStops)}</linearGradient></defs><path d="${mark.pagePath}" fill="url(#paper)"/><path d="${mark.facetPath}" fill="url(#facet)"/><path d="${mark.cutoutsPath}" fill="#fff"/>`;
 const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="NextReport">${iconPaths}</svg>`;
 function wordmark(ink) {
-  const { iconSize, textOffset } = artwork.lockup;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${artwork.width + textOffset} ${artwork.height}" role="img" aria-label="NextReport"><svg x="0" y="${(artwork.height - iconSize) / 2}" width="${iconSize}" height="${iconSize}" viewBox="0 0 64 64">${iconPaths}</svg><g transform="translate(${textOffset} 0)" fill="${ink}"><path d="${artwork.inkPath}"/><path d="${artwork.accentPath}"/></g></svg>`;
+  const { iconSize, iconX, iconY, textOffset } = artwork.lockup;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${artwork.width + textOffset} ${artwork.height}" role="img" aria-label="NextReport"><svg x="${iconX}" y="${iconY}" width="${iconSize}" height="${iconSize}" viewBox="0 0 64 64">${iconPaths}</svg><g transform="translate(${textOffset} 0)" fill="${ink}"><path d="${artwork.inkPath}"/><path d="${artwork.accentPath}"/></g></svg>`;
 }
 for (const name of ["logo.svg", "favicon.svg", "brand/nextreport-icon.svg"]) writeFileSync(join(root, "public", name), icon);
 for (const [suffix, ink] of [["", "#0b285a"], ["-inverse", "#ffffff"]]) {

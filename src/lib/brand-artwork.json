@@ -40,7 +40,9 @@
     ]
   },
   "lockup": {
-    "iconSize": 90,
-    "textOffset": 100
+    "iconSize": 88,
+    "iconX": -12.375,
+    "iconY": -3.5,
+    "textOffset": 80
   }
 }

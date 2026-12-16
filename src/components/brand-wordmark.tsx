@@ -10,12 +10,12 @@ export function BrandWordmark({ className = "h-7 w-auto", inverse = false }: {
   const gradient = `${id}-paper`, facet = `${id}-facet`;
   const ink = inverse ? "#ffffff" : "currentColor";
   const icon = artwork.reportIcon;
-  const { iconSize, textOffset } = artwork.lockup;
+  const { iconSize, iconX, iconY, textOffset } = artwork.lockup;
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${artwork.width + textOffset} ${artwork.height}`}
       width={artwork.width + textOffset} height={artwork.height} role="img" aria-label="NextReport" focusable="false"
       className={`nre-brand-wordmark ${className}`}>
-      <svg x="0" y={(artwork.height - iconSize) / 2} width={iconSize} height={iconSize} viewBox="0 0 64 64" aria-hidden="true">
+      <svg x={iconX} y={iconY} width={iconSize} height={iconSize} viewBox="0 0 64 64" aria-hidden="true">
         <defs>
           <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1">
             {icon.gradientStops.map(stop => <stop key={stop.offset} offset={stop.offset} stopColor={stop.color} />)}
