@@ -1888,8 +1888,8 @@ html[data-site-theme="light"] .nre-homepage .nre-bottom-cta { background: radial
 
 
 /* Shared footer: soft brand surface and a contrasting utility band. */
-html[data-site-theme] .site-footer.nre-colored-footer { background: #edf4fe; border-color: #c4d7ed; }
-html[data-site-theme="dark"] .site-footer.nre-colored-footer { background: #14253a; border-color: #344b67; }
+html[data-site-theme] .site-footer.nre-colored-footer { background: #dce8f8; border-color: #b7cdea; }
+html[data-site-theme="dark"] .site-footer.nre-colored-footer { background: #162d4a; border-color: #3c587b; }
 html[data-site-theme] .nre-colored-footer .nre-footer-main :is(.text-ink, h3) { color: #0b285a; }
 html[data-site-theme] .nre-colored-footer .nre-footer-main :is(a, .text-ink-muted) { color: #253e5e; }
 html[data-site-theme="dark"] .nre-colored-footer .nre-footer-main :is(.text-ink, h3) { color: #f1f6ff; }
@@ -1950,9 +1950,9 @@ html[data-site-theme="dark"] .nre-colored-footer .nre-footer-main .nre-footer-so
 .nre-footer-utility-row .nre-footer-socials {margin-top:0;gap:10px;}
 html[data-site-theme] .nre-colored-footer .nre-footer-bottom .nre-footer-social-link {width:40px;height:40px;color:#d9e7fa;border-color:#526f97;background:transparent;}
 html[data-site-theme] .nre-colored-footer .nre-footer-bottom .nre-footer-social-link:hover {color:#fff;border-color:#94c2ff;background:#1c4479;text-decoration:none;transform:translateY(-2px);}
-.nre-footer-fineprint {display:flex;align-items:flex-start;justify-content:space-between;gap:24px;border-top:1px solid #ffffff24;padding:18px 0 22px;}
+.nre-footer-fineprint {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;border-top:1px solid #ffffff24;padding:18px 0 22px;}
 .nre-footer-fineprint>p:first-child {flex-shrink:0;}
-.nre-footer-disclaimer {max-width:600px;text-align:right;}
+.nre-footer-disclaimer {width:100%;max-width:none;text-align:center;}
 @media(min-width:640px){.nre-footer-grid {grid-template-columns:repeat(3,minmax(0,1fr));}}
 @media(min-width:1024px){.nre-footer-grid {grid-template-columns:1.55fr repeat(3,1fr);gap:40px;}.nre-footer-brand {grid-column:auto;}}
 @media(max-width:700px){
