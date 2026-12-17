@@ -40,42 +40,37 @@ export function SiteChromeFooter() {
   return (
     <>
       <footer className="site-footer nre-colored-footer border-t border-navy-border bg-navy">
-        <div className="nre-footer-main mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-5 lg:gap-6">
-            <div className="col-span-2 sm:col-span-3 lg:col-span-1">
+        <div className="nre-footer-main mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+          <div className="nre-footer-grid">
+            <div className="nre-footer-brand">
               <Link href="/" className="inline-block">
                 <BrandWordmark className="h-7 w-auto text-ink" />
               </Link>
-              <p className="mt-3 text-sm leading-relaxed text-ink-muted">{marketing.brandTagline}</p>
+              <p className="mt-3 max-w-xs text-sm leading-relaxed text-ink-muted">{marketing.brandTagline}</p>
+              <div className="nre-footer-contact">
+                <span className="sr-only">{footer.connect}: </span>
+                <a href={`mailto:${SUPPORT_EMAIL}`} className="text-sm text-ink-muted transition-colors hover:text-ink">{SUPPORT_EMAIL}<svg aria-hidden="true" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.4" className="ml-1 inline-block align-middle"><path d="M4 12 12 4M4 4h8v8"/></svg></a>
+              </div>
             </div>
 
             <FooterLinkColumn title={footer.product} links={productLinks} />
             <FooterLinkColumn title={footer.company} links={companyLinks} />
             <FooterLinkColumn title={footer.legal} links={legalLinks} />
-
-            <div className="col-span-2 sm:col-span-1">
-              <h3 className="text-sm font-semibold text-ink">{footer.connect}</h3>
-              <a
-                href={`mailto:${SUPPORT_EMAIL}`}
-                className="mt-4 block text-sm text-ink-muted transition-colors hover:text-ink"
-              >
-                {SUPPORT_EMAIL}
-              </a>
-              <SocialLinksFooter />
-            </div>
           </div>
         </div>
         <div className="nre-footer-bottom">
-          <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-center text-xs text-ink-muted sm:text-left">{footer.copyright}</p>
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="nre-footer-utility-row">
+              <SocialLinksFooter />
               <SiteThemeControls />
             </div>
-
-            <p className="mt-4 text-center text-[11px] leading-relaxed text-ink-muted/90 sm:text-left">
-              Meta and Google are trademarks of their respective owners. NextReport is not
-              affiliated with Meta Platforms, Inc. or Google LLC.
-            </p>
+            <div className="nre-footer-fineprint">
+              <p className="text-xs text-ink-muted">{footer.copyright}</p>
+              <p className="nre-footer-disclaimer text-[11px] leading-relaxed text-ink-muted/90">
+                Meta and Google are trademarks of their respective owners. NextReport is not
+                affiliated with Meta Platforms, Inc. or Google LLC.
+              </p>
+            </div>
           </div>
         </div>
       </footer>

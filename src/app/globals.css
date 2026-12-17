@@ -1941,3 +1941,26 @@ html[data-site-theme="dark"] .nre-colored-footer .nre-footer-main .nre-footer-so
 html[data-site-theme="dark"] .nre-colored-footer .nre-footer-main .nre-footer-social-link:hover {background:#223d5e;border-color:#8cc2ff;}
 @media(max-width:700px){.nre-footer-socials .nre-footer-social-link {width:44px;height:44px;}}
 @media(prefers-reduced-motion:reduce){.nre-footer-socials .nre-footer-social-link {transition:none;}.nre-footer-socials .nre-footer-social-link:hover {transform:none!important;}}
+
+/* A balanced link grid above a dedicated navy social/preferences rail. */
+.nre-footer-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 24px;align-items:start;}
+.nre-footer-brand {grid-column:1/-1;min-width:0;}
+.nre-footer-contact {margin-top:18px;}
+.nre-footer-utility-row {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;padding:22px 0;}
+.nre-footer-utility-row .nre-footer-socials {margin-top:0;gap:10px;}
+html[data-site-theme] .nre-colored-footer .nre-footer-bottom .nre-footer-social-link {width:40px;height:40px;color:#d9e7fa;border-color:#526f97;background:transparent;}
+html[data-site-theme] .nre-colored-footer .nre-footer-bottom .nre-footer-social-link:hover {color:#fff;border-color:#94c2ff;background:#1c4479;text-decoration:none;transform:translateY(-2px);}
+.nre-footer-fineprint {display:flex;align-items:flex-start;justify-content:space-between;gap:24px;border-top:1px solid #ffffff24;padding:18px 0 22px;}
+.nre-footer-fineprint>p:first-child {flex-shrink:0;}
+.nre-footer-disclaimer {max-width:600px;text-align:right;}
+@media(min-width:640px){.nre-footer-grid {grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(min-width:1024px){.nre-footer-grid {grid-template-columns:1.55fr repeat(3,1fr);gap:40px;}.nre-footer-brand {grid-column:auto;}}
+@media(max-width:700px){
+ .nre-footer-utility-row {justify-content:center;gap:18px;padding:20px 0;}
+ html[data-site-theme] .nre-colored-footer .nre-footer-bottom .nre-footer-social-link {width:44px;height:44px;}
+ .nre-footer-fineprint {flex-direction:column;align-items:center;gap:10px;text-align:center;}
+ .nre-footer-disclaimer {text-align:center;}
+}
+@media(max-width:639px){.nre-footer-grid>div:last-child {grid-column:1/-1;}.nre-footer-grid>div:last-child nav {flex-direction:row;flex-wrap:wrap;column-gap:20px;row-gap:10px;}}
+
+@media(max-width:700px){html[data-site-area="site"] .nre-footer-fineprint {padding-bottom:80px;}}
