@@ -17,6 +17,7 @@ import {
   storePerformanceValue,
   deletePerformanceValue,
 } from "@/lib/performance-session-cache";
+import { clearSocialCache } from "./social/session-cache";
 import { invalidatePerformanceJobs } from "@/lib/performance-jobs";
 const Scope = createContext("");
 export function PerformanceCacheProvider({
@@ -28,6 +29,7 @@ export function PerformanceCacheProvider({
 }) {
   useEffect(() => {
     const invalidate = () => {
+      clearSocialCache(viewerId);
       clearPerformanceSession(viewerId);
       invalidatePerformanceJobs(viewerId);
     };

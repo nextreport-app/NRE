@@ -1,5 +1,5 @@
 "use client";
-import { RefreshIcon } from "./refresh-icon";
+import { PerformanceUpdateControl } from "./performance-update-control";
 import { useEffect, useRef, useState } from "react";
 import { refreshPortfolioCheck } from "@/lib/performance-monitor/refresh-check";
 import { loadMetaOverview } from "@/lib/performance-monitor/dashboard-entry";
@@ -48,24 +48,6 @@ export function PortfolioRefresh({
   useEffect(() => {
     refreshRef.current = refresh;
   });
-  useEffect(() => {
-    const tick = () => {
-      if (document.visibilityState === "visible") void refreshRef.current();
-    };
-    tick();
-    const timer = window.setInterval(tick, 30_000);
-    window.addEventListener("focus", tick);
-    document.addEventListener("visibilitychange", tick);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("focus", tick);
-      document.removeEventListener("visibilitychange", tick);
-    };
-  }, []);
-  // The initial API load may finish after the scheduler mounts.
-  useEffect(() => {
-    if (document.visibilityState === "visible") void refreshRef.current();
-  }, [clients, disabled, scopeId]);
   async function refresh(manual = false) {
     const { clients, disabled, scopeId, onComplete, onActivity } =
       latest.current;
@@ -122,16 +104,34 @@ export function PortfolioRefresh({
     <div className={compact ? "text-sm" : "mt-4 text-sm"}>
       {!automaticOnly && (
         <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-dash-border bg-dash-card px-4 py-2 font-semibold text-dash-accent hover:border-dash-accent disabled:opacity-50"
-            title="Fetch updated Meta data. Checks are limited to once every five minutes."
-            disabled={disabled || running}
+          <PerformanceUpdateControl
+            busy={running}
+            disabled={disabled}
+            valid={
+              !reloadError &&
+              clients
+                .filter((c) => c.linked)
+                .every(
+                  (c) =>
+                    (!c.performanceEnabled || c.performanceFresh) &&
+                    (!c.budgetEnabled || c.budgetFresh),
+                )
+            }
+            checkedAt={
+              clients
+                .filter((c) => c.linked)
+                .flatMap((c) => [
+                  ...(c.performanceEnabled && c.performance?.checkedAt
+                    ? [c.performance.checkedAt]
+                    : []),
+                  ...(c.budgetEnabled && c.budget?.checkedAt
+                    ? [c.budget.checkedAt]
+                    : []),
+                ])
+                .sort()[0]
+            }
             onClick={() => void refresh(true)}
-          >
-            <RefreshIcon spinning={running} />
-            {running ? "Updating…" : "Update"}
-          </button>
+          />
           {running && (
             <button
               type="button"

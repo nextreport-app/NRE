@@ -17,6 +17,7 @@ export function MetaInsightDateRange({
   disabled = false,
   busy = false,
   checkedAt,
+  dirty = false,
 }: {
   timezone: string;
   value: InsightDateRange | null;
@@ -25,6 +26,7 @@ export function MetaInsightDateRange({
   disabled?: boolean;
   busy?: boolean;
   checkedAt?: string;
+  dirty?: boolean;
 }) {
   const [calendarRequest, setCalendarRequest] = useState(0);
   const initial =
@@ -131,9 +133,10 @@ export function MetaInsightDateRange({
           busy={busy}
           disabled={disabled}
           dirty={
-            mode === "dashboard"
+            dirty ||
+            (mode === "dashboard"
               ? value !== null
-              : initial.start !== start || initial.end !== end
+              : initial.start !== start || initial.end !== end)
           }
           valid={!!checkedAt}
           checkedAt={checkedAt}

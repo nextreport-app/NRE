@@ -3,7 +3,6 @@ import Link from "next/link";
 import { PERFORMANCE_DATA_EVENT, loadMetaBudget, loadMetaRange } from "@/lib/performance-jobs";
 
 import { usePerformanceCache } from "./performance-cache-provider";
-import { readPerformancePeriod } from "@/lib/performance-navigation";
 import { PerformanceEmptyState } from "./performance-empty-state";
 import { ExternalDashboardLink } from "./performance-presentation";
 import { useRouter } from "next/navigation";
@@ -67,7 +66,7 @@ export function AgencyOverview({
       opening.current ??= loadMetaRange(
         cache.owner,
         initialClientId,
-        readPerformancePeriod(window.location.search) ?? { days: 7 },
+        { days: 7 },
       );
       try {
         rows = await opening.current;
@@ -75,7 +74,7 @@ export function AgencyOverview({
       } catch (error) {
         opening.current = null;
         cache.forget(
-          `meta:${initialClientId}:${JSON.stringify(readPerformancePeriod(window.location.search) ?? { days: 7 })}`,
+          `meta:${initialClientId}:${JSON.stringify({ days: 7 })}`,
         );
         throw error;
       }

@@ -1,8 +1,15 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Owned Meta CDN thumbnails are displayed directly without server image optimization. */
+import { PerformanceUpdateControl } from "../performance-update-control";
 import { SocialContentBrief } from "./content-brief";
 import { socialFetch, useSocialCacheScope } from "./session-cache";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import {
   interactionRate,
   type SocialContent,
@@ -22,14 +29,24 @@ export function SocialContentExplorer({
   query,
   mode,
   revision,
+  onStatus,
 }: {
   propertyId: string;
   query: Query;
   mode: SocialMode;
   revision: number;
+  onStatus?: (state: {
+    busy: boolean;
+    checkedAt?: string;
+    error?: string;
+  }) => void;
 }) {
   const owner = useSocialCacheScope();
-  const [format, setFormat] = useState("all"),
+  const [draftFormat, setDraftFormat] = useState("all"),
+    [draftSort, setDraftSort] = useState("interactions"),
+    [checkedAt, setCheckedAt] = useState<string>(),
+    [attempt, setAttempt] = useState(0),
+    [format, setFormat] = useState("all"),
     [sort, setSort] = useState("interactions"),
     [items, setItems] = useState<SocialContent[]>([]),
     [next, setNext] = useState<string | null>(null),
@@ -44,7 +61,7 @@ export function SocialContentExplorer({
       controller: null as AbortController | null,
     }),
     key = JSON.stringify({ ...query, stories: format === "stories" }),
-    dataKey = JSON.stringify([propertyId, key, revision]);
+    dataKey = JSON.stringify([propertyId, key, revision, attempt]);
   const load = useCallback(
     async (cursor?: string) => {
       const current = state.current,
@@ -65,7 +82,7 @@ export function SocialContentExplorer({
               body: JSON.stringify({
                 ...JSON.parse(key),
                 ...(cursor ? { cursor } : {}),
-                force: revision > 0,
+                force: revision > 0 || attempt > 0,
               }),
               signal: controller.signal,
             },
@@ -94,6 +111,7 @@ export function SocialContentExplorer({
                 ]
               : page.items,
           );
+          setCheckedAt(page.fetchedAt);
           setNext(page.next);
           setPartial(page.partial);
           setLoadedKey(dataKey);
@@ -107,7 +125,7 @@ export function SocialContentExplorer({
         if (current.active && sequence === current.sequence) setBusy(false);
       }
     },
-    [owner, propertyId, key, dataKey, query.platform, revision],
+    [owner, propertyId, key, dataKey, query.platform, revision, attempt],
   );
   useEffect(() => {
     const current = state.current;
@@ -122,6 +140,17 @@ export function SocialContentExplorer({
       }
     };
   }, [load]);
+  const reportStatus = useEffectEvent(
+    (value: { busy: boolean; checkedAt?: string; error?: string }) =>
+      onStatus?.(value),
+  );
+  useEffect(() => {
+    reportStatus({
+      busy: busy || (loadedKey !== dataKey && !error),
+      checkedAt: loadedKey === dataKey ? checkedAt : undefined,
+      error: error || undefined,
+    });
+  }, [busy, loadedKey, dataKey, checkedAt, error]);
   const scopedItems = loadedKey === dataKey ? items : [];
   const sortOptions = [
     ["interactions", "Most interactions"],
@@ -201,15 +230,28 @@ export function SocialContentExplorer({
             <button
               type="button"
               key={value}
-              aria-pressed={format === value}
-              className={`${socialButton} nre-social-filter ${format === value ? "nre-social-filter-selected" : ""}`}
-              onClick={() => setFormat(value)}
+              aria-pressed={draftFormat === value}
+              className={`${socialButton} nre-social-filter ${draftFormat === value ? "nre-social-filter-selected" : ""}`}
+              onClick={() => setDraftFormat(value)}
             >
               {value === "all"
                 ? "All content"
                 : value[0].toUpperCase() + value.slice(1)}
             </button>
           ))}
+        </div>
+        <div className="mt-3">
+          <PerformanceUpdateControl
+            busy={busy}
+            dirty={draftFormat !== format || draftSort !== sort}
+            checkedAt={checkedAt}
+            valid={loadedKey === dataKey && !error}
+            onClick={() => {
+              setFormat(draftFormat);
+              setSort(draftSort);
+              setAttempt((v) => v + 1);
+            }}
+          />
         </div>
         <p className="mt-3 text-sm text-dash-ink-secondary">
           {format === "stories"
@@ -233,8 +275,12 @@ export function SocialContentExplorer({
                 Sort loaded content
                 <select
                   className={socialInput}
-                  value={effectiveSort}
-                  onChange={(event) => setSort(event.target.value)}
+                  value={
+                    sortOptions.some(([key]) => key === draftSort)
+                      ? draftSort
+                      : "newest"
+                  }
+                  onChange={(event) => setDraftSort(event.target.value)}
                 >
                   {sortOptions.map(([value, label]) => (
                     <option key={value} value={value}>

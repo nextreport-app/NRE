@@ -1,7 +1,6 @@
 "use client";
 import { dashboardReportHref } from "@/lib/performance-reports/model";
 import { PerformanceUpdateControl } from "./performance-update-control";
-import { readPerformancePeriod } from "@/lib/performance-navigation";
 import type { PerformancePeriod } from "@/lib/performance-navigation";
 import {
   loadPerformanceRange,
@@ -152,7 +151,6 @@ function WebsiteDashboardView({
       ? { days: "custom", start: customStart, end: customEnd }
       : { days },
     (value) => {
-      setApplied(value);
       setDays(value.days);
       if (value.days === "custom") {
         setCustomStart(value.start);
@@ -332,14 +330,9 @@ function WebsiteDashboardView({
     }
   }
   const autoLoad = useEffectEvent(refresh);
-  const initialRange = useRef<PerformancePeriod | null>(
-    typeof window !== "undefined"
-      ? (readPerformancePeriod(window.location.search) ?? { days: 30 })
-      : { days: 30 },
-  );
   useEffect(() => {
     const timer = window.setTimeout(
-      () => void autoLoad(false, initialRange.current ?? { days: 30 }),
+      () => void autoLoad(false, { days: 30 }),
       0,
     );
     return () => window.clearTimeout(timer);

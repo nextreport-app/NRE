@@ -122,6 +122,7 @@ function AnalysisPanel({
     [metricKey, setMetricKey] = useState(""),
     [attempt, setAttempt] = useState(0),
     [trendCampaignId, setTrendCampaignId] = useState(""),
+    [draftTrendCampaignId, setDraftTrendCampaignId] = useState(""),
     [dateRange, setDateRange] = useState<InsightDateRange | null>(() =>
       insightPreset(timezone, 7),
     );
@@ -310,8 +311,8 @@ function AnalysisPanel({
               <select
                 aria-label="Trend campaign"
                 disabled={!enabled}
-                value={trendCampaign?.id ?? ""}
-                onChange={(event) => setTrendCampaignId(event.target.value)}
+                value={draftTrendCampaignId}
+                onChange={(event) => setDraftTrendCampaignId(event.target.value)}
                 className="w-full rounded-lg border border-dash-border bg-dash-card px-3 py-2 sm:max-w-lg"
               >
                 <option value="">
@@ -329,6 +330,7 @@ function AnalysisPanel({
           )}
           <MetaInsightDateRange
             busy={busy}
+            dirty={draftTrendCampaignId!==trendCampaignId}
             checkedAt={data?.fetchedAt}
             timezone={timezone}
             value={dateRange}
@@ -336,7 +338,8 @@ function AnalysisPanel({
             disabled={!enabled}
             onChange={(range) => {
               forceRequest.current = true;
-              if (JSON.stringify(range) === JSON.stringify(dateRange)) {
+              setTrendCampaignId(draftTrendCampaignId);
+              if (draftTrendCampaignId === trendCampaignId && JSON.stringify(range) === JSON.stringify(dateRange)) {
                 void refresh();
                 return;
               }

@@ -1,7 +1,10 @@
 "use client";
-import {PerformanceUpdateControl} from "../performance-update-control";
-import {useEffectEvent} from "react";
-import {usePerformancePeriodContext,publishPerformancePeriod} from "@/hooks/use-performance-navigation";
+import { PerformanceUpdateControl } from "../performance-update-control";
+import { useEffectEvent } from "react";
+import {
+  usePerformancePeriodContext,
+  publishPerformancePeriod,
+} from "@/hooks/use-performance-navigation";
 import {
   SocialCacheScope,
   socialFetch,
@@ -101,26 +104,50 @@ function SocialDashboardContent({
     [reload, setReload] = useState(0),
     [propertyId, setPropertyId] = useState(""),
     [platform, setPlatform] = useState<SocialPlatform>("facebook"),
-    [mode, setMode] = useState<SocialMode>(savedView?.mode ?? "all"),
+    [mode, setMode] = useState<SocialMode>("all"),
+    [appliedScope, setAppliedScope] = useState<{
+      propertyId: string;
+      platform: SocialPlatform;
+      mode: SocialMode;
+    } | null>(null),
     [period, setPeriod] = useState<{
       days: 7 | 30;
       start?: string;
       end?: string;
     }>({ days: 30 }),
-    [insightStatus,setInsightStatus]=useState<{busy:boolean;checkedAt?:string;error?:string}>({busy:true}),
-    [calendarRequest,setCalendarRequest]=useState(0),
-    [draftDays,setDraftDays]=useState<7|30>(30),
+    [insightStatus, setInsightStatus] = useState<{
+      busy: boolean;
+      checkedAt?: string;
+      error?: string;
+    }>({ busy: true }),
+    [calendarRequest, setCalendarRequest] = useState(0),
+    [draftDays, setDraftDays] = useState<7 | 30>(30),
     [start, setStart] = useState(savedView?.start ?? ""),
     [end, setEnd] = useState(savedView?.end ?? ""),
     [custom, setCustom] = useState(false),
     [dateError, setDateError] = useState(""),
     [revision, setRevision] = useState(0),
     [removing, setRemoving] = useState("");
-  usePerformancePeriodContext(period.start && period.end ? {days:"custom",start:period.start,end:period.end} : {days:period.days}, value=>{if(value.days === "custom"){setPeriod({days:30,start:value.start,end:value.end});setDraftDays(30);setStart(value.start);setEnd(value.end);setCustom(true)}else{setPeriod({days:value.days});setDraftDays(value.days);setCustom(false)}},{draft:true});
+  usePerformancePeriodContext(
+    period.start && period.end
+      ? { days: "custom", start: period.start, end: period.end }
+      : { days: period.days },
+    (value) => {
+      if (value.days === "custom") {
+        setDraftDays(30);
+        setStart(value.start);
+        setEnd(value.end);
+        setCustom(true);
+      } else {
+        setDraftDays(value.days);
+        setCustom(false);
+      }
+    },
+    { draft: true },
+  );
   useEffect(() => {
     writeSocialCache(viewerId, "view", { period, start, end, custom, mode });
   }, [viewerId, period, start, end, custom, mode]);
-  useEffect(()=>{const prepared=(event:Event)=>{const detail=(event as CustomEvent).detail;if(detail?.owner===viewerId&&detail.key==="social:prepared")setRevision(v=>v+1);};window.addEventListener("nextreport:performance-data",prepared);return()=>window.removeEventListener("nextreport:performance-data",prepared);},[viewerId]);
   const refreshConnections = useCallback(() => {
     clearSocialCache(viewerId);
     setReload((value) => value + 1);
@@ -179,6 +206,23 @@ function SocialDashboardContent({
         try {
           saved = JSON.parse(localStorage.getItem(preferenceKey) ?? "{}");
         } catch {}
+        const initialPage =
+          available.find((p) => p.id === saved.propertyId) ?? available[0];
+        setAppliedScope((current) =>
+          current && available.some((p) => p.id === current.propertyId)
+            ? current
+            : {
+                propertyId:
+                  available.find((p) => p.id === saved.propertyId)?.id ??
+                  available[0]?.id ??
+                  "",
+                platform:
+                  saved.platform === "instagram" && initialPage?.hasInstagram
+                    ? "instagram"
+                    : "facebook",
+                mode: "all",
+              },
+        );
         setPropertyId((current) =>
           available.some((property) => property.id === current)
             ? current
@@ -224,11 +268,20 @@ function SocialDashboardContent({
         );
       } catch {}
   }, [propertyId, activePlatform, preferenceKey]);
+  const scopeDirty =
+    !appliedScope ||
+    appliedScope.propertyId !== propertyId ||
+    appliedScope.platform !== activePlatform ||
+    appliedScope.mode !== mode;
+  function applyScope() {
+    setAppliedScope({ propertyId, platform: activePlatform, mode });
+  }
   function dates(days: 7 | 30) {
     setDraftDays(days);
     setCustom(false);
     setDateError("");
   }
+  const appliedPage = all.find((p) => p.id === appliedScope?.propertyId);
   const latestDate = socialRange({ days: 7 }).current.end;
   const earliestDate = shiftDay(latestDate, -88);
   const endLimit = start
@@ -237,12 +290,12 @@ function SocialDashboardContent({
   function applyDates() {
     try {
       socialRange({ start, end });
-      setInsightStatus({busy:true});
+      applyScope();
+      setInsightStatus({ busy: true });
       setPeriod({ days: 30, start, end });
-      clearSocialCache(viewerId,true);
-      publishPerformancePeriod({days:"custom",start,end});
+      publishPerformancePeriod({ days: "custom", start, end });
       setDateError("");
-      setRevision(v=>v+1);
+      setRevision((v) => v + 1);
     } catch (error) {
       setDateError(
         error instanceof Error ? error.message : "Choose valid dates.",
@@ -365,7 +418,13 @@ function SocialDashboardContent({
             ))}
           </ol>
           {properties.configured ? (
-            <a className={socialPrimary} href="/api/social/meta/connect" target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
+            <a
+              className={socialPrimary}
+              href="/api/social/meta/connect"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Opens in a new tab"
+            >
               Connect Facebook & Instagram
             </a>
           ) : (
@@ -403,7 +462,6 @@ function SocialDashboardContent({
                   value={selected.id}
                   onChange={(event) => {
                     setPropertyId(event.target.value);
-                    setRevision(0);
                     setMode("all");
                   }}
                 >
@@ -420,9 +478,33 @@ function SocialDashboardContent({
               </label>
               <div>
                 <p className="text-sm font-semibold">Date range</p>
-                <div role="group" aria-label="Reporting period" className="mt-2 flex flex-wrap gap-2">
-                  {([7,30] as const).map(days=><button key={days} type="button" aria-pressed={!custom&&draftDays===days} className={`${socialButton} ${!custom&&draftDays===days?"nre-social-selected":""}`} onClick={()=>dates(days)}>Last {days} days</button>)}
-                  <button type="button" aria-pressed={custom} className={`${socialButton} ${custom?"nre-social-selected":""}`} onClick={()=>{setCustom(true);setCalendarRequest(n=>n+1);}}>Custom dates</button>
+                <div
+                  role="group"
+                  aria-label="Reporting period"
+                  className="mt-2 flex flex-wrap gap-2"
+                >
+                  {([7, 30] as const).map((days) => (
+                    <button
+                      key={days}
+                      type="button"
+                      aria-pressed={!custom && draftDays === days}
+                      className={`${socialButton} ${!custom && draftDays === days ? "nre-social-selected" : ""}`}
+                      onClick={() => dates(days)}
+                    >
+                      Last {days} days
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    aria-pressed={custom}
+                    className={`${socialButton} ${custom ? "nre-social-selected" : ""}`}
+                    onClick={() => {
+                      setCustom(true);
+                      setCalendarRequest((n) => n + 1);
+                    }}
+                  >
+                    Custom dates
+                  </button>
                 </div>
               </div>
             </div>
@@ -446,7 +528,6 @@ function SocialDashboardContent({
                   onClick={() => {
                     setPlatform(value);
                     setMode("all");
-                    setRevision(0);
                   }}
                 >
                   {value === "facebook"
@@ -463,8 +544,30 @@ function SocialDashboardContent({
                 Facebook Page.
               </p>
             )}
-            {!custom&&<div className="mt-4"><PerformanceUpdateControl busy={insightStatus.busy} dirty={!!period.start||period.days!==draftDays} valid={!!insightStatus.checkedAt&&!insightStatus.error} checkedAt={insightStatus.checkedAt} onClick={()=>{setInsightStatus({busy:true});setPeriod({days:draftDays});publishPerformancePeriod({days:draftDays});clearSocialCache(viewerId,true);setRevision(v=>v+1);}}/></div>}
-            {insightStatus.error && <p role="alert" className="mt-3 text-sm text-dash-error">Update did not complete: {insightStatus.error}</p>}
+            {!custom && (
+              <div className="mt-4">
+                <PerformanceUpdateControl
+                  busy={insightStatus.busy}
+                  dirty={
+                    scopeDirty || !!period.start || period.days !== draftDays
+                  }
+                  valid={!!insightStatus.checkedAt && !insightStatus.error}
+                  checkedAt={insightStatus.checkedAt}
+                  onClick={() => {
+                    applyScope();
+                    setInsightStatus({ busy: true });
+                    setPeriod({ days: draftDays });
+                    publishPerformancePeriod({ days: draftDays });
+                    setRevision((v) => v + 1);
+                  }}
+                />
+              </div>
+            )}
+            {insightStatus.error && (
+              <p role="alert" className="mt-3 text-sm text-dash-error">
+                Update did not complete: {insightStatus.error}
+              </p>
+            )}
             {custom && (
               <form
                 className="nre-social-calendar mt-4 grid items-end gap-3 rounded-xl border border-dash-border bg-dash-card p-3 sm:max-w-3xl sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:p-4"
@@ -500,8 +603,16 @@ function SocialDashboardContent({
                     setDateError("");
                   }}
                 />
-                <PerformanceUpdateControl type="submit" busy={insightStatus.busy} disabled={!start||!end} dirty={period.start!==start||period.end!==end} valid={!!insightStatus.checkedAt&&!insightStatus.error} checkedAt={insightStatus.checkedAt}/>
-
+                <PerformanceUpdateControl
+                  type="submit"
+                  busy={insightStatus.busy}
+                  disabled={!start || !end}
+                  dirty={
+                    scopeDirty || period.start !== start || period.end !== end
+                  }
+                  valid={!!insightStatus.checkedAt && !insightStatus.error}
+                  checkedAt={insightStatus.checkedAt}
+                />
               </form>
             )}
             {dateError && (
@@ -515,27 +626,43 @@ function SocialDashboardContent({
                 <a
                   className="nre-social-action font-semibold"
                   href="/api/social/meta/connect"
-                 target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Opens in a new tab"
+                >
                   Reconnect Facebook & Instagram →
                 </a>
               </p>
             )}
           </section>
-          <SocialView
-            key={`${selected.id}:${activePlatform}:${JSON.stringify(period)}`}
-            propertyId={selected.id}
-            platform={activePlatform}
-            period={period}
-            goal={goal}
-            mode={mode}
-            onMode={setMode}
-            revision={revision}
-            onStatus={setInsightStatus}
-            onRefresh={() => {
-              clearSocialCache(viewerId, true);
-              setRevision((value) => value + 1);
-            }}
-          />
+          {scopeDirty && (
+            <p role="status" className="text-sm text-dash-ink-secondary">
+              Showing {appliedPage?.name} ·{" "}
+              {appliedScope?.platform === "instagram"
+                ? "Instagram"
+                : "Facebook"}
+              . Selections not applied. Update to show the selected Page,
+              platform and activity.
+            </p>
+          )}
+          {appliedScope && (
+            <SocialView
+              key={`${appliedScope.propertyId}:${appliedScope.platform}:${JSON.stringify(period)}`}
+              propertyId={appliedScope.propertyId}
+              platform={appliedScope.platform}
+              period={period}
+              goal={goal}
+              mode={appliedScope.mode}
+              draftMode={mode}
+              onMode={setMode}
+              revision={revision}
+              onStatus={setInsightStatus}
+              onRefresh={() => {
+                clearSocialCache(viewerId, true);
+                setRevision((value) => value + 1);
+              }}
+            />
+          )}
         </>
       )}
       {!loading && properties && properties.connections.length > 0 && (
@@ -599,6 +726,7 @@ function SocialView({
   goal,
   mode,
   onMode,
+  draftMode,
   revision,
   onRefresh,
   onStatus,
@@ -608,10 +736,15 @@ function SocialView({
   period: { days: 7 | 30; start?: string; end?: string };
   goal: SocialGoal;
   mode: SocialMode;
+  draftMode: SocialMode;
   onMode: (mode: SocialMode) => void;
   revision: number;
   onRefresh: () => void;
-  onStatus:(state:{busy:boolean;checkedAt?:string;error?:string})=>void;
+  onStatus: (state: {
+    busy: boolean;
+    checkedAt?: string;
+    error?: string;
+  }) => void;
 }) {
   const query = { platform, ...period },
     state = useSocialData<SocialOverview>(
@@ -620,8 +753,22 @@ function SocialView({
       revision,
     ),
     effectiveMode = state.data?.availableModes.includes(mode) ? mode : "all";
-  const reportStatus=useEffectEvent(onStatus);
- useEffect(()=>{reportStatus({busy:state.busy,checkedAt:state.data?.fetchedAt,error:state.error??undefined});},[state.busy,state.data?.fetchedAt,state.error,revision]);
+  const [contentStatus, setContentStatus] = useState<{
+    busy: boolean;
+    checkedAt?: string;
+    error?: string;
+  }>({ busy: true });
+  const reportStatus = useEffectEvent(onStatus);
+  useEffect(() => {
+    reportStatus({
+      busy: state.busy || contentStatus.busy,
+      checkedAt:
+        state.data?.fetchedAt && contentStatus.checkedAt
+          ? [state.data.fetchedAt, contentStatus.checkedAt].sort()[0]
+          : undefined,
+      error: state.error || contentStatus.error || undefined,
+    });
+  }, [state.busy, state.data?.fetchedAt, state.error, revision, contentStatus]);
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -631,7 +778,7 @@ function SocialView({
             <select
               aria-label="Activity"
               className="rounded-lg border border-dash-border bg-dash-card px-3 py-2"
-              value={effectiveMode}
+              value={draftMode}
               disabled={state.busy}
               onChange={(event) => onMode(event.target.value as SocialMode)}
             >
@@ -649,7 +796,6 @@ function SocialView({
         ) : (
           <span />
         )}
-
       </div>
       {state.busy && (
         <p role="status" className="text-sm">
@@ -665,7 +811,13 @@ function SocialView({
           <button type="button" className={socialButton} onClick={onRefresh}>
             Retry insights
           </button>
-          <a className={`${socialButton} ml-2`} href="/api/social/meta/connect" target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
+          <a
+            className={`${socialButton} ml-2`}
+            href="/api/social/meta/connect"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Opens in a new tab"
+          >
             Reconnect
           </a>
         </div>
@@ -685,6 +837,7 @@ function SocialView({
         query={query}
         mode={effectiveMode}
         revision={revision}
+        onStatus={setContentStatus}
       />
     </>
   );

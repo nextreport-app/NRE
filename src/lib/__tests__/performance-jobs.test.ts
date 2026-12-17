@@ -213,3 +213,17 @@ it("reuses prepared results for an hour but permits a manual update immediately"
   await runPerformanceJob("hour-owner","range",run,true,3600000);expect(run).toHaveBeenCalledTimes(3);
  }finally{vi.useRealTimers();}
 });
+
+it("does not repeat the default automatic range after an hour; explicit Update still refreshes",async()=>{
+ vi.useFakeTimers();
+ try {
+  const fetcher=vi.fn(async(_url:string,options?:RequestInit)=>Response.json(options?.method?{ok:true}:{clients:[{id:"session-default",connected:true,propertyId:"123"}],snapshots:[{days:30,data:{},fresh:true}]}));
+  vi.stubGlobal("fetch",fetcher);
+  await loadPerformanceRange("job-owner","website","session-default",{days:30});
+  vi.advanceTimersByTime(2*60*60*1000);
+  await loadPerformanceRange("job-owner","website","session-default",{days:30});
+  expect(fetcher.mock.calls.filter(c=>c[1]?.method==="POST")).toHaveLength(1);
+  await loadPerformanceRange("job-owner","website","session-default",{days:30},true);
+  expect(fetcher.mock.calls.filter(c=>c[1]?.method==="POST")).toHaveLength(2);
+ } finally {vi.useRealTimers();}
+});

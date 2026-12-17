@@ -15,3 +15,9 @@ it("shows a completed section as current and omits the retired dashboard-date ac
   expect(html).not.toContain("Changes not applied");
   expect(html).not.toContain("Use dashboard dates");
 });
+
+it("keeps section Update actionable for a changed campaign with unchanged dates",async()=>{
+ const {MetaInsightDateRange}=await import("../meta-insight-date-range");
+ const html=renderToStaticMarkup(<MetaInsightDateRange timezone="UTC" value={{start:"2026-12-01",end:"2026-12-07"}} dirty checkedAt={checkedAt} onChange={()=>{}}/>);
+ expect(html).toContain("Changes not applied");expect(html).not.toContain("Up to date ✓");
+});

@@ -157,7 +157,7 @@ export async function loadPerformanceRange(
       return updated;
     },
     force || customReplaced,
-    60 * 60 * 1000,
+    period.days === 30 ? Infinity : 60 * 60 * 1000,
   );
 }
 export async function loadMetaRange(
@@ -189,7 +189,7 @@ export async function loadMetaRange(
     `meta:${clientId}:${JSON.stringify(period)}`,
     () => openMetaDashboard(clientId, period, read, true),
     force || (!background && !!mismatch),
-    60 * 60 * 1000,
+    period.days === 7 ? Infinity : 60 * 60 * 1000,
   );
   return read();
 }

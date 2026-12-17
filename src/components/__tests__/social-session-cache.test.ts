@@ -70,3 +70,15 @@ it("a forced update does not join an older read or let its late response overwri
  old(Response.json({value:1}));await pending;
  expect(await (await socialFetch("a","/race-insights",normal)).json()).toEqual({value:2});expect(fetcher).toHaveBeenCalledTimes(2);
 });
+
+it("prepares every connected Page and both platforms without repeating cached reads",async()=>{
+ const fetcher=vi.fn(async(url:string)=>Response.json(url==="/api/social/properties"?{connections:[{properties:[{id:"both",hasInstagram:true},{id:"fb",hasInstagram:false}]}]}:{fetchedAt:"2026-12-09T12:00:00Z"}));
+ vi.stubGlobal("fetch",fetcher);
+ await warmSocialPerformance("a",{days:30});
+ const posts=fetcher.mock.calls.filter(([url])=>url!=="/api/social/properties");
+ expect(posts).toHaveLength(6);
+ const bodies=fetcher.mock.calls.filter(([url])=>url!=="/api/social/properties").map(call=>JSON.parse(String((call as unknown as [string,RequestInit])[1].body)));
+ expect(bodies.filter(b=>b.platform==="instagram")).toHaveLength(2);
+ expect(bodies.every(b=>b.days===30&&b.force===false)).toBe(true);
+ await warmSocialPerformance("a",{days:30});expect(fetcher).toHaveBeenCalledTimes(7);
+});

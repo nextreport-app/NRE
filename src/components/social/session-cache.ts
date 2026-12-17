@@ -47,17 +47,24 @@ export async function socialFetch(
   if (cached !== undefined) return Response.json(cached);
   const generation = generations.get(owner) ?? 0,
     requestKey = JSON.stringify([owner, generation, key, !!force]);
-  let request = requests.get(JSON.stringify([owner, generation, key, true])) ?? requests.get(requestKey);
+  let request =
+    requests.get(JSON.stringify([owner, generation, key, true])) ??
+    requests.get(requestKey);
   if (!request) {
     if (force) entries.delete(scope);
     const version = (readVersions.get(scope) ?? 0) + 1;
     readVersions.set(scope, version);
-    if (readVersions.size > 200) readVersions.delete(readVersions.keys().next().value!);
+    if (readVersions.size > 200)
+      readVersions.delete(readVersions.keys().next().value!);
     const sharedOptions = { ...options };
     delete sharedOptions.signal;
     request = (async () => {
       const response = await fetch(url, sharedOptions);
-      if (response.ok && generation === (generations.get(owner) ?? 0) && readVersions.get(scope) === version)
+      if (
+        response.ok &&
+        generation === (generations.get(owner) ?? 0) &&
+        readVersions.get(scope) === version
+      )
         writeSocialCache(owner, key, await response.clone().json());
       else if (response.status === 401 || response.status === 403)
         clearSocialCache(owner);
@@ -76,70 +83,47 @@ export function useSocialCacheScope() {
   return useContext(SocialCacheScope);
 }
 
-const warmDays = new Map<string, number>();
-/** Prepare the owner's selected Page in parallel with the client dashboards. */
+/** Prepare connected Pages and both platforms, with bounded provider concurrency. */
 export async function warmSocialPerformance(
   owner: string,
   period: import("@/lib/performance-navigation").PerformancePeriod,
 ) {
-  const day = Date.now();
-  if (warmDays.has(owner) && day - (warmDays.get(owner) ?? 0) >= 60 * 60 * 1000)
-    clearSocialCache(owner, true);
-  if (
-    !warmDays.has(owner) ||
-    day - (warmDays.get(owner) ?? 0) >= 60 * 60 * 1000
-  )
-    warmDays.set(owner, day);
   const response = await socialFetch(owner, "/api/social/properties", {
     cache: "no-store",
   });
   if (!response.ok) return;
   const data = await response.json();
-  const pages = (data.connections ?? []).flatMap(
+  const pages: { id: string; hasInstagram?: boolean }[] = (
+    data.connections ?? []
+  ).flatMap(
     (c: { properties?: { id: string; hasInstagram?: boolean }[] }) =>
       c.properties ?? [],
   );
-  let preference: { propertyId?: string; platform?: string } = {};
-  try {
-    preference = JSON.parse(
-      localStorage.getItem(`nextreport-social:${owner}`) ?? "{}",
-    );
-  } catch {}
-  const page =
-    pages.find((p: { id: string }) => p.id === preference.propertyId) ??
-    pages[0];
-  if (!page) return;
-  const platform =
-    preference.platform === "instagram" && page.hasInstagram
-      ? "instagram"
-      : "facebook";
-  const query = {
-    platform,
-    ...(period.days === "custom"
-      ? { days: 30, start: period.start, end: period.end }
-      : { days: period.days }),
-  };
-  const post = (endpoint: string, body: unknown) =>
-    socialFetch(
-      owner,
-      `/api/social/properties/${encodeURIComponent(page.id)}/${endpoint}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      },
-    );
-  await Promise.allSettled([
-    post("insights", { ...query, force: false }),
-    post("content", { ...query, stories: false, force: false }),
-    ...(platform === "instagram"
-      ? [post("audience", { platform: "instagram", breakdown: "country" })]
-      : []),
-  ]);
-  if (typeof window !== "undefined")
-    window.dispatchEvent(
-      new CustomEvent("nextreport:performance-data", {
-        detail: { owner, key: "social:prepared" },
-      }),
-    );
+  const { forEachConcurrent } = await import("@/lib/for-each-concurrent");
+  await forEachConcurrent(pages, 2, async (page) => {
+    for (const platform of page.hasInstagram
+      ? ["facebook", "instagram"]
+      : ["facebook"]) {
+      const query = {
+        platform,
+        ...(period.days === "custom"
+          ? { days: 30, start: period.start, end: period.end }
+          : { days: period.days }),
+      };
+      const post = (endpoint: string, body: unknown) =>
+        socialFetch(
+          owner,
+          `/api/social/properties/${encodeURIComponent(page.id)}/${endpoint}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          },
+        );
+      await Promise.allSettled([
+        post("insights", { ...query, force: false }),
+        post("content", { ...query, stories: false, force: false }),
+      ]);
+    }
+  });
 }
