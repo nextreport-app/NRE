@@ -116,7 +116,7 @@ export function SocialOverviewPanel({
             href="#social-content"
             className="mt-2 inline-flex min-h-8 items-center text-sm font-semibold text-dash-accent"
           >
-            Explore posts →
+            {mode === "all" ? "See what’s working →" : "Explore posts →"}
           </a>
         </div>
       )}
@@ -175,8 +175,12 @@ export function SocialOverviewPanel({
                   previous={previous?.value}
                 />
               </div>
-              <MetricComparisonBars current={current?.value} previous={previous?.value} currentLabel={number(current?.value)} previousLabel={number(previous?.value)} />
-
+              <MetricComparisonBars
+                current={current?.value}
+                previous={previous?.value}
+                currentLabel={number(current?.value)}
+                previousLabel={number(previous?.value)}
+              />
             </article>
           );
         })}

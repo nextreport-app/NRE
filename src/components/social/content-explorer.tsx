@@ -1,5 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Owned Meta CDN thumbnails are displayed directly without server image optimization. */
+import { SocialContentBrief } from "./content-brief";
 import { socialFetch, useSocialCacheScope } from "./session-cache";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -42,7 +43,8 @@ export function SocialContentExplorer({
       sequence: 0,
       controller: null as AbortController | null,
     }),
-    key = JSON.stringify({ ...query, stories: format === "stories" });
+    key = JSON.stringify({ ...query, stories: format === "stories" }),
+    dataKey = JSON.stringify([propertyId, key, revision]);
   const load = useCallback(
     async (cursor?: string) => {
       const current = state.current,
@@ -94,7 +96,7 @@ export function SocialContentExplorer({
           );
           setNext(page.next);
           setPartial(page.partial);
-          setLoadedKey(key);
+          setLoadedKey(dataKey);
         }
       } catch (error) {
         if (current.active && sequence === current.sequence)
@@ -105,7 +107,7 @@ export function SocialContentExplorer({
         if (current.active && sequence === current.sequence) setBusy(false);
       }
     },
-    [owner, propertyId, key, query.platform, revision],
+    [owner, propertyId, key, dataKey, query.platform, revision],
   );
   useEffect(() => {
     const current = state.current;
@@ -120,7 +122,7 @@ export function SocialContentExplorer({
       }
     };
   }, [load]);
-  const scopedItems = loadedKey === key ? items : [];
+  const scopedItems = loadedKey === dataKey ? items : [];
   const sortOptions = [
     ["interactions", "Most interactions"],
     ["reach", "Most reached"],
@@ -165,11 +167,22 @@ export function SocialContentExplorer({
     );
   });
   return (
-    <>
+    <div id="social-content">
+      {mode === "all" &&
+        format !== "stories" &&
+        loadedKey === dataKey &&
+        !error && (
+          <SocialContentBrief
+            key={JSON.stringify([dataKey, format])}
+            propertyId={propertyId}
+            items={shown.slice(0, 100)}
+            hasMore={!!next && shown.length < 100}
+            partial={partial}
+          />
+        )}
       <section
         className="nre-social-section rounded-2xl border border-dash-border bg-dash-card p-4 sm:p-5"
         aria-label="Social content explorer"
-        id="social-content"
       >
         <div className="flex items-center gap-3">
           <SocialSectionIcon kind="content" />
@@ -283,7 +296,7 @@ export function SocialContentExplorer({
                 )}
               </div>
             )}
-            {loadedKey === key && next && (
+            {loadedKey === dataKey && next && (
               <button
                 type="button"
                 className={`${socialButton} mt-4`}
@@ -296,7 +309,7 @@ export function SocialContentExplorer({
           </>
         )}
       </section>
-    </>
+    </div>
   );
 }
 function ContentCard({
