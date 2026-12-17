@@ -53,3 +53,20 @@ it("prepares social overview and initial content before the dashboard opens",asy
  await socialFetch("a","/api/social/properties/page/insights",{method:"POST",body:JSON.stringify({platform:"facebook",days:7,force:false})});
  expect(fetcher).toHaveBeenCalledTimes(3);
 });
+
+it("a forced update bypasses cached data and ordinary readers reuse its fresh result",async()=>{
+ const fetcher=vi.fn().mockResolvedValueOnce(Response.json({value:1})).mockResolvedValueOnce(Response.json({value:2}));vi.stubGlobal("fetch",fetcher);
+ const normal={method:"POST",body:JSON.stringify({force:false})},forced={method:"POST",body:JSON.stringify({force:true})};
+ await socialFetch("a","/force-insights",normal);
+ expect(await (await socialFetch("a","/force-insights",forced)).json()).toEqual({value:2});
+ expect(await (await socialFetch("a","/force-insights",normal)).json()).toEqual({value:2});
+ expect(fetcher).toHaveBeenCalledTimes(2);
+});
+it("a forced update does not join an older read or let its late response overwrite fresh data",async()=>{
+ let old!:(r:Response)=>void;const fetcher=vi.fn().mockImplementationOnce(()=>new Promise<Response>(r=>{old=r;})).mockResolvedValueOnce(Response.json({value:2}));vi.stubGlobal("fetch",fetcher);
+ const normal={method:"POST",body:JSON.stringify({force:false})},forced={method:"POST",body:JSON.stringify({force:true})};
+ const pending=socialFetch("a","/race-insights",normal);
+ expect(await (await socialFetch("a","/race-insights",forced)).json()).toEqual({value:2});
+ old(Response.json({value:1}));await pending;
+ expect(await (await socialFetch("a","/race-insights",normal)).json()).toEqual({value:2});expect(fetcher).toHaveBeenCalledTimes(2);
+});

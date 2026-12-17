@@ -38,7 +38,7 @@ export function SocialContentBrief({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wider text-dash-accent">
-            Your next content experiment · Beta
+            Content Coach · Beta
           </p>
           <h2 id="content-brief-heading" className="mt-2 text-xl font-bold">
             What’s working for you?

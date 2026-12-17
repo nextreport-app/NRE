@@ -34,23 +34,30 @@ export function socialRequestKey(url: string, options?: RequestInit) {
   return JSON.stringify([url, body]);
 }
 const requests = new Map<string, Promise<Response>>();
+const readVersions = new Map<string, number>();
 export async function socialFetch(
   owner: string,
   url: string,
   options?: RequestInit,
 ) {
   const key = socialRequestKey(url, options),
-    cached = readSocialCache(owner, key);
+    force = !!options?.body && JSON.parse(String(options.body)).force === true,
+    scope = JSON.stringify([owner, key]),
+    cached = force ? undefined : readSocialCache(owner, key);
   if (cached !== undefined) return Response.json(cached);
   const generation = generations.get(owner) ?? 0,
-    requestKey = JSON.stringify([owner, generation, key]);
-  let request = requests.get(requestKey);
+    requestKey = JSON.stringify([owner, generation, key, !!force]);
+  let request = requests.get(JSON.stringify([owner, generation, key, true])) ?? requests.get(requestKey);
   if (!request) {
+    if (force) entries.delete(scope);
+    const version = (readVersions.get(scope) ?? 0) + 1;
+    readVersions.set(scope, version);
+    if (readVersions.size > 200) readVersions.delete(readVersions.keys().next().value!);
     const sharedOptions = { ...options };
     delete sharedOptions.signal;
     request = (async () => {
       const response = await fetch(url, sharedOptions);
-      if (response.ok && generation === (generations.get(owner) ?? 0))
+      if (response.ok && generation === (generations.get(owner) ?? 0) && readVersions.get(scope) === version)
         writeSocialCache(owner, key, await response.clone().json());
       else if (response.status === 401 || response.status === 403)
         clearSocialCache(owner);

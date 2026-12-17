@@ -133,7 +133,7 @@ export function useSocialData<T>(
     let active = true;
     const controller = new AbortController();
     async function load() {
-      const saved = readSocialCache<T>(
+      const saved = revision > 0 ? undefined : readSocialCache<T>(
         owner,
         socialRequestKey(url, { body: key }),
       );

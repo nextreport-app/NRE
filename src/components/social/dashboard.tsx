@@ -464,6 +464,7 @@ function SocialDashboardContent({
               </p>
             )}
             {!custom&&<div className="mt-4"><PerformanceUpdateControl busy={insightStatus.busy} dirty={!!period.start||period.days!==draftDays} valid={!!insightStatus.checkedAt&&!insightStatus.error} checkedAt={insightStatus.checkedAt} onClick={()=>{setInsightStatus({busy:true});setPeriod({days:draftDays});publishPerformancePeriod({days:draftDays});clearSocialCache(viewerId,true);setRevision(v=>v+1);}}/></div>}
+            {insightStatus.error && <p role="alert" className="mt-3 text-sm text-dash-error">Update did not complete: {insightStatus.error}</p>}
             {custom && (
               <form
                 className="nre-social-calendar mt-4 grid items-end gap-3 rounded-xl border border-dash-border bg-dash-card p-3 sm:max-w-3xl sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:p-4"
@@ -620,7 +621,7 @@ function SocialView({
     ),
     effectiveMode = state.data?.availableModes.includes(mode) ? mode : "all";
   const reportStatus=useEffectEvent(onStatus);
- useEffect(()=>{reportStatus({busy:state.busy,checkedAt:state.data?.fetchedAt,error:state.error??undefined});},[state.busy,state.data?.fetchedAt,state.error]);
+ useEffect(()=>{reportStatus({busy:state.busy,checkedAt:state.data?.fetchedAt,error:state.error??undefined});},[state.busy,state.data?.fetchedAt,state.error,revision]);
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
