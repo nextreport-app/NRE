@@ -5,7 +5,7 @@ import {
   publishPerformancePeriod,
 } from "@/hooks/use-performance-navigation";
 import { useState, type ReactNode } from "react";
-import { WizardDatePicker } from "./report-upload-wizard/ui/wizard-date-picker";
+import { DateRangePicker } from "./date-range-picker";
 import { decisionPeriods } from "@/lib/performance-monitor/settings";
 import { reportCalendarYesterday } from "@/lib/nre/report-period-selection";
 import type { OverviewRow } from "@/lib/agency-overview";
@@ -63,7 +63,6 @@ export function DecisionSettingsPanel({
   busy: boolean;
   save: (body: object) => Promise<boolean>;
 }) {
-  const [calendarRequest, setCalendarRequest] = useState(0);
   const legacyPeriod =
     c.comparison.days === 15
       ? (c.performance?.facts?.periodA ??
@@ -168,47 +167,17 @@ export function DecisionSettingsPanel({
       >
         {unified && <h4 className="mb-2 text-sm font-semibold">Date range</h4>}
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
-            {["7", "30", "custom"].map((v) => (
-              <button
-                key={v}
-                type="button"
-                disabled={busy}
-                aria-pressed={mode === v}
-                className={`nre-meta-date-preset ${button} ${mode === v ? "border-blue-600 bg-blue-600 text-white" : ""}`}
-                onClick={() => {
-                  setMode(v);
-                  setNotice("");
-                  if (v === "custom") setCalendarRequest((n) => n + 1);
-                }}
-              >
-                {v === "custom" ? "Custom dates" : `Last ${v} days`}
-              </button>
-            ))}
-          </div>
+          <DateRangePicker label="Meta Ads date range" timezone={c.timezone} maxIso={reportCalendarYesterday(new Date(),c.timezone)} maxDays={31} disabled={busy||selectionDisabled||!c.linked}
+            value={mode==="custom"?{startIso:start,endIso:end}:decisionPeriods(c.timezone,{performanceWindowDays:Number(mode)}).periodA}
+            note="Up to 31 completed days · compared with the preceding equal-length period."
+            onApply={async range=>{if(beforeSave&&!(await beforeSave()))return;
+              const saved=await save({action:"comparison",days:7,customStart:range.startIso,customEnd:range.endIso});
+              if(!saved)throw Error("Could not update. See the dashboard error and try again.");
+              setMode("custom");setStart(range.startIso);setEnd(range.endIso);setNotice("Performance updated.");
+              publishPerformancePeriod({days:"custom",start:range.startIso,end:range.endIso});
+            }}/>
           {refreshControl}
         </div>
-        {mode === "custom" && (
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <WizardDatePicker
-              showYear
-              openRequest={calendarRequest}
-              label="From"
-              value={start}
-              disabled={busy}
-              maxIso={reportCalendarYesterday(new Date(), c.timezone)}
-              onChange={setStart}
-            />
-            <WizardDatePicker
-              showYear
-              label="To"
-              value={end}
-              disabled={busy}
-              maxIso={reportCalendarYesterday(new Date(), c.timezone)}
-              onChange={setEnd}
-            />
-          </div>
-        )}
         <p className="mt-2 text-xs text-dash-ink-secondary">
           Each period is compared with the preceding equal-length period.
         </p>

@@ -6,7 +6,7 @@ import { csvReportingCalendar } from "@/lib/nre/csv-reporting-calendar";
 import { reportCalendarYesterday } from "@/lib/nre/report-period-selection";
 import { useWizardContext } from "../wizard-context";
 import { normalizeSavedDateSelection } from "./normalize-date-selection";
-import { WizardDateRangeFields } from "./wizard-date-picker";
+import { DateRangePicker } from "@/components/date-range-picker";
 
 export function WeeklyPeriodControls() {
   const w = useWizardContext();
@@ -22,13 +22,6 @@ export function WeeklyPeriodControls() {
     ? { startIso: selection.customStart ?? "", endIso: selection.customEnd ?? "" }
     : options.last7;
 
-  function chooseCustom() {
-    if (w.dateMode === "prev7" || w.dateMode === "last14" || !w.customStart || !w.customEnd) {
-      w.editCustomStart(range.startIso);
-      w.editCustomEnd(range.endIso);
-    }
-    w.editDateMode("custom");
-  }
 
   return <section aria-label="Weekly report period" className="space-y-3 rounded-lg border border-dash-border bg-dash-card p-4">
     <div className="rounded-md text-sm font-semibold text-dash-ink">
@@ -36,21 +29,12 @@ export function WeeklyPeriodControls() {
       <span aria-live="polite" className="mt-1 block font-normal text-dash-ink-secondary">Report dates: {range.startIso ? w.clientCurrency ? formatClientCalendarDate(range.startIso, w.clientCurrency) : range.startIso : 'Choose start'} – {range.endIso ? w.clientCurrency ? formatClientCalendarDate(range.endIso, w.clientCurrency) : range.endIso : 'Choose end'}</span>
       </span>
     </div>
-    <div className="flex flex-wrap gap-2">
-      {([['last7', 'Last 7 days'], ['custom', 'Custom date range']] as const).map(([mode, label]) => {
-        const active = mode === "custom" ? custom : !custom;
-        return <button key={mode} type="button" aria-pressed={active}
-          onClick={() => mode === "custom" ? chooseCustom() : w.editDateMode("last7")}
-          className={`min-h-10 rounded-lg border px-3 py-2 text-sm font-medium ${active ? 'border-dash-accent bg-dash-accent text-[#0b1728]' : 'border-dash-border text-dash-ink hover:bg-dash-bg'}`}>
-          {label}
-        </button>;
-      })}
-    </div>
-    {custom && <WizardDateRangeFields currency={w.clientCurrency} startIso={range.startIso} endIso={range.endIso}
+    <DateRangePicker label="Reporting date range" timezone={w.clientTimezone} value={range}
       minIso={importingApi ? undefined : w.dateBounds?.minIso}
       maxIso={importingApi ? reportCalendarYesterday(new Date(), w.clientTimezone) : calendar.endIso}
-      onStartChange={iso => { w.editDateMode("custom"); w.editCustomStart(iso); w.editCustomEnd(range.endIso); }}
-      onEndChange={iso => { w.editDateMode("custom"); w.editCustomStart(range.startIso); w.editCustomEnd(iso); }} />}
+      maxDays={366} applyLabel="Apply dates"
+      note={importingApi?"Completed reporting days · up to 366 days per range.":"Choose dates covered by your uploaded CSV."}
+      onApply={next=>{w.editDateMode("custom");w.editCustomStart(next.startIso);w.editCustomEnd(next.endIso);}} />
     {w.customRangeError && <p role="alert" className="text-sm text-red-400">{w.customRangeError}</p>}
     {w.needsLongRangeConfirm && <div className="rounded-lg border border-dash-border p-3">
       <p className="text-sm text-dash-ink-secondary">This report covers more than seven days. Use this reporting period?</p>

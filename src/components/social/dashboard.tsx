@@ -14,7 +14,7 @@ import {
   socialRequestKey,
 } from "./session-cache";
 import { useSocialConnectionRefresh } from "./use-connection-refresh";
-import { WizardDatePicker } from "../report-upload-wizard/ui/wizard-date-picker";
+import { DateRangePicker } from "../date-range-picker";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { PerformancePageHeader } from "../performance-page-header";
@@ -120,12 +120,10 @@ function SocialDashboardContent({
       checkedAt?: string;
       error?: string;
     }>({ busy: true }),
-    [calendarRequest, setCalendarRequest] = useState(0),
     [draftDays, setDraftDays] = useState<7 | 30>(30),
     [start, setStart] = useState(savedView?.start ?? ""),
     [end, setEnd] = useState(savedView?.end ?? ""),
     [custom, setCustom] = useState(false),
-    [dateError, setDateError] = useState(""),
     [revision, setRevision] = useState(0),
     [removing, setRemoving] = useState("");
   usePerformancePeriodContext(
@@ -276,32 +274,9 @@ function SocialDashboardContent({
   function applyScope() {
     setAppliedScope({ propertyId, platform: activePlatform, mode });
   }
-  function dates(days: 7 | 30) {
-    setDraftDays(days);
-    setCustom(false);
-    setDateError("");
-  }
   const appliedPage = all.find((p) => p.id === appliedScope?.propertyId);
   const latestDate = socialRange({ days: 7 }).current.end;
   const earliestDate = shiftDay(latestDate, -88);
-  const endLimit = start
-    ? [latestDate, shiftDay(start, 29)].sort()[0]
-    : latestDate;
-  function applyDates() {
-    try {
-      socialRange({ start, end });
-      applyScope();
-      setInsightStatus({ busy: true });
-      setPeriod({ days: 30, start, end });
-      publishPerformancePeriod({ days: "custom", start, end });
-      setDateError("");
-      setRevision((v) => v + 1);
-    } catch (error) {
-      setDateError(
-        error instanceof Error ? error.message : "Choose valid dates.",
-      );
-    }
-  }
   async function disconnect(connection: Connection) {
     if (
       !window.confirm(
@@ -476,37 +451,12 @@ function SocialDashboardContent({
                   ))}
                 </select>
               </label>
-              <div>
-                <p className="text-sm font-semibold">Date range</p>
-                <div
-                  role="group"
-                  aria-label="Reporting period"
-                  className="mt-2 flex flex-wrap gap-2"
-                >
-                  {([7, 30] as const).map((days) => (
-                    <button
-                      key={days}
-                      type="button"
-                      aria-pressed={!custom && draftDays === days}
-                      className={`${socialButton} ${!custom && draftDays === days ? "nre-social-selected" : ""}`}
-                      onClick={() => dates(days)}
-                    >
-                      Last {days} days
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    aria-pressed={custom}
-                    className={`${socialButton} ${custom ? "nre-social-selected" : ""}`}
-                    onClick={() => {
-                      setCustom(true);
-                      setCalendarRequest((n) => n + 1);
-                    }}
-                  >
-                    Custom dates
-                  </button>
-                </div>
-              </div>
+              <DateRangePicker label="Social date range" timezone="America/Los_Angeles" maxIso={latestDate} minIso={earliestDate} maxDays={30}
+                value={custom&&start&&end?{startIso:start,endIso:end}:{startIso:socialRange({days:draftDays}).current.start,endIso:latestDate}}
+                validate={range=>{try{socialRange({start:range.startIso,end:range.endIso});return ""}catch(e){return e instanceof Error?e.message:"Choose valid dates."}}}
+                note="Up to 30 completed days. Current and previous periods must both fit within Meta’s 90-day history."
+                disabled={insightStatus.busy}
+                onApply={range=>{setStart(range.startIso);setEnd(range.endIso);setCustom(true);applyScope();setInsightStatus({busy:true});setPeriod({days:30,start:range.startIso,end:range.endIso});publishPerformancePeriod({days:"custom",start:range.startIso,end:range.endIso});setRevision(v=>v+1);}} />
             </div>
             <div
               role="group"
@@ -544,20 +494,20 @@ function SocialDashboardContent({
                 Facebook Page.
               </p>
             )}
-            {!custom && (
+            {(
               <div className="mt-4">
                 <PerformanceUpdateControl
                   busy={insightStatus.busy}
                   dirty={
-                    scopeDirty || !!period.start || period.days !== draftDays
+                    scopeDirty || (custom ? period.start!==start||period.end!==end : !!period.start||period.days!==draftDays)
                   }
                   valid={!!insightStatus.checkedAt && !insightStatus.error}
                   checkedAt={insightStatus.checkedAt}
                   onClick={() => {
                     applyScope();
                     setInsightStatus({ busy: true });
-                    setPeriod({ days: draftDays });
-                    publishPerformancePeriod({ days: draftDays });
+                    setPeriod(custom?{days:30,start,end}:{days:draftDays});
+                    publishPerformancePeriod(custom?{days:"custom",start,end}:{days:draftDays});
                     setRevision((v) => v + 1);
                   }}
                 />
@@ -566,58 +516,6 @@ function SocialDashboardContent({
             {insightStatus.error && (
               <p role="alert" className="mt-3 text-sm text-dash-error">
                 Update did not complete: {insightStatus.error}
-              </p>
-            )}
-            {custom && (
-              <form
-                className="nre-social-calendar mt-4 grid items-end gap-3 rounded-xl border border-dash-border bg-dash-card p-3 sm:max-w-3xl sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:p-4"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  applyDates();
-                }}
-              >
-                <WizardDatePicker
-                  openRequest={calendarRequest}
-                  label="Start date"
-                  placeholder="Choose start date"
-                  value={start}
-                  minIso={earliestDate}
-                  maxIso={latestDate}
-                  showYear
-                  onChange={(day) => {
-                    setStart(day);
-                    setDateError("");
-                    if (end && (end < day || end > shiftDay(day, 29)))
-                      setEnd("");
-                  }}
-                />
-                <WizardDatePicker
-                  label="End date"
-                  placeholder="Choose end date"
-                  value={end}
-                  minIso={start || earliestDate}
-                  maxIso={endLimit}
-                  showYear
-                  onChange={(day) => {
-                    setEnd(day);
-                    setDateError("");
-                  }}
-                />
-                <PerformanceUpdateControl
-                  type="submit"
-                  busy={insightStatus.busy}
-                  disabled={!start || !end}
-                  dirty={
-                    scopeDirty || period.start !== start || period.end !== end
-                  }
-                  valid={!!insightStatus.checkedAt && !insightStatus.error}
-                  checkedAt={insightStatus.checkedAt}
-                />
-              </form>
-            )}
-            {dateError && (
-              <p role="alert" className="mt-3 text-sm text-red-500">
-                {dateError}
               </p>
             )}
             {selected.connection.expired && (

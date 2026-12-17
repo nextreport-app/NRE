@@ -11,15 +11,15 @@ afterEach(() => vi.useRealTimers());
 describe("shared report controls for API imports", () => {
  it("shows the selected weekly preset and current account dates, ignoring stale CSV bounds", () => {
   const html = renderToStaticMarkup(<WeeklyPeriodControls />);
-  const header = html.slice(0,html.indexOf("Last 7 days"));
+  const header = html;
   expect(html).toContain('<section aria-label="Weekly report period"');
-  expect(html).not.toContain("<details");expect(html).not.toContain("<summary");expect(html).not.toContain("<svg");
+  expect(html).not.toContain("<details");expect(html).not.toContain("<summary");expect(html).toContain('aria-haspopup="dialog"');
   expect(header).toContain("Weekly report period");
   expect(header).toContain("2026-10-29");
   expect(header).toContain("2026-11-04");
-  expect(html).toContain("Last 7 days");
-  expect(html).toContain('aria-pressed="true"');
-  expect(html).toContain('bg-dash-accent');
+  expect(html).toContain('aria-label="Reporting date range"');
+  expect(html).toContain('aria-expanded="false"');
+  expect(html).toContain("29 Oct 2026 – 4 Nov 2026");
   expect(html).toContain("2026-10-29"); expect(html).toContain("2026-11-04");
   expect(html).not.toContain("2026-08-31"); expect(html).not.toContain("Start date");
  });
@@ -29,10 +29,10 @@ describe("shared report controls for API imports", () => {
   expect(html).toContain("Last 30 days"); expect(html).toContain("Meta data needed:");
   expect(html).not.toContain("Your CSV must");
  });
- it.each(["csv", "api"])("shows only the requested weekly choices for %s", source => {
+ it.each(["csv", "api"])("uses a single shared range trigger for %s", source => {
   state.dataSourceMode = source;
   const html = renderToStaticMarkup(<WeeklyPeriodControls />);
-  expect(html).toContain("Last 7 days"); expect(html).toContain("Custom date range");
+  expect(html).toContain('aria-label="Reporting date range"'); expect(html.match(/aria-haspopup="dialog"/g)).toHaveLength(1);
   expect(html).not.toContain("Previous 7 days"); expect(html).not.toContain("Last 14 days");
   expect(html).not.toContain("Choose the reporting period"); expect(html).not.toContain("through yesterday");
   expect(html).not.toContain(" · UTC");
@@ -40,7 +40,7 @@ describe("shared report controls for API imports", () => {
  it.each(["prev7", "last14"])("keeps legacy %s dates accessible through Custom", mode => {
   state.dateMode = mode;
   const html = renderToStaticMarkup(<WeeklyPeriodControls />);
-  expect(html).toContain("Start date"); expect(html).toContain("End date");
+  expect(html).toContain('aria-label="Reporting date range"'); expect(html).toContain('aria-haspopup="dialog"');
   expect(html).toContain("2026-10-22");
  });
  it.each(["csv", "api"] as const)("shows one report selector and only the selected report details for %s", source => {

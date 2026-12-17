@@ -32,11 +32,12 @@ import {
 } from "./performance-portfolio-styles";
 import { PerformanceBackLink } from "./performance-back-link";
 import { PerformancePageHeader } from "./performance-page-header";
-import { WizardDatePicker } from "./report-upload-wizard/ui/wizard-date-picker";
+import { DateRangePicker } from "./date-range-picker";
 import {
   GSC_LABELS,
   formatGscMetric,
   gscPeriods,
+  gscDateBounds,
   type GscSnapshot,
   type GscMetric,
 } from "@/lib/search-console/model";
@@ -269,7 +270,6 @@ export function SearchConsoleDashboard({
 }
 function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
   const cache = usePerformanceCache();
-  const [calendarRequest, setCalendarRequest] = useState(0);
   const [applied, setApplied] = useState<PerformancePeriod>({ days: 30 });
   const [storedView, setView] = useState<View | null>(()=>cache.peekRead<View>(`/api/search-console-overview${initialClientId ? `?clientId=${encodeURIComponent(initialClientId)}` : ""}`)??null),
     [days, setDays] = useState<7 | 30 | "custom">(30),
@@ -432,6 +432,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
       failure,
     ) ||
     (failure.includes("GSC_HTTP_403") && !failure.includes("disabled"));
+  const [calendarRequest,setCalendarRequest]=useState(0);
   const chooseDays = (value: typeof days) => {
     if (value === "custom" && !start && !end) {
       const range =
@@ -441,7 +442,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
       setEnd(range.endIso);
     }
     setDays(value);
-    if (value === "custom") setCalendarRequest((v) => v + 1);
+    if (value === "custom") setCalendarRequest(v=>v+1);
     setError("");
     setNotice("");
   };
@@ -604,74 +605,16 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
                   </Link>
                 )}
               {selected.connected && selected.siteUrl && (
-                <div className="flex w-full flex-wrap items-center gap-2">
-                  <div
-                    className="flex flex-wrap gap-2"
-                    role="group"
-                    aria-label="Search Console period"
-                  >
-                    {([7, 30] as const).map((n) => (
-                      <button
-                        key={n}
-                        disabled={busy}
-                        aria-pressed={days === n}
-                        className={`nre-search-period ${button} ${days === n ? "bg-blue-600 text-white" : ""}`}
-                        onClick={() => chooseDays(n)}
-                      >
-                        Last {n} days
-                      </button>
-                    ))}
-                    <button
-                      disabled={busy}
-                      aria-pressed={days === "custom"}
-                      className={`nre-search-period ${button} ${days === "custom" ? "bg-blue-600 text-white" : ""}`}
-                      onClick={() => chooseDays("custom")}
-                    >
-                      Custom dates
-                    </button>
-                  </div>
-                  {days !== "custom" && (
-                    <div className="mt-3 w-full">{refreshControl}</div>
-                  )}
+                <div className="flex w-full flex-wrap items-end gap-3">
+                  <DateRangePicker openRequest={calendarRequest} label="Search Console date range" timezone="America/Los_Angeles" maxIso={view?.maxDate||gscDateBounds().maxDate} minIso={view?.minDate} maxDays={90} disabled={busy}
+                    value={days==="custom"?{startIso:start,endIso:end}:gscPeriods(days).current}
+                    validate={range=>{try{gscPeriods(range);return ""}catch(e){return e instanceof Error?e.message:"Choose valid dates."}}}
+                    note="Up to 90 days · Search Console data ends at least three days ago. Compared with the preceding equal-length period."
+                    onApply={async range=>{setDays("custom");setStart(range.startIso);setEnd(range.endIso);await refresh(true,{days:"custom",start:range.startIso,end:range.endIso});}} />
+                  {refreshControl}
                 </div>
               )}
             </div>
-            {selected.connected && selected.siteUrl && days === "custom" && (
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <WizardDatePicker
-                  openRequest={calendarRequest}
-                  label="From"
-                  showYear
-                  placeholder="Choose start date"
-                  value={start}
-                  minIso={view?.minDate}
-                  maxIso={view?.maxDate}
-                  disabled={busy}
-                  onChange={(value) => {
-                    setStart(value);
-                    setError("");
-                    setNotice("");
-                  }}
-                />
-                <WizardDatePicker
-                  label="To"
-                  showYear
-                  placeholder="Choose end date"
-                  value={end}
-                  minIso={start || view?.minDate}
-                  maxIso={view?.maxDate}
-                  disabled={busy}
-                  onChange={(value) => {
-                    setEnd(value);
-                    setError("");
-                    setNotice("");
-                  }}
-                />
-              </div>
-            )}
-            {days === "custom" && (
-              <div className="mt-3">{refreshControl}</div>
-            )}
             {selected.connected && selected.siteUrl && (
               <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-dash-border pt-3 text-xs text-dash-ink-secondary">
                 <span className="break-all">

@@ -1,4 +1,5 @@
 "use client";
+import { DateRangePicker } from "@/components/date-range-picker";
 import { useCalendarPlacement } from "./use-calendar-placement";
 import { formatClientCalendarDate } from "@/lib/client-date-format";
 
@@ -79,8 +80,10 @@ export interface WizardDateRangeFieldsProps {
   openRequest?: number;
   startIso: string; endIso: string; minIso?: string; maxIso?: string;
   onStartChange: (iso: string) => void; onEndChange: (iso: string) => void;
+  onRangeChange?: (range:{startIso:string;endIso:string})=>void;
+  timezone?:string;
   startLabel?: string; endLabel?: string;
 }
-export function WizardDateRangeFields({currency,startIso,endIso,minIso,maxIso,onStartChange,onEndChange,startLabel="Start date",endLabel="End date"}:WizardDateRangeFieldsProps){
-  return <div className="grid gap-3 sm:grid-cols-2"><WizardDatePicker currency={currency} label={startLabel} value={startIso} minIso={minIso} maxIso={maxIso} onChange={onStartChange}/><WizardDatePicker currency={currency} label={endLabel} value={endIso} minIso={minIso} maxIso={maxIso} onChange={onEndChange}/></div>;
+export function WizardDateRangeFields({startIso,endIso,minIso,maxIso,onStartChange,onEndChange,onRangeChange,timezone,startLabel="Start date",endLabel="End date"}:WizardDateRangeFieldsProps){
+  return <DateRangePicker timezone={timezone} label={`${startLabel} – ${endLabel}`} value={{startIso,endIso}} minIso={minIso} maxIso={maxIso??new Date().toISOString().slice(0,10)} maxDays={366} applyLabel="Apply dates" note={minIso?`Available source dates: ${minIso} – ${maxIso??"today"}. Up to 366 days per range.`:"Choose a reporting period of up to 366 days."} onApply={range=>{if(onRangeChange)onRangeChange(range);else{onStartChange(range.startIso);onEndChange(range.endIso);}}}/>;
 }

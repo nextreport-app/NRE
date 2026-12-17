@@ -32,7 +32,7 @@ import {
 } from "./performance-presentation";
 import { PerformanceBackLink } from "./performance-back-link";
 import { PerformancePageHeader } from "./performance-page-header";
-import { WizardDatePicker } from "./report-upload-wizard/ui/wizard-date-picker";
+import { DateRangePicker } from "./date-range-picker";
 import { reportCalendarYesterday } from "@/lib/nre/report-period-selection";
 import { WebsiteMetricChange } from "./website-metric-change";
 import {
@@ -88,8 +88,7 @@ interface View {
     refreshing: boolean;
   }>;
 }
-const periodButton =
-  "min-h-11 cursor-pointer whitespace-nowrap rounded-lg border border-dash-border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-dash-accent disabled:opacity-50";
+
 const labels: Record<WebsiteMetric, string> = {
   activeUsers: "Active users",
   eventCount: "Event count",
@@ -136,7 +135,6 @@ function WebsiteDashboardView({
 }) {
   const clientId = initialClientId;
   const cache = usePerformanceCache();
-  const [calendarRequest, setCalendarRequest] = useState(0);
   const [applied, setApplied] = useState<PerformancePeriod>({ days: 30 });
   const [storedView, setView] = useState<View | null>(()=>cache.peekRead<View>(`/api/website-overview${clientId ? `?clientId=${encodeURIComponent(clientId)}` : ""}`)??null),
     [search, setSearch] = useState(""),
@@ -510,101 +508,14 @@ function WebsiteDashboardView({
                   Generate Analytics Report ↗
                 </Link>
               )}
-            <div className="flex w-full flex-wrap items-center gap-2">
-              <div
-                className="flex max-w-full flex-wrap gap-2"
-                role="group"
-                aria-label="Website period"
-              >
-                {([7, 30] as const).map((n) => (
-                  <button
-                    key={n}
-                    className={`nre-website-period ${periodButton} ${days === n ? "bg-blue-600 text-white" : "text-dash-ink-secondary hover:text-dash-ink"}`}
-                    aria-pressed={days === n}
-                    disabled={busy}
-                    onClick={() => {
-                      setNotice("");
-                      setError("");
-                      setDays(n);
-                    }}
-                  >
-                    Last {n} days
-                  </button>
-                ))}
-                <button
-                  className={`nre-website-period ${periodButton} ${days === "custom" ? "bg-blue-600 text-white" : "text-dash-ink-secondary hover:text-dash-ink"}`}
-                  aria-pressed={days === "custom"}
-                  disabled={busy}
-                  onClick={() => {
-                    setDays("custom");
-                    setCalendarRequest((v) => v + 1);
-                    setError("");
-                    setNotice("");
-                    if (!customStart) {
-                      const range =
-                        data?.currentPeriod ??
-                        (propertyTimezone
-                          ? websitePeriods(
-                              days === "custom" ? 30 : days,
-                              propertyTimezone,
-                            ).currentPeriod
-                          : null);
-                      setCustomStart(range?.startIso ?? "");
-                      setCustomEnd(range?.endIso ?? "");
-                    }
-                  }}
-                >
-                  Custom dates
-                </button>
-              </div>
-              {days !== "custom" && <div className="mt-3 w-full">{refreshControl}</div>}
+            <div className="flex w-full flex-wrap items-end gap-3">
+              <DateRangePicker label="Website date range" timezone={propertyTimezone||"UTC"} maxIso={latestCompletedDate||reportCalendarYesterday(new Date(),"UTC")} maxDays={90} disabled={busy}
+                value={days==="custom"?{startIso:customStart,endIso:customEnd}:websitePeriods(days,propertyTimezone||"UTC").currentPeriod}
+                note="Up to 90 completed days · compared with the preceding equal-length period."
+                onApply={async range=>{setDays("custom");setCustomStart(range.startIso);setCustomEnd(range.endIso);await refresh(true,{days:"custom",start:range.startIso,end:range.endIso});}} />
+              {refreshControl}
             </div>
           </div>
-          {days === "custom" && (
-            <div
-              role="group"
-              aria-label="Custom website dates"
-              className="mt-4 border-t border-dash-border pt-4"
-            >
-              <div className="grid max-w-2xl grid-cols-1 gap-3 sm:grid-cols-2">
-                <WizardDatePicker
-                  showYear
-                  openRequest={calendarRequest}
-                  label="From"
-                  placeholder="Select start date"
-                  disabled={busy}
-                  value={customStart}
-                  maxIso={latestCompletedDate}
-                  onChange={(value) => {
-                    setCustomStart(value);
-                    setError("");
-                    setNotice("");
-                  }}
-                />
-                <WizardDatePicker
-                  showYear
-                  label="To"
-                  placeholder="Select end date"
-                  disabled={busy}
-                  value={customEnd}
-                  minIso={customStart || undefined}
-                  maxIso={latestCompletedDate}
-                  onChange={(value) => {
-                    setCustomEnd(value);
-                    setError("");
-                    setNotice("");
-                  }}
-                />
-              </div>
-              <p className="mt-3 text-xs text-dash-ink-secondary">
-                Up to 90 completed days · compared with the preceding
-                equal-length period.
-              </p>
-            </div>
-          )}
-          {days === "custom" && (
-            <div className="mt-3">{refreshControl}</div>
-          )}
           {selected?.propertyId && connected && (
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-dash-border pt-3 text-xs text-dash-ink-secondary">
               <span>
