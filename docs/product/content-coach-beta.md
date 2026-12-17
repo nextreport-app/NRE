@@ -35,19 +35,20 @@ Meta app approval and actual metric availability remain external launch gates.
   owned observations, checks source version, validates output and limits calls to
   10/hour per user. Uses existing provider keys/deadlines; provider failure does not
   block the evidence brief. There are no automatic AI calls.
-- Copyable experiment brief. Creative drafts and business context are not persisted;
-  refresh does not recover them. Source observations retain their existing storage.
+- Copyable experiment brief, plus a [persistent journal](content-coach-journal.md).
+  Explicitly saved plans retain business context, goals, drafts and frozen evidence.
+  Unsaved form edits still require saving; they are not automatically persisted.
 
-## Next milestone before calling this a learning loop
+## Learning-loop progress
 
-Build a dedicated, durable content-experiment journal: confirmed one-change plan,
+The durable, manually reviewed journal is now implemented. Its design covers: confirmed one-change plan,
 linked source posts, frozen age-matched baseline, actual publishing timestamp,
 promotion record, follow-up post and goal-appropriate observations. Wait until
 both observations have comparable maturation. Record decisions and uncertainty,
 not automatic causal lift. Ownership, revision conflicts, deletion and expiry must
 be tested. Do not reuse CRM outcome fields for social interactions.
 
-Then add account goals/constraints, feedback on impractical recommendations,
+Next add automated age-window capture/reminders, deeper account goals/constraints, feedback on impractical recommendations,
 website activation/purchase instrumentation, and explicit attribution. Ads and
 organic data need distinct interpretation. Do not promise virality or profit.
 

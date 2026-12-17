@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({
-  prisma: { socialContentObservation: { findMany: vi.fn() } },
+  prisma: {
+    socialContentObservation: { findMany: vi.fn() },
+    socialProperty: { findFirst: vi.fn() },
+    performanceExperiment: { findMany: vi.fn() },
+  },
 }));
 vi.mock("@/lib/social/service", () => ({
   ownedSocialProperty: vi.fn(),
@@ -71,6 +75,12 @@ beforeEach(() => {
       }),
     })) as never,
   );
+  vi.mocked(prisma.socialProperty.findFirst).mockResolvedValue({
+    id: "owned-page",
+    pageId: "123",
+    instagramId: "456",
+  } as never);
+  vi.mocked(prisma.performanceExperiment.findMany).mockResolvedValue([]);
   vi.mocked(callAI).mockResolvedValue(JSON.stringify(plan));
 });
 afterEach(() => vi.useRealTimers());
@@ -99,7 +109,7 @@ it("rejects cross-origin writes and fabricated analysis fields", async () => {
 it("recomputes evidence from owned observations and returns only validated creative output", async () => {
   const response = await POST(request(), context);
   expect(response.status).toBe(200);
-  expect(await response.json()).toEqual({ plan });
+  expect(await response.json()).toEqual({ plan, lessonsUsed: 0 });
   expect(response.headers.get("cache-control")).toBe("private, no-store");
   expect(prisma.socialContentObservation.findMany).toHaveBeenCalledWith(
     expect.objectContaining({

@@ -1,3 +1,4 @@
+import { recentCoachLessons } from "@/lib/social/coach-store";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
@@ -98,9 +99,16 @@ export async function POST(
         "The evidence changed or is not ready. Refresh content and review the comparison first.",
         409,
       );
+    const lessons = await recentCoachLessons(
+      property.id,
+      session.user.id,
+      data.platform,
+      data.goal,
+    );
     const text = await callAI(
       contentPlanPrompt({
         business: data.business,
+        lessons,
         goal: data.goal,
         format: brief.finding.post.format,
         caption: brief.finding.post.caption,
@@ -115,7 +123,7 @@ export async function POST(
       );
     await confirmSocialProperty(property);
     return NextResponse.json(
-      { plan },
+      { plan, lessonsUsed: lessons.length },
       { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (error) {

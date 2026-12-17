@@ -26,7 +26,7 @@ export const CONTENT_GOALS: Record<
 const finite = (n: number | null | undefined): n is number =>
   typeof n === "number" && Number.isFinite(n) && n >= 0;
 export function contentGoalValue(
-  post: SocialContent,
+  post: Pick<SocialContent, "metrics">,
   goal: ContentGoal,
 ): number | null {
   const reach = post.metrics.reach;

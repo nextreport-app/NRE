@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import type { SocialContent } from "@/lib/social/model";
+import { CoachJournal, SaveCoachExperiment } from "./coach-journal";
+import type { SocialPlatform, SocialContent } from "@/lib/social/model";
 import {
   buildContentBrief,
   CONTENT_GOALS,
@@ -16,12 +17,17 @@ export function SocialContentBrief({
   propertyId,
   hasMore,
   partial,
+  platform,
+  loading = false,
 }: {
   items: SocialContent[];
   propertyId: string;
   hasMore: boolean;
   partial: boolean;
+  platform: SocialPlatform;
+  loading?: boolean;
 }) {
+  const [savedBusiness, setSavedBusiness] = useState("");
   const [goal, setGoal] = useState<ContentGoal>("engagement");
   const [clock, setClock] = useState(() => Date.now());
   useEffect(() => {
@@ -75,16 +81,22 @@ export function SocialContentBrief({
         lifetime totals and may combine paid and organic activity. Promotion
         spend and audience exposure are not controlled.
       </p>
-      {brief.finding ? (
+      {loading ? (
+        <p role="status" className="mt-4 text-sm">
+          Loading content evidence…
+        </p>
+      ) : brief.finding ? (
         <ContentFindingPanel
           key={JSON.stringify([
             propertyId,
+            savedBusiness,
             goal,
             brief.finding.post.id,
             brief.finding.post.observedAt,
             brief.finding.value,
             brief.finding.baseline,
           ])}
+          initialBusiness={savedBusiness}
           finding={brief.finding}
           goal={goal}
           propertyId={propertyId}
@@ -106,10 +118,21 @@ export function SocialContentBrief({
           </p>
         </div>
       )}
+      <CoachJournal
+        key={`${propertyId}:${platform}`}
+        propertyId={propertyId}
+        platform={platform}
+        items={items}
+        onUseContext={(business, goal) => {
+          setSavedBusiness(business);
+          setGoal(goal);
+        }}
+      />
     </section>
   );
 }
 function ContentFindingPanel({
+  initialBusiness,
   finding,
   goal,
   propertyId,
@@ -117,6 +140,7 @@ function ContentFindingPanel({
   next,
   measure,
 }: {
+  initialBusiness: string;
   finding: ContentFinding;
   goal: ContentGoal;
   propertyId: string;
@@ -124,7 +148,7 @@ function ContentFindingPanel({
   next: string;
   measure: string;
 }) {
-  const [business, setBusiness] = useState("");
+  const [business, setBusiness] = useState(initialBusiness);
   const [plan, setPlan] = useState<ContentPlan | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -312,9 +336,9 @@ function ContentFindingPanel({
             />
           </label>
           <p className="mt-2 text-xs text-dash-ink-secondary">
-            Uses this business description and the reference caption to create
-            an AI draft. Review claims and wording before publishing. Nothing is
-            posted automatically.
+            Uses this business description, the reference caption and saved
+            reviews for this goal to create an AI draft. Review claims and
+            wording before publishing. Nothing is posted automatically.
           </p>
           <button
             type="button"
@@ -354,6 +378,18 @@ function ContentFindingPanel({
             </p>
           </div>
         )}
+        <SaveCoachExperiment
+          propertyId={propertyId}
+          finding={finding}
+          goal={goal}
+          contentIds={contentIds}
+          business={business}
+          onBusinessChange={(value) => {
+            setBusiness(value);
+            setPlan(null);
+          }}
+          draft={plan}
+        />
         <button
           type="button"
           className={`${socialButton} mt-4`}
