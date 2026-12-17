@@ -27,7 +27,7 @@ if (process.env.GUARDIAN_CHECKS_FAILED === 'true') {
     labels: [GUARDIAN_LABEL, 'agent:repair-ready'],
   });
 }
-const secret = process.env.QUALITY_AGENT_READ_TOKEN;
+const secret = process.env.QUALITY_AGENT_READ_TOKEN?.trim();
 if (!secret) { console.log('Production incident intake is disabled; no feed credential supplied.'); process.exit(0); }
 const origin = new URL(process.env.NEXTREPORT_APP_ORIGIN || 'https://nextreport.in');
 if (origin.protocol !== 'https:' || origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash) throw new Error('Use an HTTPS application origin only');

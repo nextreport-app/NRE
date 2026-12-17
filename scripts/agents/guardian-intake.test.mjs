@@ -13,11 +13,12 @@ if(url.hostname==='api.github.com'){
  if(url.pathname.endsWith('/issues'))return new Response(JSON.stringify([{body:'<!-- nextreport-incident:cexistingincident123456789 -->'}]));
 }
 if(url.hostname==='nextreport.in'){
+ if(options.headers.Authorization!=='Bearer synthetic-feed-token')throw Error('Feed credential must be normalized');
  if(options.redirect!=='error')throw Error('Feed redirects must not forward the credential');
  return new Response(JSON.stringify({incidents:[{id:'cexistingincident123456789',kind:'CSV_MISMATCH',platform:'META',reportType:'WEEKLY',signalCodes:['CPC']},{id:'cnewincidentreference12345',kind:'CSV_MISMATCH',state:'QUEUED',platform:'META',reportType:'MONTHLY',diagnosticProfile:{version:1,rowCount:30,signalCount:1,missingReportValues:true},signalCodes:['CPC','private-name'],userId:'private-user',message:'private-message',csvDisplay:'$12345'}],nextCursor:null}));
 }
 throw Error('Unexpected network destination')};`);
-  const run=spawnSync(process.execPath,['--import',preload,resolve('scripts/agents/guardian-intake.mjs')],{encoding:'utf8',timeout:10000,env:{...process.env,TEST_POSTS:output,GITHUB_REPOSITORY:'synthetic/repository',GH_TOKEN:'synthetic-token',QUALITY_AGENT_READ_TOKEN:'synthetic-feed-token',AUTO_INVESTIGATE:'true',GUARDIAN_CHECKS_FAILED:'true',GITHUB_SHA:'a'.repeat(40),GITHUB_RUN_ID:'123'}});
+  const run=spawnSync(process.execPath,['--import',preload,resolve('scripts/agents/guardian-intake.mjs')],{encoding:'utf8',timeout:10000,env:{...process.env,TEST_POSTS:output,GITHUB_REPOSITORY:'synthetic/repository',GH_TOKEN:'synthetic-token',QUALITY_AGENT_READ_TOKEN:'  synthetic-feed-token\r\n',AUTO_INVESTIGATE:'true',GUARDIAN_CHECKS_FAILED:'true',GITHUB_SHA:'a'.repeat(40),GITHUB_RUN_ID:'123'}});
   assert.equal(run.status,0,run.stderr);
   const posts=JSON.parse(readFileSync(output,'utf8'));assert.equal(posts.length,2);
   assert.ok(posts.find(p=>p.title.includes('Reporting regression')).labels.includes('agent:repair-ready'));

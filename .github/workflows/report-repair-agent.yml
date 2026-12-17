@@ -92,7 +92,7 @@ jobs:
             if (!item) { core.info('No approved repair queued.'); return; }
             const prs = (await github.rest.pulls.list({...repo,state:'open',per_page:100})).data;
             if (prs.some(p=>p.head.ref.startsWith(`agent/repair-${item.number}-`))) { core.info('An open repair PR already exists.'); return; }
-            const workerToken=process.env.QUALITY_AGENT_WORKER_TOKEN;
+            const workerToken=process.env.QUALITY_AGENT_WORKER_TOKEN?.trim();
             if(!workerToken){core.setFailed('Configure QUALITY_AGENT_WORKER_TOKEN before activating paid repair.');return;}
             const origin=new URL(process.env.NEXTREPORT_APP_ORIGIN||'https://nextreport.in');
             if(origin.protocol!=='https:'||origin.pathname!=='/'||origin.search||origin.hash||origin.username||origin.password)throw new Error('Invalid application origin');
@@ -279,7 +279,7 @@ jobs:
             const success=process.env.RESULT==='success';
             const origin=new URL(process.env.NEXTREPORT_APP_ORIGIN||'https://nextreport.in');
             if(origin.protocol!=='https:'||origin.pathname!=='/'||origin.search||origin.hash||origin.username||origin.password)throw new Error('Invalid application origin');
-            const response=await fetch(new URL('/api/internal/quality-recovery',origin),{method:'POST',headers:{Authorization:`Bearer ${process.env.QUALITY_AGENT_WORKER_TOKEN}`,'Content-Type':'application/json'},body:JSON.stringify({action:'result',runId:String(context.runId),runAttempt:Number(process.env.GITHUB_RUN_ATTEMPT||1),state:success?'FIX_PROPOSED':'NEEDS_REVIEW',...(success?{prNumber:Number(process.env.PR_NUMBER)}:{})}),redirect:'error',signal:AbortSignal.timeout(30000)});
+            const response=await fetch(new URL('/api/internal/quality-recovery',origin),{method:'POST',headers:{Authorization:`Bearer ${process.env.QUALITY_AGENT_WORKER_TOKEN?.trim()}`,'Content-Type':'application/json'},body:JSON.stringify({action:'result',runId:String(context.runId),runAttempt:Number(process.env.GITHUB_RUN_ATTEMPT||1),state:success?'FIX_PROPOSED':'NEEDS_REVIEW',...(success?{prNumber:Number(process.env.PR_NUMBER)}:{})}),redirect:'error',signal:AbortSignal.timeout(30000)});
             if(!response.ok)throw new Error(`Could not update customer recovery status (${response.status})`);
 
             await github.rest.issues.addLabels({...context.repo,issue_number,labels:[success?'agent:needs-review':'agent:needs-attention']});

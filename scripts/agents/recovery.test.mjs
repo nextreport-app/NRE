@@ -13,6 +13,7 @@ test('deployment monitor requires both a merged fix and production ancestry befo
 const scenario=process.env.SCENARIO;globalThis.fetch=async(input,options={})=>{
  const url=new URL(String(input));let data;
  if(url.hostname==='nextreport.in'){
+ const expected=url.pathname.endsWith('quality-incidents')?'Bearer synthetic-read':'Bearer synthetic-worker';if(options.headers.Authorization!==expected)throw Error('Credential must be normalized');
   if(url.pathname.endsWith('quality-incidents'))data={incidents:[{id:'cincidentreference123456789',state:'FIX_PROPOSED',fixPrNumber:123}],nextCursor:null};
   else if(options.method==='POST'){writeFileSync(process.env.POSTS,JSON.stringify([JSON.parse(options.body)]));data={updated:true}}
   else data={production:scenario!=='preview',revision:'b'.repeat(40)};
@@ -20,7 +21,7 @@ const scenario=process.env.SCENARIO;globalThis.fetch=async(input,options={})=>{
   data=url.pathname.includes('/compare/')?{status:scenario}:{merged:true,merge_commit_sha:'a'.repeat(40)};
  }else throw Error('Unexpected external request');
  return new Response(JSON.stringify(data));};`);
-   const result=spawnSync(process.execPath,['--import',preload,resolve('scripts/agents/recovery-deployment-sync.mjs')],{encoding:'utf8',timeout:10000,env:{...process.env,SCENARIO:scenario,POSTS:output,GH_TOKEN:'synthetic',GITHUB_REPOSITORY:'synthetic/repository',QUALITY_AGENT_READ_TOKEN:'synthetic-read',QUALITY_AGENT_WORKER_TOKEN:'synthetic-worker'}});
+   const result=spawnSync(process.execPath,['--import',preload,resolve('scripts/agents/recovery-deployment-sync.mjs')],{encoding:'utf8',timeout:10000,env:{...process.env,SCENARIO:scenario,POSTS:output,GH_TOKEN:'synthetic',GITHUB_REPOSITORY:'synthetic/repository',QUALITY_AGENT_READ_TOKEN:' synthetic-read\n',QUALITY_AGENT_WORKER_TOKEN:' synthetic-worker\r\n'}});
    assert.equal(result.status,0,result.stderr);const posts=JSON.parse(readFileSync(output,'utf8'));assert.equal(posts.length,scenario==='ahead'?1:0);if(posts.length)assert.equal(posts[0].revision,'b'.repeat(40));
   }finally{rmSync(dir,{recursive:true,force:true})}
  }

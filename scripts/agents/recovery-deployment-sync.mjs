@@ -1,5 +1,5 @@
 /** A merged PR is insufficient: confirm its commit is in the actual production revision. */
-const repo=process.env.GITHUB_REPOSITORY,readToken=process.env.QUALITY_AGENT_READ_TOKEN,workerToken=process.env.QUALITY_AGENT_WORKER_TOKEN,gh=process.env.GH_TOKEN;
+const repo=process.env.GITHUB_REPOSITORY,readToken=process.env.QUALITY_AGENT_READ_TOKEN?.trim(),workerToken=process.env.QUALITY_AGENT_WORKER_TOKEN?.trim(),gh=process.env.GH_TOKEN;
 if(!readToken||!workerToken){console.log('Recovery deployment sync is not configured.');process.exit(0)}
 if(!/^[\w.-]+\/[\w.-]+$/.test(repo??'')||!gh)throw new Error('Invalid repository context');
 const origin=new URL(process.env.NEXTREPORT_APP_ORIGIN||'https://nextreport.in');if(origin.protocol!=='https:'||origin.pathname!=='/'||origin.search||origin.hash||origin.username||origin.password)throw new Error('HTTPS application origin required');
