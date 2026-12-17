@@ -53,7 +53,7 @@ export function SiteChromeFooter() {
             <FooterLinkColumn title={footer.company} links={companyLinks} />
             <FooterLinkColumn title={footer.legal} links={legalLinks} />
 
-            <div>
+            <div className="col-span-2 sm:col-span-1">
               <h3 className="text-sm font-semibold text-ink">{footer.connect}</h3>
               <a
                 href={`mailto:${SUPPORT_EMAIL}`}

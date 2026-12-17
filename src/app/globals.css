@@ -1933,3 +1933,11 @@ html[data-site-theme="light"] .nre-brand-theme main .nre-bottom-cta h2 .nre-mark
 /* Separate monthly budget oversight from performance comparisons. */
 .nre-budget-panel { background: #fff9ed; border-color: #e8d6af; }
 html:not([data-site-theme="light"]) .nre-budget-panel { background: #29251e; border-color: #665536; }
+
+/* Social brands stay compact, recognizable and keyboard accessible in both footers. */
+.nre-footer-socials .nre-footer-social-link {display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid #adbfda;border-radius:50%;background:transparent;transition:background-color .15s,border-color .15s,transform .15s;}
+html[data-site-theme] .nre-colored-footer .nre-footer-main .nre-footer-social-link:hover {background:#dceaff;border-color:#1769d2;text-decoration:none;transform:translateY(-2px);}
+html[data-site-theme="dark"] .nre-colored-footer .nre-footer-main .nre-footer-social-link {border-color:#526987;}
+html[data-site-theme="dark"] .nre-colored-footer .nre-footer-main .nre-footer-social-link:hover {background:#223d5e;border-color:#8cc2ff;}
+@media(max-width:700px){.nre-footer-socials .nre-footer-social-link {width:44px;height:44px;}}
+@media(prefers-reduced-motion:reduce){.nre-footer-socials .nre-footer-social-link {transition:none;}.nre-footer-socials .nre-footer-social-link:hover {transform:none!important;}}
