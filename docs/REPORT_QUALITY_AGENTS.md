@@ -2,6 +2,14 @@
 
 > Updated customer recovery, automatic intake, worker credentials and daily allowance: [Customer report recovery](CUSTOMER_REPORT_RECOVERY.md). The original rollout below describes the initial manual approval flow.
 
+## Hostinger connection checks
+
+`Quality feed failed (401)` means the incident endpoint rejected the workflow credential. It is separate from GitHub Action runtime deprecation warnings. Keep `QUALITY_AGENT_READ_TOKEN` identical in GitHub Actions and the active Hostinger production environment; `QUALITY_AGENT_WORKER_TOKEN` is a different, stronger credential and must also match its own counterpart.
+
+Run **Report Repair Agent → Run workflow → diagnostics_only=true** for a read-only connection check. This mode skips intake mutations, issue claiming, model execution, publishing and status changes. It checks only GitHub issue GET access, incident feed GET authentication and recovery GET authentication. Errors become sanitized workflow annotations; no response bodies or secrets are logged.
+
+When a GitHub secret needs synchronizing, `scripts/deploy/hostinger-export-quality-token.cjs` can be run in the Hostinger root console. It verifies the saved token against both loopback and public GET endpoints, then writes an exclusive owner-only file under `/home/nextreport-transfer/`. It does not print the token, rotate it, restart the app, invoke jobs or consume repair quota. Copy the file privately into the matching GitHub Actions secret and delete the server/local transfer copies afterward. Default exports the read token; `--worker` exports the worker token only when it needs synchronizing. Existing transfer files are never overwritten.
+
 ## What is implemented
 
 Two separate workflows support reporting reliability. They do not run a growth campaign or replace customer support staff.
@@ -43,7 +51,7 @@ Passing a gate is evidence for the tested case, not a guarantee for all possible
 The repository configuration is ready for review, but scheduled AI work is disabled until enabled explicitly. Setting these up does not use the owner's ChatGPT subscription credentials.
 
 1. Merge and deploy the code/migration through the normal release process. Confirm the private table and read-only route exist.
-2. Generate a new random token locally, at least 32 characters. Add it as `QUALITY_AGENT_READ_TOKEN` in Vercel and as the same-named GitHub Actions secret. Do not paste it into chat or use CRON_SECRET. The Vercel runtime needs redeployment after an environment change.
+2. Generate a new random token locally, at least 32 characters. Add it as `QUALITY_AGENT_READ_TOKEN` in Hostinger’s production environment and as the same-named GitHub Actions secret. Do not paste it into chat or use CRON_SECRET. Restart the Hostinger service after changing its environment. Changing only the GitHub secret requires no app restart.
 3. In GitHub repository Settings → Actions, permit Actions to create pull requests, and provide the workflow's scoped issue/content/PR permissions. Protect main: required review and CI. The repair workflow never calls merge.
 4. Add repository variable `NEXTREPORT_GUARDIAN_ENABLED=true`. Optional `NEXTREPORT_APP_ORIGIN=https://nextreport.in` (an HTTPS origin only). Manually run Quality Guardian first. This runs tests, reads the redacted feed if the secret exists, and creates at most ten new issues per intake run. Missing feed credentials skip production intake with an explicit message; missing/invalid configured credentials fail the intake visibly.
 5. Create a separate OpenAI API project/key for repair, with suitable service-account permissions, usage monitoring and spending controls supported by that account. Add **GitHub secret** `NEXTREPORT_REPAIR_OPENAI_API_KEY`. API billing is separate from the $20 ChatGPT plan. Set optional repository variable `NEXTREPORT_REPAIR_MODEL` to choose an available API model explicitly. Otherwise the CLI uses its configured/default model; verify current availability and price for the pinned CLI before activation. No specific token/dollar allowance is guaranteed by this repository.
@@ -68,4 +76,4 @@ No private CSV upload or permission to expose customer data to a model is implie
 
 `npm run test:quality-agents` tests classification, deduplication, missing/skipped coverage, failure isolation, feed access/redaction, protected paths and a real synthetic Git worktree repair: its new regression fails on baseline and passes on the patch. It also rejects a candidate without a working fix. No OpenAI call, email, GitHub issue, ad-provider request or production connection is needed.
 
-Run the reporting-accuracy, report-choices, objective-regression and API-route suites plus TypeScript and the production build. A real GitHub/model/Vercel end-to-end rehearsal remains required after the owner configures service credentials; local simulation does not prove those services are connected.
+Run the reporting-accuracy, report-choices, objective-regression and API-route suites plus TypeScript and the production build. A real GitHub/model/Hostinger end-to-end rehearsal remains required after the owner configures service credentials; local simulation does not prove those services are connected.
