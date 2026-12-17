@@ -1,3 +1,4 @@
+import { ReportingDesk } from "@/components/reporting-desk";
 import { ClientDateInput } from "@/components/client-date-input";
 import {automationHref} from "@/lib/report-schedules/navigation";
 import Link from "next/link";
@@ -30,6 +31,8 @@ export default async function ReportsPage({
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
   const sp = await searchParams;
+  const legacyLibrary = !sp.tab && [sp.client,sp.q,sp.type,sp.from,sp.to,sp.page,sp.resumeReport].some(Boolean);
+  if ((!sp.tab && !legacyLibrary && !sp.task) || sp.tab === "todo") return <ReportingDesk userId={session.user.id} search={sp}/>;
   const scheduled = sp.tab === "scheduled";
   const automation = sp.tab === "automation";
   const choosing = sp.task === "create";
@@ -144,6 +147,7 @@ export default async function ReportsPage({
       });
   const pageHref = (n: number) => {
     const params = new URLSearchParams({
+      tab: "library",
       ...(q ? { q } : {}),
       ...(type ? { type } : {}),
       ...(from ? { from: sp.from } : {}),
@@ -198,7 +202,7 @@ export default async function ReportsPage({
           <strong>{activeClient?.accountName}</strong>
           <Link
             className="text-sm text-dash-accent underline"
-            href={automation ? "/reports?tab=automation" : "/reports"}
+            href={automation ? "/reports?tab=automation" : "/reports?tab=library"}
           >
             All clients
           </Link>
@@ -207,7 +211,7 @@ export default async function ReportsPage({
       {choosing ? (
         <>
           <Link
-            href="/reports"
+            href="/reports?tab=library"
             className="mb-4 inline-block text-sm text-dash-accent"
           >
             ← Back to report library
@@ -249,6 +253,7 @@ export default async function ReportsPage({
               ? (sp.view as InboxView)
               : "todo"
           }
+          clientId={selectedClient || undefined}
           initialQuery={q}
           initialPage={requested}
         />
@@ -258,6 +263,7 @@ export default async function ReportsPage({
             className="nre-report-library-search mb-4 flex flex-wrap gap-2"
             method="get"
           >
+            <input type="hidden" name="tab" value="library"/>
             {selectedClient && (
               <input type="hidden" name="client" value={selectedClient} />
             )}
@@ -323,8 +329,8 @@ export default async function ReportsPage({
               <Link
                 href={
                   selectedClient
-                    ? `/reports?client=${encodeURIComponent(selectedClient)}`
-                    : "/reports"
+                    ? `/reports?tab=library&client=${encodeURIComponent(selectedClient)}`
+                    : "/reports?tab=library"
                 }
                 className={button}
               >

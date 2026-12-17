@@ -1,3 +1,8 @@
+import { randomUUID } from "node:crypto";
+import {
+  completeReportingTask,
+  undoReportingCompletion,
+} from "@/lib/reporting-desk/actions";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
@@ -14,6 +19,22 @@ const bodySchema = z.discriminatedUnion("action", [
     .object({ action: z.literal("save"), settings: reminderSettingsSchema })
     .strict(),
   z.object({ action: z.literal("sent") }).strict(),
+  z
+    .object({
+      action: z.literal("done"),
+      cycleToken: z.string().min(1).max(100),
+      sentOn: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .optional(),
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal("undo"),
+      completionId: z.string().min(1).max(100),
+    })
+    .strict(),
   z.object({ action: z.literal("toggle"), enabled: z.boolean() }).strict(),
 ]);
 export async function POST(
@@ -31,6 +52,25 @@ export async function POST(
         { error: body.error.issues[0]?.message ?? "Invalid reminder" },
         { status: 400 },
       );
+    if (body.data.action === "done")
+      return NextResponse.json({
+        ok: true,
+        ...(await completeReportingTask(
+          id,
+          session.user.id,
+          body.data.cycleToken,
+          body.data.sentOn,
+        )),
+      });
+    if (body.data.action === "undo")
+      return NextResponse.json({
+        ok: true,
+        ...(await undoReportingCompletion(
+          id,
+          session.user.id,
+          body.data.completionId,
+        )),
+      });
     if (body.data.action === "save")
       await saveReminder(id, session.user.id, body.data.settings);
     else {
@@ -40,7 +80,11 @@ export async function POST(
       else
         await prisma.reportReminder.updateMany({
           where: { clientId: id },
-          data: { enabled: body.data.enabled, lastCheckedAt: null },
+          data: {
+            enabled: body.data.enabled,
+            lastCheckedAt: null,
+            cycleToken: randomUUID(),
+          },
         });
     }
     return NextResponse.json({ ok: true });

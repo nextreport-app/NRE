@@ -92,3 +92,8 @@ describe("private owner report inbox", () => {
     );
   });
 });
+
+it("filters a selected client by ID without losing owner scope",async()=>{
+ await GET(request("?client=client-id"));
+ expect(prisma.scheduledReportRun.findMany).toHaveBeenCalledWith(expect.objectContaining({where:expect.objectContaining({schedule:{client:{userId:"owner",id:"client-id"}}})}));
+});

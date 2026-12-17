@@ -25,6 +25,11 @@ export async function saveReminder(
   settings: ReminderSettings,
 ) {
   const client = await ownedReminderClient(clientId, userId);
+  if (
+    settings.expectedCycleToken !== undefined &&
+    settings.expectedCycleToken !== (client.reportReminder?.cycleToken ?? null)
+  )
+    throw new ServiceError("This routine changed. Refresh before saving.", 409);
   const owner = await prisma.user.findUnique({
     where: { id: userId },
     select: { emailVerified: true },
@@ -35,6 +40,8 @@ export async function saveReminder(
       400,
     );
   const data = {
+    reportPlatform: settings.reportPlatform,
+    reportType: settings.reportType,
     enabled: settings.enabled,
     emailEnabled: settings.emailEnabled,
     cadence: settings.cadence,
@@ -57,7 +64,11 @@ export async function saveReminder(
     timezone: settings.timezone,
     leadDays: settings.leadDays,
     nextDueAt: reminderFirstDue(settings),
-    lastCompletedAt: client.lastReportSentAt,
+    lastCompletedAt:
+      client.reportReminder?.reportPlatform === settings.reportPlatform &&
+      client.reportReminder?.reportType === settings.reportType
+        ? client.reportReminder.lastCompletedAt
+        : null,
     cycleToken: randomUUID(),
     configuredAt: new Date(),
     lastCheckedAt: null,
@@ -65,6 +76,8 @@ export async function saveReminder(
   const existing = client.reportReminder;
   if (
     existing &&
+    existing.reportPlatform === data.reportPlatform &&
+    existing.reportType === data.reportType &&
     existing.enabled === data.enabled &&
     existing.emailEnabled === data.emailEnabled &&
     existing.cadence === data.cadence &&
@@ -76,11 +89,23 @@ export async function saveReminder(
     existing.nextDueAt.getTime() === data.nextDueAt.getTime()
   )
     return existing;
-  return prisma.reportReminder.upsert({
-    where: { clientId },
-    create: { clientId, ...data },
-    update: data,
-  });
+  if (existing) {
+    const saved = await prisma.reportReminder.updateMany({
+      where: {
+        clientId,
+        cycleToken: existing.cycleToken,
+        lastCompletedAt: existing.lastCompletedAt,
+      },
+      data,
+    });
+    if (!saved.count)
+      throw new ServiceError(
+        "This routine changed while saving. Refresh and try again.",
+        409,
+      );
+    return { ...existing, ...data };
+  }
+  return prisma.reportReminder.create({ data: { clientId, ...data } });
 }
 export async function markReminderSent(clientId: string, userId: string) {
   await ownedReminderClient(clientId, userId);
@@ -110,16 +135,6 @@ export async function runReportReminders(now = new Date()) {
         where: { clientId: row.clientId, cycleToken: row.cycleToken },
         data: { lastCheckedAt: now },
       });
-      if (
-        row.client.lastReportSentAt &&
-        (!row.lastCompletedAt ||
-          row.client.lastReportSentAt > row.lastCompletedAt)
-      ) {
-        await prisma.$transaction((tx) =>
-          recordReportSent(tx, row.clientId, row.client.lastReportSentAt!),
-        );
-        continue;
-      }
       if (
         !row.emailEnabled ||
         !row.client.user.emailVerified ||

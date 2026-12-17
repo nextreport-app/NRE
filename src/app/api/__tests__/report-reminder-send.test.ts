@@ -41,7 +41,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   m.auth.mockResolvedValue({ user: { id: "owner" } });
   m.report.mockResolvedValue({
-    id: "r",
+    id: "r",platform:"META",reportType:"WEEKLY",createdAt:new Date("2026-11-26T10:00Z"),
     client: { id: "c", userId: "owner", accountName: "Client" },
     requiresApproval: false,
     status: "COMPLETE",
@@ -60,6 +60,7 @@ it("advances the reminder only after an accepted report email", async () => {
     expect.anything(),
     "c",
     expect.any(Date),
+    expect.objectContaining({source:"EMAIL",platform:"META",reportType:"WEEKLY",reportId:"r"}),
   );
   expect(m.update).toHaveBeenCalledWith(
     expect.objectContaining({ where: { id: "r" } }),

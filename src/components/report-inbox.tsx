@@ -39,11 +39,13 @@ export function ReportInbox({
   initialView = "todo",
   initialQuery = "",
   initialPage = 1,
+  clientId,
 }: {
   embedded?: boolean;
   initialView?: InboxView;
   initialQuery?: string;
   initialPage?: number;
+  clientId?: string;
 } = {}) {
   const [data, setData] = useState<View | null>(null),
     [view, setView] = useState<InboxView>(initialView),
@@ -55,7 +57,7 @@ export function ReportInbox({
     [busy, setBusy] = useState<string | null>(null),
     [loading, setLoading] = useState(false),
     [reviewed, setReviewed] = useState<Record<string, string>>({});
-  const inboxHref = `/reports?${new URLSearchParams({ tab: "scheduled", ...(view !== "todo" ? { view } : {}), ...(query ? { q: query } : {}), ...(page > 1 ? { page: String(page) } : {}) })}`;
+  const inboxHref = `/reports?${new URLSearchParams({ tab: "scheduled", ...(clientId?{client:clientId}:{}), ...(view !== "todo" ? { view } : {}), ...(query ? { q: query } : {}), ...(page > 1 ? { page: String(page) } : {}) })}`;
   useEffect(() => {
     if (embedded && window.location.pathname === "/reports")
       window.history.replaceState(window.history.state, "", inboxHref);
@@ -69,7 +71,7 @@ export function ReportInbox({
     setLoading(true);
     try {
       const response = await fetch(
-        `/api/report-inbox?${new URLSearchParams({ view, q: query, page: String(page) })}`,
+        `/api/report-inbox?${new URLSearchParams({ view, q: query, page: String(page), ...(clientId?{client:clientId}:{}) })}`,
         { cache: "no-store" },
       );
       const result = await response.json();
@@ -88,7 +90,7 @@ export function ReportInbox({
     } finally {
       if (version === requestVersion.current) setLoading(false);
     }
-  }, [view, query, page]);
+  }, [view, query, page, clientId]);
   useEffect(() => {
     let active = true;
     const refresh = () =>

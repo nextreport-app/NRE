@@ -93,7 +93,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     await prisma.$transaction(async tx => {
       await tx.report.update({ where: { id: report.id }, data: { emailsSent: { increment: 1 } } });
-      await recordReportSent(tx, report.client.id, new Date());
+      await recordReportSent(tx, report.client.id, new Date(), {source:"EMAIL",platform:report.platform,reportType:report.reportType,reportId:report.id,reportCreatedAt:report.createdAt});
     });
 
     return NextResponse.json({ success: true });

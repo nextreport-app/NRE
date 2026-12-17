@@ -46,17 +46,38 @@ export function ReportReminderSettings({
 }) {
   const router = useRouter();
   const defaultDate = new Date(now);
-  defaultDate.setUTCDate(defaultDate.getUTCDate() + 7);
-  const supported = ["WEEKLY", "FORTNIGHTLY", "MONTHLY_FIXED"];
+
+  const supported = [
+    "WEEKLY",
+    "FORTNIGHTLY",
+    "MONTHLY_FIXED",
+    "CUSTOM",
+    "MONTHLY",
+    "ONCE",
+  ];
   const legacy = !!initial && !supported.includes(initial.cadence);
   const [cadence, setCadence] = useState(
     initial && supported.includes(initial.cadence)
-      ? initial.cadence
+      ? initial.cadence === "CUSTOM" && initial.intervalDays === 30
+        ? "DAYS_30"
+        : initial.cadence
       : initial?.cadence === "MONTHLY"
         ? "MONTHLY_FIXED"
         : "WEEKLY",
   );
-  const intervalDays = cadence === "FORTNIGHTLY" ? 14 : 7;
+  const [customDays, setCustomDays] = useState(initial?.intervalDays ?? 30);
+  const intervalDays =
+    cadence === "FORTNIGHTLY"
+      ? 14
+      : cadence === "WEEKLY"
+        ? 7
+        : cadence === "DAYS_30"
+          ? 30
+          : customDays;
+  const [reportPlatform, setPlatform] = useState(
+    initial?.reportPlatform ?? "META",
+  );
+  const [reportType, setReportType] = useState(initial?.reportType ?? "WEEKLY");
   const [monthDay, setMonthDay] = useState(initial?.monthDay ?? 1);
   const [zone, setZone] = useState(initial?.timezone ?? timezone);
   const [date, setDate] = useState(
@@ -82,9 +103,14 @@ export function ReportReminderSettings({
           zone,
         );
   const firstDate = monthly ? monthlyDate : date;
-  const summary = monthly
-    ? `Remind me on day ${monthDay} of every month. Shorter months use their last day.`
-    : `Remind me ${cadence === "WEEKLY" ? 7 : 14} days after I send a report. The first reminder starts on the date below.`;
+  const summary =
+    cadence === "ONCE"
+      ? "This task closes after one confirmed send."
+      : cadence === "MONTHLY"
+        ? "The next task is due one calendar month after sending; shorter months use their last day."
+        : monthly
+          ? `Remind me on day ${monthDay} of every month. Shorter months use their last day.`
+          : `The next task is due ${intervalDays} days after the report is sent. Calendar-month routines follow the calendar instead.`;
   async function action(body: unknown, message: string) {
     if (busy) return;
     setBusy(true);
@@ -118,7 +144,10 @@ export function ReportReminderSettings({
             {
               action: "save",
               settings: {
-                cadence,
+                expectedCycleToken: initial?.cycleToken ?? null,
+                reportPlatform,
+                reportType,
+                cadence: cadence === "DAYS_30" ? "CUSTOM" : cadence,
                 intervalDays,
                 ...(monthly ? { monthDay } : {}),
                 firstDate,
@@ -129,7 +158,7 @@ export function ReportReminderSettings({
                 enabled: true,
               },
             },
-            "Reminder saved. You’ll see it on My Clients.",
+            "Reporting routine saved. You’ll see it in To send.",
           );
         }}
       >
@@ -142,27 +171,101 @@ export function ReportReminderSettings({
               Your reporting routine
             </p>
             <h2 className="text-lg font-semibold">
-              When would you like a reminder?
+              Set this client’s reporting routine
             </h2>
             <p className="mt-1 text-sm text-dash-ink-secondary">
-              An alarm for you to send this client a report. It won’t create or
-              send a report.
+              Choose what to send and when. Prepare reports manually or use the
+              automation settings for this client.
             </p>
           </div>
         </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="text-sm font-medium">
+            Report source
+            <select
+              className={field}
+              value={reportPlatform}
+              onChange={(e) => {
+                setPlatform(e.target.value);
+                setReportType(
+                  ["GA4", "SEARCH_CONSOLE"].includes(e.target.value)
+                    ? "WEBSITE"
+                    : "WEEKLY",
+                );
+              }}
+            >
+              {[
+                ["META", "Meta Ads"],
+                ["GOOGLE", "Google Ads"],
+                ["TIKTOK", "TikTok Ads"],
+                ["GA4", "Website · GA4"],
+                ["SEARCH_CONSOLE", "Google Search Console"],
+              ].map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm font-medium">
+            Report type
+            <select
+              className={field}
+              value={reportType}
+              onChange={(e) => setReportType(e.target.value)}
+            >
+              {(["GA4", "SEARCH_CONSOLE"].includes(reportPlatform)
+                ? ["WEBSITE"]
+                : [
+                    "WEEKLY",
+                    "MONTHLY",
+                    "DAILY",
+                    "COMPARISON",
+                    "CREATIVE",
+                    "BREAKDOWN",
+                    "HISTORICAL",
+                    "QUARTER",
+                    "YTD",
+                  ]
+              ).map((value) => (
+                <option key={value} value={value}>
+                  {value.replaceAll("_", " ").toLowerCase()}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         <label className="block text-sm font-medium">
-          Remind me
+          Repeat
           <select
-            aria-label="Remind me"
+            aria-label="Repeat"
             className={field}
             value={cadence}
             onChange={(e) => setCadence(e.target.value)}
           >
             <option value="WEEKLY">Every 7 days</option>
             <option value="FORTNIGHTLY">Every 2 weeks</option>
-            <option value="MONTHLY_FIXED">Once a month</option>
+            <option value="DAYS_30">Every 30 days</option>
+            <option value="CUSTOM">Custom interval</option>
+            <option value="MONTHLY_FIXED">Monthly on a fixed day</option>
+            <option value="MONTHLY">One calendar month after sending</option>
+            <option value="ONCE">One time</option>
           </select>
         </label>
+        {cadence === "CUSTOM" && (
+          <label className="block text-sm font-medium">
+            Days between reports
+            <input
+              className={field}
+              type="number"
+              min={1}
+              max={365}
+              required
+              value={customDays}
+              onChange={(e) => setCustomDays(Number(e.target.value))}
+            />
+          </label>
+        )}
         <p className="text-sm text-dash-ink-secondary">{summary}</p>
         {legacy && (
           <p className="text-sm text-dash-ink-secondary">
@@ -194,7 +297,7 @@ export function ReportReminderSettings({
           ) : (
             <div className="min-w-0 [&_[role=dialog]]:max-w-full">
               <WizardDatePicker
-                label={initial ? "Next reminder on" : "First reminder on"}
+                label={initial ? "Next report due" : "First report due"}
                 value={date}
                 onChange={setDate}
                 showYear
@@ -275,8 +378,7 @@ export function ReportReminderSettings({
           Also remind me by email
         </label>
         <p className="text-xs text-dash-ink-secondary">
-          Always shown on My Clients. Optional emails go to you, never to the
-          client.
+          Shown in To send. Optional emails go to you, never to the client.
         </p>
         <details className="rounded-lg border border-dash-border p-3">
           <summary className="cursor-pointer text-sm font-medium">
@@ -327,8 +429,8 @@ export function ReportReminderSettings({
           {busy
             ? "Saving…"
             : initial && !initial.enabled
-              ? "Save & turn on reminder"
-              : "Save reminder"}
+              ? "Save & activate routine"
+              : "Save routine"}
         </button>
       </form>
       {initial && (
@@ -348,16 +450,6 @@ export function ReportReminderSettings({
               disabled={busy}
               className={button}
               onClick={() =>
-                void action({ action: "sent" }, "Report marked as sent.")
-              }
-            >
-              I sent the report today
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              className={button}
-              onClick={() =>
                 void action(
                   { action: "toggle", enabled: !initial.enabled },
                   initial.enabled ? "Reminder paused." : "Reminder resumed.",
@@ -368,7 +460,7 @@ export function ReportReminderSettings({
             </button>
           </div>
           <p className="mt-2 text-xs text-dash-ink-secondary">
-            Sent outside NextReport? Mark it here to clear this reminder.
+            Sent outside NextReport? Use Mark as sent in To send.
             {initial.cadence !== "ONCE" &&
               " Day intervals restart after sending; fixed monthly alarms keep their chosen day."}
           </p>

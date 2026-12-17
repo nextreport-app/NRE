@@ -24,7 +24,7 @@ export function buildReminderEmail(
     hour: "numeric",
     minute: "2-digit",
   });
-  const url = `https://nextreport.in/clients/${encodeURIComponent(client.id)}/reminders`;
+  const url = `https://nextreport.in/reports?tab=todo&client=${encodeURIComponent(client.id)}`;
   const generate = `https://nextreport.in/clients/${encodeURIComponent(client.id)}/reports/new`;
   const text = `${client.accountName}: ${status.label}.\nDue: ${when} (${reminder.timezone}).\nGenerate a report: ${generate}\nAlready sent it outside NextReport? Mark it as sent: ${url}\nThese reminders are for you; no report is sent to your client automatically. Manage or pause this reminder: ${url}`;
   return {

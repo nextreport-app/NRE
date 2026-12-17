@@ -87,6 +87,6 @@ it("escapes account names and sends reminders only to the owner, with manage/gen
   expect(email.to).toEqual(["owner@example.test"]);
   expect(email.html).not.toContain("<img src=x>");
   expect(email.html).toContain("&lt;img src=x&gt;");
-  expect(email.text).toContain("/clients/c/reminders");
+  expect(email.text).toContain("/reports?tab=todo&client=c");
   expect(email.text).toContain("/clients/c/reports/new");
 });

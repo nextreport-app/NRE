@@ -1,0 +1,429 @@
+import Link from "next/link";
+import { Prisma } from "@/generated/prisma/client";
+import { prisma } from "@/lib/prisma";
+import { reminderView } from "@/lib/report-reminders/model";
+import { localDate } from "@/lib/report-schedules/calendar";
+import {
+  DESK_BUCKETS,
+  taskBucket,
+  taskDueLabel,
+  taskCadence,
+  sourceLabel,
+} from "@/lib/reporting-desk/model";
+import { ReportAreaNavigation } from "./report-area-navigation";
+import { ReportingRoutineEditor } from "./reporting-routine-editor";
+import { ReportingTaskActions } from "./reporting-task-actions";
+import { automationHref } from "@/lib/report-schedules/navigation";
+import { notFound } from "next/navigation";
+const button =
+  "inline-flex min-h-10 items-center justify-center rounded border border-dash-border px-3 py-2 text-sm font-semibold";
+const titles = {
+  overdue: "Overdue",
+  today: "Today",
+  upcoming: "Upcoming",
+  paused: "Paused",
+  unconfigured: "Set up a routine",
+};
+export async function ReportingDesk({
+  userId,
+  search,
+}: {
+  userId: string;
+  search: { q?: string; view?: string; client?: string; page?: string };
+}) {
+  const now = new Date();
+  const clients = await prisma.client.findMany({
+    where: { userId },
+    select: {
+      id: true,
+      accountName: true,
+      timezone: true,
+      lastReportSentAt: true,
+      reportReminder: true,
+    },
+    orderBy: { accountName: "asc" },
+  });
+  if (search.client && !clients.some((c) => c.id === search.client)) notFound();
+  const buckets = new Map(
+    clients.map((c) => [c.id, taskBucket(c.reportReminder, now)]),
+  );
+  const bucketFor = (c: (typeof clients)[number]) => buckets.get(c.id)!;
+  const counts = Object.fromEntries(
+    DESK_BUCKETS.map((bucket) => [
+      bucket,
+      clients.filter((c) => bucketFor(c) === bucket).length,
+    ]),
+  );
+  const q = (search.q ?? "").trim().slice(0, 100),
+    view = search.view ?? "all";
+  const filtered = clients
+    .filter(
+      (c) =>
+        (!search.client || c.id === search.client) &&
+        (!q || c.accountName.toLowerCase().includes(q.toLowerCase())) &&
+        (view === "all" || view === "completed" || bucketFor(c) === view),
+    )
+    .sort(
+      (a, b) =>
+        DESK_BUCKETS.indexOf(bucketFor(a)) -
+          DESK_BUCKETS.indexOf(bucketFor(b)) ||
+        (a.reportReminder?.nextDueAt.getTime() ?? 0) -
+          (b.reportReminder?.nextDueAt.getTime() ?? 0) ||
+        a.accountName.localeCompare(b.accountName),
+    );
+  const pages = Math.max(1, Math.ceil(filtered.length / 30)),
+    page = Math.min(pages, Math.max(1, Math.floor(Number(search.page)) || 1));
+  const visible = filtered.slice((page - 1) * 30, page * 30);
+  const ids = visible.map((c) => c.id);
+  const [schedules, history, readyReports] = await Promise.all([
+    prisma.reportSchedule.findMany({
+      where: { clientId: { in: ids }, client: { userId } },
+      select: {
+        clientId: true,
+        cadence: true,
+        enabled: true,
+        runs: {
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          select: { status: true },
+        },
+      },
+    }),
+    prisma.reportReminderCompletion.findMany({
+      where: {
+        reminder: { client: { userId } },
+        ...(search.client ? { clientId: search.client } : {}),
+        ...(q
+          ? {
+              reminder: {
+                client: {
+                  userId,
+                  accountName: { contains: q, mode: "insensitive" },
+                },
+              },
+            }
+          : {}),
+      },
+      orderBy: { createdAt: "desc" },
+      take: 30,
+      select: {
+        id: true,
+        clientId: true,
+        source: true,
+        sentAt: true,
+        createdAt: true,
+        undoneAt: true,
+        completedCycleToken: true,
+        reminder: {
+          select: {
+            timezone: true,
+            cycleToken: true,
+            lastCompletedAt: true,
+            client: { select: { accountName: true } },
+          },
+        },
+      },
+    }),
+    ids.length
+      ? prisma.$queryRaw<
+          { clientId: string; id: string; requiresApproval: boolean }[]
+        >(Prisma.sql`
+    SELECT c.id AS "clientId", report.id, report."requiresApproval"
+    FROM "Client" c JOIN "ReportReminder" routine ON routine."clientId" = c.id
+    CROSS JOIN LATERAL (
+      SELECT r.id, r."requiresApproval" FROM "Report" r
+      WHERE r."clientId" = c.id AND r.status = 'COMPLETE'
+        AND r.platform::text = routine."reportPlatform"
+        AND (r."reportType"::text = routine."reportType" OR (routine."reportType" = 'DAILY' AND r."reportType"::text = 'DAY_BREAKDOWN'))
+        AND (routine."lastCompletedAt" IS NULL OR r."createdAt" > routine."lastCompletedAt")
+        AND r."emailsSent" = 0
+      ORDER BY r."createdAt" DESC, r.id DESC LIMIT 1
+    ) report
+    WHERE c."userId" = ${userId} AND c.id IN (${Prisma.join(ids)})
+  `)
+      : Promise.resolve([]),
+  ]);
+  const href = (params: Record<string, string>) => {
+    const p = new URLSearchParams({
+      tab: "todo",
+      ...(q ? { q } : {}),
+      ...(search.client ? { client: search.client } : {}),
+      ...params,
+    });
+    return `/reports?${p}`;
+  };
+  return (
+    <main className="nre-reports-page nre-reporting-desk mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
+      <ReportAreaNavigation current="todo" />
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold">To send</h1>
+        <p className="mt-2 text-sm text-dash-ink-secondary">
+          Every client’s next report, in one place. Send it, tick it off, and
+          the next date is ready.
+        </p>
+      </div>
+      <form className="mb-5 flex flex-wrap gap-2" role="search">
+        <input type="hidden" name="tab" value="todo" />
+        <label className="sr-only" htmlFor="desk-search">
+          Search clients
+        </label>
+        <input
+          id="desk-search"
+          name="q"
+          defaultValue={q}
+          placeholder="Search clients"
+          className="min-h-10 min-w-0 flex-1 rounded border border-dash-border bg-dash-card px-3"
+        />
+        <button className={button}>Search</button>
+        {(q || search.client) && (
+          <Link className={button} href="/reports">
+            Clear
+          </Link>
+        )}
+      </form>
+      <nav
+        aria-label="Reporting task filters"
+        className="mb-6 flex flex-wrap gap-2"
+      >
+        {[
+          ["all", `All clients (${clients.length})`],
+          ...DESK_BUCKETS.map((b) => [b, `${titles[b]} (${counts[b]})`]),
+          ["completed", "Recent activity"],
+        ].map(([key, label]) => (
+          <Link
+            key={key}
+            href={href({ view: key })}
+            aria-current={view === key ? "page" : undefined}
+            className={`${button} ${view === key ? "bg-blue-600 text-[#fff]" : "bg-dash-card"}`}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+      {view !== "completed" && (
+        <>
+          {DESK_BUCKETS.map((bucket) => {
+            const rows = visible.filter((c) => bucketFor(c) === bucket);
+            return rows.length ? (
+              <section key={bucket} className="mb-7">
+                <h2
+                  className={`mb-3 text-lg font-semibold ${bucket === "overdue" ? "text-red-600 dark:text-red-300" : bucket === "today" ? "text-blue-600 dark:text-blue-300" : ""}`}
+                >
+                  {titles[bucket]}
+                </h2>
+                <div className="space-y-3">
+                  {rows.map((client) => {
+                    const r = client.reportReminder;
+                    const ready = readyReports.find(
+                      (report) => report.clientId === client.id,
+                    );
+                    const schedule = schedules.find(
+                      (s) =>
+                        s.clientId === client.id &&
+                        s.enabled &&
+                        r?.reportPlatform === "META" &&
+                        s.cadence === r.reportType,
+                    );
+                    const automatic = !!schedule;
+                    return (
+                      <article
+                        key={client.id}
+                        className="rounded-xl border border-dash-border bg-dash-card p-4 sm:p-5"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-4">
+                          <div className="min-w-0">
+                            <h3 className="break-words text-lg font-semibold">
+                              {client.accountName}
+                            </h3>
+                            {r ? (
+                              <>
+                                <p className="mt-1 text-sm">
+                                  {sourceLabel(r.reportPlatform)} ·{" "}
+                                  {r.reportType
+                                    .toLowerCase()
+                                    .replaceAll("_", " ")}{" "}
+                                  · {taskCadence(r)}
+                                </p>
+                                <p
+                                  className={`mt-2 font-semibold ${bucket === "overdue" ? "text-red-600 dark:text-red-300" : bucket === "today" ? "text-blue-600 dark:text-blue-300" : ""}`}
+                                >
+                                  {taskDueLabel(r, now)}
+                                </p>
+                                <p className="mt-1 text-xs text-dash-ink-secondary">
+                                  {r.timezone} · {r.time} ·{" "}
+                                  {r.lastCompletedAt
+                                    ? `Last completed ${localDate(r.lastCompletedAt, r.timezone)}`
+                                    : "No matching send recorded yet"}
+                                </p>
+                                <p className="mt-2 text-xs text-dash-ink-secondary">
+                                  {automatic
+                                    ? schedule?.runs[0]?.status === "FAILED"
+                                      ? "Draft preparation needs attention"
+                                      : [
+                                            "PENDING",
+                                            "PREPARING",
+                                            "GENERATING",
+                                          ].includes(
+                                            schedule?.runs[0]?.status ?? "",
+                                          )
+                                        ? "Preparing automatic draft"
+                                        : "Automatic drafts on · review before sending"
+                                    : ready
+                                      ? "Report ready to review"
+                                      : "Manual preparation"}
+                                </p>
+                              </>
+                            ) : (
+                              <p className="mt-2 text-sm text-dash-ink-secondary">
+                                Choose a report and a first due date to start
+                                tracking.
+                              </p>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-start gap-2">
+                            {r?.enabled && (
+                              <>
+                                <Link
+                                  className={`${button} bg-blue-600 text-[#fff]`}
+                                  href={
+                                    ready
+                                      ? ready.requiresApproval
+                                        ? `/reports?tab=scheduled&client=${client.id}`
+                                        : ["GA4", "SEARCH_CONSOLE"].includes(
+                                              r.reportPlatform,
+                                            )
+                                          ? `/clients/${client.id}/reports/${ready.id}/view?back=${encodeURIComponent("/reports?tab=todo")}`
+                                          : `/clients/${client.id}/reports/new?resumeReport=${ready.id}`
+                                      : automatic
+                                        ? `/reports?tab=scheduled&client=${client.id}`
+                                        : ["GA4", "SEARCH_CONSOLE"].includes(
+                                              r.reportPlatform,
+                                            )
+                                          ? `/performance/${r.reportPlatform === "GA4" ? "google-analytics" : "search-console"}`
+                                          : `/clients/${client.id}/reports/new`
+                                  }
+                                >
+                                  {ready
+                                    ? "Review report"
+                                    : automatic
+                                      ? "Review drafts"
+                                      : "Prepare report"}
+                                </Link>
+                                <ReportingTaskActions
+                                  clientId={client.id}
+                                  cycleToken={r.cycleToken}
+                                  today={localDate(now, r.timezone)}
+                                />
+                              </>
+                            )}
+                            <Link
+                              className={button}
+                              href={`/reports?tab=library&client=${client.id}`}
+                            >
+                              Report library
+                            </Link>
+                          </div>
+                        </div>
+                        <ReportingRoutineEditor
+                          clientId={client.id}
+                          timezone={client.timezone ?? "UTC"}
+                          initial={r ? reminderView(r) : null}
+                          lastSentAt={
+                            client.lastReportSentAt?.toISOString() ?? null
+                          }
+                          now={now.toISOString()}
+                          initiallyOpen={search.client === client.id}
+                          automationUrl={automationHref(
+                            client.id,
+                            client.accountName,
+                          )}
+                        />
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            ) : null;
+          })}
+          {!visible.length && (
+            <p className="rounded-xl border border-dash-border p-6">
+              {clients.length
+                ? "No clients match this view."
+                : "Add a client to set up your first reporting routine."}{" "}
+              <Link className="underline" href="/clients">
+                My Clients
+              </Link>
+            </p>
+          )}
+          <div className="flex items-center gap-3">
+            {page > 1 && (
+              <Link
+                className={button}
+                href={href({ view, page: String(page - 1) })}
+              >
+                Previous
+              </Link>
+            )}
+            <span className="text-sm">
+              Page {page} of {pages}
+            </span>
+            {page < pages && (
+              <Link
+                className={button}
+                href={href({ view, page: String(page + 1) })}
+              >
+                Next
+              </Link>
+            )}
+          </div>
+        </>
+      )}
+      {view === "completed" && (
+        <section>
+          <h2 className="mb-3 text-lg font-semibold">
+            Recent reporting activity
+          </h2>
+          <p className="mb-4 text-sm text-dash-ink-secondary">
+            Latest 30 completions. Manual marks can be undone for 24 hours,
+            until the routine changes. Email acceptance records a send; it does
+            not guarantee inbox delivery.
+          </p>
+          <div className="space-y-3">
+            {history.map((event) => (
+              <article
+                key={event.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dash-border bg-dash-card p-4"
+              >
+                <div>
+                  <h3 className="font-semibold">
+                    {event.reminder.client.accountName}
+                  </h3>
+                  <p className="text-sm text-dash-ink-secondary">
+                    {localDate(event.sentAt, event.reminder.timezone)} ·{" "}
+                    {event.source === "MANUAL"
+                      ? "Marked as sent"
+                      : "Email accepted"}
+                    {event.undoneAt ? " · Undone" : ""}
+                  </p>
+                </div>
+                {event.source === "MANUAL" &&
+                  !event.undoneAt &&
+                  now.getTime() - event.createdAt.getTime() < 86400000 &&
+                  event.reminder.cycleToken === event.completedCycleToken &&
+                  event.reminder.lastCompletedAt?.getTime() ===
+                    event.sentAt.getTime() && (
+                    <ReportingTaskActions
+                      clientId={event.clientId}
+                      completionId={event.id}
+                      today={localDate(now, event.reminder.timezone)}
+                    />
+                  )}
+              </article>
+            ))}
+            {!history.length && <p>No completed sends recorded yet.</p>}
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}

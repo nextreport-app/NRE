@@ -65,7 +65,7 @@ export default async function ReportPreview({
     <div className="nre-report-preview space-y-5">
       <div className="nre-report-preview-toolbar">
         <Link href={back}>
-          {back.includes("tab=scheduled")
+          {back === "/reports" || back.includes("tab=todo") ? "← Back to To send" : back.includes("tab=scheduled")
             ? "← Back to scheduled reports"
             : (back.includes("/schedules") || back.includes("tab=automation"))
               ? "← Back to automation"

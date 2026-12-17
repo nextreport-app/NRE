@@ -24,8 +24,8 @@ it.each(["2026-12-01T02:00:00Z", "2026-12-03T02:00:00Z", "2026-12-05T02:00:00Z"]
 it("labels a configured cycle as the next reminder, retaining the first-reminder wording for new setups", () => {
   const props = { clientId: "client", timezone: "America/Chicago", lastSentAt: now, now };
   const existing = renderToStaticMarkup(<ReportReminderSettings {...props} initial={reminder("2026-12-09T02:00:00Z")} />);
-  expect(existing).toContain("Next reminder on");
-  expect(existing).not.toContain("First reminder on");
+  expect(existing).toContain("Next report due");
+  expect(existing).not.toContain("First report due");
   const fresh = renderToStaticMarkup(<ReportReminderSettings {...props} initial={null} />);
-  expect(fresh).toContain("First reminder on");
+  expect(fresh).toContain("First report due");
 });

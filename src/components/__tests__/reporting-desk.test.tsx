@@ -1,0 +1,117 @@
+import { beforeEach, it, expect, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+const m = vi.hoisted(() => ({
+  clients: vi.fn(),
+  schedules: vi.fn(),
+  history: vi.fn(),
+  ready: vi.fn(),
+}));
+vi.mock("@/lib/prisma", () => ({
+  prisma: {
+    client: { findMany: m.clients },
+    reportSchedule: { findMany: m.schedules },
+    reportReminderCompletion: { findMany: m.history },
+    $queryRaw: m.ready,
+  },
+}));
+vi.mock("next/navigation", () => ({
+  notFound: () => {
+    throw Error("NOT_FOUND");
+  },
+}));
+vi.mock("../reporting-task-actions", () => ({
+  ReportingTaskActions: () => <button>Mark as sent</button>,
+}));
+vi.mock("../report-reminder-settings", () => ({
+  ReportReminderSettings: () => <p>Routine editor</p>,
+}));
+import { ReportingDesk } from "../reporting-desk";
+const now = new Date(),
+  day = new Date(now);
+day.setUTCDate(day.getUTCDate() - 1);
+const routine = {
+  enabled: true,
+  reportPlatform: "META",
+  reportType: "WEEKLY",
+  cadence: "WEEKLY",
+  intervalDays: 7,
+  monthDay: 1,
+  time: "09:00",
+  timezone: "UTC",
+  nextDueAt: day,
+  cycleToken: "cycle",
+  lastCompletedAt: null,
+  leadDays: 0,
+  emailEnabled: false,
+};
+beforeEach(() => {
+  vi.clearAllMocks();
+  m.clients.mockResolvedValue([
+    {
+      id: "client",
+      accountName: "Test business",
+      timezone: "UTC",
+      lastReportSentAt: null,
+      reportReminder: routine,
+    },
+    {
+      id: "new",
+      accountName: "No routine",
+      timezone: "UTC",
+      lastReportSentAt: null,
+      reportReminder: null,
+    },
+  ]);
+  m.schedules.mockResolvedValue([]);
+  m.history.mockResolvedValue([]);
+  m.ready.mockResolvedValue([
+    { clientId: "client", id: "ready-report", requiresApproval: false },
+  ]);
+});
+it("shows grouped client tasks with a matching ready report and separate library", async () => {
+  const html = renderToStaticMarkup(
+    await ReportingDesk({ userId: "owner", search: {} }),
+  );
+  expect(html).toContain("Yesterday · Overdue");
+  expect(html).toContain("Review report");
+  expect(html).toContain("resumeReport=ready-report");
+  expect(html).toContain("Set up a routine");
+  expect(html).toContain("tab=library");
+  expect(m.clients).toHaveBeenCalledWith(
+    expect.objectContaining({ where: { userId: "owner" } }),
+  );
+  expect(m.ready.mock.calls[0][0].values).toContain("owner");
+  expect(m.schedules.mock.calls[0][0].where.client).toEqual({
+    userId: "owner",
+  });
+  expect(m.history.mock.calls[0][0].where.reminder.client).toEqual({
+    userId: "owner",
+  });
+});
+it("does not expose a foreign client or fetch its report details", async () => {
+  await expect(
+    ReportingDesk({ userId: "owner", search: { client: "foreign" } }),
+  ).rejects.toThrow("NOT_FOUND");
+  expect(m.ready).not.toHaveBeenCalled();
+});
+it("filters and bounds rendered tasks to 30 clients", async () => {
+  m.clients.mockResolvedValue(
+    Array.from({ length: 65 }, (_, i) => ({
+      id: `c${i}`,
+      accountName: `Business ${String(i).padStart(2, "0")}`,
+      timezone: "UTC",
+      lastReportSentAt: null,
+      reportReminder: routine,
+    })),
+  );
+  const html = renderToStaticMarkup(
+    await ReportingDesk({ userId: "owner", search: { page: "2" } }),
+  );
+  expect(html).toContain("Page 2 of 3");
+  expect(m.schedules.mock.calls[0][0].where.clientId.in).toHaveLength(30);
+  const selected = renderToStaticMarkup(
+    await ReportingDesk({ userId: "owner", search: { q: "Business 64" } }),
+  );
+  expect(selected).toContain("Business 64");
+  expect(selected).not.toContain("Business 01</h3>");
+});

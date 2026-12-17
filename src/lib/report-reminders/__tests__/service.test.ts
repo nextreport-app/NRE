@@ -14,7 +14,7 @@ vi.mock("../../prisma", () => ({
     client: { findFirst: m.client },
     user: { findUnique: m.owner },
     reportReminder: {
-      upsert: m.upsert,
+      create: m.upsert,
       findMany: m.findMany,
       updateMany: m.updateMany,
     },
@@ -60,7 +60,7 @@ it("does not create another user's reminder", async () => {
   );
   expect(m.upsert).not.toHaveBeenCalled();
 });
-it("requires verified email for email reminders and initializes past-send reconciliation correctly", async () => {
+it("requires verified email and never treats a generic past send as scoped completion", async () => {
   m.owner.mockResolvedValue({ emailVerified: null });
   await expect(saveReminder("c", "u", settings)).rejects.toThrow(
     "Verify your account email",
@@ -70,9 +70,9 @@ it("requires verified email for email reminders and initializes past-send reconc
   await saveReminder("c", "u", settings);
   expect(m.upsert).toHaveBeenCalledWith(
     expect.objectContaining({
-      create: expect.objectContaining({
+      data: expect.objectContaining({
         clientId: "c",
-        lastCompletedAt: now,
+        lastCompletedAt: null,
         nextDueAt: new Date("2026-11-27T09:00Z"),
       }),
     }),
@@ -122,11 +122,18 @@ it("stores a fixed monthly day independently of a short month's first reminder d
   });
   expect(m.upsert).toHaveBeenCalledWith(
     expect.objectContaining({
-      create: expect.objectContaining({
+      data: expect.objectContaining({
         cadence: "MONTHLY_FIXED",
         monthDay: 31,
         nextDueAt: new Date("2027-02-28T09:00Z"),
       }),
     }),
   );
+});
+
+it("does not overwrite a concurrently completed routine when settings are saved",async()=>{
+ m.client.mockResolvedValue({reportReminder:{...settings,clientId:"c",monthDay:27,nextDueAt:new Date("2026-11-27T09:00Z"),cycleToken:"cycle",lastCompletedAt:now}});
+ m.updateMany.mockResolvedValue({count:0});
+ await expect(saveReminder("c","u",{...settings,leadDays:3})).rejects.toThrow("changed while saving");
+ expect(m.updateMany).toHaveBeenCalledWith(expect.objectContaining({where:{clientId:"c",cycleToken:"cycle",lastCompletedAt:now},data:expect.objectContaining({lastCompletedAt:now})}));
 });

@@ -6,7 +6,9 @@ const m = vi.hoisted(() => ({
   sent: vi.fn(),
   toggle: vi.fn(),
   run: vi.fn(),
+  done:vi.fn(),undo:vi.fn(),
 }));
+vi.mock("@/lib/reporting-desk/actions",()=>({completeReportingTask:m.done,undoReportingCompletion:m.undo}));
 vi.mock("@/lib/auth", () => ({ auth: m.auth }));
 vi.mock("@/lib/prisma", () => ({
   prisma: { reportReminder: { updateMany: m.toggle } },
@@ -89,4 +91,19 @@ it("runs reminders only with a valid cron bearer", async () => {
   ).toBe(200);
   expect(m.run).toHaveBeenCalledTimes(1);
   vi.unstubAllEnvs();
+});
+
+it("passes the authenticated owner and cycle to completion and returns stale-cycle conflicts",async()=>{
+ m.done.mockResolvedValue({completionId:"event"});
+ expect((await POST(request({action:"done",cycleToken:"cycle",sentOn:"2026-12-17"}),params)).status).toBe(200);
+ expect(m.done).toHaveBeenCalledWith("c","owner","cycle","2026-12-17");
+ m.done.mockRejectedValue(new ServiceError("This task changed",409));
+ expect((await POST(request({action:"done",cycleToken:"cycle"}),params)).status).toBe(409);
+});
+it("requires a cycle for completion and owner scope for Undo",async()=>{
+ expect((await POST(request({action:"done"}),params)).status).toBe(400);expect(m.done).not.toHaveBeenCalled();
+ m.undo.mockRejectedValue(new ServiceError("Not found",404));
+ expect((await POST(request({action:"undo",completionId:"foreign"}),params)).status).toBe(404);expect(m.undo).toHaveBeenCalledWith("c","owner","foreign");
+ m.auth.mockResolvedValue(null);
+ expect((await POST(request({action:"undo",completionId:"foreign"}),params)).status).toBe(401);
 });

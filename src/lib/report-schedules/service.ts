@@ -955,11 +955,13 @@ export async function retryScheduledDelivery(runId: string) {
     select: { status: true, acceptedAt: true },
   });
   if (result.accepted) {
+    const deliveredReport = run.report;
     await prisma.$transaction((tx) =>
       recordReportSent(
         tx,
         run.schedule.client.id,
         delivery?.acceptedAt ?? new Date(),
+        {source:"EMAIL",platform:deliveredReport.platform,reportType:deliveredReport.reportType,reportId:deliveredReport.id,reportCreatedAt:deliveredReport.createdAt},
       ),
     );
     await prisma.scheduledReportRun.update({

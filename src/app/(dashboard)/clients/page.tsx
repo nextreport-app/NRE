@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { ReportReminderDashboard } from "@/components/report-reminder-dashboard";
 import { reminderView } from "@/lib/report-reminders/model";
 import { resolveClientUser } from "@/lib/client-provider-connections";
 import { clientConnectionState } from "@/lib/client-card-summary";
@@ -71,7 +70,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
     <div className="nre-clients-page mx-auto max-w-5xl">
       <ClientsPageHeader isEmpty={isEmpty} clientCount={clientCards.length} scheduling={scheduling} />
 
-      {!isEmpty && <ReportReminderDashboard now={reminderNow} items={clientCards} />}
+
       {isEmpty ? <ClientsGettingStarted emailVerified={!!owner?.emailVerified} /> : <ClientList clients={clientCards} totalCount={clientCards.length} scheduling={scheduling} />}
 
       <ClientsPageSupportLine />

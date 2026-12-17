@@ -2,6 +2,24 @@ import { z } from "zod";
 import { localDate, localTimeToUtc } from "../report-schedules/calendar";
 export const reminderSettingsSchema = z
   .object({
+    expectedCycleToken: z.string().min(1).max(100).nullable().optional(),
+    reportPlatform: z
+      .enum(["META", "GOOGLE", "TIKTOK", "GA4", "SEARCH_CONSOLE"])
+      .default("META"),
+    reportType: z
+      .enum([
+        "WEEKLY",
+        "MONTHLY",
+        "DAILY",
+        "COMPARISON",
+        "HISTORICAL",
+        "CREATIVE",
+        "BREAKDOWN",
+        "WEBSITE",
+        "QUARTER",
+        "YTD",
+      ])
+      .optional(),
     cadence: z.enum([
       "WEEKLY",
       "FORTNIGHTLY",
@@ -37,7 +55,24 @@ export const reminderSettingsSchema = z
     emailEnabled: z.boolean().default(false),
     enabled: z.boolean().default(true),
   })
-  .strict();
+  .strict()
+  .transform((value) => ({
+    ...value,
+    reportType:
+      value.reportType ??
+      (["GA4", "SEARCH_CONSOLE"].includes(value.reportPlatform)
+        ? "WEBSITE"
+        : ["MONTHLY", "MONTHLY_FIXED"].includes(value.cadence)
+          ? "MONTHLY"
+          : "WEEKLY"),
+  }))
+  .refine(
+    (value) =>
+      ["GA4", "SEARCH_CONSOLE"].includes(value.reportPlatform)
+        ? value.reportType === "WEBSITE"
+        : value.reportType !== "WEBSITE",
+    "Choose a report type supported by this source.",
+  );
 export type ReminderSettings = z.infer<typeof reminderSettingsSchema>;
 export interface ReminderTiming {
   cadence: string;
@@ -46,6 +81,10 @@ export interface ReminderTiming {
   time: string;
   timezone: string;
   nextDueAt: Date | string;
+  reportPlatform?: string;
+  reportType?: string;
+  cycleToken?: string;
+  lastCompletedAt?: Date | string | null;
   leadDays: number;
   enabled: boolean;
 }
@@ -154,6 +193,14 @@ export function reminderFirstDue(settings: ReminderSettings) {
 }
 export function reminderView(r: ReminderTiming & { emailEnabled: boolean }) {
   return {
+    reportPlatform: r.reportPlatform ?? "META",
+    reportType:
+      r.reportType ??
+      (["MONTHLY", "MONTHLY_FIXED"].includes(r.cadence) ? "MONTHLY" : "WEEKLY"),
+    cycleToken: r.cycleToken ?? "",
+    lastCompletedAt: r.lastCompletedAt
+      ? new Date(r.lastCompletedAt).toISOString()
+      : null,
     enabled: r.enabled,
     emailEnabled: r.emailEnabled,
     cadence: r.cadence,

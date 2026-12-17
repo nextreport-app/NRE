@@ -124,8 +124,8 @@ export async function deliverQueuedEmail(key: string, now = new Date()): Promise
     await prisma.$transaction(async tx => {
       const accepted = await tx.emailDelivery.updateMany({ where: { key, status: "SENDING", lastAttemptAt: claimTime }, data: { status: "ACCEPTED", acceptedAt, providerId: data.id, leaseUntil: null, lastError: null } });
       if (accepted.count && row.kind === "SCHEDULE_CLIENT") {
-        const run = await tx.scheduledReportRun.findUnique({where:{id:row.key.split(":")[1]},select:{schedule:{select:{clientId:true}}}});
-        if (run) await recordReportSent(tx, run.schedule.clientId, acceptedAt);
+        const run = await tx.scheduledReportRun.findUnique({where:{id:row.key.split(":")[1]},select:{schedule:{select:{clientId:true}},report:{select:{id:true,platform:true,reportType:true,createdAt:true}}}});
+        if (run?.report) await recordReportSent(tx, run.schedule.clientId, acceptedAt, {source:"EMAIL",platform:run.report.platform,reportType:run.report.reportType,reportId:run.report.id,reportCreatedAt:run.report.createdAt});
       }
       if (accepted.count && row.userId && ["TRIAL_ENDING", "TRIAL_EXPIRED"].includes(row.kind)) await tx.user.updateMany({ where: { id: row.userId }, data: row.kind === "TRIAL_ENDING" ? { trialEndingEmailSentAt: new Date() } : { trialExpiredEmailSentAt: new Date() } });
     });

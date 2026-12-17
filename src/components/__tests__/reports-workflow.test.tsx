@@ -105,7 +105,7 @@ describe("Reports workflow and client navigation", () => {
     );
     expect(html).toContain("Generated");
     expect(html).toContain('href="/r/browser-token"');
-    expect(html).toContain('href="/reports?tab=automation"');
+    expect(html).toContain('href="/reports"');
     expect(html).not.toContain("PRIVATE_STORAGE_PATH");
   });
   it("opens the main Reports view across clients without inheriting a previous client", async () => {
@@ -121,7 +121,7 @@ describe("Reports workflow and client navigation", () => {
         },
       },
     ]);
-    const html = await renderPage();
+    const html = await renderPage({tab:"library"});
     expect(m.reports).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
@@ -140,10 +140,10 @@ describe("Reports workflow and client navigation", () => {
   });
   it("keeps private scheduled drafts on the review/approval path", async () => {
     m.reports.mockResolvedValue([{ ...record, requiresApproval: true }]);
-    const html = await renderPage();
+    const html = await renderPage({tab:"library"});
     expect(html).toContain("Awaiting approval");
     expect(html).toContain(
-      'href="/clients/client/reports/report/view?back=%2Freports"',
+      'href="/clients/client/reports/report/view?back=%2Freports%3Ftab%3Dlibrary"',
     );
     expect(html).not.toContain("/r/");
     expect(html).not.toContain("/api/reports/report/download");
@@ -156,7 +156,7 @@ describe("Reports workflow and client navigation", () => {
   });
   it("does not query reports for signed-out visitors", async () => {
     m.auth.mockResolvedValue(null);
-    await expect(renderPage()).rejects.toThrow("REDIRECT:/login");
+    await expect(renderPage({tab:"library"})).rejects.toThrow("REDIRECT:/login");
     expect(m.count).not.toHaveBeenCalled();
   });
   it("offers client tasks from the client chooser with scoped destinations", () => {
@@ -277,5 +277,5 @@ it("distinguishes paused schedules from clients without a schedule", async () =>
 
 it("labels analytics and search exports distinctly without offering an ads editor",async()=>{
  m.reports.mockResolvedValue([{...record,reportType:"WEBSITE",platform:"GA4"},{...record,id:"search",reportType:"WEBSITE",platform:"SEARCH_CONSOLE"}]);
- const html=await renderPage();expect(html).toContain("Website Analytics");expect(html).toContain("Search Performance");expect(html).not.toContain("Edit browser report");expect(html).toContain("Download PPTX");
+ const html=await renderPage({tab:"library"});expect(html).toContain("Website Analytics");expect(html).toContain("Search Performance");expect(html).not.toContain("Edit browser report");expect(html).toContain("Download PPTX");
 });

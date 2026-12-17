@@ -543,6 +543,7 @@ model AgencyTemplate {
 }
 
 model Report {
+  reminderCompletions ReportReminderCompletion[]
   renderTemplateVariant ReportTemplate?
   agencyTemplateId String?
   agencyTemplate AgencyTemplate? @relation("ReportAgencyTemplate",fields:[agencyTemplateId],references:[id],onDelete:SetNull)
@@ -840,6 +841,9 @@ model SearchConsoleSnapshot {
 }
 
 model ReportReminder {
+  reportPlatform String @default("META")
+  reportType String @default("WEEKLY")
+  completions ReportReminderCompletion[]
   clientId String @id
   client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
   enabled Boolean @default(true)
@@ -857,6 +861,25 @@ model ReportReminder {
   lastCheckedAt DateTime?
   updatedAt DateTime @updatedAt
   @@index([enabled, emailEnabled, lastCheckedAt])
+}
+
+// Confirmed delivery/manual acknowledgements only. Downloads and generation never create these.
+model ReportReminderCompletion {
+  id String @id @default(cuid())
+  clientId String
+  reminder ReportReminder @relation(fields:[clientId],references:[clientId],onDelete:Cascade)
+  reportId String?
+  report Report? @relation(fields:[reportId],references:[id],onDelete:SetNull)
+  evidenceKey String @unique
+  source String
+  sentAt DateTime
+  dueAt DateTime
+  cycleToken String
+  completedCycleToken String
+  previousJson String @db.Text
+  undoneAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([clientId,createdAt])
 }
 
 model TemplateConversionRequest {
