@@ -5,7 +5,9 @@ const m = vi.hoisted(() => ({
   preview: vi.fn(),
   limit: vi.fn(),
   cancel: vi.fn(),
+  routines:vi.fn(),
 }));
+vi.mock("@/lib/prisma",()=>({prisma:{reportingRoutine:{findMany:m.routines}}}));
 vi.mock("@/lib/auth", () => ({ auth: m.auth }));
 vi.mock("@/lib/usage-rate-limit", () => ({ enforceRateLimit: m.limit }));
 vi.mock("@/lib/report-delivery/manual", async () => {
@@ -32,6 +34,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   m.auth.mockResolvedValue({ user: { id: "owner" } });
   m.limit.mockResolvedValue(null);
+  m.routines.mockResolvedValue([]);
   m.send.mockResolvedValue({ accepted: true, key: "intent" });
 });
 it("uses authenticated ownership and returns accepted or pending truthfully", async () => {
@@ -67,6 +70,7 @@ it("preserves service ownership and reviewed-version errors", async () => {
 it("returns only public email setup fields from its owner-only preview", async () => {
   m.preview.mockResolvedValue({
     report: {
+      clientId:"client",platform:"META",reportType:"WEEKLY",
       client: { accountName: "Business" },
       filePath: "private/file",
       emailsSent: 0,

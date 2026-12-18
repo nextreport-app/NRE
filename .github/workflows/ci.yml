@@ -60,10 +60,10 @@ jobs:
         run: npm run test:api-routes
 
       - name: Check recurring reporting tasks and send safeguards
-        run: npx vitest run src/lib/report-delivery/__tests__ src/lib/report-reminders/__tests__ src/lib/reporting-desk/__tests__ src/lib/report-schedules/__tests__ src/components/__tests__/reporting-desk.test.tsx src/components/__tests__/reports-workflow.test.tsx src/lib/__tests__/report-workflow.test.ts
+        run: npx vitest run src/lib/reporting-routines/__tests__ src/lib/report-delivery/__tests__ src/lib/report-reminders/__tests__ src/lib/reporting-desk/__tests__ src/lib/report-schedules/__tests__ src/components/__tests__/reporting-desk.test.tsx src/components/__tests__/reports-workflow.test.tsx src/lib/__tests__/report-workflow.test.ts
 
       - name: Check the explicit Hostinger migration boundary
-        run: python3 -m unittest discover -s scripts/deploy/tests -p 'test_reporting_desk_migration.py'
+        run: python3 -m unittest discover -s scripts/deploy/tests -p 'test_*migration.py'
 
   launch-safety:
     name: Billing and launch safety
@@ -97,4 +97,4 @@ jobs:
       - run: npx prisma migrate deploy
       - run: npm run test:launch-safety
       - run: npm run test:lifecycle
-      - run: npx vitest run src/lib/reporting-desk/__tests__/actions.postgres.test.ts src/lib/report-delivery/__tests__/manual.postgres.test.ts
+      - run: npx vitest run src/lib/reporting-desk/__tests__/actions.postgres.test.ts src/lib/report-delivery/__tests__/manual.postgres.test.ts src/lib/reporting-routines/__tests__/routines.postgres.test.ts

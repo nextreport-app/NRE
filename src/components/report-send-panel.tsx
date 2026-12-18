@@ -9,10 +9,12 @@ type Settings = {
   subject?: string;
   message: string;
   attachPptx: boolean;
+  routineId?: string;
   requestId?: string;
   expectedDigest?: string;
 };
 type Preview = {
+  routines?: { id: string; name: string }[];
   digest: string;
   recipients: { to: string[]; cc: string[]; bcc: string[] };
   replyTo: string;
@@ -45,6 +47,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
     [subject, setSubject] = useState(""),
     [message, setMessage] = useState(""),
     [attach, setAttach] = useState(true),
+    [routineId, setRoutineId] = useState(""),
     [reviewed, setReviewed] = useState(false),
     [intent, setIntent] = useState<Settings | null>(null);
   async function load() {
@@ -71,6 +74,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
       setSubject(saved?.subject ?? p.subject);
       setMessage(saved?.message ?? "");
       setAttach(saved?.attachPptx ?? p.hasAttachment);
+      setRoutineId(saved?.routineId ?? "");
       setIntent(saved ?? null);
     } catch (e) {
       setError(
@@ -93,6 +97,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
         subject,
         message,
         attachPptx: attach,
+        ...(routineId ? { routineId } : {}),
         expectedDigest: preview.digest,
         requestId:
           typeof crypto.randomUUID === "function"
@@ -217,6 +222,39 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                 <strong className="break-all">{preview.replyTo}</strong>. Up to
                 five recipients total. Separate addresses with commas.
               </p>
+              {(!!preview.routines?.length || !!routineId) && (
+                <label className="block text-sm font-medium">
+                  Complete reporting routine
+                  <select
+                    className={field}
+                    disabled={frozen}
+                    value={routineId}
+                    onChange={(e) => {
+                      setRoutineId(e.target.value);
+                      setReviewed(false);
+                    }}
+                  >
+                    <option value="">
+                      Main routine (if source and format match)
+                    </option>
+                    {routineId &&
+                      !preview.routines?.some((r) => r.id === routineId) && (
+                        <option value={routineId}>
+                          Previously selected routine (changed or paused)
+                        </option>
+                      )}
+                    {(preview.routines ?? []).map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="mt-1 block text-xs font-normal text-dash-ink-secondary">
+                    An accepted email completes only the selected routine. Other
+                    routines keep their due dates.
+                  </span>
+                </label>
+              )}
               {!preview.verified && (
                 <p role="alert" className="text-sm text-red-600">
                   Verify your account email in{" "}

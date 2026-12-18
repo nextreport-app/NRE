@@ -10,7 +10,7 @@ import { readReportFile } from "./storage";
 import { FROM_ADDRESS, getResendClient } from "./email";
 import { getSubscriptionStatus } from "./subscription";
 import { isPerformanceFresh, readPerformanceSnapshot } from "./performance-monitor/facts";
-export interface QueuedEmail { to: string[]; cc?:string[];bcc?:string[];replyTo?:string;subject: string; text: string; html: string; templateSource?: string;reportContext?:{reportId:string;clientId:string;digest:string;attachPptx:boolean;message?:string} }
+export interface QueuedEmail { to: string[]; cc?:string[];bcc?:string[];replyTo?:string;subject: string; text: string; html: string; templateSource?: string;reportContext?:{reportId:string;clientId:string;digest:string;attachPptx:boolean;message?:string;routineId?:string;routineCycleToken?:string} }
 export interface EmailDeliveryResult { accepted: boolean; alreadyAccepted?: boolean; busy?: boolean; cancelled?: boolean; error?: string }
 const LEASE_MS = 5 * 60_000;
 const PROVIDER_IDEMPOTENCY_WINDOW_MS = 23 * 60 * 60_000;
@@ -88,7 +88,9 @@ export async function deliverQueuedEmail(key: string, now = new Date()): Promise
   if(row.kind === "REPORT_MANUAL") {
     const payload=JSON.parse(row.payloadJson) as QueuedEmail,context=payload.reportContext;
     const report=context?await prisma.report.findFirst({where:{id:context.reportId,clientId:context.clientId,client:{userId:row.userId??""}},include:{client:{include:{user:true}}}}):null;
-    const valid=report&&context&&row.key.startsWith(`report-manual:${report.id}:`)&&!report.requiresApproval&&report.status === "COMPLETE"&&!!report.shareToken&&reportApprovalDigest(report)===context.digest&&!!report.client.user.emailVerified&&!getSubscriptionStatus(report.client.user).isBlocked&&payload.replyTo===report.client.user.email&&(!context.attachPptx||!!report.filePath);
+    const selectedRoutine = context?.routineId ? await prisma.reportingRoutine.findFirst({where:{id:context.routineId,clientId:context.clientId,client:{userId:row.userId??""},enabled:true,cycleToken:context.routineCycleToken??""}}) : null;
+    const routineValid = !context?.routineId || !!selectedRoutine;
+    const valid=routineValid&&report&&context&&row.key.startsWith(`report-manual:${report.id}:`)&&!report.requiresApproval&&report.status === "COMPLETE"&&!!report.shareToken&&reportApprovalDigest(report)===context.digest&&!!report.client.user.emailVerified&&!getSubscriptionStatus(report.client.user).isBlocked&&payload.replyTo===report.client.user.email&&(!context.attachPptx||!!report.filePath);
     if(!valid){const uncertain=row.status === "SENDING";await prisma.emailDelivery.updateMany({where:{key,status:row.status},data:{status:uncertain?"REVIEW":"CANCELLED",leaseUntil:null,...(uncertain?{lastError:"The report changed after an ambiguous send. Verify delivery before retrying."}:{})}});return uncertain?{accepted:false,error:"Delivery needs verification before another email can be prepared."}:{accepted:false,cancelled:true};}
   }
   if (!process.env.RESEND_API_KEY?.trim()) return { accepted: false, error: "Email sending is not configured." };
@@ -139,7 +141,7 @@ export async function deliverQueuedEmail(key: string, now = new Date()): Promise
       const accepted = await tx.emailDelivery.updateMany({ where: { key, status: "SENDING", lastAttemptAt: claimTime }, data: { status: "ACCEPTED", acceptedAt, providerId: data.id, leaseUntil: null, lastError: null } });
       if(accepted.count&&row.kind === "REPORT_MANUAL"&&reportContext){
         const report=await tx.report.findFirst({where:{id:reportContext.reportId,clientId:reportContext.clientId,client:{userId:row.userId??""}}});
-        if(report){await tx.report.update({where:{id:report.id},data:{emailsSent:{increment:1}}});await recordReportSent(tx,report.clientId,acceptedAt,{source:"EMAIL",platform:report.platform,reportType:report.reportType,reportId:report.id,reportCreatedAt:report.createdAt});}
+        if(report){await tx.report.update({where:{id:report.id},data:{emailsSent:{increment:1}}});await recordReportSent(tx,report.clientId,acceptedAt,{source:"EMAIL",platform:report.platform,reportType:report.reportType,reportId:report.id,reportCreatedAt:report.createdAt,...(reportContext.routineId?{routineId:reportContext.routineId,expectedCycleToken:reportContext.routineCycleToken}:{})});}
       }
       if (accepted.count && row.kind === "SCHEDULE_CLIENT") {
         const run = await tx.scheduledReportRun.findUnique({where:{id:row.key.split(":")[1]},select:{schedule:{select:{clientId:true}},report:{select:{id:true,platform:true,reportType:true,createdAt:true}}}});

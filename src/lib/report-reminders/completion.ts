@@ -1,3 +1,4 @@
+import { recordNamedRoutineSent } from "../reporting-routines/service";
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import { ServiceError } from "../service-error";
@@ -5,6 +6,7 @@ import { localDate } from "../report-schedules/calendar";
 import { nextReminderAt, nextCycleMonthDay } from "./model";
 export type DeliveryEvidence = {
   source: "MANUAL" | "EMAIL";
+  routineId?: string;
   platform?: string;
   reportType?: string;
   reportId?: string;
@@ -34,6 +36,7 @@ export async function recordReportSent(
     },
     data: { lastReportSentAt: sentAt },
   });
+  if (evidence.routineId) return recordNamedRoutineSent(tx,clientId,evidence.routineId,sentAt,evidence);
   const reminder = await tx.reportReminder.findUnique({ where: { clientId } });
   if (!reminder?.enabled) return { advanced: false };
   if (

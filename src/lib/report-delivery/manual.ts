@@ -1,3 +1,4 @@
+import { matchesReportingRoutine } from "../report-reminders/completion-matching";
 import { matchingRoutineSchedules } from "../reporting-desk/workflow";
 import { createHash } from "node:crypto";
 import { z } from "zod";
@@ -25,6 +26,7 @@ export const manualReportEmailSchema = z
       .optional(),
     message: z.string().trim().max(2000).default(""),
     attachPptx: z.boolean().default(false),
+    routineId: z.string().min(1).max(100).optional(),
     requestId: z
       .string()
       .regex(
@@ -72,6 +74,7 @@ function samePreparedSend(
       context.clientId === clientId &&
       context.digest === digest &&
       context.attachPptx === input.attachPptx &&
+      (context.routineId ?? null) === (input.routineId ?? null) &&
       (context.message ?? "") === input.message &&
       JSON.stringify(payload.to) === JSON.stringify(input.to) &&
       JSON.stringify(payload.cc ?? []) === JSON.stringify(input.cc) &&
@@ -140,6 +143,9 @@ export async function reportEmailPreview(reportId: string, userId: string) {
         subject: payload.subject,
         message: payload.reportContext?.message ?? "",
         attachPptx: payload.reportContext?.attachPptx ?? false,
+        ...(payload.reportContext?.routineId
+          ? { routineId: payload.reportContext.routineId }
+          : {}),
         expectedDigest: payload.reportContext?.digest,
         requestId: pendingRow.key.slice(`report-manual:${reportId}:`.length),
       });
@@ -254,6 +260,15 @@ export async function sendManualReport(
       "A PowerPoint attachment is not available for this report.",
       409,
     );
+  const selectedRoutine = input.routineId
+    ? await prisma.reportingRoutine.findFirst({
+        where: {
+          id: input.routineId,
+          clientId: report.clientId,
+          client: { userId },
+        },
+      })
+    : null;
   const copy = reportEmailCopy(
     report,
     user,
@@ -275,10 +290,25 @@ export async function sendManualReport(
       digest,
       attachPptx: input.attachPptx,
       message: input.message,
+      ...(selectedRoutine
+        ? {
+            routineId: selectedRoutine.id,
+            routineCycleToken: selectedRoutine.cycleToken,
+          }
+        : {}),
     },
   };
   const serialized = JSON.stringify(payload);
-  const key = `report-manual:${reportId}:${input.requestId ?? createHash("sha256").update(serialized).digest("hex")}`;
+  const intentIdentity = selectedRoutine
+    ? JSON.stringify({
+        ...payload,
+        reportContext: {
+          ...payload.reportContext,
+          routineCycleToken: undefined,
+        },
+      })
+    : serialized;
+  const key = `report-manual:${reportId}:${input.requestId ?? createHash("sha256").update(intentIdentity).digest("hex")}`;
   await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "Report" WHERE "id" = ${reportId} FOR UPDATE`;
     const current = await tx.report.findFirst({
@@ -312,6 +342,33 @@ export async function sendManualReport(
         );
       return;
     }
+    if (
+      input.routineId &&
+      (!selectedRoutine?.enabled ||
+        !matchesReportingRoutine(selectedRoutine, {
+          platform: report.platform,
+          reportType: report.reportType,
+        }))
+    )
+      throw new ServiceError(
+        "Choose an active routine matching this report’s source and format.",
+        409,
+      );
+    if (
+      selectedRoutine &&
+      !(await tx.reportingRoutine.findFirst({
+        where: {
+          id: selectedRoutine.id,
+          clientId: report.clientId,
+          enabled: true,
+          cycleToken: selectedRoutine.cycleToken,
+        },
+      }))
+    )
+      throw new ServiceError(
+        "The selected routine changed. Reload before sending.",
+        409,
+      );
     if (
       await tx.emailDelivery.findFirst({
         where: {

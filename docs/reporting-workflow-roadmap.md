@@ -15,9 +15,18 @@ Approved scope: workflow consistency, unified client delivery, delivery events, 
 - Keep browser-only edits explicit: review the saved PowerPoint before attaching it. Full sent-revision preservation belongs to the next stage.
 - Manual-email retries use the existing monitoring retry timer. No schema migration or new provider secret is needed for this stage. No real customer emails are sent by development tests.
 
+## Second stage: independent named routines (migration required before deployment)
+
+- Preserve the original routine and every original completion unchanged. Additional routines use additive tables, with up to 20 named routines per client.
+- Each routine has its own report source/layout, timezone, cadence, due date, pause state, cycle token and completion history. Group and paginate by routine, not just by client. Existing reminder emails and automatic draft schedules remain on their original paths.
+- Preparing an additional Meta routine opens its selected layout without replacing the original routine. An explicitly selected routine in Review & send is frozen into the email intent with its cycle token. Acceptance completes only that task. Other tasks, including the original routine, remain open. A changed or paused queued routine cancels before a fresh provider attempt; ambiguous prior attempts still require verification.
+- Manual sent-date completion and 24-hour Undo apply independently, with ownership checks, compare-and-set updates, immutable evidence keys and serialized per-client mutations. A newer send/settings change prevents unsafe Undo. Saving unchanged settings preserves the cycle token.
+- Keep extra routine notification emails and automatic-draft association explicit as remaining work; there is no new background send or automatic client email behavior in this migration.
+- Use `scripts/deploy/hostinger-apply-additional-routines.py` against a pinned tested branch revision before advancing main. It permits only the intended additive migration, checks the backup/restore gate, preserves the verified legacy email-count migration record, and never restarts the app or invokes report/email jobs.
+
 ## Remaining stages
 
-1. Multiple named reporting routines per client, explicit routine/automation association, client recipient profiles, editable scheduled delivery preferences/messages with reapproval when changed, and task assignment foundations. This requires an additive data migration preserving current routines/history.
+1. Explicit routine/automation association and additional-routine notification emails, client recipient profiles, editable scheduled delivery preferences/messages with reapproval when changed, and task assignment foundations. Multiple named task cycles are implemented by the second stage above; production activation still requires its migration.
 2. Durable finalized-report archive and immutable approved/sent revisions, clear source/period/export identity, retention/expiry controls and migration of existing report references. Storage cost/plan behavior must be explicit; do not retain all uploaded source files indefinitely by default.
 3. Authenticated delivery-event ingestion and per-recipient accepted/delivered/bounced visibility. Requires provider webhook configuration and a verified signing secret. Preserve the immutable retry payload and distinguish event state from queue state, so a delivered record can never become eligible to resend.
 4. Validate and enable existing Google/TikTok implementations where available, then introduce an evidence-aware combined client report. External-provider approvals and real-account acceptance tests are prerequisites; do not combine incompatible attribution, currency or unique reach as if comparable.

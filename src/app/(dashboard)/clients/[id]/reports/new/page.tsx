@@ -33,7 +33,7 @@ export default async function NewReportPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ resumeReport?: string; automate?: string; routine?:string }>;
+  searchParams: Promise<{ resumeReport?: string; automate?: string; routine?:string; routineId?:string }>;
 }) {
   const { id: token } = await params;
   const session = await auth();
@@ -68,7 +68,9 @@ export default async function NewReportPage({
     }),
   ]);
   if (!client || client.userId !== session.user.id) notFound();
-  const routine=client.reportReminder;
+  const extraRoutine=query.routineId ? await prisma.reportingRoutine.findFirst({where:{id:query.routineId,clientId:id,client:{userId:session.user.id}}}) : null;
+  if(query.routineId && !extraRoutine)notFound();
+  const routine=extraRoutine??client.reportReminder;
   const taskSetup=query.routine === "1" && !query.resumeReport && !query.automate && routine && routineAvailable(routine.reportPlatform,routine.reportType) && routine.reportPlatform === "META" ? routineWizardSetup(routine.reportType) : null;
   const user = await resolveClientUser(rawUser, client);
   if (!user) notFound();
@@ -153,7 +155,7 @@ export default async function NewReportPage({
         }
       >
         <ReportUploadWizard
-          key={`${client.id}:${automationCadence ?? (query.routine === "1" ? "routine" : "report")}`}
+          key={`${client.id}:${automationCadence ?? (query.routine === "1" ? `routine:${query.routineId??"main"}` : "report")}`}
           initialReportingTask={taskSetup}
           automationCadence={automationCadence}
           automationScheduleId={savedAutomation?.id}

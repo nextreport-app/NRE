@@ -11,6 +11,7 @@ export function ReportingRoutineEditor({
   now,
   initiallyOpen,
   automationUrl,
+  namedRoutine,
 }: {
   clientId: string;
   timezone: string;
@@ -19,6 +20,7 @@ export function ReportingRoutineEditor({
   now: string;
   initiallyOpen: boolean;
   automationUrl: string;
+  namedRoutine?: { id: string; name: string };
 }) {
   const [open, setOpen] = useState(initiallyOpen),
     id = useId();
@@ -44,6 +46,7 @@ export function ReportingRoutineEditor({
               initial={initial}
               lastSentAt={lastSentAt}
               now={now}
+              namedRoutine={namedRoutine}
             />
             <Link
               className="mt-4 inline-flex min-h-10 items-center rounded border border-dash-border px-3 py-2 text-sm font-semibold"

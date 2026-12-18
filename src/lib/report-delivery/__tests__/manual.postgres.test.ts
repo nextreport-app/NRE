@@ -24,6 +24,11 @@ import {
   reportEmailPreview,
   cancelManualReportEmail,
 } from "../manual";
+import {
+  namedRoutineSchema,
+  saveNamedRoutine,
+} from "../../reporting-routines/service";
+import { localDate } from "../../report-schedules/calendar";
 import { reportApprovalDigest } from "../../report-schedules/approval";
 const url = process.env.REPORTING_DESK_TEST_DATABASE_URL,
   owner = `delivery_${randomUUID()}`,
@@ -220,5 +225,119 @@ describe.skipIf(!url)("manual reporting delivery on real PostgreSQL", () => {
       sendManualReport(reportId, "foreign-owner", input()),
     ).rejects.toThrow("Not found");
     expect(transport.send).not.toHaveBeenCalled();
+  });
+  it("freezes a selected named routine into the intent and completes only that task after acceptance", async () => {
+    const routine = await saveNamedRoutine(
+      clientId,
+      owner,
+      namedRoutineSchema.parse({
+        name: "Weekly review",
+        settings: {
+          expectedCycleToken: null,
+          reportPlatform: "META",
+          reportType: "WEEKLY",
+          cadence: "WEEKLY",
+          firstDate: localDate(new Date(), "UTC"),
+          time: "09:00",
+          timezone: "UTC",
+        },
+      }),
+    );
+    const body = { ...input(), routineId: routine.id };
+    expect((await sendManualReport(reportId, owner, body)).accepted).toBe(true);
+    const intent = await prisma.emailDelivery.findFirstOrThrow({
+      where: { userId: owner },
+    });
+    expect(JSON.parse(intent.payloadJson).reportContext).toMatchObject({
+      routineId: routine.id,
+      routineCycleToken: routine.cycleToken,
+    });
+    expect(
+      await prisma.reportingRoutineCompletion.count({
+        where: { routineId: routine.id },
+      }),
+    ).toBe(1);
+    expect(
+      await prisma.reportReminderCompletion.count({ where: { clientId } }),
+    ).toBe(0);
+    await sendManualReport(reportId, owner, body);
+    expect(transport.send).toHaveBeenCalledTimes(1);
+    await expect(
+      sendManualReport(reportId, owner, {
+        ...input(),
+        routineId: "foreign-routine",
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+  });
+  it("cancels a queued selected routine when its cycle changes before the provider attempt", async () => {
+    const routine = await saveNamedRoutine(
+      clientId,
+      owner,
+      namedRoutineSchema.parse({
+        name: "Weekly review",
+        settings: {
+          expectedCycleToken: null,
+          reportPlatform: "META",
+          reportType: "WEEKLY",
+          cadence: "WEEKLY",
+          firstDate: localDate(new Date(), "UTC"),
+          time: "09:00",
+          timezone: "UTC",
+        },
+      }),
+    );
+    vi.stubEnv("RESEND_API_KEY", "");
+    const body = { ...input(), routineId: routine.id };
+    expect((await sendManualReport(reportId, owner, body)).accepted).toBe(
+      false,
+    );
+    await prisma.reportingRoutine.update({
+      where: { id: routine.id },
+      data: { cycleToken: "changed" },
+    });
+    vi.stubEnv("RESEND_API_KEY", "test_only_mock_transport");
+    await expect(sendManualReport(reportId, owner, body)).rejects.toMatchObject(
+      { status: 409 },
+    );
+    expect(transport.send).not.toHaveBeenCalled();
+    expect(
+      (
+        await prisma.emailDelivery.findFirstOrThrow({
+          where: { userId: owner },
+        })
+      ).status,
+    ).toBe("CANCELLED");
+  });
+  it("safely recovers an accepted one-time routine send after a lost response, including hash-keyed requests", async () => {
+    const routine = await saveNamedRoutine(
+      clientId,
+      owner,
+      namedRoutineSchema.parse({
+        name: "One-time review",
+        settings: {
+          expectedCycleToken: null,
+          reportPlatform: "META",
+          reportType: "WEEKLY",
+          cadence: "ONCE",
+          firstDate: localDate(new Date(), "UTC"),
+          time: "09:00",
+          timezone: "UTC",
+        },
+      }),
+    );
+    const body = { ...input(), requestId: undefined, routineId: routine.id };
+    const first = await sendManualReport(reportId, owner, body);
+    expect(first.accepted).toBe(true);
+    expect(
+      (
+        await prisma.reportingRoutine.findUniqueOrThrow({
+          where: { id: routine.id },
+        })
+      ).enabled,
+    ).toBe(false);
+    const retry = await sendManualReport(reportId, owner, body);
+    expect(retry.accepted).toBe(true);
+    expect(retry.key).toBe(first.key);
+    expect(transport.send).toHaveBeenCalledTimes(1);
   });
 });

@@ -314,6 +314,7 @@ model Client {
   automationWebhookUrl String? @db.Text
   lastReportSentAt DateTime?
   reportReminder ReportReminder?
+  reportingRoutines ReportingRoutine[]
   // Credentials live in encrypted, separately loaded rows, never in client form props.
   hasProviderConnections Boolean @default(false)
   providerConnections ClientProviderConnection[]
@@ -1056,4 +1057,44 @@ model PerformanceInvestigation {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([userId, clientId, sourceKey, createdAt], map: "PerformanceInvestigation_owner_source_idx")
+}
+
+// Additional named tasks. The original ReportReminder remains unchanged for live compatibility.
+model ReportingRoutine {
+  id String @id @default(cuid())
+  clientId String
+  client Client @relation(fields:[clientId],references:[id],onDelete:Cascade)
+  name String
+  reportPlatform String
+  reportType String
+  enabled Boolean @default(true)
+  cadence String
+  intervalDays Int @default(7)
+  monthDay Int @default(1)
+  time String @default("09:00")
+  timezone String
+  leadDays Int @default(0)
+  nextDueAt DateTime
+  cycleToken String
+  configuredAt DateTime @default(now())
+  lastCompletedAt DateTime?
+  updatedAt DateTime @updatedAt
+  completions ReportingRoutineCompletion[]
+  @@index([clientId,enabled,nextDueAt])
+}
+model ReportingRoutineCompletion {
+  id String @id @default(cuid())
+  routineId String
+  routine ReportingRoutine @relation(fields:[routineId],references:[id],onDelete:Cascade)
+  evidenceKey String @unique
+  source String
+  reportId String?
+  sentAt DateTime
+  dueAt DateTime
+  cycleToken String
+  completedCycleToken String
+  previousJson String @db.Text
+  undoneAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([routineId,createdAt])
 }

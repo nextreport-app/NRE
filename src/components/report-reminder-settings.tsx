@@ -1,5 +1,9 @@
 "use client";
-import {ROUTINE_SOURCES,routineTypes,routineAvailable} from "@/lib/reporting-desk/workflow";
+import {
+  ROUTINE_SOURCES,
+  routineTypes,
+  routineAvailable,
+} from "@/lib/reporting-desk/workflow";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { TIMEZONES } from "@/lib/validators/client";
@@ -38,14 +42,23 @@ export function ReportReminderSettings({
   initial,
   lastSentAt,
   now,
+  namedRoutine,
+  onSaved,
 }: {
   clientId: string;
   timezone: string;
   initial: ReminderView | null;
   lastSentAt: string | null;
   now: string;
+  namedRoutine?: { id?: string; name: string };
+  onSaved?: () => void;
 }) {
   const router = useRouter();
+  const [routineName, setRoutineName] = useState(namedRoutine?.name ?? "");
+  const [creationId] = useState(() =>
+    namedRoutine && !namedRoutine.id ? crypto.randomUUID() : undefined,
+  );
+  const [enabled, setEnabled] = useState(initial?.enabled ?? true);
   const defaultDate = new Date(now);
 
   const supported = [
@@ -118,15 +131,31 @@ export function ReportReminderSettings({
     setError("");
     setNotice("");
     try {
-      const response = await fetch(`/api/clients/${clientId}/report-reminder`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
+      const response = await fetch(
+        `/api/clients/${clientId}/${namedRoutine ? "reporting-routines" : "report-reminder"}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(
+            namedRoutine &&
+              typeof body === "object" &&
+              body &&
+              "settings" in body
+              ? {
+                  action: "save",
+                  routineId: namedRoutine.id,
+                  creationId,
+                  input: { name: routineName, settings: body.settings },
+                }
+              : body,
+          ),
+        },
+      );
       const result = await response.json();
       if (!response.ok)
         throw Error(result.error ?? "Could not update reminder.");
       setNotice(message);
+      onSaved?.();
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not update reminder.");
@@ -155,8 +184,8 @@ export function ReportReminderSettings({
                 time,
                 timezone: zone,
                 leadDays: lead,
-                emailEnabled: email,
-                enabled: true,
+                emailEnabled: namedRoutine ? false : email,
+                enabled: namedRoutine ? enabled : true,
               },
             },
             "Reporting routine saved. You’ll see it in To send.",
@@ -172,14 +201,41 @@ export function ReportReminderSettings({
               Your reporting routine
             </p>
             <h2 className="text-lg font-semibold">
-              Set this client’s reporting routine
+              {namedRoutine ? namedRoutine.id ? "Edit this reporting routine" : "Add a reporting routine" : "Set this client’s reporting routine"}
             </h2>
             <p className="mt-1 text-sm text-dash-ink-secondary">
-              Choose what to send and when. Prepare reports manually or use the
-              automation settings for this client.
+              {namedRoutine ? "Choose a name, report and due date. Other routines keep their settings." : "Choose what to send and when. Prepare reports manually or use the automation settings for this client."}
             </p>
           </div>
         </div>
+        {namedRoutine && (
+          <div className="space-y-3">
+            <label className="block text-sm font-medium">
+              Routine name
+              <input
+                required
+                maxLength={80}
+                className={field}
+                value={routineName}
+                onChange={(e) => setRoutineName(e.target.value)}
+                placeholder="e.g. Monthly performance review"
+              />
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={enabled}
+                onChange={(e) => setEnabled(e.target.checked)}
+              />
+              Routine active
+            </label>
+            <p className="text-xs text-dash-ink-secondary">
+              This task has its own due date. Mark it as sent, or select it when
+              emailing a matching saved report. Automatic draft schedules remain
+              in Automation settings.
+            </p>
+          </div>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-medium">
             Report source
@@ -195,8 +251,18 @@ export function ReportReminderSettings({
                 );
               }}
             >
-              {!ROUTINE_SOURCES.some(source=>source.value===reportPlatform)&&<option value={reportPlatform} disabled>{reportPlatform} · currently unavailable</option>}
-              {ROUTINE_SOURCES.map(source=><option key={source.value} value={source.value}>{source.label}</option>)}
+              {!ROUTINE_SOURCES.some(
+                (source) => source.value === reportPlatform,
+              ) && (
+                <option value={reportPlatform} disabled>
+                  {reportPlatform} · currently unavailable
+                </option>
+              )}
+              {ROUTINE_SOURCES.map((source) => (
+                <option key={source.value} value={source.value}>
+                  {source.label}
+                </option>
+              ))}
             </select>
           </label>
           <label className="text-sm font-medium">
@@ -206,8 +272,21 @@ export function ReportReminderSettings({
               value={reportType}
               onChange={(e) => setReportType(e.target.value)}
             >
-              {!routineTypes(reportPlatform).some(type=>type.value===reportType)&&<option value={reportType} disabled={!routineAvailable(reportPlatform,reportType)}>{reportType} · saved routine</option>}
-              {routineTypes(reportPlatform).map(type=><option key={type.value} value={type.value}>{type.label}</option>)}
+              {!routineTypes(reportPlatform).some(
+                (type) => type.value === reportType,
+              ) && (
+                <option
+                  value={reportType}
+                  disabled={!routineAvailable(reportPlatform, reportType)}
+                >
+                  {reportType} · saved routine
+                </option>
+              )}
+              {routineTypes(reportPlatform).map((type) => (
+                <option key={type.value} value={type.value}>
+                  {type.label}
+                </option>
+              ))}
             </select>
           </label>
         </div>
@@ -345,17 +424,22 @@ export function ReportReminderSettings({
             {time}
           </span>
         </div>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={email}
-            onChange={(e) => setEmail(e.target.checked)}
-          />
-          Also remind me by email
-        </label>
-        <p className="text-xs text-dash-ink-secondary">
-          Shown in To send. Optional emails go to you, never to the client.
-        </p>
+        {!namedRoutine && (
+          <>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={namedRoutine ? false : email}
+                disabled={!!namedRoutine}
+                onChange={(e) => setEmail(e.target.checked)}
+              />
+              Also remind me by email
+            </label>
+            <p className="text-xs text-dash-ink-secondary">
+              Shown in To send. Optional emails go to you, never to the client.
+            </p>
+          </>
+        )}
         <details className="rounded-lg border border-dash-border p-3">
           <summary className="cursor-pointer text-sm font-medium">
             More options
@@ -394,8 +478,9 @@ export function ReportReminderSettings({
             </label>
           </div>
           <p className="mt-3 text-xs text-dash-ink-secondary">
-            Emails arrive around the selected time. You may also get an advance
-            email if selected above, and one follow-up if overdue.
+            {namedRoutine
+              ? "Additional routines are tracked in To send; their email notifications are not enabled."
+              : "Emails arrive around the selected time. You may also get an advance email if selected above, and one follow-up if overdue."}
           </p>
         </details>
         <button
@@ -404,12 +489,12 @@ export function ReportReminderSettings({
         >
           {busy
             ? "Saving…"
-            : initial && !initial.enabled
+            : !namedRoutine && initial && !initial.enabled
               ? "Save & activate routine"
               : "Save routine"}
         </button>
       </form>
-      {initial && (
+      {initial && !namedRoutine && (
         <section className="rounded-xl border border-dash-border p-4">
           <p className="text-sm font-medium">
             {reminderStatus(initial, new Date(now)).label}

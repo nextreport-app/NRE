@@ -9,11 +9,13 @@ export function ReportingTaskActions({
   cycleToken,
   today,
   completionId,
+  routineId,
 }: {
   clientId: string;
   cycleToken?: string;
   today: string;
   completionId?: string;
+  routineId?: string;
 }) {
   const router = useRouter();
   const [confirm, setConfirm] = useState(false),
@@ -27,14 +29,23 @@ export function ReportingTaskActions({
     setNotice("");
     try {
       const response = await fetch(
-        `/api/clients/${encodeURIComponent(clientId)}/report-reminder`,
+        `/api/clients/${encodeURIComponent(clientId)}/${routineId ? "reporting-routines" : "report-reminder"}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(
             completionId
-              ? { action: "undo", completionId }
-              : { action: "done", cycleToken, sentOn },
+              ? {
+                  action: "undo",
+                  completionId,
+                  ...(routineId ? { routineId } : {}),
+                }
+              : {
+                  action: "done",
+                  cycleToken,
+                  sentOn,
+                  ...(routineId ? { routineId } : {}),
+                },
           ),
         },
       );

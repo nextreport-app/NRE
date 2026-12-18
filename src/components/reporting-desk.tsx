@@ -1,3 +1,4 @@
+import { AddReportingRoutine } from "./add-reporting-routine";
 import {
   matchingRoutineSchedules,
   routinePrepareHref,
@@ -44,27 +45,47 @@ export async function ReportingDesk({
       timezone: true,
       lastReportSentAt: true,
       reportReminder: true,
+      reportingRoutines: { orderBy: { name: "asc" } },
     },
     orderBy: { accountName: "asc" },
   });
   if (search.client && !clients.some((c) => c.id === search.client)) notFound();
+  const tasks = clients.flatMap((c) => [
+    {
+      ...c,
+      taskId: `primary:${c.id}`,
+      routineId: undefined as string | undefined,
+      routineName: "Main reporting routine",
+      reportReminder: c.reportReminder,
+    },
+    ...c.reportingRoutines.map((r) => ({
+      ...c,
+      taskId: r.id,
+      routineId: r.id,
+      routineName: r.name,
+      reportReminder: { ...r, emailEnabled: false, lastCheckedAt: null },
+    })),
+  ]);
   const buckets = new Map(
-    clients.map((c) => [c.id, taskBucket(c.reportReminder, now)]),
+    tasks.map((c) => [c.taskId, taskBucket(c.reportReminder, now)]),
   );
-  const bucketFor = (c: (typeof clients)[number]) => buckets.get(c.id)!;
+  const bucketFor = (c: (typeof tasks)[number]) => buckets.get(c.taskId)!;
   const counts = Object.fromEntries(
     DESK_BUCKETS.map((bucket) => [
       bucket,
-      clients.filter((c) => bucketFor(c) === bucket).length,
+      tasks.filter((c) => bucketFor(c) === bucket).length,
     ]),
   );
   const q = (search.q ?? "").trim().slice(0, 100),
     view = search.view ?? "all";
-  const filtered = clients
+  const filtered = tasks
     .filter(
       (c) =>
         (!search.client || c.id === search.client) &&
-        (!q || c.accountName.toLowerCase().includes(q.toLowerCase())) &&
+        (!q ||
+          `${c.accountName} ${c.routineName}`
+            .toLowerCase()
+            .includes(q.toLowerCase())) &&
         (view === "all" || view === "completed" || bucketFor(c) === view),
     )
     .sort(
@@ -78,63 +99,112 @@ export async function ReportingDesk({
   const pages = Math.max(1, Math.ceil(filtered.length / 30)),
     page = Math.min(pages, Math.max(1, Math.floor(Number(search.page)) || 1));
   const visible = filtered.slice((page - 1) * 30, page * 30);
-  const ids = visible.map((c) => c.id);
-  const [schedules, history, readyReports] = await Promise.all([
-    prisma.reportSchedule.findMany({
-      where: { clientId: { in: ids }, client: { userId } },
-      select: {
-        clientId: true,
-        cadence: true,
-        settingsJson: true,
-        enabled: true,
-        runs: {
-          orderBy: { createdAt: "desc" },
-          take: 1,
-          select: { status: true },
-        },
-      },
-    }),
-    prisma.reportReminderCompletion.findMany({
-      where: {
-        reminder: { client: { userId } },
-        ...(search.client ? { clientId: search.client } : {}),
-        ...(q
-          ? {
-              reminder: {
-                client: {
-                  userId,
-                  accountName: { contains: q, mode: "insensitive" },
-                },
-              },
-            }
-          : {}),
-      },
-      orderBy: { createdAt: "desc" },
-      take: 30,
-      select: {
-        id: true,
-        clientId: true,
-        source: true,
-        sentAt: true,
-        createdAt: true,
-        undoneAt: true,
-        completedCycleToken: true,
-        reminder: {
-          select: {
-            timezone: true,
-            cycleToken: true,
-            lastCompletedAt: true,
-            client: { select: { accountName: true } },
+  const ids = [...new Set(visible.map((c) => c.id))];
+  const [schedules, primaryHistory, extraHistory, readyReports] =
+    await Promise.all([
+      prisma.reportSchedule.findMany({
+        where: { clientId: { in: ids }, client: { userId } },
+        select: {
+          clientId: true,
+          cadence: true,
+          settingsJson: true,
+          enabled: true,
+          runs: {
+            orderBy: { createdAt: "desc" },
+            take: 1,
+            select: { status: true },
           },
         },
-      },
-    }),
-    ids.length
-      ? prisma.$queryRaw<
-          { clientId: string; id: string; requiresApproval: boolean }[]
-        >(Prisma.sql`
-    SELECT c.id AS "clientId", report.id, report."requiresApproval"
-    FROM "Client" c JOIN "ReportReminder" routine ON routine."clientId" = c.id
+      }),
+      prisma.reportReminderCompletion.findMany({
+        where: {
+          reminder: { client: { userId } },
+          ...(search.client ? { clientId: search.client } : {}),
+          ...(q
+            ? {
+                reminder: {
+                  client: {
+                    userId,
+                    accountName: { contains: q, mode: "insensitive" },
+                  },
+                },
+              }
+            : {}),
+        },
+        orderBy: { createdAt: "desc" },
+        take: 30,
+        select: {
+          id: true,
+          clientId: true,
+          source: true,
+          sentAt: true,
+          createdAt: true,
+          undoneAt: true,
+          completedCycleToken: true,
+          reminder: {
+            select: {
+              timezone: true,
+              cycleToken: true,
+              lastCompletedAt: true,
+              client: { select: { accountName: true } },
+            },
+          },
+        },
+      }),
+      prisma.reportingRoutineCompletion.findMany({
+        where: {
+          routine: {
+            client: { userId },
+            ...(q
+              ? {
+                  OR: [
+                    { name: { contains: q, mode: "insensitive" as const } },
+                    {
+                      client: {
+                        accountName: {
+                          contains: q,
+                          mode: "insensitive" as const,
+                        },
+                      },
+                    },
+                  ],
+                }
+              : {}),
+            ...(search.client ? { clientId: search.client } : {}),
+          },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 30,
+        include: {
+          routine: {
+            select: {
+              id: true,
+              name: true,
+              clientId: true,
+              timezone: true,
+              cycleToken: true,
+              lastCompletedAt: true,
+              client: { select: { accountName: true } },
+            },
+          },
+        },
+      }),
+      ids.length
+        ? prisma.$queryRaw<
+            {
+              clientId: string;
+              taskId: string;
+              id: string;
+              requiresApproval: boolean;
+            }[]
+          >(Prisma.sql`
+    WITH routines AS (
+      SELECT 'primary:' || "clientId" AS "taskId", "clientId", "reportPlatform", "reportType", "lastCompletedAt" FROM "ReportReminder"
+      UNION ALL
+      SELECT id AS "taskId", "clientId", "reportPlatform", "reportType", "lastCompletedAt" FROM "ReportingRoutine"
+    )
+    SELECT c.id AS "clientId", routine."taskId", report.id, report."requiresApproval"
+    FROM "Client" c JOIN routines routine ON routine."clientId" = c.id
     CROSS JOIN LATERAL (
       SELECT r.id, r."requiresApproval" FROM "Report" r
       WHERE r."clientId" = c.id AND r.status = 'COMPLETE'
@@ -146,8 +216,24 @@ export async function ReportingDesk({
     ) report
     WHERE c."userId" = ${userId} AND c.id IN (${Prisma.join(ids)})
   `)
-      : Promise.resolve([]),
-  ]);
+        : Promise.resolve([]),
+    ]);
+  const history = [
+    ...primaryHistory.map((e) => ({
+      ...e,
+      routineId: undefined as string | undefined,
+      routineName: "Main reporting routine",
+    })),
+    ...extraHistory.map((e) => ({
+      ...e,
+      clientId: e.routine.clientId,
+      routineId: e.routine.id,
+      routineName: e.routine.name,
+      reminder: e.routine,
+    })),
+  ]
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    .slice(0, 30);
   const href = (params: Record<string, string>) => {
     const p = new URLSearchParams({
       tab: "todo",
@@ -176,7 +262,7 @@ export async function ReportingDesk({
           id="desk-search"
           name="q"
           defaultValue={q}
-          placeholder="Search clients"
+          placeholder="Search clients or routines"
           className="min-h-10 min-w-0 flex-1 rounded border border-dash-border bg-dash-card px-3"
         />
         <button className={button}>Search</button>
@@ -191,7 +277,7 @@ export async function ReportingDesk({
         className="mb-6 flex flex-wrap gap-2"
       >
         {[
-          ["all", `All clients (${clients.length})`],
+          ["all", `All routines (${tasks.length})`],
           ...DESK_BUCKETS.map((b) => [b, `${titles[b]} (${counts[b]})`]),
           ["completed", "Recent activity"],
         ].map(([key, label]) => (
@@ -220,11 +306,12 @@ export async function ReportingDesk({
                   {rows.map((client) => {
                     const r = client.reportReminder;
                     const ready = readyReports.find(
-                      (report) => report.clientId === client.id,
+                      (report) => report.taskId === client.taskId,
                     );
-                    const candidates = r
-                      ? matchingRoutineSchedules(client.id, r, schedules)
-                      : [];
+                    const candidates =
+                      r && !client.routineId
+                        ? matchingRoutineSchedules(client.id, r, schedules)
+                        : [];
                     const schedule =
                       candidates.length === 1 ? candidates[0] : undefined;
                     const prepareHref = r
@@ -237,7 +324,7 @@ export async function ReportingDesk({
                     const automatic = candidates.length > 0;
                     return (
                       <article
-                        key={client.id}
+                        key={client.taskId}
                         className="rounded-xl border border-dash-border bg-dash-card p-4 sm:p-5"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -245,6 +332,9 @@ export async function ReportingDesk({
                             <h3 className="break-words text-lg font-semibold">
                               {client.accountName}
                             </h3>
+                            <p className="mt-1 font-medium text-dash-ink-secondary">
+                              {client.routineName}
+                            </p>
                             {r ? (
                               <>
                                 <p className="mt-1 text-sm">
@@ -308,11 +398,12 @@ export async function ReportingDesk({
                                           : `/clients/${client.id}/reports/${ready.id}/view?back=${encodeURIComponent("/reports?tab=todo")}`
                                       : automatic
                                         ? `/reports?tab=scheduled&client=${client.id}`
-                                        : (prepareHref ??
-                                          automationHref(
-                                            client.id,
-                                            client.accountName,
-                                          ))
+                                        : prepareHref
+                                          ? `${prepareHref}${client.routineId && r?.reportPlatform === "META" ? `&routineId=${encodeURIComponent(client.routineId)}` : ""}`
+                                          : automationHref(
+                                              client.id,
+                                              client.accountName,
+                                            )
                                   }
                                 >
                                   {ready
@@ -325,6 +416,7 @@ export async function ReportingDesk({
                                 </Link>
                                 <ReportingTaskActions
                                   clientId={client.id}
+                                  routineId={client.routineId}
                                   cycleToken={r.cycleToken}
                                   today={localDate(now, r.timezone)}
                                 />
@@ -339,6 +431,14 @@ export async function ReportingDesk({
                           </div>
                         </div>
                         <ReportingRoutineEditor
+                          namedRoutine={
+                            client.routineId
+                              ? {
+                                  id: client.routineId,
+                                  name: client.routineName,
+                                }
+                              : undefined
+                          }
                           clientId={client.id}
                           timezone={client.timezone ?? "UTC"}
                           initial={r ? reminderView(r) : null}
@@ -352,6 +452,13 @@ export async function ReportingDesk({
                             client.accountName,
                           )}
                         />
+                        {!client.routineId && (
+                          <AddReportingRoutine
+                            clientId={client.id}
+                            timezone={client.timezone ?? "UTC"}
+                            now={now.toISOString()}
+                          />
+                        )}
                       </article>
                     );
                   })}
@@ -410,7 +517,7 @@ export async function ReportingDesk({
               >
                 <div>
                   <h3 className="font-semibold">
-                    {event.reminder.client.accountName}
+                    {event.reminder.client.accountName} · {event.routineName}
                   </h3>
                   <p className="text-sm text-dash-ink-secondary">
                     {localDate(event.sentAt, event.reminder.timezone)} ·{" "}
@@ -428,6 +535,7 @@ export async function ReportingDesk({
                     event.sentAt.getTime() && (
                     <ReportingTaskActions
                       clientId={event.clientId}
+                      routineId={event.routineId}
                       completionId={event.id}
                       today={localDate(now, event.reminder.timezone)}
                     />

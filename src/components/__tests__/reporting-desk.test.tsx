@@ -4,6 +4,7 @@ const m = vi.hoisted(() => ({
   clients: vi.fn(),
   schedules: vi.fn(),
   history: vi.fn(),
+  extraHistory: vi.fn(),
   ready: vi.fn(),
 }));
 vi.mock("@/lib/prisma", () => ({
@@ -11,6 +12,7 @@ vi.mock("@/lib/prisma", () => ({
     client: { findMany: m.clients },
     reportSchedule: { findMany: m.schedules },
     reportReminderCompletion: { findMany: m.history },
+    reportingRoutineCompletion: { findMany: m.extraHistory },
     $queryRaw: m.ready,
   },
 }));
@@ -52,6 +54,7 @@ beforeEach(() => {
       accountName: "Test business",
       timezone: "UTC",
       lastReportSentAt: null,
+      reportingRoutines: [],
       reportReminder: routine,
     },
     {
@@ -59,13 +62,20 @@ beforeEach(() => {
       accountName: "No routine",
       timezone: "UTC",
       lastReportSentAt: null,
+      reportingRoutines: [],
       reportReminder: null,
     },
   ]);
   m.schedules.mockResolvedValue([]);
   m.history.mockResolvedValue([]);
+  m.extraHistory.mockResolvedValue([]);
   m.ready.mockResolvedValue([
-    { clientId: "client", id: "ready-report", requiresApproval: false },
+    {
+      clientId: "client",
+      taskId: "primary:client",
+      id: "ready-report",
+      requiresApproval: false,
+    },
   ]);
 });
 it("shows grouped client tasks with a matching ready report and separate library", async () => {
@@ -101,6 +111,7 @@ it("filters and bounds rendered tasks to 30 clients", async () => {
       accountName: `Business ${String(i).padStart(2, "0")}`,
       timezone: "UTC",
       lastReportSentAt: null,
+      reportingRoutines: [],
       reportReminder: routine,
     })),
   );
@@ -114,4 +125,37 @@ it("filters and bounds rendered tasks to 30 clients", async () => {
   );
   expect(selected).toContain("Business 64");
   expect(selected).not.toContain("Business 01</h3>");
+});
+
+it("groups each named routine independently and keeps its preparation target and history isolated", async () => {
+  m.clients.mockResolvedValue([
+    {
+      id: "client",
+      accountName: "One business",
+      timezone: "UTC",
+      lastReportSentAt: null,
+      reportReminder: routine,
+      reportingRoutines: [
+        {
+          ...routine,
+          id: "monthly",
+          name: "Monthly business review",
+          clientId: "client",
+          reportType: "MONTHLY",
+          nextDueAt: new Date(Date.now() + 7 * 86400000),
+        },
+      ],
+    },
+  ]);
+  m.ready.mockResolvedValue([]);
+  const html = renderToStaticMarkup(
+    await ReportingDesk({ userId: "owner", search: { view: "upcoming" } }),
+  );
+  expect(html).toContain("Monthly business review");
+  expect(html).toContain("routineId=monthly");
+  expect(html).toContain("All routines (2)");
+  expect(html).not.toContain("Main reporting routine</p>");
+  expect(m.extraHistory.mock.calls[0][0].where.routine.client).toEqual({
+    userId: "owner",
+  });
 });

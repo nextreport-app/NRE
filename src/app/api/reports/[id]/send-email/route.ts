@@ -1,3 +1,5 @@
+import { prisma } from "@/lib/prisma";
+import { matchesReportingRoutine } from "@/lib/report-reminders/completion-matching";
 import { oauthAppOrigin } from "@/lib/app-base-url";
 import { buildReportEmailSubject } from "@/lib/email-template";
 import { NextResponse } from "next/server";
@@ -22,8 +24,27 @@ export async function GET(
     const { id } = await params;
     const { report, user, recipients, pending, digest, summary } =
       await reportEmailPreview(id, session.user.id);
+    const routines = (
+      await prisma.reportingRoutine.findMany({
+        where: {
+          clientId: report.clientId,
+          client: { userId: session.user.id },
+          enabled: true,
+        },
+        orderBy: { name: "asc" },
+        take: 20,
+      })
+    )
+      .filter((r) =>
+        matchesReportingRoutine(r, {
+          platform: report.platform,
+          reportType: report.reportType,
+        }),
+      )
+      .map((r) => ({ id: r.id, name: r.name }));
     return NextResponse.json(
       {
+        routines,
         digest,
         recipients,
         pending,
