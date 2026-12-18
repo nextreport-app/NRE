@@ -74,7 +74,7 @@ it("shows grouped client tasks with a matching ready report and separate library
   );
   expect(html).toContain("Yesterday · Overdue");
   expect(html).toContain("Review report");
-  expect(html).toContain("resumeReport=ready-report");
+  expect(html).toContain("ready-report/view");
   expect(html).toContain("Set up a routine");
   expect(html).toContain("tab=library");
   expect(m.clients).toHaveBeenCalledWith(

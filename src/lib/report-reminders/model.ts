@@ -1,3 +1,4 @@
+import {routineAvailable} from "../reporting-desk/workflow";
 import { z } from "zod";
 import { localDate, localTimeToUtc } from "../report-schedules/calendar";
 export const reminderSettingsSchema = z
@@ -11,6 +12,7 @@ export const reminderSettingsSchema = z
         "WEEKLY",
         "MONTHLY",
         "DAILY",
+        "DAY_BREAKDOWN",
         "COMPARISON",
         "HISTORICAL",
         "CREATIVE",
@@ -72,7 +74,7 @@ export const reminderSettingsSchema = z
         ? value.reportType === "WEBSITE"
         : value.reportType !== "WEBSITE",
     "Choose a report type supported by this source.",
-  );
+  ).refine(value=>routineAvailable(value.reportPlatform,value.reportType),"Choose a reporting workflow currently available in NextReport.");
 export type ReminderSettings = z.infer<typeof reminderSettingsSchema>;
 export interface ReminderTiming {
   cadence: string;

@@ -13,6 +13,7 @@ export function ReportLibraryActions({
   back,
   slidesUrl,
   editable = true,
+  scheduled=false,
 }: {
   clientId: string;
   reportId: string;
@@ -22,6 +23,7 @@ export function ReportLibraryActions({
   back: string;
   slidesUrl?: string | null;
   editable?: boolean;
+  scheduled?:boolean;
 }) {
   const [copied, setCopied] = useState(false),
     [error, setError] = useState(false);
@@ -72,6 +74,7 @@ export function ReportLibraryActions({
           </svg>
         )}
       </a>
+      {!pending && <Link className="nre-report-action-secondary" href={scheduled?`/reports?tab=scheduled&client=${encodeURIComponent(clientId)}`:reportPreviewHref(clientId,reportId,back)}>Review &amp; send</Link>}
       {!pending && hasFile && (
         <a
           className="nre-report-action-secondary"

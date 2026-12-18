@@ -110,3 +110,10 @@ describe("draft delivery boundary", () => {
     ).toBe(false);
   });
 });
+
+it("keeps a prepared agency reply-to fixed and rejects a changed or unverified identity",()=>{
+ const verified={...run,schedule:{client:{userId:"owner",user:{email:"agency@example.test",emailVerified:new Date()}}}};
+ expect(scheduledDeliveryIsCurrent("SCHEDULE_CLIENT","scheduled-client:run","owner",["client@example.com"],verified,"agency@example.test")).toBe(true);
+ expect(scheduledDeliveryIsCurrent("SCHEDULE_CLIENT","scheduled-client:run","owner",["client@example.com"],verified,"previous@example.test")).toBe(false);
+ expect(scheduledDeliveryIsCurrent("SCHEDULE_CLIENT","scheduled-client:run","owner",["client@example.com"],run,"owner@example.com")).toBe(false);
+});

@@ -44,7 +44,7 @@ beforeEach(() => {
   m.valid.mockReturnValue(true);
   m.claim.mockResolvedValue({ count: 1 });
   m.accepted.mockResolvedValue({ count: 1 });
-  m.run.mockResolvedValue({ schedule: { clientId: "c" },report:{filePath:"private/test.pptx",fileName:"Report.pptx",id:"report",platform:"META",reportType:"WEEKLY",createdAt:new Date("2026-11-26T10:00Z")} });
+  m.run.mockResolvedValue({ schedule: { clientId: "c",client:{user:{email:"agency@example.test",emailVerified:new Date()}} },report:{filePath:"private/test.pptx",fileName:"Report.pptx",id:"report",platform:"META",reportType:"WEEKLY",createdAt:new Date("2026-11-26T10:00Z")} });
   m.send.mockResolvedValue({ data: { id: "provider" } });
   m.transaction.mockImplementation((fn) =>
     fn({

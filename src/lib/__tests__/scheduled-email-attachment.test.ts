@@ -39,12 +39,14 @@ beforeEach(() => {
     createdAt: new Date(),
     payloadJson: JSON.stringify({
       to: ["client@example.com"],
+      replyTo:"agency@example.test",
       subject: "Report",
       text: "See attached report",
       html: "<p>Report</p>",
     }),
   });
   m.run.mockResolvedValue({
+    schedule:{client:{user:{email:"agency@example.test",emailVerified:new Date()}}},
     report: { filePath: "private/deck.pptx", fileName: "report.pptx" },
   });
   m.guard.mockReturnValue(true);
@@ -62,6 +64,7 @@ it("attaches the approved private report with the durable email idempotency key"
   expect(m.read).toHaveBeenCalledWith("private/deck.pptx");
   expect(m.send).toHaveBeenCalledWith(
     expect.objectContaining({
+      replyTo:"agency@example.test",
       attachments: [
         {
           filename: "report.pptx",

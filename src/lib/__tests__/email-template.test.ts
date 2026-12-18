@@ -39,13 +39,13 @@ describe("buildReportEmailHtml", () => {
 
   it("omits the PowerPoint download link when no driveLink is given", () => {
     const html = buildReportEmailHtml(baseProps());
-    expect(html).not.toContain("Or download as PowerPoint");
+    expect(html).not.toContain("Open Google Slides");
   });
 
-  it("includes the PowerPoint download link when driveLink is given", () => {
+  it("includes the Google Slides link when driveLink is given", () => {
     const html = buildReportEmailHtml(baseProps({ driveLink: "https://docs.google.com/presentation/d/xyz" }));
     expect(html).toContain('href="https://docs.google.com/presentation/d/xyz"');
-    expect(html).toContain("Or download as PowerPoint");
+    expect(html).toContain("Open Google Slides");
   });
 
   it("renders the report summary box with client, period, and sender", () => {
@@ -108,8 +108,8 @@ describe("buildReportEmailText", () => {
   });
 
   it("includes the drive link line only when driveLink is given", () => {
-    expect(buildReportEmailText(baseProps())).not.toContain("Download as PowerPoint");
+    expect(buildReportEmailText(baseProps())).not.toContain("Google Slides");
     const text = buildReportEmailText(baseProps({ driveLink: "https://docs.google.com/presentation/d/xyz" }));
-    expect(text).toContain("Download as PowerPoint: https://docs.google.com/presentation/d/xyz");
+    expect(text).toContain("Google Slides: https://docs.google.com/presentation/d/xyz");
   });
 });

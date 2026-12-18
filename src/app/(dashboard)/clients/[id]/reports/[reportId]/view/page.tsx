@@ -1,3 +1,4 @@
+import {ReportSendPanel} from "@/components/report-send-panel";
 import {isPerformanceReport} from "@/lib/performance-reports/model";
 import {PerformanceReportView} from "@/components/performance-report-view";
 import Link from "next/link";
@@ -93,6 +94,8 @@ export default async function ReportPreview({
           </a>
         )}
       </div>
+      {report.requiresApproval && <Link className="nre-report-action-primary" href={`/reports?tab=scheduled&client=${encodeURIComponent(id)}`}>{pending?"Review and approve this draft":"Review & send approved report"} →</Link>}
+      {!report.requiresApproval && report.status === "COMPLETE" && report.shareToken && <ReportSendPanel key={report.id} reportId={report.id}/>}
       {preview ?? (
         <section className="rounded-xl border border-dash-border bg-dash-card p-5">
           <p>A browser preview is unavailable for this report.</p>

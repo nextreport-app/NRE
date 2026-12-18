@@ -11,18 +11,8 @@ export type DeliveryEvidence = {
   reportCreatedAt?: Date;
   expectedCycleToken?: string;
 };
-export const normalizedTaskReportType = (type: string) =>
-  type === "DAY_BREAKDOWN" ? "DAILY" : type;
-export function matchesReportingRoutine(
-  routine: { reportPlatform?: string; reportType?: string },
-  report: { platform?: string; reportType?: string },
-) {
-  return (
-    (routine.reportPlatform ?? "META") === report.platform &&
-    normalizedTaskReportType(routine.reportType ?? "WEEKLY") ===
-      normalizedTaskReportType(report.reportType ?? "")
-  );
-}
+export {normalizedTaskReportType,matchesReportingRoutine} from "./completion-matching";
+import {matchesReportingRoutine} from "./completion-matching";
 /** Only a confirmed send or explicit owner acknowledgement completes a reporting cycle. */
 export async function recordReportSent(
   tx: Prisma.TransactionClient,

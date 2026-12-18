@@ -1,3 +1,5 @@
+import {reportEmailCopy} from "../report-delivery/content";
+import {FROM_ADDRESS} from "../email";
 import {
   applyScheduledWizardOptions,
   hasCompleteAutomationConfiguration,
@@ -914,7 +916,7 @@ export async function sendApprovedDraft(runId: string, userId: string) {
 export async function retryScheduledDelivery(runId: string) {
   const run = await prisma.scheduledReportRun.findUnique({
     where: { id: runId },
-    include: { report: true, schedule: { include: { client: true } } },
+    include: { report: true, schedule: { include: { client: { include: { user: true } } } } },
   });
   if (!run || run.status !== "SENDING") return { accepted: false };
   if (
@@ -935,7 +937,7 @@ export async function retryScheduledDelivery(runId: string) {
   const settings = scheduleSettingsSchema.parse(
     JSON.parse(run.settingsJson).settings,
   );
-  const text = `Hi,\n\nHere is your latest performance report for ${run.schedule.client.accountName}. The PowerPoint is attached.\n\nBrowser report: https://nextreport.in/r/${run.report.shareToken}\nPowerPoint: https://nextreport.in/api/r/${run.report.shareToken}/download\n${run.report.slidesUrl ? `Google Slides: ${run.report.slidesUrl}\n` : ""}`;
+  const copy=reportEmailCopy(run.report,run.schedule.client.user??{email:FROM_ADDRESS},run.schedule.client.accountName,undefined,true);
   const key = `scheduled-client:${run.id}`;
   // Reconstruct an intent after a crash between explicit send approval and queue creation. Never creates a new message key.
   await queueEmail({
@@ -944,9 +946,8 @@ export async function retryScheduledDelivery(runId: string) {
     userId: run.schedule.client.userId,
     payload: {
       to: settings.recipients,
-      subject: `${run.schedule.client.accountName} — performance report`,
-      text,
-      html: `<pre style="white-space:pre-wrap">${escape(text)}</pre>`,
+      ...(run.schedule.client.user?.emailVerified ? {replyTo:run.schedule.client.user.email}:{}),
+      ...copy,
     },
   });
   const result = await deliverQueuedEmail(key);

@@ -1,80 +1,105 @@
-import { beforeEach, it, expect, vi } from "vitest";
+import { beforeEach, afterEach, it, expect, vi } from "vitest";
 const m = vi.hoisted(() => ({
   auth: vi.fn(),
-  report: vi.fn(),
-  owner: vi.fn(),
   send: vi.fn(),
-  update: vi.fn(),
-  complete: vi.fn(),
-  transaction: vi.fn(),
+  preview: vi.fn(),
+  limit: vi.fn(),
+  cancel: vi.fn(),
 }));
 vi.mock("@/lib/auth", () => ({ auth: m.auth }));
-vi.mock("@/lib/prisma", () => ({
-  prisma: {
-    report: { findUnique: m.report },
-    user: { findUnique: m.owner },
-    $transaction: m.transaction,
-  },
-}));
-vi.mock("@/lib/email", () => ({ sendReportEmail: m.send }));
-vi.mock("@/lib/report-reminders/completion", () => ({
-  recordReportSent: m.complete,
-}));
-vi.mock("@/lib/report-delivery-summary", () => ({
-  reportDeliverySummary: () => ({
-    reportType: "Weekly",
-    dateRange: "Nov 20–26",
-  }),
-}));
-vi.mock("@/lib/report-branding", () => ({
-  reportBrandingFromShareJson: () => ({}),
-}));
-import { POST } from "../reports/[id]/send-email/route";
-const req = () =>
-  new Request("https://nextreport.in/api/reports/r/send-email", {
+vi.mock("@/lib/usage-rate-limit", () => ({ enforceRateLimit: m.limit }));
+vi.mock("@/lib/report-delivery/manual", async () => {
+  const original = await vi.importActual<
+    typeof import("@/lib/report-delivery/manual")
+  >("@/lib/report-delivery/manual");
+  return {
+    ...original,
+    sendManualReport: m.send,
+    reportEmailPreview: m.preview,
+    cancelManualReportEmail: m.cancel,
+  };
+});
+import { POST, GET, DELETE } from "../reports/[id]/send-email/route";
+import { ServiceError } from "@/lib/service-error";
+const params = { params: Promise.resolve({ id: "report" }) };
+const request = (body: unknown = { to: "client@example.test" }) =>
+  new Request("https://nextreport.in/api/reports/report/send-email", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ to: "client@example.com" }),
+    body: JSON.stringify(body),
   });
-const params = { params: Promise.resolve({ id: "r" }) };
 beforeEach(() => {
   vi.clearAllMocks();
   m.auth.mockResolvedValue({ user: { id: "owner" } });
-  m.report.mockResolvedValue({
-    id: "r",platform:"META",reportType:"WEEKLY",createdAt:new Date("2026-11-26T10:00Z"),
-    client: { id: "c", userId: "owner", accountName: "Client" },
-    requiresApproval: false,
-    status: "COMPLETE",
-    shareToken: "share",
-    emailsSent: 0,
-  });
-  m.owner.mockResolvedValue({ email: "owner@example.com" });
-  m.transaction.mockImplementation((fn) =>
-    fn({ report: { update: m.update } }),
-  );
+  m.limit.mockResolvedValue(null);
+  m.send.mockResolvedValue({ accepted: true, key: "intent" });
 });
-it("advances the reminder only after an accepted report email", async () => {
-  m.send.mockResolvedValue({ success: true });
-  expect((await POST(req(), params)).status).toBe(200);
-  expect(m.complete).toHaveBeenCalledWith(
-    expect.anything(),
-    "c",
-    expect.any(Date),
-    expect.objectContaining({source:"EMAIL",platform:"META",reportType:"WEEKLY",reportId:"r"}),
+it("uses authenticated ownership and returns accepted or pending truthfully", async () => {
+  expect((await POST(request(), params)).status).toBe(200);
+  expect(m.send).toHaveBeenCalledWith(
+    "report",
+    "owner",
+    expect.objectContaining({ to: ["client@example.test"] }),
   );
-  expect(m.update).toHaveBeenCalledWith(
-    expect.objectContaining({ where: { id: "r" } }),
-  );
+  m.send.mockResolvedValue({ accepted: false, busy: true });
+  const queued = await POST(request(), params);
+  expect(queued.status).toBe(202);
+  expect((await queued.json()).success).toBe(false);
 });
-it("does not clear reminders after a failed delivery", async () => {
-  m.send.mockResolvedValue({ success: false, error: "Unavailable" });
-  expect((await POST(req(), params)).status).toBe(502);
-  expect(m.complete).not.toHaveBeenCalled();
-  expect(m.transaction).not.toHaveBeenCalled();
-});
-it("cannot acknowledge another owner's report", async () => {
-  m.auth.mockResolvedValue({ user: { id: "other" } });
-  expect((await POST(req(), params)).status).toBe(404);
+it("does not send unauthenticated, malformed or cross-origin requests", async () => {
+  m.auth.mockResolvedValue(null);
+  expect((await POST(request(), params)).status).toBe(401);
+  expect((await GET(request(), params)).status).toBe(401);
+  m.auth.mockResolvedValue({ user: { id: "owner" } });
+  expect((await POST(request({ to: "bad" }), params)).status).toBe(400);
+  const foreign = request();
+  foreign.headers.set("origin", "https://evil.test");
+  expect((await POST(foreign, params)).status).toBe(403);
   expect(m.send).not.toHaveBeenCalled();
-  expect(m.complete).not.toHaveBeenCalled();
+});
+it("preserves service ownership and reviewed-version errors", async () => {
+  m.send.mockRejectedValue(new ServiceError("Not found", 404));
+  expect((await POST(request(), params)).status).toBe(404);
+  m.send.mockRejectedValue(new ServiceError("Report changed", 409));
+  expect((await POST(request(), params)).status).toBe(409);
+});
+
+it("returns only public email setup fields from its owner-only preview", async () => {
+  m.preview.mockResolvedValue({
+    report: {
+      client: { accountName: "Business" },
+      filePath: "private/file",
+      emailsSent: 0,
+    },
+    user: {
+      email: "owner@example.test",
+      emailVerified: new Date(),
+      metaAccessToken: "DO_NOT_EXPOSE",
+    },
+    recipients: { to: [], cc: [], bcc: [] },
+    pending: null,
+    digest: "a".repeat(64),
+    summary: { reportType: "Weekly", dateRange: "December" },
+  });
+  const response = await GET(request(), params);
+  expect(response.status).toBe(200);
+  expect(response.headers.get("cache-control")).toBe("private, no-store");
+  const text = await response.text();
+  expect(text).not.toContain("DO_NOT_EXPOSE");
+  expect(text).not.toContain("private/file");
+});
+it("passes only owner-scoped cancellation requests to the service", async () => {
+  m.cancel.mockResolvedValue({ cancelled: true });
+  const body = { requestId: "11111111-1111-4111-8111-111111111111" };
+  expect((await DELETE(request(body), params)).status).toBe(200);
+  expect(m.cancel).toHaveBeenCalledWith("report", "owner", body.requestId);
+  expect((await DELETE(request({ requestId: "bad" }), params)).status).toBe(
+    400,
+  );
+});
+
+afterEach(()=>vi.unstubAllEnvs());
+it("accepts the configured public origin behind Hostinger’s loopback proxy",async()=>{
+ vi.stubEnv("NEXTAUTH_URL","https://nextreport.in");const req=new Request("http://localhost:3001/api/reports/report/send-email",{method:"POST",headers:{"Content-Type":"application/json",origin:"https://nextreport.in"},body:JSON.stringify({to:"client@example.test"})});
+ expect((await POST(req,params)).status).toBe(200);
 });

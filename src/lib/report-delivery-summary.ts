@@ -1,6 +1,7 @@
 /** Email labels and date ranges must follow the saved report, never today's date. */
 export function reportDeliverySummary(report: {
   reportType: string;
+  platform?: string;
   summaryJson: string | null;
   weekStart: string | null;
   weekEnd: string | null;
@@ -12,6 +13,14 @@ export function reportDeliverySummary(report: {
     DAILY: "Single-day",
     DAY_BREAKDOWN: "Daily",
     COMPARISON: "Comparison",
+    CREATIVE: "Creative performance",
+    BREAKDOWN: "Audience breakdown",
+    WEBSITE:
+      report.platform === "SEARCH_CONSOLE"
+        ? "Search performance"
+        : "Website analytics",
+    QUARTER: "Quarterly",
+    YTD: "Year to date",
   };
   let dateRange =
     report.weekStart && report.weekEnd

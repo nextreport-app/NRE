@@ -1,3 +1,4 @@
+import {routineAvailable,routineWizardSetup} from "@/lib/reporting-desk/workflow";
 import { resolveReportWizardClient } from "@/lib/report-wizard-client-route";
 import Link from "next/link";
 import { scheduleSettingsSchema } from "@/lib/report-schedules/calendar";
@@ -32,7 +33,7 @@ export default async function NewReportPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ resumeReport?: string; automate?: string }>;
+  searchParams: Promise<{ resumeReport?: string; automate?: string; routine?:string }>;
 }) {
   const { id: token } = await params;
   const session = await auth();
@@ -41,7 +42,7 @@ export default async function NewReportPage({
   const id = await resolveReportWizardClient(session.user.id, token, query);
 
   const [client, rawUser] = await Promise.all([
-    prisma.client.findUnique({ where: { id } }),
+    prisma.client.findUnique({ where: { id },include:{reportReminder:true} }),
     prisma.user.findUnique({
       where: { id: session.user.id },
       select: {
@@ -67,6 +68,8 @@ export default async function NewReportPage({
     }),
   ]);
   if (!client || client.userId !== session.user.id) notFound();
+  const routine=client.reportReminder;
+  const taskSetup=query.routine === "1" && !query.resumeReport && !query.automate && routine && routineAvailable(routine.reportPlatform,routine.reportType) && routine.reportPlatform === "META" ? routineWizardSetup(routine.reportType) : null;
   const user = await resolveClientUser(rawUser, client);
   if (!user) notFound();
 
@@ -150,7 +153,8 @@ export default async function NewReportPage({
         }
       >
         <ReportUploadWizard
-          key={`${client.id}:${automationCadence ?? "report"}`}
+          key={`${client.id}:${automationCadence ?? (query.routine === "1" ? "routine" : "report")}`}
+          initialReportingTask={taskSetup}
           automationCadence={automationCadence}
           automationScheduleId={savedAutomation?.id}
           automationSettings={automationSettings}

@@ -40,3 +40,8 @@ it("does not offer unsupported comparison editing or unsafe Drive destinations",
   expect(html).not.toContain("Edit browser report");
   expect(html).not.toContain("Open in Drive");
 });
+
+it("keeps approved scheduled reports on their approval-aware send path",()=>{
+ const html=renderToStaticMarkup(<ReportLibraryActions {...props} scheduled/>);
+ expect(html).toContain('href="/reports?tab=scheduled&amp;client=one"');expect(html).toContain("Review &amp; send");
+});

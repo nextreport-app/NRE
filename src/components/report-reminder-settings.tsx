@@ -1,4 +1,5 @@
 "use client";
+import {ROUTINE_SOURCES,routineTypes,routineAvailable} from "@/lib/reporting-desk/workflow";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { TIMEZONES } from "@/lib/validators/client";
@@ -194,17 +195,8 @@ export function ReportReminderSettings({
                 );
               }}
             >
-              {[
-                ["META", "Meta Ads"],
-                ["GOOGLE", "Google Ads"],
-                ["TIKTOK", "TikTok Ads"],
-                ["GA4", "Website · GA4"],
-                ["SEARCH_CONSOLE", "Google Search Console"],
-              ].map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
+              {!ROUTINE_SOURCES.some(source=>source.value===reportPlatform)&&<option value={reportPlatform} disabled>{reportPlatform} · currently unavailable</option>}
+              {ROUTINE_SOURCES.map(source=><option key={source.value} value={source.value}>{source.label}</option>)}
             </select>
           </label>
           <label className="text-sm font-medium">
@@ -214,24 +206,8 @@ export function ReportReminderSettings({
               value={reportType}
               onChange={(e) => setReportType(e.target.value)}
             >
-              {(["GA4", "SEARCH_CONSOLE"].includes(reportPlatform)
-                ? ["WEBSITE"]
-                : [
-                    "WEEKLY",
-                    "MONTHLY",
-                    "DAILY",
-                    "COMPARISON",
-                    "CREATIVE",
-                    "BREAKDOWN",
-                    "HISTORICAL",
-                    "QUARTER",
-                    "YTD",
-                  ]
-              ).map((value) => (
-                <option key={value} value={value}>
-                  {value.replaceAll("_", " ").toLowerCase()}
-                </option>
-              ))}
+              {!routineTypes(reportPlatform).some(type=>type.value===reportType)&&<option value={reportType} disabled={!routineAvailable(reportPlatform,reportType)}>{reportType} · saved routine</option>}
+              {routineTypes(reportPlatform).map(type=><option key={type.value} value={type.value}>{type.label}</option>)}
             </select>
           </label>
         </div>

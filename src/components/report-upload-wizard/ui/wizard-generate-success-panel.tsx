@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-html-link-for-pages -- Client switching intentionally loads a fresh document so the completed wizard cannot survive navigation. */
 "use client";
+import {ReportSendPanel} from "@/components/report-send-panel";
 import type { DriveConnectionStatus } from "@/lib/drive-connection-status";
 import {WIZARD_REPORT_ACTIONS} from "@/components/report-export-styles";
 import { OperationProgressRing } from "@/components/operation-progress-ring";
@@ -310,7 +311,7 @@ export function WizardGenerateSuccessPanel({
               </a>
               <a href={buildClientReportMailtoShareUrl(shareInput)} className={`${chipClass} nre-share-email`}>
                 <MailIcon />
-                Email
+                Open email app
               </a>
               <button
                 type="button"
@@ -372,6 +373,7 @@ export function WizardGenerateSuccessPanel({
           </section>
         )}
 
+        {reportId && reportUrl && <ReportSendPanel key={reportId} reportId={reportId}/>}
         {/* Section D — save and organize */}
         <section aria-labelledby="success-drive-heading" className="space-y-2">
           {hasGoogleDriveConnected ? (

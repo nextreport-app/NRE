@@ -57,7 +57,6 @@ it.each([
   "new recipient",
   "unverified",
   "blocked",
-  "sent",
   "wrong stage",
 ])(
   "cancels stale reminder emails before provider calls: %s",
@@ -70,7 +69,6 @@ it.each([
     if (reason === "unverified")
       row.client.user.emailVerified = null as unknown as Date;
     if (reason === "blocked") m.blocked = true;
-    if (reason === "sent") row.client.lastReportSentAt = now as unknown as null;
     if (reason === "wrong stage") row.nextDueAt = new Date("2026-12-30T09:00Z");
     m.reminder.mockResolvedValue(reason === "deleted" ? null : row);
     expect((await deliverQueuedEmail(key, now)).cancelled).toBe(true);
@@ -89,4 +87,9 @@ it("escapes account names and sends reminders only to the owner, with manage/gen
   expect(email.html).toContain("&lt;img src=x&gt;");
   expect(email.text).toContain("/reports?tab=todo&client=c");
   expect(email.text).toContain("/clients/c/reports/new");
+});
+
+it("does not cancel the current scoped reminder because an unrelated report was sent",async()=>{
+ vi.stubEnv("RESEND_API_KEY","");m.reminder.mockResolvedValue({...reminder,client:{...reminder.client,lastReportSentAt:now}});
+ expect((await deliverQueuedEmail(key,now)).cancelled).not.toBe(true);expect(m.update).not.toHaveBeenCalled();vi.unstubAllEnvs();
 });

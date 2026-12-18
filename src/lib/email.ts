@@ -1,10 +1,8 @@
 import { Resend } from "resend";
 import { buildReportEmailHtml, buildReportEmailSubject, buildReportEmailText, type ReportEmailProps } from "./email-template";
 
-// hello@nextreport.in is verified on the nextreport.in domain in Resend —
-// see RESEND_API_KEY in .env.example. Reply-to is the same address rather
-// than the sending user's own email: replies should reach the agency's
-// shared inbox, not get lost if a report is re-sent by a teammate later.
+// Verified system sender. Client-report queues freeze the verified agency
+// reply-to separately; notifications retain this system inbox as their default.
 const FROM_ADDRESS = "NextReport <hello@nextreport.in>";
 
 let client: Resend | null = null;
@@ -26,7 +24,8 @@ export interface SendReportEmailResult {
   error?: string;
 }
 
-/** Sends the report email built by email-template.ts via Resend. Never throws — network/API failures come back as `{ success: false, error }` for the caller (api/reports/[id]/send-email/route.ts) to relay to the client. */
+/** @deprecated Client reports use report-delivery/manual.ts for reviewed, durable sends.
+ * Sends the report email built by email-template.ts via Resend. Never throws — network/API failures come back as `{ success: false, error }` for the caller (api/reports/[id]/send-email/route.ts) to relay to the client. */
 export async function sendReportEmail(input: SendReportEmailInput): Promise<SendReportEmailResult> {
   if (!process.env.RESEND_API_KEY) {
     return { success: false, error: "Email sending is not configured." };

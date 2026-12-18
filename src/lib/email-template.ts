@@ -48,7 +48,7 @@ export function buildReportEmailSubject({
   reportType,
   dateRange,
 }: Pick<ReportEmailProps, "clientName" | "reportType" | "dateRange">): string {
-  return `${clientName} — ${reportType} Report — ${dateRange}`;
+  return `${clientName} — ${reportType} Report — ${dateRange}`.replace(/[\r\n]+/g," ").slice(0,160);
 }
 
 function escapeHtml(value: string): string {
@@ -85,7 +85,7 @@ export function buildReportEmailHtml(props: ReportEmailProps): string {
 
   const driveRow = props.driveLink
     ? `<p style="margin:16px 0 0;font-size:13px;">
-        <a href="${escapeHtml(props.driveLink)}" style="color:${TEXT_MUTED};text-decoration:underline;">Or download as PowerPoint</a>
+        <a href="${escapeHtml(props.driveLink)}" style="color:${TEXT_MUTED};text-decoration:underline;">Open Google Slides</a>
       </p>`
     : "";
 
@@ -164,7 +164,7 @@ export function buildReportEmailText(props: ReportEmailProps): string {
     "",
     `View Report: ${props.shareLink}`,
   ];
-  if (props.driveLink) lines.push(`Download as PowerPoint: ${props.driveLink}`);
+  if (props.driveLink) lines.push(`Google Slides: ${props.driveLink}`);
   lines.push(
     "",
     `Client: ${props.clientName}`,

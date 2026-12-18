@@ -1,3 +1,7 @@
+import {
+  matchingRoutineSchedules,
+  routinePrepareHref,
+} from "@/lib/reporting-desk/workflow";
 import Link from "next/link";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -81,6 +85,7 @@ export async function ReportingDesk({
       select: {
         clientId: true,
         cadence: true,
+        settingsJson: true,
         enabled: true,
         runs: {
           orderBy: { createdAt: "desc" },
@@ -217,14 +222,19 @@ export async function ReportingDesk({
                     const ready = readyReports.find(
                       (report) => report.clientId === client.id,
                     );
-                    const schedule = schedules.find(
-                      (s) =>
-                        s.clientId === client.id &&
-                        s.enabled &&
-                        r?.reportPlatform === "META" &&
-                        s.cadence === r.reportType,
-                    );
-                    const automatic = !!schedule;
+                    const candidates = r
+                      ? matchingRoutineSchedules(client.id, r, schedules)
+                      : [];
+                    const schedule =
+                      candidates.length === 1 ? candidates[0] : undefined;
+                    const prepareHref = r
+                      ? routinePrepareHref(
+                          client.id,
+                          r.reportPlatform,
+                          r.reportType,
+                        )
+                      : null;
+                    const automatic = candidates.length > 0;
                     return (
                       <article
                         key={client.id}
@@ -257,17 +267,19 @@ export async function ReportingDesk({
                                 </p>
                                 <p className="mt-2 text-xs text-dash-ink-secondary">
                                   {automatic
-                                    ? schedule?.runs[0]?.status === "FAILED"
-                                      ? "Draft preparation needs attention"
-                                      : [
-                                            "PENDING",
-                                            "PREPARING",
-                                            "GENERATING",
-                                          ].includes(
-                                            schedule?.runs[0]?.status ?? "",
-                                          )
-                                        ? "Preparing automatic draft"
-                                        : "Automatic drafts on · review before sending"
+                                    ? candidates.length > 1
+                                      ? "Multiple matching automations · choose the draft to review"
+                                      : schedule?.runs[0]?.status === "FAILED"
+                                        ? "Draft preparation needs attention"
+                                        : [
+                                              "PENDING",
+                                              "PREPARING",
+                                              "GENERATING",
+                                            ].includes(
+                                              schedule?.runs[0]?.status ?? "",
+                                            )
+                                          ? "Preparing automatic draft"
+                                          : "Automatic drafts on · review before sending"
                                     : ready
                                       ? "Report ready to review"
                                       : "Manual preparation"}
@@ -293,21 +305,23 @@ export async function ReportingDesk({
                                               r.reportPlatform,
                                             )
                                           ? `/clients/${client.id}/reports/${ready.id}/view?back=${encodeURIComponent("/reports?tab=todo")}`
-                                          : `/clients/${client.id}/reports/new?resumeReport=${ready.id}`
+                                          : `/clients/${client.id}/reports/${ready.id}/view?back=${encodeURIComponent("/reports?tab=todo")}`
                                       : automatic
                                         ? `/reports?tab=scheduled&client=${client.id}`
-                                        : ["GA4", "SEARCH_CONSOLE"].includes(
-                                              r.reportPlatform,
-                                            )
-                                          ? `/performance/${r.reportPlatform === "GA4" ? "google-analytics" : "search-console"}`
-                                          : `/clients/${client.id}/reports/new`
+                                        : (prepareHref ??
+                                          automationHref(
+                                            client.id,
+                                            client.accountName,
+                                          ))
                                   }
                                 >
                                   {ready
                                     ? "Review report"
                                     : automatic
                                       ? "Review drafts"
-                                      : "Prepare report"}
+                                      : prepareHref
+                                        ? "Prepare report"
+                                        : "Review routine"}
                                 </Link>
                                 <ReportingTaskActions
                                   clientId={client.id}

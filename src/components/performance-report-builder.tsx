@@ -1,4 +1,5 @@
 "use client";
+import {ReportSendPanel} from "./report-send-panel";
 import Link from "next/link";
 import { WIZARD_REPORT_ACTIONS } from "./report-export-styles";
 import {
@@ -278,6 +279,7 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
                 </div>
               </div>
               <div className="space-y-5 p-5 sm:p-6">
+                <ReportSendPanel key={result.reportId} reportId={result.reportId}/>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <ReportDownloadLink
                     circularProgress
@@ -396,7 +398,7 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
                         })}
                       >
                         <MailIcon />
-                        Email
+                        Open email app
                       </a>
                       <button
                         type="button"

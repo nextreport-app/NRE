@@ -72,6 +72,7 @@ export type ApiSyncMeta = {
 };
 
 export interface ReportUploadWizardProps {
+  initialReportingTask?: ReturnType<typeof import("@/lib/reporting-desk/workflow").routineWizardSetup>;
   automationScheduleId?: string;
   automationCadence?: "WEEKLY" | "MONTHLY";
   automationSettings?: import("@/lib/report-schedules/calendar").ScheduleSettings | null;

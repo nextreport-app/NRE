@@ -152,7 +152,9 @@ export function useReportUploadWizard({
   automationScheduleId,
   automationCadence,
   automationSettings,
+  initialReportingTask,
 }: ReportUploadWizardProps) {
+  const requestedReportingTask=useRef(initialReportingTask).current;
   // Restore a saved setup once; later objective/metric edits remain user-controlled.
   const automationMetricsRestored = useRef(false);
   const [automationReportConfiguration, setAutomationReportConfiguration] = useState<AutomationReportConfiguration | null>(null);
@@ -462,8 +464,8 @@ export function useReportUploadWizard({
   // only. Comparison (A1) hides both the weekly picker AND the MTD Period
   // card, showing its own Period A/B preset picker instead — see
   // fetchPreview/handleGenerate, which branch on this value.
-  const [reportType, setReportType] = useState<ReportTypeValue>(automationSettings?.reportType ?? automationCadence ?? "WEEKLY");
-  const [reportSelection,setReportSelection]=useState<MetaReportSelection|null>(null);
+  const [reportType, setReportType] = useState<ReportTypeValue>(automationSettings?.reportType ?? automationCadence ?? requestedReportingTask?.reportType ?? "WEEKLY");
+  const [reportSelection,setReportSelection]=useState<MetaReportSelection|null>(requestedReportingTask?.reportSelection ?? null);
   const [reportContentPrepared,setReportContentPrepared]=useState(false);
   function buildUploadFormData(file:File|null,extra:Record<string,unknown>={},id?:string|null){return baseBuildUploadFormData(file,{...extra,reportDesign:platform === "META" ? reportTemplate.selection ?? undefined : undefined,reportSelection:reportSelection??undefined},id);}
   function handleReportSelectionChange(next:MetaReportSelection){
@@ -585,14 +587,19 @@ export function useReportUploadWizard({
     clientPrefsHydratedRef.current = false;
     if (automationCadence) return;
     const prefs = readClientWizardPreferences(clientId);
-    // Every fresh client wizard starts Weekly; only explicit draft recovery
-    // restores a previous report configuration.
-    setReportSelection(null);
-    setReportType("WEEKLY");
-    setHistoricalMonthCount(1);
-    setDateMode("last7");
-    setCustomStart("");
-    setCustomEnd("");
+    // Explicit Reporting Desk preparation overrides fresh defaults, not resumed reports.
+    const requested=requestedReportingTask;
+    setReportSelection(requested?.reportSelection ?? null);
+    setReportType(requested?.reportType ?? "WEEKLY");
+    setHistoricalMonthCount(requested?.reportType === "HISTORICAL"?3:1);
+    const content=!!requested?.reportSelection;
+    const end=reportCalendarYesterday(new Date(),clientTimezone);
+    const month=requested?.reportType === "MONTHLY"?previousCompleteMonth(new Date(),clientTimezone):null;
+    const months=requested?.reportType === "HISTORICAL"?historicalPeriods(3,undefined,false,new Date(),clientTimezone):null;
+    const daily=requested?.reportType === "DAY_BREAKDOWN";
+    setDateMode(content||month||months||daily?"custom":"last7");
+    setCustomStart(month?.startIso??months?.[0].startIso??(daily?end:content?new Date(Date.parse(end+"T12:00Z")-29*86400000).toISOString().slice(0,10):""));
+    setCustomEnd(month?.endIso??months?.[months.length-1].endIso??(content||daily?end:""));
     if (prefs) {
       if (typeof prefs.showBudgetOnCover === "boolean") {
         setShowBudgetOnCover(prefs.showBudgetOnCover);
@@ -608,7 +615,7 @@ export function useReportUploadWizard({
     let cancelled = false;
     queueMicrotask(() => { if (!cancelled) clientPrefsHydratedRef.current = true; });
     return () => { cancelled = true; clientPrefsHydratedRef.current = false; };
-  }, [clientId, userId, apiSyncEnabled, automationCadence, metaConfigured, metaConnected, initialLinkedMetaAdAccountId]);
+  }, [clientId, userId, apiSyncEnabled, automationCadence, metaConfigured, metaConnected, initialLinkedMetaAdAccountId, requestedReportingTask]);
 
   useEffect(() => {
     if (!clientPrefsHydratedRef.current) return;

@@ -1,3 +1,4 @@
+import {normalizedTaskReportType} from "./completion-matching";
 import { localDate } from "../report-schedules/calendar";
 import { randomUUID } from "node:crypto";
 import { prisma } from "../prisma";
@@ -66,7 +67,7 @@ export async function saveReminder(
     nextDueAt: reminderFirstDue(settings),
     lastCompletedAt:
       client.reportReminder?.reportPlatform === settings.reportPlatform &&
-      client.reportReminder?.reportType === settings.reportType
+      normalizedTaskReportType(client.reportReminder?.reportType??"") === normalizedTaskReportType(settings.reportType)
         ? client.reportReminder.lastCompletedAt
         : null,
     cycleToken: randomUUID(),

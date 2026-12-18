@@ -6,9 +6,9 @@ const navigation = vi.hoisted(() => ({ query: "" }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(navigation.query), useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
 vi.mock("@/components/toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock("@/components/site-theme-provider", () => ({ useSiteTheme: () => ({ locale: "en" }) }));
-function EntryProbe() {
-  const w = useReportUploadWizard({ clientId: "example", clientName: "Example", clientTimezone: "UTC", currencySymbol: "$", hasGoogleDriveConnected: false, initialLastDriveFolderId: null, initialLastDriveFolderName: null, initialPreviousMonthDataUpdatedAt: null, hasPreviousMonthData: false, clientTemplate: "DARK" });
-  return <output>{JSON.stringify({ step: w.step, hasResumeControl: "resumeSavedWizardDraft" in w, resumingReport: w.resumeBootstrapping, uploadSessionId: w.uploadSessionId })}</output>;
+function EntryProbe({initialReportingTask}:{initialReportingTask?:import("../types").ReportUploadWizardProps["initialReportingTask"]}={}) {
+  const w = useReportUploadWizard({ initialReportingTask,clientId: "example", clientName: "Example", clientTimezone: "UTC", currencySymbol: "$", hasGoogleDriveConnected: false, initialLastDriveFolderId: null, initialLastDriveFolderName: null, initialPreviousMonthDataUpdatedAt: null, hasPreviousMonthData: false, clientTemplate: "DARK" });
+  return <output>{JSON.stringify({ step: w.step,reportType:w.reportType,reportSelection:w.reportSelection, hasResumeControl: "resumeSavedWizardDraft" in w, resumingReport: w.resumeBootstrapping, uploadSessionId: w.uploadSessionId })}</output>;
 }
 afterEach(() => { vi.unstubAllGlobals(); navigation.query = ""; });
 describe("new report entry", () => {
@@ -31,4 +31,11 @@ describe("new report entry", () => {
     navigation.query = "resumeReport=existing-report";
     expect(renderToStaticMarkup(<EntryProbe />)).toContain('&quot;resumingReport&quot;:true');
   });
+});
+
+it("starts a fresh routine with its requested layout instead of silently choosing Weekly",()=>{
+ const html=renderToStaticMarkup(<EntryProbe initialReportingTask={{reportType:"MONTHLY",reportSelection:null}}/>);
+ expect(html).toContain('&quot;reportType&quot;:&quot;MONTHLY&quot;');expect(html).toContain('&quot;step&quot;:1');
+ const creative=renderToStaticMarkup(<EntryProbe initialReportingTask={{reportType:"WEEKLY",reportSelection:{kind:"CREATIVE"}}}/>);
+ expect(creative).toContain('&quot;kind&quot;:&quot;CREATIVE&quot;');
 });

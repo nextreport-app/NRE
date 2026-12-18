@@ -137,3 +137,8 @@ it("does not overwrite a concurrently completed routine when settings are saved"
  await expect(saveReminder("c","u",{...settings,leadDays:3})).rejects.toThrow("changed while saving");
  expect(m.updateMany).toHaveBeenCalledWith(expect.objectContaining({where:{clientId:"c",cycleToken:"cycle",lastCompletedAt:now},data:expect.objectContaining({lastCompletedAt:now})}));
 });
+
+it("keeps completion evidence when a legacy daily layout is normalized",async()=>{
+ m.client.mockResolvedValue({reportReminder:{...settings,reportType:"DAILY",clientId:"c",monthDay:27,nextDueAt:new Date("2026-11-27T09:00Z"),cycleToken:"cycle",lastCompletedAt:now}});m.updateMany.mockResolvedValue({count:1});
+ await saveReminder("c","u",{...settings,reportType:"DAY_BREAKDOWN"});expect(m.updateMany).toHaveBeenCalledWith(expect.objectContaining({data:expect.objectContaining({lastCompletedAt:now})}));
+});

@@ -98,6 +98,7 @@ export function ReportLibraryGroups({
                     reportId={report.id}
                     shareToken={pending ? null : report.shareToken}
                     pending={pending}
+                    scheduled={report.requiresApproval}
                     hasFile={!!report.filePath}
                     back={back}
                     slidesUrl={report.slidesUrl}

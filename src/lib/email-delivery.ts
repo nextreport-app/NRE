@@ -1,4 +1,5 @@
-import { recordReportSent } from "./report-reminders/completion";
+import {reportApprovalDigest} from "./report-schedules/approval";
+import {recordReportSent} from "./report-reminders/completion";
 import { reminderEmailStage } from "./report-reminders/model";
 import { performanceAlertIntent } from "./performance-monitor/alert-intent";
 import { scheduledDeliveryIsCurrent } from "./report-schedules/delivery-guard";
@@ -9,7 +10,7 @@ import { readReportFile } from "./storage";
 import { FROM_ADDRESS, getResendClient } from "./email";
 import { getSubscriptionStatus } from "./subscription";
 import { isPerformanceFresh, readPerformanceSnapshot } from "./performance-monitor/facts";
-export interface QueuedEmail { to: string[]; subject: string; text: string; html: string; templateSource?: string }
+export interface QueuedEmail { to: string[]; cc?:string[];bcc?:string[];replyTo?:string;subject: string; text: string; html: string; templateSource?: string;reportContext?:{reportId:string;clientId:string;digest:string;attachPptx:boolean;message?:string} }
 export interface EmailDeliveryResult { accepted: boolean; alreadyAccepted?: boolean; busy?: boolean; cancelled?: boolean; error?: string }
 const LEASE_MS = 5 * 60_000;
 const PROVIDER_IDEMPOTENCY_WINDOW_MS = 23 * 60 * 60_000;
@@ -44,7 +45,7 @@ export async function deliverQueuedEmail(key: string, now = new Date()): Promise
     const id=row.key.split(":")[1];
     const run=id?await prisma.scheduledReportRun.findUnique({where:{id},include:{report:true,schedule:{include:{client:{include:{user:true}}}}}}):null;
     const payload=JSON.parse(row.payloadJson) as QueuedEmail;
-    const valid=scheduledDeliveryIsCurrent(row.kind,row.key,row.userId,payload.to,run);
+    const valid=scheduledDeliveryIsCurrent(row.kind,row.key,row.userId,payload.to,run,payload.replyTo);
     if(!valid){await prisma.emailDelivery.update({where:{key},data:{status:"CANCELLED"}});return {accepted:false,cancelled:true};}
   }
   if (row.kind === "BUDGET_ALERT") {
@@ -81,9 +82,14 @@ export async function deliverQueuedEmail(key: string, now = new Date()): Promise
       && reminder.client.userId === row.userId && !!reminder.client.user.emailVerified
       && !getSubscriptionStatus(reminder.client.user).isBlocked
       && payload.to.length === 1 && payload.to[0] === reminder.client.user.email
-      && !(reminder.client.lastReportSentAt && (!reminder.lastCompletedAt || reminder.client.lastReportSentAt > reminder.lastCompletedAt))
-      && reminderEmailStage(reminder,now) === stage;
+            && reminderEmailStage(reminder,now) === stage;
     if (!valid) { await prisma.emailDelivery.update({where:{key},data:{status:"CANCELLED"}}); return {accepted:false,cancelled:true}; }
+  }
+  if(row.kind === "REPORT_MANUAL") {
+    const payload=JSON.parse(row.payloadJson) as QueuedEmail,context=payload.reportContext;
+    const report=context?await prisma.report.findFirst({where:{id:context.reportId,clientId:context.clientId,client:{userId:row.userId??""}},include:{client:{include:{user:true}}}}):null;
+    const valid=report&&context&&row.key.startsWith(`report-manual:${report.id}:`)&&!report.requiresApproval&&report.status === "COMPLETE"&&!!report.shareToken&&reportApprovalDigest(report)===context.digest&&!!report.client.user.emailVerified&&!getSubscriptionStatus(report.client.user).isBlocked&&payload.replyTo===report.client.user.email&&(!context.attachPptx||!!report.filePath);
+    if(!valid){const uncertain=row.status === "SENDING";await prisma.emailDelivery.updateMany({where:{key,status:row.status},data:{status:uncertain?"REVIEW":"CANCELLED",leaseUntil:null,...(uncertain?{lastError:"The report changed after an ambiguous send. Verify delivery before retrying."}:{})}});return uncertain?{accepted:false,error:"Delivery needs verification before another email can be prepared."}:{accepted:false,cancelled:true};}
   }
   if (!process.env.RESEND_API_KEY?.trim()) return { accepted: false, error: "Email sending is not configured." };
   // lastAttemptAt is also the claim identity; a stale sender cannot overwrite a newer claim.
@@ -91,13 +97,20 @@ export async function deliverQueuedEmail(key: string, now = new Date()): Promise
   const leaseUntil = new Date(now.getTime() + LEASE_MS);
   const claimed = await prisma.emailDelivery.updateMany({ where: { key, OR: [{ status: "PENDING", OR: [{ leaseUntil: null }, { leaseUntil: { lte: now } }] }, { status: "SENDING", leaseUntil: { lte: now } }] }, data: { status: "SENDING", attempts: { increment: 1 }, lastAttemptAt: claimTime, leaseUntil } });
   if (!claimed.count) return { accepted: false, busy: true };
+  let providerAttempted=false;
   try {
     const payload = JSON.parse(row.payloadJson) as QueuedEmail;
-    const {templateSource,...message}=payload;
+    const {templateSource,reportContext,...message}=payload;
     let attachments;
+    if(row.kind === "REPORT_MANUAL" && reportContext?.attachPptx){
+      const report=await prisma.report.findFirst({where:{id:reportContext.reportId,clientId:reportContext.clientId,client:{userId:row.userId??""}}});
+      if(!report||report.requiresApproval||report.status!=="COMPLETE"||!report.filePath||reportApprovalDigest(report)!==reportContext.digest)throw Error("The reviewed report changed before attachment preparation.");
+      const bytes=await readReportFile(report.filePath);if(bytes.length>20*1024*1024)throw Error("The PowerPoint is too large to attach. Prepare a link-only email instead.");
+      attachments=[{filename:(report.fileName??"Performance report.pptx").replace(/[\\/\r\n"<>]/g,"_"),content:bytes.toString("base64"),contentType:"application/vnd.openxmlformats-officedocument.presentationml.presentation"}];
+    }
     if (row.kind === "SCHEDULE_CLIENT") {
       const run=await prisma.scheduledReportRun.findUnique({where:{id:row.key.split(":")[1]},include:{report:true,schedule:{include:{client:{include:{user:true}}}}}});
-      if(!scheduledDeliveryIsCurrent(row.kind,row.key,row.userId,message.to,run)||!run?.report?.filePath)throw Error("The approved report is no longer available for delivery.");
+      if(!scheduledDeliveryIsCurrent(row.kind,row.key,row.userId,message.to,run,message.replyTo)||!run?.report?.filePath)throw Error("The approved report is no longer available for delivery.");
       const bytes=await readReportFile(run.report.filePath);
       if(bytes.length>20*1024*1024)throw Error("This report is too large to attach. Contact support before sending.");
       const filename=(run.report.fileName??"Performance report.pptx").replace(/[\\/\r\n"<>]/g,"_");
@@ -114,6 +127,7 @@ export async function deliverQueuedEmail(key: string, now = new Date()): Promise
       const filename=request.originalFileName.replace(/[\\/\r\n"<>]/g,"_");
       attachments=[{filename,content:bytes.toString("base64"),contentType:"application/vnd.openxmlformats-officedocument.presentationml.presentation"}];
     }
+    providerAttempted=true;
     const { data, error } = await getResendClient().emails.send({ from: FROM_ADDRESS, replyTo: FROM_ADDRESS, ...message, ...(attachments ? {attachments}: {}) }, { idempotencyKey: key });
     if (error) {
       await prisma.emailDelivery.updateMany({ where: { key, status: "SENDING", lastAttemptAt: claimTime }, data: { status: "PENDING", leaseUntil, lastError: error.message.slice(0, 500) } });
@@ -123,6 +137,10 @@ export async function deliverQueuedEmail(key: string, now = new Date()): Promise
     const acceptedAt = new Date();
     await prisma.$transaction(async tx => {
       const accepted = await tx.emailDelivery.updateMany({ where: { key, status: "SENDING", lastAttemptAt: claimTime }, data: { status: "ACCEPTED", acceptedAt, providerId: data.id, leaseUntil: null, lastError: null } });
+      if(accepted.count&&row.kind === "REPORT_MANUAL"&&reportContext){
+        const report=await tx.report.findFirst({where:{id:reportContext.reportId,clientId:reportContext.clientId,client:{userId:row.userId??""}}});
+        if(report){await tx.report.update({where:{id:report.id},data:{emailsSent:{increment:1}}});await recordReportSent(tx,report.clientId,acceptedAt,{source:"EMAIL",platform:report.platform,reportType:report.reportType,reportId:report.id,reportCreatedAt:report.createdAt});}
+      }
       if (accepted.count && row.kind === "SCHEDULE_CLIENT") {
         const run = await tx.scheduledReportRun.findUnique({where:{id:row.key.split(":")[1]},select:{schedule:{select:{clientId:true}},report:{select:{id:true,platform:true,reportType:true,createdAt:true}}}});
         if (run?.report) await recordReportSent(tx, run.schedule.clientId, acceptedAt, {source:"EMAIL",platform:run.report.platform,reportType:run.report.reportType,reportId:run.report.id,reportCreatedAt:run.report.createdAt});
@@ -133,6 +151,10 @@ export async function deliverQueuedEmail(key: string, now = new Date()): Promise
   } catch (err) {
     // Keep the lease/ambiguous state; retry with the same provider key, not a new message.
     const message = err instanceof Error ? err.message : "Email request failed.";
+    if(row.kind === "REPORT_MANUAL" && row.status === "PENDING" && !providerAttempted){
+      await prisma.emailDelivery.updateMany({where:{key,status:"SENDING",lastAttemptAt:claimTime},data:{status:"CANCELLED",leaseUntil:null,lastError:message.slice(0,500)}}).catch(()=>{});
+      return {accepted:false,cancelled:true,error:message};
+    }
     await prisma.emailDelivery.updateMany({ where: { key, status: "SENDING", lastAttemptAt: claimTime }, data: { lastError: message.slice(0, 500) } }).catch(() => {});
     return { accepted: false, error: message };
   }

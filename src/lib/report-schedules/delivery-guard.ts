@@ -15,7 +15,12 @@ interface DeliveryRun {
     approvedAt: Date | null;
     requiresApproval: boolean;
   } | null;
-  schedule: { client: { userId: string; user: { email: string } } };
+  schedule: {
+    client: {
+      userId: string;
+      user: { email: string; emailVerified?: Date | null };
+    };
+  };
 }
 export function scheduledDeliveryIsCurrent(
   kind: string,
@@ -23,6 +28,7 @@ export function scheduledDeliveryIsCurrent(
   userId: string | null,
   to: string[],
   run: DeliveryRun | null,
+  replyTo?: string,
 ): boolean {
   if (!run || run.schedule.client.userId !== userId) return false;
   if (kind === "SCHEDULE_NOTICE")
@@ -37,6 +43,9 @@ export function scheduledDeliveryIsCurrent(
       JSON.parse(run.settingsJson).settings,
     );
     return (
+      (!replyTo ||
+        (!!run.schedule.client.user.emailVerified &&
+          replyTo === run.schedule.client.user.email)) &&
       kind === "SCHEDULE_CLIENT" &&
       key === `scheduled-client:${run.id}` &&
       run.status === "SENDING" &&
