@@ -14,6 +14,8 @@ type Settings = {
   expectedDigest?: string;
 };
 type Preview = {
+  clientId?: string;
+  deliveryDefaults?: { message: string; attachPptx: boolean; source: string };
   routines?: { id: string; name: string }[];
   digest: string;
   recipients: { to: string[]; cc: string[]; bcc: string[] };
@@ -72,8 +74,11 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
       setCc((saved?.cc ?? p.recipients.cc).join(", "));
       setBcc((saved?.bcc ?? p.recipients.bcc).join(", "));
       setSubject(saved?.subject ?? p.subject);
-      setMessage(saved?.message ?? "");
-      setAttach(saved?.attachPptx ?? p.hasAttachment);
+      setMessage(saved?.message ?? p.deliveryDefaults?.message ?? "");
+      setAttach(
+        saved?.attachPptx ??
+          (p.hasAttachment && (p.deliveryDefaults?.attachPptx ?? true)),
+      );
       setRoutineId(saved?.routineId ?? "");
       setIntent(saved ?? null);
     } catch (e) {
@@ -85,7 +90,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
     }
   }
   async function send() {
-    if (!preview || !reviewed || busy) return;
+    if (!preview || !reviewed || busy || !addresses(to).length) return;
     setBusy(true);
     setError("");
     setNotice("");
@@ -318,6 +323,25 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                   another email.
                 </p>
               )}
+              {preview.clientId && (
+                <div className="space-y-1 text-xs text-dash-ink-secondary">
+                  <p>
+                    {intent
+                      ? "This prepared email keeps its original recipients and message."
+                      : preview.deliveryDefaults?.source === "CLIENT_PROFILE"
+                        ? "Client email defaults loaded. Review the recipients before sending."
+                        : "Recipients may be suggested from a recent send or matching automation. Review before sending."}
+                  </p>
+                  <Link
+                    href={`/clients/${encodeURIComponent(preview.clientId)}#report-delivery`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-10 items-center underline"
+                  >
+                    Manage saved client recipients ↗
+                  </Link>
+                </div>
+              )}
               <label className="block text-sm font-medium">
                 To
                 <input
@@ -325,7 +349,10 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                   required
                   autoComplete="email"
                   value={to}
-                  onChange={(e) => setTo(e.target.value)}
+                  onChange={(e) => {
+                    setTo(e.target.value);
+                    setReviewed(false);
+                  }}
                   disabled={frozen}
                   className={field}
                 />
@@ -335,7 +362,10 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                   CC
                   <input
                     value={cc}
-                    onChange={(e) => setCc(e.target.value)}
+                    onChange={(e) => {
+                      setCc(e.target.value);
+                      setReviewed(false);
+                    }}
                     disabled={frozen}
                     className={field}
                   />
@@ -344,7 +374,10 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                   BCC · hidden from other recipients
                   <input
                     value={bcc}
-                    onChange={(e) => setBcc(e.target.value)}
+                    onChange={(e) => {
+                      setBcc(e.target.value);
+                      setReviewed(false);
+                    }}
                     disabled={frozen}
                     className={field}
                   />
@@ -356,7 +389,10 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                   required
                   maxLength={160}
                   value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
+                  onChange={(e) => {
+                    setSubject(e.target.value);
+                    setReviewed(false);
+                  }}
                   disabled={frozen}
                   className={field}
                 />
@@ -366,7 +402,10 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                 <textarea
                   maxLength={2000}
                   value={message}
-                  onChange={(e) => setMessage(e.target.value)}
+                  onChange={(e) => {
+                    setMessage(e.target.value);
+                    setReviewed(false);
+                  }}
                   disabled={frozen}
                   className={`${field} min-h-24`}
                 />
@@ -375,7 +414,10 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                 <input
                   type="checkbox"
                   checked={attach}
-                  onChange={(e) => setAttach(e.target.checked)}
+                  onChange={(e) => {
+                    setAttach(e.target.checked);
+                    setReviewed(false);
+                  }}
                   disabled={frozen || !preview.hasAttachment}
                 />
                 Attach PowerPoint · browser link is always included
@@ -394,6 +436,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                 disabled={
                   busy ||
                   !reviewed ||
+                  !addresses(to).length ||
                   !preview.verified ||
                   preview.pending?.status === "REVIEW" ||
                   preview.acceptedCount >= 10

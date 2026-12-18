@@ -1,3 +1,4 @@
+import { ClientDeliveryProfileEditor } from "./client-delivery-profile-editor";
 import { AddReportingRoutine } from "./add-reporting-routine";
 import {
   matchingRoutineSchedules,
@@ -452,6 +453,7 @@ export async function ReportingDesk({
                             client.accountName,
                           )}
                         />
+                        {!client.routineId && <ClientDeliveryProfileEditor clientId={client.id} />}
                         {!client.routineId && (
                           <AddReportingRoutine
                             clientId={client.id}

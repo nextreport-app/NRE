@@ -1,3 +1,8 @@
+import { deliveryProfileView } from "../client-delivery-profile/service";
+import {
+  deliveryAddress,
+  normalizeRecipientGroups,
+} from "../client-delivery-profile/model";
 import { matchesReportingRoutine } from "../report-reminders/completion-matching";
 import { matchingRoutineSchedules } from "../reporting-desk/workflow";
 import { createHash } from "node:crypto";
@@ -9,7 +14,7 @@ import { reportDeliverySummary } from "../report-delivery-summary";
 import { reportEmailCopy } from "./content";
 import { deliverQueuedEmail } from "../email-delivery";
 import { getSubscriptionStatus } from "../subscription";
-const address = z.string().trim().toLowerCase().email();
+const address = deliveryAddress;
 export const manualReportEmailSchema = z
   .object({
     to: z
@@ -39,21 +44,7 @@ export const manualReportEmailSchema = z
       .optional(),
   })
   .strict()
-  .transform((body) => {
-    const seen = new Set<string>();
-    const unique = (values: string[]) =>
-      values.filter((v) => {
-        if (seen.has(v)) return false;
-        seen.add(v);
-        return true;
-      });
-    return {
-      ...body,
-      to: unique(body.to),
-      cc: unique(body.cc),
-      bcc: unique(body.bcc),
-    };
-  })
+  .transform((body) => normalizeRecipientGroups(body))
   .refine(
     (body) => body.to.length + body.cc.length + body.bcc.length <= 5,
     "Choose up to five recipients across To, CC and BCC.",
@@ -92,6 +83,7 @@ export async function reportEmailPreview(reportId: string, userId: string) {
     include: {
       client: {
         include: {
+          deliveryProfile: true,
           user: {
             select: {
               id: true,
@@ -158,80 +150,90 @@ export async function reportEmailPreview(reportId: string, userId: string) {
     } catch {}
   }
 
-  const last = await prisma.emailDelivery.findMany({
-    where: {
-      userId,
-      kind: "REPORT_MANUAL",
-      status: "ACCEPTED",
-      payloadJson: {
-        contains: `\"clientId\":${JSON.stringify(report.clientId)}`,
-      },
-    },
-    orderBy: { createdAt: "desc" },
-    take: 5,
-    select: { payloadJson: true },
-  });
-  let recipients: { to: string[]; cc: string[]; bcc: string[] } = {
-    to: [],
-    cc: [],
-    bcc: [],
-  };
-  for (const event of last) {
-    try {
-      const payload = JSON.parse(event.payloadJson);
-      if (payload.reportContext?.clientId !== report.clientId) continue;
-      const parsed = manualReportEmailSchema.safeParse({
-        to: payload.to,
-        cc: payload.cc ?? [],
-        bcc: payload.bcc ?? [],
-      });
-      if (parsed.success) {
-        recipients = {
-          to: parsed.data.to,
-          cc: parsed.data.cc,
-          bcc: parsed.data.bcc,
-        };
-        break;
+  const profile = deliveryProfileView(report.client.deliveryProfile);
+  let recipients: { to: string[]; cc: string[]; bcc: string[] } = profile
+    ? {
+        to: profile.settings.to,
+        cc: profile.settings.cc,
+        bcc: profile.settings.bcc,
       }
-    } catch {}
-  }
-  if (!recipients.to.length) {
-    const schedules = await prisma.reportSchedule.findMany({
-      where: { clientId: report.clientId, client: { userId }, enabled: true },
-      select: {
-        clientId: true,
-        enabled: true,
-        cadence: true,
-        settingsJson: true,
+    : { to: [], cc: [], bcc: [] };
+  if (!profile) {
+    const last = await prisma.emailDelivery.findMany({
+      where: {
+        userId,
+        kind: "REPORT_MANUAL",
+        status: "ACCEPTED",
+        payloadJson: {
+          contains: `\"clientId\":${JSON.stringify(report.clientId)}`,
+        },
       },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+      select: { payloadJson: true },
     });
-    const candidates = matchingRoutineSchedules(
-      report.clientId,
-      { reportPlatform: report.platform, reportType: report.reportType },
-      schedules,
-    );
-    const recipientSets = candidates.flatMap((candidate) => {
+    for (const event of last) {
       try {
-        const value = manualReportEmailSchema.safeParse({
-          to: JSON.parse(candidate.settingsJson).recipients,
+        const payload = JSON.parse(event.payloadJson);
+        if (payload.reportContext?.clientId !== report.clientId) continue;
+        const parsed = manualReportEmailSchema.safeParse({
+          to: payload.to,
+          cc: payload.cc ?? [],
+          bcc: payload.bcc ?? [],
         });
-        return value.success ? [value.data.to] : [];
-      } catch {
-        return [];
-      }
-    });
-    if (
-      recipientSets.length &&
-      recipientSets.every(
-        (set) => JSON.stringify(set) === JSON.stringify(recipientSets[0]),
+        if (parsed.success) {
+          recipients = {
+            to: parsed.data.to,
+            cc: parsed.data.cc,
+            bcc: parsed.data.bcc,
+          };
+          break;
+        }
+      } catch {}
+    }
+    if (!recipients.to.length) {
+      const schedules = await prisma.reportSchedule.findMany({
+        where: { clientId: report.clientId, client: { userId }, enabled: true },
+        select: {
+          clientId: true,
+          enabled: true,
+          cadence: true,
+          settingsJson: true,
+        },
+      });
+      const candidates = matchingRoutineSchedules(
+        report.clientId,
+        { reportPlatform: report.platform, reportType: report.reportType },
+        schedules,
+      );
+      const recipientSets = candidates.flatMap((candidate) => {
+        try {
+          const value = manualReportEmailSchema.safeParse({
+            to: JSON.parse(candidate.settingsJson).recipients,
+          });
+          return value.success ? [value.data.to] : [];
+        } catch {
+          return [];
+        }
+      });
+      if (
+        recipientSets.length &&
+        recipientSets.every(
+          (set) => JSON.stringify(set) === JSON.stringify(recipientSets[0]),
+        )
       )
-    )
-      recipients.to = recipientSets[0];
+        recipients.to = recipientSets[0];
+    }
   }
   return {
     report,
     user,
     recipients,
+    deliveryDefaults: {
+      message: profile?.settings.message ?? "",
+      attachPptx: profile?.settings.attachPptx ?? true,
+      source: profile ? "CLIENT_PROFILE" : "SUGGESTED",
+    },
     pending,
     digest: reportApprovalDigest(report),
     summary: reportDeliverySummary(report),

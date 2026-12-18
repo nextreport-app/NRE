@@ -22,8 +22,15 @@ export async function GET(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     const { id } = await params;
-    const { report, user, recipients, pending, digest, summary } =
-      await reportEmailPreview(id, session.user.id);
+    const {
+      report,
+      user,
+      recipients,
+      pending,
+      digest,
+      summary,
+      deliveryDefaults,
+    } = await reportEmailPreview(id, session.user.id);
     const routines = (
       await prisma.reportingRoutine.findMany({
         where: {
@@ -47,6 +54,8 @@ export async function GET(
         routines,
         digest,
         recipients,
+        clientId: report.clientId,
+        deliveryDefaults,
         pending,
         replyTo: user.email,
         verified: !!user.emailVerified,

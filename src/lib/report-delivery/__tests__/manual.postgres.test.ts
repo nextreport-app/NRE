@@ -1,3 +1,5 @@
+import { clientDeliverySettingsSchema } from "../../client-delivery-profile/model";
+import { saveClientDeliveryProfile } from "../../client-delivery-profile/service";
 /** Opt-in disposable localhost DB; the email transport is always mocked. */
 import { randomUUID } from "node:crypto";
 import {
@@ -339,5 +341,119 @@ describe.skipIf(!url)("manual reporting delivery on real PostgreSQL", () => {
     expect(retry.accepted).toBe(true);
     expect(retry.key).toBe(first.key);
     expect(transport.send).toHaveBeenCalledTimes(1);
+  });
+  it("uses client recipient defaults ahead of past sends and keeps BCC, note and attachment preference separate", async () => {
+    await sendManualReport(reportId, owner, input());
+    const settings = clientDeliverySettingsSchema.parse({
+      to: ["new@example.test"],
+      cc: ["copy@example.test"],
+      bcc: ["hidden@example.test"],
+      message: "Reusable note",
+      attachPptx: false,
+    });
+    await saveClientDeliveryProfile(clientId, owner, settings, null);
+    const preview = await reportEmailPreview(reportId, owner);
+    expect(preview.recipients).toEqual({
+      to: settings.to,
+      cc: settings.cc,
+      bcc: settings.bcc,
+    });
+    expect(preview.deliveryDefaults).toEqual({
+      message: "Reusable note",
+      attachPptx: false,
+      source: "CLIENT_PROFILE",
+    });
+    expect(transport.send).toHaveBeenCalledTimes(1);
+    expect(reportApprovalDigest(preview.report)).toBe(digest);
+  });
+  it("keeps an intentionally cleared saved profile blank instead of reviving past recipients", async () => {
+    await sendManualReport(reportId, owner, input());
+    await saveClientDeliveryProfile(
+      clientId,
+      owner,
+      clientDeliverySettingsSchema.parse({ to: [] }),
+      null,
+    );
+    const preview = await reportEmailPreview(reportId, owner);
+    expect(preview.recipients).toEqual({ to: [], cc: [], bcc: [] });
+    expect(preview.deliveryDefaults.source).toBe("CLIENT_PROFILE");
+  });
+  it("changing a client profile leaves a queued email and approved schedule unchanged", async () => {
+    vi.stubEnv("RESEND_API_KEY", "");
+    const body = {
+      ...input(),
+      cc: ["oldcopy@example.test"],
+      bcc: ["oldhidden@example.test"],
+    };
+    expect((await sendManualReport(reportId, owner, body)).accepted).toBe(
+      false,
+    );
+    const intent = await prisma.emailDelivery.findFirstOrThrow({
+      where: { userId: owner },
+    });
+    const schedule = await prisma.reportSchedule.create({
+      data: {
+        clientId,
+        cadence: "WEEKLY",
+        settingsJson: JSON.stringify({ recipients: ["approved@example.test"] }),
+        accountId: "test",
+        currency: "USD",
+        timezone: "UTC",
+        nextRunAt: new Date(),
+        runs: {
+          create: {
+            dueAt: new Date(),
+            settingsJson: JSON.stringify({
+              settings: { recipients: ["approved@example.test"] },
+            }),
+            status: "APPROVED",
+            approvedAt: new Date(),
+            approvedById: owner,
+            approvalDigest: "approved-digest",
+          },
+        },
+      },
+      include: { runs: true },
+    });
+    await saveClientDeliveryProfile(
+      clientId,
+      owner,
+      clientDeliverySettingsSchema.parse({
+        to: ["new@example.test"],
+        message: "New message",
+        attachPptx: false,
+      }),
+      null,
+    );
+    const preview = await reportEmailPreview(reportId, owner);
+    expect(preview.pending?.settings).toMatchObject({
+      to: body.to,
+      cc: body.cc,
+      bcc: body.bcc,
+      message: "Hello",
+      attachPptx: true,
+      requestId: body.requestId,
+    });
+    expect(
+      (
+        await prisma.emailDelivery.findUniqueOrThrow({
+          where: { key: intent.key },
+        })
+      ).payloadJson,
+    ).toBe(intent.payloadJson);
+    const unchanged = await prisma.reportSchedule.findUniqueOrThrow({
+      where: { id: schedule.id },
+      include: { runs: true },
+    });
+    expect(unchanged.settingsJson).toBe(schedule.settingsJson);
+    expect(unchanged.runs[0].approvalDigest).toBe("approved-digest");
+    expect(unchanged.runs[0].settingsJson).toBe(schedule.runs[0].settingsJson);
+    vi.stubEnv("RESEND_API_KEY", "test_only_mock_transport");
+    expect((await sendManualReport(reportId, owner, body)).accepted).toBe(true);
+    expect(transport.send.mock.calls[0][0]).toMatchObject({
+      to: body.to,
+      cc: body.cc,
+      bcc: body.bcc,
+    });
   });
 });

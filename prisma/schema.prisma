@@ -315,6 +315,7 @@ model Client {
   lastReportSentAt DateTime?
   reportReminder ReportReminder?
   reportingRoutines ReportingRoutine[]
+  deliveryProfile ClientReportDeliveryProfile?
   // Credentials live in encrypted, separately loaded rows, never in client form props.
   hasProviderConnections Boolean @default(false)
   providerConnections ClientProviderConnection[]
@@ -1097,4 +1098,13 @@ model ReportingRoutineCompletion {
   undoneAt DateTime?
   createdAt DateTime @default(now())
   @@index([routineId,createdAt])
+}
+
+// Defaults for new one-off report emails. Queued and approved scheduled messages stay frozen.
+model ClientReportDeliveryProfile {
+  clientId String @id
+  client Client @relation(fields:[clientId],references:[id],onDelete:Cascade)
+  settingsJson String @db.Text
+  version String
+  updatedAt DateTime @updatedAt
 }

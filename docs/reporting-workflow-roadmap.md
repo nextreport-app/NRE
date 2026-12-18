@@ -24,9 +24,18 @@ Approved scope: workflow consistency, unified client delivery, delivery events, 
 - Keep extra routine notification emails and automatic-draft association explicit as remaining work; there is no new background send or automatic client email behavior in this migration.
 - Use `scripts/deploy/hostinger-apply-additional-routines.py` against a pinned tested branch revision before advancing main. It permits only the intended additive migration, checks the backup/restore gate, preserves the verified legacy email-count migration record, and never restarts the app or invokes report/email jobs.
 
+## Third stage: saved client email defaults (migration required before deployment)
+
+- Store one private, owner-scoped delivery profile per client: separate To/CC/BCC groups, a reusable note, and the default PowerPoint attachment choice. Maximum five recipients total; normalize and deduplicate without merging BCC into CC or To.
+- Edit from client settings or the Reporting Desk. Load lazily, require the saved version for changes, serialize concurrent writes, and recover a repeated successful save without rotating its version.
+- New one-off email composers prefer the saved client profile over old recipient suggestions. An intentionally empty profile starts blank instead of reviving addresses from older emails. Existing clients without a profile retain their existing suggestions.
+- Pending/uncertain email intents keep their exact saved settings, even when the client profile changes. Profile changes do not mutate schedules, draft snapshots or approvals. Scheduled recipient/message editing with reapproval remains separate work.
+- Review stays explicit. Editing any email recipient, subject, note, attachment or routine selection clears the review checkbox. Saved defaults never send an email or complete a reporting task.
+- Apply only `20261219110000_client_delivery_profiles` with the pinned `scripts/deploy/hostinger-apply-delivery-profiles.py` before advancing main. Original task/schedule/email tables remain unchanged; deletion of the owned client cascades its profile.
+
 ## Remaining stages
 
-1. Explicit routine/automation association and additional-routine notification emails, client recipient profiles, editable scheduled delivery preferences/messages with reapproval when changed, and task assignment foundations. Multiple named task cycles are implemented by the second stage above; production activation still requires its migration.
+1. Explicit routine/automation association and additional-routine notification emails, editable scheduled delivery preferences/messages with reapproval when changed, and task assignment foundations. Multiple named task cycles are implemented by the second stage above; the second-stage migration and Hostinger deployment were completed.
 2. Durable finalized-report archive and immutable approved/sent revisions, clear source/period/export identity, retention/expiry controls and migration of existing report references. Storage cost/plan behavior must be explicit; do not retain all uploaded source files indefinitely by default.
 3. Authenticated delivery-event ingestion and per-recipient accepted/delivered/bounced visibility. Requires provider webhook configuration and a verified signing secret. Preserve the immutable retry payload and distinguish event state from queue state, so a delivered record can never become eligible to resend.
 4. Validate and enable existing Google/TikTok implementations where available, then introduce an evidence-aware combined client report. External-provider approvals and real-account acceptance tests are prerequisites; do not combine incompatible attribution, currency or unique reach as if comparable.

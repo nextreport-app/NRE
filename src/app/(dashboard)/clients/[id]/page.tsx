@@ -1,3 +1,4 @@
+import { ClientDeliveryProfileEditor } from "@/components/client-delivery-profile-editor";
 import { GscSitePicker } from "@/components/gsc-site-picker";
 import { isGscConfigured } from "@/lib/search-console/api";
 import { IntegrationSettings } from "@/components/integration-settings";
@@ -156,6 +157,7 @@ export default async function ClientDetailPage({
             inline
           />
         </SettingsDisclosure>
+        <SettingsDisclosure id="report-delivery" title="Report email defaults" icon={<SettingsSectionIcon kind="details"/>} hint="Saved recipients and a reusable message for future report emails."><ClientDeliveryProfileEditor clientId={client.id}/></SettingsDisclosure>
         <ClientProviderSettings sharedDriveAvailable={!!rawOwner?.googleRefreshToken} clientId={client.id} connections={connectionSummaries} tiktokRegionRestricted={tiktokRegionRestricted}
           gscSite={<div id="search-console" className="mt-4 scroll-mt-6 border-t border-dash-border pt-4"><h4 className="mb-2 text-sm font-semibold">Search Console site</h4><GscSitePicker configured={isGscConfigured()} clientId={client.id} initialSiteUrl={client.gscSiteUrl} connected={!!owner?.gscEnabled && !!owner?.gscRefreshToken}/>{client.gscSiteUrl && owner?.gscEnabled && owner?.gscRefreshToken ? <Link href={`/performance/search-console?client=${client.id}`} className="mt-3 inline-flex min-h-11 items-center text-xs font-semibold text-dash-accent hover:underline">View SEO performance →</Link> : null}</div>}
           ga4Property={isClientPlatformConnectionVisible("ga4") ? (
