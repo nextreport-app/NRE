@@ -18,8 +18,15 @@ class ReportingMigrationTests(unittest.TestCase):
     def test_failed_or_newer_database_history_blocks_application(self):
         with self.assertRaisesRegex(RuntimeError, 'earlier migration'):
             helper.validate_pending([{'migration_name': 'old', 'finished_at': None, 'rolled_back_at': None}], ['old', helper.MIGRATION], 'checksum')
-        with self.assertRaisesRegex(RuntimeError, 'newer'):
+        with self.assertRaisesRegex(RuntimeError, 'absent'):
             helper.validate_pending([{'migration_name': 'future', 'finished_at': 'done', 'rolled_back_at': None}], [helper.MIGRATION], 'checksum')
+
+    def test_failure_output_is_specific_without_exposing_arbitrary_errors(self):
+        self.assertEqual(helper.failure_reason(RuntimeError('password=private')), 'RuntimeError')
+        self.assertEqual(helper.failure_reason(helper.PreparationError('Dependency check failed.')), 'Dependency check failed.')
+        self.assertEqual(helper.migration_names(['20261218090000_reporting_desk', 'password=private']), '20261218090000_reporting_desk, [unrecognized name]')
+        with self.assertRaisesRegex(RuntimeError, 'Pending:.*unreviewed'):
+            helper.validate_pending([], [helper.MIGRATION, 'unreviewed'], 'expected')
 
     def test_retry_is_read_only_when_the_matching_migration_already_exists(self):
         row = {'migration_name': helper.MIGRATION, 'finished_at': 'done', 'rolled_back_at': None, 'checksum': 'expected'}
