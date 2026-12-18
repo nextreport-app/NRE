@@ -7,7 +7,7 @@ export async function updateReviewReport(
   report: { id: string; requiresApproval?: boolean },
   data: Prisma.ReportUpdateInput,
 ) {
-  if (!report.requiresApproval)
+  if (!report.requiresApproval && typeof data.filePath !== "string")
     return prisma.report.update({ where: { id: report.id }, data });
   try {
     return await prisma.$transaction(async (tx) => {
@@ -22,7 +22,8 @@ export async function updateReviewReport(
           "Delivery is in progress or needs review. Wait before editing this report.",
           409,
         );
-      const unpublished = current.scheduleRun?.status !== "SENT";
+      const unpublished =
+        !!report.requiresApproval && current.scheduleRun?.status !== "SENT";
       const updated = await tx.report.update({
         where: { id: report.id },
         data: { ...data, ...(unpublished ? { approvedAt: null } : {}) },

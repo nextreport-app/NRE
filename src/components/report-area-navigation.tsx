@@ -2,11 +2,18 @@ import Link from "next/link";
 export function ReportAreaNavigation({
   current,
 }: {
-  current: "todo" | "history" | "scheduled" | "automation";
+  current: "todo" | "history" | "scheduled" | "automation" | "archives";
 }) {
   return (
     <nav aria-label="Report area" className="nre-report-area-nav mb-6">
       {[
+        {
+          key: "archives",
+          href: "/reports?tab=archives",
+          label: "Preserved copies",
+          description: "Saved and sent versions",
+          path: "M4 5h16v5H4z M6 10v10h12V10 M10 14h4",
+        },
         {
           key: "history",
           href: "/reports?tab=library",
@@ -22,7 +29,11 @@ export function ReportAreaNavigation({
           path: "M4 5h16v15H4z M8 2v6 M16 2v6 M8 12h3v3H8z",
         },
       ]
-        .sort((a, b) => (a.key === "todo" ? -1 : b.key === "todo" ? 1 : 0))
+        .sort(
+          (a, b) =>
+            ["todo", "history", "archives"].indexOf(a.key) -
+            ["todo", "history", "archives"].indexOf(b.key),
+        )
         .map((item) => (
           <Link
             key={item.key}

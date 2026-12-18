@@ -1,4 +1,5 @@
 "use client";
+import { PreserveReportAction } from "./report-archive-actions";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -290,6 +291,13 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                   {preview.acceptedCount === 1 ? "time" : "times"}. Sending
                   again creates another email.
                 </p>
+              )}
+              {!intent && (
+                <PreserveReportAction
+                  key={preview.digest}
+                  reportId={reportId}
+                  digest={preview.digest}
+                />
               )}
               {intent && (
                 <div className="space-y-2">

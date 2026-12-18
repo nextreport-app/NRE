@@ -1,10 +1,10 @@
+import {queueArchivedScheduledEmail} from "../report-archives/queue";
 import {reportEmailCopy} from "../report-delivery/content";
 import {FROM_ADDRESS} from "../email";
 import {
   applyScheduledWizardOptions,
   hasCompleteAutomationConfiguration,
 } from "./wizard-options";
-import { recordReportSent } from "../report-reminders/completion";
 import {
   resolveClientUser,
   updateResolvedProviderUser,
@@ -937,34 +937,19 @@ export async function retryScheduledDelivery(runId: string) {
   const settings = scheduleSettingsSchema.parse(
     JSON.parse(run.settingsJson).settings,
   );
-  const copy=reportEmailCopy(run.report,run.schedule.client.user??{email:FROM_ADDRESS},run.schedule.client.accountName,undefined,true);
   const key = `scheduled-client:${run.id}`;
-  // Reconstruct an intent after a crash between explicit send approval and queue creation. Never creates a new message key.
-  await queueEmail({
-    key,
-    kind: "SCHEDULE_CLIENT",
-    userId: run.schedule.client.userId,
-    payload: {
-      to: settings.recipients,
-      ...(run.schedule.client.user?.emailVerified ? {replyTo:run.schedule.client.user.email}:{}),
-      ...copy,
-    },
-  });
+  await queueArchivedScheduledEmail({key,userId:run.schedule.client.userId,reportId:run.report.id,digest:run.approvalDigest!,scheduleId:run.scheduleId,payload:token=>({
+    to:settings.recipients,
+    ...(run.schedule.client.user?.emailVerified?{replyTo:run.schedule.client.user.email}:{}),
+    ...reportEmailCopy({...run.report!,shareToken:`a/${token}`},run.schedule.client.user??{email:FROM_ADDRESS},run.schedule.client.accountName,undefined,true),
+  })});
   const result = await deliverQueuedEmail(key);
   const delivery = await prisma.emailDelivery.findUnique({
     where: { key },
     select: { status: true, acceptedAt: true },
   });
   if (result.accepted) {
-    const deliveredReport = run.report;
-    await prisma.$transaction((tx) =>
-      recordReportSent(
-        tx,
-        run.schedule.client.id,
-        delivery?.acceptedAt ?? new Date(),
-        {source:"EMAIL",platform:deliveredReport.platform,reportType:deliveredReport.reportType,reportId:deliveredReport.id,reportCreatedAt:deliveredReport.createdAt},
-      ),
-    );
+    // Task completion is committed exactly once with provider acceptance in email-delivery.
     await prisma.scheduledReportRun.update({
       where: { id: runId },
       data: {

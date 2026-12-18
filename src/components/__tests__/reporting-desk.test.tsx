@@ -54,6 +54,7 @@ beforeEach(() => {
       accountName: "Test business",
       timezone: "UTC",
       lastReportSentAt: null,
+      routineAutomationLinks:[],
       reportingRoutines: [],
       reportReminder: routine,
     },
@@ -62,6 +63,7 @@ beforeEach(() => {
       accountName: "No routine",
       timezone: "UTC",
       lastReportSentAt: null,
+      routineAutomationLinks:[],
       reportingRoutines: [],
       reportReminder: null,
     },
@@ -111,6 +113,7 @@ it("filters and bounds rendered tasks to 30 clients", async () => {
       accountName: `Business ${String(i).padStart(2, "0")}`,
       timezone: "UTC",
       lastReportSentAt: null,
+      routineAutomationLinks:[],
       reportingRoutines: [],
       reportReminder: routine,
     })),
@@ -135,6 +138,7 @@ it("groups each named routine independently and keeps its preparation target and
       timezone: "UTC",
       lastReportSentAt: null,
       reportReminder: routine,
+      routineAutomationLinks:[],
       reportingRoutines: [
         {
           ...routine,

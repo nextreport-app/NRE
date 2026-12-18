@@ -316,6 +316,8 @@ model Client {
   reportReminder ReportReminder?
   reportingRoutines ReportingRoutine[]
   deliveryProfile ClientReportDeliveryProfile?
+  reportArchives ReportArchive[]
+  routineAutomationLinks ReportRoutineAutomation[]
   // Credentials live in encrypted, separately loaded rows, never in client form props.
   hasProviderConnections Boolean @default(false)
   providerConnections ClientProviderConnection[]
@@ -467,6 +469,8 @@ model Client {
 }
 
 model ReportSchedule {
+  routineLink ReportRoutineAutomation?
+  @@unique([id,clientId])
   id String @id @default(cuid())
   clientId String
   cadence String
@@ -545,6 +549,7 @@ model AgencyTemplate {
 }
 
 model Report {
+  preservedCopies ReportArchive[]
   reminderCompletions ReportReminderCompletion[]
   renderTemplateVariant ReportTemplate?
   agencyTemplateId String?
@@ -757,6 +762,9 @@ model ReportGenerationEvent {
 
 // Durable email intent, provider acknowledgement and recovery lease.
 model EmailDelivery {
+  archivePreparedAt DateTime?
+  archiveId String?
+  archive ReportArchive? @relation(fields:[archiveId],references:[id],onDelete:SetNull)
   key String @id
   kind String
   userId String?
@@ -843,6 +851,7 @@ model SearchConsoleSnapshot {
 }
 
 model ReportReminder {
+  automationLink ReportRoutineAutomation?
   reportPlatform String @default("META")
   reportType String @default("WEEKLY")
   completions ReportReminderCompletion[]
@@ -1062,6 +1071,8 @@ model PerformanceInvestigation {
 
 // Additional named tasks. The original ReportReminder remains unchanged for live compatibility.
 model ReportingRoutine {
+  automationLink ReportRoutineAutomation?
+  @@unique([id,clientId])
   id String @id @default(cuid())
   clientId String
   client Client @relation(fields:[clientId],references:[id],onDelete:Cascade)
@@ -1105,6 +1116,59 @@ model ClientReportDeliveryProfile {
   clientId String @id
   client Client @relation(fields:[clientId],references:[id],onDelete:Cascade)
   settingsJson String @db.Text
+  version String
+  updatedAt DateTime @updatedAt
+}
+
+// The file and report payload are immutable; lifecycle fields control acceptance/expiry/revocation.
+model ReportArchive {
+  id String @id @default(cuid())
+  versionKey String @unique
+  publicToken String @unique
+  clientId String
+  client Client @relation(fields:[clientId],references:[id],onDelete:Cascade)
+  reportId String?
+  report Report? @relation(fields:[reportId],references:[id],onDelete:SetNull)
+  originalReportId String
+  reportDigest String
+  sourceFilePath String
+  filePath String?
+  fileSha256 String?
+  fileName String
+  summaryJson String? @db.Text
+  displayName String?
+  reportPlatform String
+  reportType String
+  clientName String
+  currency String
+  timezone String
+  periodLabel String
+  retentionDays Int
+  createdAt DateTime @default(now())
+  availableAt DateTime?
+  sentAt DateTime?
+  sendCount Int @default(0)
+  expiresAt DateTime
+  protectedUntil DateTime
+  leaseUntil DateTime?
+  leaseToken String?
+  revokedAt DateTime?
+  deliveries EmailDelivery[]
+  @@index([clientId,availableAt])
+  @@index([expiresAt,protectedUntil])
+}
+model ReportRoutineAutomation {
+  @@unique([routineId,clientId])
+  @@unique([scheduleId,clientId])
+  routineKey String @id
+  clientId String
+  client Client @relation(fields:[clientId],references:[id],onDelete:Cascade)
+  routineId String? @unique
+  routine ReportingRoutine? @relation(fields:[routineId,clientId],references:[id,clientId],onDelete:Cascade)
+  primaryClientId String? @unique
+  primaryRoutine ReportReminder? @relation(fields:[primaryClientId],references:[clientId],onDelete:Cascade)
+  scheduleId String @unique
+  schedule ReportSchedule @relation(fields:[scheduleId,clientId],references:[id,clientId],onDelete:Cascade)
   version String
   updatedAt DateTime @updatedAt
 }

@@ -1,3 +1,4 @@
+import {ReportArchives} from "@/components/report-archives";
 import { ReportingDesk } from "@/components/reporting-desk";
 import { ClientDateInput } from "@/components/client-date-input";
 import {automationHref} from "@/lib/report-schedules/navigation";
@@ -17,6 +18,7 @@ export default async function ReportsPage({
 }: {
   searchParams: Promise<{
     tab?: string;
+    schedule?:string;
     q?: string;
     page?: string;
     view?: string;
@@ -31,6 +33,7 @@ export default async function ReportsPage({
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
   const sp = await searchParams;
+  if(sp.tab === "archives")return <ReportArchives userId={session.user.id} search={sp}/>;
   const legacyLibrary = !sp.tab && [sp.client,sp.q,sp.type,sp.from,sp.to,sp.page,sp.resumeReport].some(Boolean);
   if ((!sp.tab && !legacyLibrary && !sp.task) || sp.tab === "todo") return <ReportingDesk userId={session.user.id} search={sp}/>;
   const scheduled = sp.tab === "scheduled";
@@ -247,6 +250,7 @@ export default async function ReportsPage({
         )
       ) : scheduled ? (
         <ReportInbox
+          key={`${selectedClient}:${sp.schedule??"all"}`}
           embedded
           initialView={
             INBOX_VIEWS.includes(sp.view as InboxView)
@@ -254,6 +258,7 @@ export default async function ReportsPage({
               : "todo"
           }
           clientId={selectedClient || undefined}
+          scheduleId={sp.schedule}
           initialQuery={q}
           initialPage={requested}
         />

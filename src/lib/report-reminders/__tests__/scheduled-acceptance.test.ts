@@ -21,6 +21,7 @@ vi.mock("../../email", () => ({
   FROM_ADDRESS: "test@example.com",
   getResendClient: () => ({ emails: { send: m.send } }),
 }));
+vi.mock("../../reporting-automation/service",()=>({recordScheduledDelivery:m.record}));
 vi.mock("../completion", () => ({ recordReportSent: m.record }));
 vi.mock("../../report-schedules/delivery-guard", () => ({
   scheduledDeliveryIsCurrent: m.valid,
@@ -44,7 +45,7 @@ beforeEach(() => {
   m.valid.mockReturnValue(true);
   m.claim.mockResolvedValue({ count: 1 });
   m.accepted.mockResolvedValue({ count: 1 });
-  m.run.mockResolvedValue({ schedule: { clientId: "c",client:{user:{email:"agency@example.test",emailVerified:new Date()}} },report:{filePath:"private/test.pptx",fileName:"Report.pptx",id:"report",platform:"META",reportType:"WEEKLY",createdAt:new Date("2026-11-26T10:00Z")} });
+  m.run.mockResolvedValue({ scheduleId:"schedule",schedule: { clientId: "c",client:{user:{email:"agency@example.test",emailVerified:new Date()}} },report:{filePath:"private/test.pptx",fileName:"Report.pptx",id:"report",platform:"META",reportType:"WEEKLY",createdAt:new Date("2026-11-26T10:00Z")} });
   m.send.mockResolvedValue({ data: { id: "provider" } });
   m.transaction.mockImplementation((fn) =>
     fn({
@@ -59,9 +60,11 @@ it("acknowledges scheduled sends in the same acceptance transaction, including b
   );
   expect(m.record).toHaveBeenCalledWith(
     expect.anything(),
+    "schedule",
     "c",
     expect.any(Date),
     expect.objectContaining({source:"EMAIL",platform:"META",reportType:"WEEKLY",reportId:"report"}),
+    undefined,
   );
   vi.unstubAllEnvs();
 });

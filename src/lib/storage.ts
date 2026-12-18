@@ -24,8 +24,8 @@ import { put, del, get, issueSignedToken, presignUrl } from "@vercel/blob";
 import { contentTypeForLogoFormat, extensionForLogoFormat, type LogoFormat } from "./logo-processing";
 
 export async function saveReportFile(reportId: string, buffer: Buffer): Promise<string> {
-  const blob = await put(`reports/${reportId}.pptx`, buffer, {
-    allowOverwrite: true,
+  const blob = await put(`reports/${reportId}/${randomUUID()}.pptx`, buffer, {
+    allowOverwrite: false,
     access: "private",
     addRandomSuffix: false,
     contentType: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
@@ -33,10 +33,14 @@ export async function saveReportFile(reportId: string, buffer: Buffer): Promise<
   return blob.url;
 }
 
-export async function readReportFile(url: string): Promise<Buffer> {
+export async function readReportFile(url: string, maxBytes?:number): Promise<Buffer> {
   const result = await get(url, { access: "private" });
   if (!result || result.statusCode !== 200) {
     throw new Error("Report file not found in storage.");
+  }
+  if(maxBytes!==undefined){
+    const reader=result.stream.getReader(),chunks:Buffer[]=[];let size=0;
+    try{for(;;){const next=await reader.read();if(next.done)break;size+=next.value.byteLength;if(size>maxBytes){await reader.cancel();throw Error("Report file exceeds allowed size.");}chunks.push(Buffer.from(next.value));}return Buffer.concat(chunks,size);}finally{reader.releaseLock();}
   }
   return Buffer.from(await new Response(result.stream).arrayBuffer());
 }

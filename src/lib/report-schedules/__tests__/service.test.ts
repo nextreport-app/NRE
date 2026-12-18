@@ -88,6 +88,7 @@ vi.mock("../../nre/wizard-upload-session", () => ({
   saveWizardUploadSession: vi.fn().mockResolvedValue("source"),
   hashUploadBuffer: () => "hash",
 }));
+vi.mock("../../report-archives/queue",()=>({queueArchivedScheduledEmail:mocks.queue}));
 vi.mock("../../email-delivery", () => ({
   queueEmail: mocks.queue,
   deliverQueuedEmail: mocks.deliver,
@@ -253,7 +254,7 @@ describe("scheduled draft lifecycle", () => {
     expect(mocks.queue).toHaveBeenCalledTimes(2);
     for (const [args] of mocks.queue.mock.calls) {
       expect(args.key).toBe("scheduled-client:run");
-      expect(args.payload.to).toEqual(settings.recipients);
+      expect((typeof args.payload === "function"?args.payload("preserved-token"):args.payload).to).toEqual(settings.recipients);
     }
     expect(mocks.db.scheduledReportRun.update).toHaveBeenCalledWith(
       expect.objectContaining({

@@ -1,3 +1,4 @@
+import { ensureArchiveRow } from "../report-archives/service";
 import { deliveryProfileView } from "../client-delivery-profile/service";
 import {
   deliveryAddress,
@@ -398,8 +399,28 @@ export async function sendManualReport(
         "This report has reached its ten-email limit. Retry an existing send instead.",
         429,
       );
+    const archive = await ensureArchiveRow(tx, reportId, userId, digest);
+    const archivedCopy = reportEmailCopy(
+      { ...report, shareToken: `a/${archive.publicToken}` },
+      user,
+      report.client.accountName,
+      input.message,
+      input.attachPptx,
+    );
+    const archivedPayload = {
+      ...payload,
+      text: archivedCopy.text,
+      html: archivedCopy.html,
+      archiveToken: archive.publicToken,
+    };
     await tx.emailDelivery.create({
-      data: { key, kind: "REPORT_MANUAL", userId, payloadJson: serialized },
+      data: {
+        archiveId: archive.id,
+        key,
+        kind: "REPORT_MANUAL",
+        userId,
+        payloadJson: JSON.stringify(archivedPayload),
+      },
     });
   });
   const result = await deliverQueuedEmail(key);

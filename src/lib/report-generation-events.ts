@@ -1,3 +1,4 @@
+import { queueBlobDeletions } from "./blob-deletion-outbox";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./prisma";
 import { getSubscriptionStatus } from "./subscription";
@@ -47,28 +48,49 @@ export async function completeReportGeneration(args: {
   where: { id: string };
   data: Prisma.ReportUpdateInput;
 }) {
-  return prisma.$transaction(async (tx) => {
-    const previous = await tx.report.findUniqueOrThrow({ where: args.where });
-    if (previous.status === "COMPLETE") return previous;
-    const now = new Date();
-    // The row claim serializes concurrent completions and remains after receipts
-    // expire. A database trigger updates the account summary on this first stamp,
-    // including completions from an older app instance during deployment.
-    await tx.report.updateMany({
-      where: { id: previous.id, completedAt: null },
-      data: { completedAt: now },
-    });
-    const report = await tx.report.update({
-      where: args.where,
-      data: {
-        ...args.data,
-        status: "COMPLETE",
-        generationProgress: 100,
-        completedAt: undefined,
-      },
-    });
+  try {
+    return await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Report" WHERE id=${args.where.id} FOR UPDATE`;
+      const previous = await tx.report.findUniqueOrThrow({ where: args.where });
+      if (previous.status === "COMPLETE") {
+        if (
+          typeof args.data.filePath === "string" &&
+          previous.filePath !== args.data.filePath
+        )
+          await queueBlobDeletions(tx, [args.data.filePath]);
+        return previous;
+      }
+      const now = new Date();
+      // The row claim serializes concurrent completions and remains after receipts
+      // expire. A database trigger updates the account summary on this first stamp,
+      // including completions from an older app instance during deployment.
+      await tx.report.updateMany({
+        where: { id: previous.id, completedAt: null },
+        data: { completedAt: now },
+      });
+      const report = await tx.report.update({
+        where: args.where,
+        data: {
+          ...args.data,
+          status: "COMPLETE",
+          generationProgress: 100,
+          completedAt: undefined,
+        },
+      });
 
-    await recordGenerationOutcome(tx, report.id, "COMPLETE", now);
-    return report;
-  });
+      await recordGenerationOutcome(tx, report.id, "COMPLETE", now);
+      if (
+        typeof args.data.filePath === "string" &&
+        previous.filePath &&
+        previous.filePath !== args.data.filePath
+      )
+        await queueBlobDeletions(tx, [previous.filePath]);
+      return report;
+    });
+  } catch (error) {
+    // Outbox draining independently protects live report references if a commit outcome was ambiguous.
+    if (typeof args.data.filePath === "string")
+      await queueBlobDeletions(prisma, [args.data.filePath]).catch(() => {});
+    throw error;
+  }
 }

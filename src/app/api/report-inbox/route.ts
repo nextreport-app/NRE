@@ -12,6 +12,7 @@ import {
 } from "@/lib/report-schedules/inbox";
 const querySchema = z.object({
   client: z.string().min(1).max(100).optional(),
+  schedule:z.string().min(1).max(100).optional(),
   view: z.enum(INBOX_VIEWS).default("todo"),
   q: z.string().trim().max(100).default(""),
   page: z.coerce.number().int().min(1).max(10000).default(1),
@@ -32,6 +33,7 @@ export async function GET(request: Request) {
     const { view, q } = query.data,
       scope = {
         schedule: {
+          ...(query.data.schedule?{id:query.data.schedule}:{}),
           client: {
             userId: session.user.id,
             ...(query.data.client?{id:query.data.client}:{}),

@@ -588,7 +588,7 @@ html[data-site-theme="dark"] .nre-search-trend { --nre-search-clicks:#8bb4ff; --
 
 /* Reports: one library, a review queue, and recurring preparation. */
 html[data-site-area="workspace"][data-site-theme] .nre-reports-page > .nre-report-area-nav {
-  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; gap:8px; padding:0; border:0; background:transparent;
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:100%; gap:8px; padding:0; border:0; background:transparent;
 }
 html[data-site-area="workspace"][data-site-theme] .nre-report-area-nav > a {
   display:flex; align-items:center; justify-content:flex-start; gap:12px; padding:15px 18px; border:1px solid var(--nre-dash-border); border-radius:14px; background:var(--nre-dash-card); color:var(--nre-dash-ink); text-align:left;

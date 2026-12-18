@@ -1,4 +1,5 @@
 "use client";
+import { ReportingAutomationLink } from "./reporting-automation-link";
 import { useId, useState } from "react";
 import Link from "next/link";
 import { ReportReminderSettings } from "./report-reminder-settings";
@@ -48,6 +49,12 @@ export function ReportingRoutineEditor({
               now={now}
               namedRoutine={namedRoutine}
             />
+            {initial && (
+              <ReportingAutomationLink
+                clientId={clientId}
+                routineId={namedRoutine?.id}
+              />
+            )}
             <Link
               className="mt-4 inline-flex min-h-10 items-center rounded border border-dash-border px-3 py-2 text-sm font-semibold"
               href={automationUrl}

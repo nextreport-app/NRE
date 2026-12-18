@@ -1,3 +1,4 @@
+import { automationMatches } from "@/lib/reporting-automation/model";
 import { ClientDeliveryProfileEditor } from "./client-delivery-profile-editor";
 import { AddReportingRoutine } from "./add-reporting-routine";
 import {
@@ -47,6 +48,7 @@ export async function ReportingDesk({
       lastReportSentAt: true,
       reportReminder: true,
       reportingRoutines: { orderBy: { name: "asc" } },
+      routineAutomationLinks: true,
     },
     orderBy: { accountName: "asc" },
   });
@@ -106,6 +108,8 @@ export async function ReportingDesk({
       prisma.reportSchedule.findMany({
         where: { clientId: { in: ids }, client: { userId } },
         select: {
+          id: true,
+          nextRunAt: true,
           clientId: true,
           cadence: true,
           settingsJson: true,
@@ -199,11 +203,12 @@ export async function ReportingDesk({
               requiresApproval: boolean;
             }[]
           >(Prisma.sql`
-    WITH routines AS (
-      SELECT 'primary:' || "clientId" AS "taskId", "clientId", "reportPlatform", "reportType", "lastCompletedAt" FROM "ReportReminder"
+    WITH base_routines AS (
+      SELECT 'primary:' || "clientId" AS "taskId", 'main:' || "clientId" AS "linkKey", "clientId", "reportPlatform", "reportType", "lastCompletedAt" FROM "ReportReminder"
       UNION ALL
-      SELECT id AS "taskId", "clientId", "reportPlatform", "reportType", "lastCompletedAt" FROM "ReportingRoutine"
+      SELECT id AS "taskId", 'routine:' || id AS "linkKey", "clientId", "reportPlatform", "reportType", "lastCompletedAt" FROM "ReportingRoutine"
     )
+    , routines AS (SELECT base.*,link."scheduleId" FROM base_routines base LEFT JOIN "ReportRoutineAutomation" link ON link."routineKey" = base."linkKey")
     SELECT c.id AS "clientId", routine."taskId", report.id, report."requiresApproval"
     FROM "Client" c JOIN routines routine ON routine."clientId" = c.id
     CROSS JOIN LATERAL (
@@ -213,6 +218,7 @@ export async function ReportingDesk({
         AND (r."reportType"::text = routine."reportType" OR (routine."reportType" = 'DAILY' AND r."reportType"::text = 'DAY_BREAKDOWN'))
         AND (routine."lastCompletedAt" IS NULL OR r."createdAt" > routine."lastCompletedAt")
         AND r."emailsSent" = 0
+        AND (routine."scheduleId" IS NULL OR EXISTS(SELECT 1 FROM "ScheduledReportRun" run WHERE run.id = r."scheduleRunId" AND run."scheduleId" = routine."scheduleId"))
       ORDER BY r."createdAt" DESC, r.id DESC LIMIT 1
     ) report
     WHERE c."userId" = ${userId} AND c.id IN (${Prisma.join(ids)})
@@ -306,15 +312,29 @@ export async function ReportingDesk({
                 <div className="space-y-3">
                   {rows.map((client) => {
                     const r = client.reportReminder;
-                    const ready = readyReports.find(
-                      (report) => report.taskId === client.taskId,
+                    const link = client.routineAutomationLinks.find((l) =>
+                      client.routineId
+                        ? l.routineId === client.routineId
+                        : l.primaryClientId === client.id,
                     );
-                    const candidates =
-                      r && !client.routineId
-                        ? matchingRoutineSchedules(client.id, r, schedules)
-                        : [];
-                    const schedule =
-                      candidates.length === 1 ? candidates[0] : undefined;
+                    const schedule = link
+                      ? schedules.find((s) => s.id === link.scheduleId)
+                      : undefined;
+                    const validLink = !!(
+                      r &&
+                      schedule &&
+                      automationMatches(client.id, r, schedule)
+                    );
+                    const candidates = r
+                      ? matchingRoutineSchedules(client.id, r, schedules)
+                      : [];
+                    const ready =
+                      !link || validLink
+                        ? readyReports.find(
+                            (report) => report.taskId === client.taskId,
+                          )
+                        : undefined;
+                    const draftHref = `/reports?${new URLSearchParams({ tab: "scheduled", client: client.id, ...(validLink && schedule ? { schedule: schedule.id } : {}) })}`;
                     const prepareHref = r
                       ? routinePrepareHref(
                           client.id,
@@ -322,7 +342,7 @@ export async function ReportingDesk({
                           r.reportType,
                         )
                       : null;
-                    const automatic = candidates.length > 0;
+                    const automatic = validLink && !!schedule?.enabled;
                     return (
                       <article
                         key={client.taskId}
@@ -357,23 +377,27 @@ export async function ReportingDesk({
                                     : "No matching send recorded yet"}
                                 </p>
                                 <p className="mt-2 text-xs text-dash-ink-secondary">
-                                  {automatic
-                                    ? candidates.length > 1
-                                      ? "Multiple matching automations · choose the draft to review"
-                                      : schedule?.runs[0]?.status === "FAILED"
-                                        ? "Draft preparation needs attention"
-                                        : [
-                                              "PENDING",
-                                              "PREPARING",
-                                              "GENERATING",
-                                            ].includes(
-                                              schedule?.runs[0]?.status ?? "",
-                                            )
-                                          ? "Preparing automatic draft"
-                                          : "Automatic drafts on · review before sending"
-                                    : ready
-                                      ? "Report ready to review"
-                                      : "Manual preparation"}
+                                  {link && !validLink
+                                    ? "Linked automation needs review"
+                                    : validLink && !schedule?.enabled
+                                      ? "Automatic drafts paused"
+                                      : automatic
+                                        ? schedule?.runs[0]?.status === "FAILED"
+                                          ? "Draft preparation needs attention"
+                                          : [
+                                                "PENDING",
+                                                "PREPARING",
+                                                "GENERATING",
+                                              ].includes(
+                                                schedule?.runs[0]?.status ?? "",
+                                              )
+                                            ? "Preparing automatic draft"
+                                            : "Automatic drafts on · review before sending"
+                                        : ready
+                                          ? "Report ready to review"
+                                          : candidates.length
+                                            ? "Matching automation available · link it in Manage routine"
+                                            : "Manual preparation"}
                                 </p>
                               </>
                             ) : (
@@ -391,14 +415,14 @@ export async function ReportingDesk({
                                   href={
                                     ready
                                       ? ready.requiresApproval
-                                        ? `/reports?tab=scheduled&client=${client.id}`
+                                        ? draftHref
                                         : ["GA4", "SEARCH_CONSOLE"].includes(
                                               r.reportPlatform,
                                             )
                                           ? `/clients/${client.id}/reports/${ready.id}/view?back=${encodeURIComponent("/reports?tab=todo")}`
                                           : `/clients/${client.id}/reports/${ready.id}/view?back=${encodeURIComponent("/reports?tab=todo")}`
                                       : automatic
-                                        ? `/reports?tab=scheduled&client=${client.id}`
+                                        ? draftHref
                                         : prepareHref
                                           ? `${prepareHref}${client.routineId && r?.reportPlatform === "META" ? `&routineId=${encodeURIComponent(client.routineId)}` : ""}`
                                           : automationHref(
@@ -453,7 +477,9 @@ export async function ReportingDesk({
                             client.accountName,
                           )}
                         />
-                        {!client.routineId && <ClientDeliveryProfileEditor clientId={client.id} />}
+                        {!client.routineId && (
+                          <ClientDeliveryProfileEditor clientId={client.id} />
+                        )}
                         {!client.routineId && (
                           <AddReportingRoutine
                             clientId={client.id}

@@ -7,6 +7,7 @@ import { nextReminderAt, nextCycleMonthDay } from "./model";
 export type DeliveryEvidence = {
   source: "MANUAL" | "EMAIL";
   routineId?: string;
+  skipRoutine?:boolean;
   platform?: string;
   reportType?: string;
   reportId?: string;
@@ -36,9 +37,11 @@ export async function recordReportSent(
     },
     data: { lastReportSentAt: sentAt },
   });
+  if(evidence.skipRoutine)return {advanced:false, completionId: undefined};
   if (evidence.routineId) return recordNamedRoutineSent(tx,clientId,evidence.routineId,sentAt,evidence);
   const reminder = await tx.reportReminder.findUnique({ where: { clientId } });
   if (!reminder?.enabled) return { advanced: false };
+  if(evidence.expectedCycleToken && evidence.expectedCycleToken!==reminder.cycleToken && evidence.source === "EMAIL")return {advanced:false, completionId: undefined};
   if (
     evidence.expectedCycleToken &&
     evidence.expectedCycleToken !== reminder.cycleToken

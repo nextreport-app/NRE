@@ -1,3 +1,8 @@
+import { activeArchiveByToken } from "../../report-archives/service";
+import { queueArchivedScheduledEmail } from "../../report-archives/queue";
+import { deliverQueuedEmail } from "../../email-delivery";
+import { saveAutomationLink } from "../../reporting-automation/service";
+import { purgeExpiredArchives } from "../../report-archives/service";
 import { clientDeliverySettingsSchema } from "../../client-delivery-profile/model";
 import { saveClientDeliveryProfile } from "../../client-delivery-profile/service";
 /** Opt-in disposable localhost DB; the email transport is always mocked. */
@@ -12,12 +17,17 @@ import {
   vi,
 } from "vitest";
 const transport = vi.hoisted(() => ({ send: vi.fn() }));
+const storage = vi.hoisted(() => ({ fail: false }));
 vi.mock("../../email", () => ({
   FROM_ADDRESS: "NextReport <hello@nextreport.in>",
   getResendClient: () => ({ emails: { send: transport.send } }),
 }));
 vi.mock("../../storage", () => ({
-  readReportFile: async () => Buffer.from("test deck"),
+  readReportFile: async () => {
+    if (storage.fail) throw Error("private storage path unavailable");
+    return Buffer.from("test deck");
+  },
+  saveReportFile: async (id: string) => `private/${id}.pptx`,
 }));
 import { prisma } from "../../prisma";
 import {
@@ -60,6 +70,8 @@ describe.skipIf(!url)("manual reporting delivery on real PostgreSQL", () => {
   });
   beforeEach(async () => {
     transport.send.mockReset();
+    storage.fail = false;
+    vi.stubEnv("RESEND_API_KEY", "test_only_mock_transport");
     transport.send.mockResolvedValue({ data: { id: "test-provider" } });
     await prisma.emailDelivery.deleteMany({ where: { userId: owner } });
     await prisma.client.deleteMany({ where: { userId: owner } });
@@ -123,6 +135,15 @@ describe.skipIf(!url)("manual reporting delivery on real PostgreSQL", () => {
     );
     expect(results.some((result) => result.accepted)).toBe(true);
     expect(transport.send).toHaveBeenCalledTimes(1);
+    const preserved = await prisma.reportArchive.findFirstOrThrow({
+      where: { clientId },
+    });
+    expect(preserved.availableAt).not.toBeNull();
+    expect(preserved.sentAt).not.toBeNull();
+    expect(preserved.sendCount).toBe(1);
+    expect(transport.send.mock.calls[0][0].text).toContain(
+      `/r/a/${preserved.publicToken}`,
+    );
     expect(await prisma.emailDelivery.count({ where: { userId: owner } })).toBe(
       1,
     );
@@ -455,5 +476,260 @@ describe.skipIf(!url)("manual reporting delivery on real PostgreSQL", () => {
       cc: body.cc,
       bcc: body.bcc,
     });
+  });
+  it("an expired removed archive cancels a queued email instead of falling back to a mutable report", async () => {
+    vi.stubEnv("RESEND_API_KEY", "");
+    const body = input();
+    await sendManualReport(reportId, owner, body);
+    const a = await prisma.reportArchive.findFirstOrThrow({
+      where: { clientId },
+    });
+    await prisma.reportArchive.update({
+      where: { id: a.id },
+      data: { expiresAt: new Date(0), protectedUntil: new Date(0) },
+    });
+    await prisma.emailDelivery.updateMany({
+      where: { userId: owner },
+      data: { createdAt: new Date(Date.now() - 8 * 86400000) },
+    });
+    await purgeExpiredArchives(new Date(), owner);
+    vi.stubEnv("RESEND_API_KEY", "test_only_mock_transport");
+    await expect(sendManualReport(reportId, owner, body)).rejects.toMatchObject(
+      { status: 409 },
+    );
+    expect(transport.send).not.toHaveBeenCalled();
+  });
+  it("accepts a scheduled archived attachment and completes only its frozen linked routine", async () => {
+    const routine = await saveNamedRoutine(
+      clientId,
+      owner,
+      namedRoutineSchema.parse({
+        name: "Scheduled weekly routine",
+        settings: {
+          expectedCycleToken: null,
+          reportPlatform: "META",
+          reportType: "WEEKLY",
+          cadence: "WEEKLY",
+          firstDate: localDate(new Date(), "UTC"),
+          time: "09:00",
+          timezone: "UTC",
+        },
+      }),
+    );
+    const settings = {
+      cadence: "WEEKLY",
+      reportType: "WEEKLY",
+      time: "09:00",
+      timezone: "UTC",
+      recipients: ["approved@example.test"],
+    };
+    const schedule = await prisma.reportSchedule.create({
+      data: {
+        clientId,
+        cadence: "WEEKLY",
+        settingsJson: JSON.stringify(settings),
+        accountId: "test",
+        currency: "USD",
+        timezone: "UTC",
+        nextRunAt: new Date(),
+        enabled: true,
+        runs: {
+          create: {
+            dueAt: new Date(),
+            settingsJson: JSON.stringify({ settings }),
+            status: "SENDING",
+            approvalDigest: digest,
+            approvedAt: new Date(),
+            approvedById: owner,
+          },
+        },
+      },
+      include: { runs: true },
+    });
+    await prisma.report.update({
+      where: { id: reportId },
+      data: {
+        requiresApproval: true,
+        approvedAt: new Date(),
+        scheduleRunId: schedule.runs[0].id,
+      },
+    });
+    await saveAutomationLink(clientId, owner, {
+      routineId: routine.id,
+      scheduleId: schedule.id,
+      expectedVersion: null,
+      expectedCycleToken: routine.cycleToken,
+    });
+    const key = `scheduled-client:${schedule.runs[0].id}`;
+    await queueArchivedScheduledEmail({
+      key,
+      userId: owner,
+      reportId,
+      digest,
+      scheduleId: schedule.id,
+      payload: (token) => ({
+        to: settings.recipients,
+        replyTo: `${owner}@example.test`,
+        subject: "Approved report",
+        text: `https://nextreport.in/r/a/${token}`,
+        html: "<p>Approved report</p>",
+      }),
+    });
+    expect((await deliverQueuedEmail(key)).accepted).toBe(true);
+    expect((await deliverQueuedEmail(key)).accepted).toBe(true);
+    expect(transport.send).toHaveBeenCalledTimes(1);
+    expect(transport.send.mock.calls[0][0]).not.toHaveProperty(
+      "routineDelivery",
+    );
+    expect(transport.send.mock.calls[0][0]).not.toHaveProperty("archiveToken");
+    expect(
+      await prisma.reportReminderCompletion.count({ where: { clientId } }),
+    ).toBe(0);
+    expect(
+      await prisma.reportingRoutineCompletion.count({
+        where: { routineId: routine.id },
+      }),
+    ).toBe(1);
+    expect(
+      (await prisma.reportArchive.findFirstOrThrow({ where: { clientId } }))
+        .sendCount,
+    ).toBe(1);
+  });
+
+  it("retains an ambiguous send across archive preparation failures and still enforces the provider deduplication deadline", async () => {
+    vi.stubEnv("RESEND_API_KEY", "");
+    const body = input();
+    const queued = await sendManualReport(reportId, owner, body);
+    const started = new Date(Date.now() - 22 * 3600000);
+    await prisma.emailDelivery.update({
+      where: { key: queued.key },
+      data: {
+        status: "SENDING",
+        createdAt: started,
+        lastAttemptAt: started,
+        leaseUntil: new Date(0),
+      },
+    });
+    storage.fail = true;
+    vi.stubEnv("RESEND_API_KEY", "test_only_mock_transport");
+    const now = new Date();
+    expect((await deliverQueuedEmail(queued.key, now)).accepted).toBe(false);
+    const ambiguous = await prisma.emailDelivery.findUniqueOrThrow({
+      where: { key: queued.key },
+    });
+    expect(ambiguous.status).toBe("SENDING");
+    expect(ambiguous.createdAt).toEqual(started);
+    expect(transport.send).not.toHaveBeenCalled();
+    await deliverQueuedEmail(queued.key, new Date(now.getTime() + 2 * 3600000));
+    expect(
+      (
+        await prisma.emailDelivery.findUniqueOrThrow({
+          where: { key: queued.key },
+        })
+      ).status,
+    ).toBe("REVIEW");
+    expect(transport.send).not.toHaveBeenCalled();
+  });
+  it("retries a fresh preservation failure with the same intent before any provider call", async () => {
+    vi.stubEnv("RESEND_API_KEY", "");
+    const body = input(),
+      queued = await sendManualReport(reportId, owner, body);
+    vi.stubEnv("RESEND_API_KEY", "test_only_mock_transport");
+    storage.fail = true;
+    expect((await deliverQueuedEmail(queued.key)).accepted).toBe(false);
+    expect(
+      (
+        await prisma.emailDelivery.findUniqueOrThrow({
+          where: { key: queued.key },
+        })
+      ).status,
+    ).toBe("PENDING");
+    expect(transport.send).not.toHaveBeenCalled();
+    storage.fail = false;
+    expect((await deliverQueuedEmail(queued.key)).accepted).toBe(true);
+    expect(transport.send).toHaveBeenCalledTimes(1);
+    expect(await prisma.emailDelivery.count({ where: { userId: owner } })).toBe(
+      1,
+    );
+  });
+  it("does not rerender or backfill an already queued legacy scheduled email", async () => {
+    const key = `scheduled-client:legacy-${randomUUID()}`,
+      payloadJson = JSON.stringify({
+        to: ["legacy@example.test"],
+        subject: "Approved old template",
+        text: "Original frozen link",
+        html: "Original frozen content",
+      });
+    await prisma.emailDelivery.create({
+      data: { key, userId: owner, kind: "SCHEDULE_CLIENT", payloadJson },
+    });
+    await queueArchivedScheduledEmail({
+      key,
+      userId: owner,
+      reportId,
+      digest,
+      scheduleId: "legacy",
+      payload: () => {
+        throw Error("Must not rerender legacy intent");
+      },
+    });
+    expect(
+      (await prisma.emailDelivery.findUniqueOrThrow({ where: { key } }))
+        .payloadJson,
+    ).toBe(payloadJson);
+    expect(
+      (await prisma.emailDelivery.findUniqueOrThrow({ where: { key } }))
+        .archiveId,
+    ).toBeNull();
+    expect(await prisma.reportArchive.count({ where: { clientId } })).toBe(0);
+  });
+  it("keeps the preserved browser link available when provider acknowledgement is lost without claiming acceptance", async () => {
+    transport.send.mockResolvedValue({ data: null });
+    const result = await sendManualReport(reportId, owner, input());
+    expect(result.accepted).toBe(false);
+    const a = await prisma.reportArchive.findFirstOrThrow({
+      where: { clientId },
+    });
+    expect(await activeArchiveByToken(a.publicToken)).not.toBeNull();
+    expect(a.sentAt).toBeNull();
+    expect(a.sendCount).toBe(0);
+    expect(
+      await prisma.reportReminderCompletion.count({ where: { clientId } }),
+    ).toBe(0);
+  });
+  it("retains an active queued archive through transient delays within its policy window", async () => {
+    vi.stubEnv("RESEND_API_KEY", "");
+    await sendManualReport(reportId, owner, input());
+    const a = await prisma.reportArchive.findFirstOrThrow({
+      where: { clientId },
+    });
+    await prisma.reportArchive.update({
+      where: { id: a.id },
+      data: { protectedUntil: new Date(0) },
+    });
+    await purgeExpiredArchives(new Date(Date.now() + 2 * 86400000), owner);
+    expect(
+      await prisma.reportArchive.findUnique({ where: { id: a.id } }),
+    ).not.toBeNull();
+  });
+
+  it("does not extend the preserved link's expiry on repeated failed provider attempts", async () => {
+    transport.send.mockResolvedValue({
+      error: { message: "Provider refused" },
+    });
+    const queued = await sendManualReport(reportId, owner, input()),
+      before = await prisma.reportArchive.findFirstOrThrow({
+        where: { clientId },
+      }),
+      intent = await prisma.emailDelivery.findUniqueOrThrow({
+        where: { key: queued.key },
+      });
+    expect(intent.archivePreparedAt).not.toBeNull();
+    await deliverQueuedEmail(queued.key, new Date(Date.now() + 3600000));
+    const after = await prisma.reportArchive.findFirstOrThrow({
+      where: { clientId },
+    });
+    expect(after.expiresAt).toEqual(before.expiresAt);
+    expect(after.sendCount).toBe(0);
   });
 });

@@ -65,7 +65,8 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     if (activeJob) return NextResponse.json({ error: "Wait for report generation to finish before deleting." }, { status: 409 });
     await prisma.$transaction(async tx => {
       const reports = await tx.report.findMany({ where: { clientId: id }, select: { filePath: true, pdfPath: true } });
-      await queueBlobDeletions(tx, [existing.logoUrl, existing.previousMonthDataUrl, ...reports.flatMap(report => [report.filePath, report.pdfPath])]);
+      const archives=await tx.reportArchive.findMany({where:{clientId:id},select:{filePath:true}});
+      await queueBlobDeletions(tx, [...archives.map(a=>a.filePath),existing.logoUrl, existing.previousMonthDataUrl, ...reports.flatMap(report => [report.filePath, report.pdfPath])]);
       await tx.client.delete({ where: { id } });
     });
     after(async () => { await drainBlobDeletionQueue(); });

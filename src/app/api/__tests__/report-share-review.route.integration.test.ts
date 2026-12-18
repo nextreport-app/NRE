@@ -3,9 +3,7 @@ import {loadReportTemplate} from "@/lib/agency-templates/load";
 import {loadTemplateBufferForPlatform} from "@/lib/pptx/templates";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
-vi.mock("@/lib/prisma", () => ({
-  prisma: { report: { findUnique: vi.fn(), update: vi.fn() } },
-}));
+vi.mock("@/lib/prisma", () => { const tx={report:{findUnique:vi.fn(),update:vi.fn()},blobDeletion:{createMany:vi.fn()},$queryRaw:vi.fn()};return {prisma:{...tx,$transaction:async(fn:(tx:unknown)=>unknown)=>fn(tx)}}; });
 vi.mock("@/lib/usage-rate-limit", () => ({
   enforceRateLimit: vi.fn().mockResolvedValue(null),
 }));

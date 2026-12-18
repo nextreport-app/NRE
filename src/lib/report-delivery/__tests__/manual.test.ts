@@ -30,6 +30,7 @@ vi.mock("../../prisma", () => ({
       }),
   },
 }));
+vi.mock("../../report-archives/service",()=>({ensureArchiveRow:vi.fn().mockResolvedValue({id:"archive",publicToken:"archive-token"})}));
 vi.mock("../../email-delivery", () => ({ deliverQueuedEmail: m.deliver }));
 vi.mock("../../subscription", () => ({
   getSubscriptionStatus: () => ({ isBlocked: false }),

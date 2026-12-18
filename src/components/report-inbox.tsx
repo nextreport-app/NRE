@@ -40,12 +40,14 @@ export function ReportInbox({
   initialQuery = "",
   initialPage = 1,
   clientId,
+  scheduleId,
 }: {
   embedded?: boolean;
   initialView?: InboxView;
   initialQuery?: string;
   initialPage?: number;
   clientId?: string;
+  scheduleId?: string;
 } = {}) {
   const [data, setData] = useState<View | null>(null),
     [view, setView] = useState<InboxView>(initialView),
@@ -57,7 +59,7 @@ export function ReportInbox({
     [busy, setBusy] = useState<string | null>(null),
     [loading, setLoading] = useState(false),
     [reviewed, setReviewed] = useState<Record<string, string>>({});
-  const inboxHref = `/reports?${new URLSearchParams({ tab: "scheduled", ...(clientId?{client:clientId}:{}), ...(view !== "todo" ? { view } : {}), ...(query ? { q: query } : {}), ...(page > 1 ? { page: String(page) } : {}) })}`;
+  const inboxHref = `/reports?${new URLSearchParams({ tab: "scheduled", ...(clientId ? { client: clientId } : {}), ...(scheduleId ? { schedule: scheduleId } : {}), ...(view !== "todo" ? { view } : {}), ...(query ? { q: query } : {}), ...(page > 1 ? { page: String(page) } : {}) })}`;
   useEffect(() => {
     if (embedded && window.location.pathname === "/reports")
       window.history.replaceState(window.history.state, "", inboxHref);
@@ -71,7 +73,7 @@ export function ReportInbox({
     setLoading(true);
     try {
       const response = await fetch(
-        `/api/report-inbox?${new URLSearchParams({ view, q: query, page: String(page), ...(clientId?{client:clientId}:{}) })}`,
+        `/api/report-inbox?${new URLSearchParams({ view, q: query, page: String(page), ...(clientId ? { client: clientId } : {}), ...(scheduleId ? { schedule: scheduleId } : {}) })}`,
         { cache: "no-store" },
       );
       const result = await response.json();
@@ -90,7 +92,7 @@ export function ReportInbox({
     } finally {
       if (version === requestVersion.current) setLoading(false);
     }
-  }, [view, query, page, clientId]);
+  }, [view, query, page, clientId, scheduleId]);
   useEffect(() => {
     let active = true;
     const refresh = () =>

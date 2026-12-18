@@ -1,3 +1,4 @@
+import {purgeExpiredArchives} from "@/lib/report-archives/service";
 import { drainBlobDeletionQueue } from "@/lib/blob-deletion-outbox";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
@@ -35,10 +36,12 @@ export async function GET(request: Request) {
       ? purgeAllEphemeralWizardBlobs()
       : purgeStaleWizardBlobs(),
   ]);
+  const deletedArchives=await purgeExpiredArchives();
   const deletedBlobs = await drainBlobDeletionQueue(500);
   return NextResponse.json({
     ok: true,
     deletedBlobs,
+    deletedArchives,
     deleted,
     retriedStuck,
     wizardBlobs,
