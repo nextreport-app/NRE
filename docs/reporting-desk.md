@@ -20,3 +20,5 @@ The additive `20261218090000_reporting_desk` migration must be applied **before*
 4. Once the helper reports database readiness, advance main to the tested revision. The normal Hostinger workflow builds, activates and health-checks it.
 
 Rollback to the prior app revision leaves the additive table/columns in place. Do not drop the history table or reverse schema changes as part of an app rollback.
+
+The Hostinger database may contain the historical manual migration record `20260808150000_add_report_emails_sent`, absent from Git history. The helper preserves that entry and accepts it only if `Report.emailsSent` is integer, non-null, default zero, and the later canonical `20261027131000_report_email_count_guard` migration is already applied with the exact repository checksum. This does not run or resolve the old migration, rewrite its ledger entry, or permit other unknown migrations.

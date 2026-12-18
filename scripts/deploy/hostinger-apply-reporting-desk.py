@@ -15,6 +15,8 @@ import tempfile
 NODE = '/opt/nextreport/node/bin/node'
 CONTROL = Path('/opt/nextreport/control')
 MIGRATION = '20261218090000_reporting_desk'
+LEGACY_EMAIL_MIGRATION = '20260808150000_add_report_emails_sent'
+EMAIL_GUARD_MIGRATION = '20261027131000_report_email_count_guard'
 REPOSITORY = 'https://github.com/nextreport-app/NRE.git'
 
 
@@ -30,11 +32,24 @@ def failure_reason(error):
     return str(error) if isinstance(error, PreparationError) else type(error).__name__
 
 
-def validate_pending(applied, folders, expected_checksum):
+def validate_pending(applied, folders, expected_checksum, *, email_column=None, email_guard_checksum=None):
     if any(not row.get('finished_at') and not row.get('rolled_back_at') for row in applied):
         raise PreparationError('An earlier migration needs review.')
     finished = {row['migration_name']: row for row in applied if row.get('finished_at') and not row.get('rolled_back_at')}
     missing = set(finished) - set(folders)
+    # Some installations recorded the manual email counter addition before its
+    # canonical idempotent migration existed. Keep that ledger entry untouched.
+    # Accept only this named legacy record, with independently verified schema
+    # and an applied, byte-matching canonical guard migration.
+    if LEGACY_EMAIL_MIGRATION in missing:
+        guard = finished.get(EMAIL_GUARD_MIGRATION)
+        column = email_column or {}
+        correct_column = (column.get('data_type') == 'integer' and column.get('is_nullable') == 'NO'
+                          and bool(re.fullmatch(r'\(?0\)?(?:::integer)?', column.get('column_default') or '')))
+        if not (EMAIL_GUARD_MIGRATION in folders and guard and email_guard_checksum
+                and guard.get('checksum') == email_guard_checksum and correct_column):
+            raise PreparationError('Legacy email-count migration needs review: its integer/not-null/default-zero column and canonical applied migration must match.')
+        missing.remove(LEGACY_EMAIL_MIGRATION)
     if missing:
         raise PreparationError('Applied migrations absent from the tested revision: ' + migration_names(missing))
     pending = set(folders) - set(finished)
@@ -88,14 +103,33 @@ def main():
             (checkout / 'node_modules').symlink_to(live / 'node_modules', target_is_directory=True)
             sql = checkout / 'prisma/migrations' / MIGRATION / 'migration.sql'
             checksum = hashlib.sha256(sql.read_bytes()).hexdigest()
-            inspection = 'const {Client}=require(process.argv[1]);(async()=>{const c=new Client({connectionString:process.env.DIRECT_URL||process.env.DATABASE_URL});await c.connect();try{const r=await c.query(\'SELECT migration_name,checksum,finished_at,rolled_back_at FROM "_prisma_migrations"\');process.stdout.write(JSON.stringify(r.rows))}finally{await c.end()}})().catch(()=>process.exit(1));'
+            inspection = """
+const {Client}=require(process.argv[1]);
+(async()=>{
+ const c=new Client({connectionString:process.env.DIRECT_URL||process.env.DATABASE_URL});
+ await c.connect();
+ try {
+  await c.query('BEGIN READ ONLY');
+  const r=await c.query('SELECT migration_name,checksum,finished_at,rolled_back_at FROM "_prisma_migrations"');
+  const column=await c.query('SELECT data_type,is_nullable,column_default FROM information_schema.columns WHERE table_schema=current_schema() AND table_name=$1 AND column_name=$2',['Report','emailsSent']);
+  process.stdout.write(JSON.stringify({migrations:r.rows,emailColumn:column.rows[0]||null}));
+  await c.query('COMMIT');
+ } finally {await c.end()}
+})().catch(()=>process.exit(1));
+"""
             checked = subprocess.run([NODE, '-e', inspection, str(live / 'node_modules/pg')], env=migration_env, capture_output=True, text=True, timeout=30)
             if checked.returncode:
                 log.write(checked.stderr)
                 raise PreparationError('Private migration-history check failed.')
             folders = [p.name for p in (checkout / 'prisma/migrations').iterdir() if p.is_dir() and (p / 'migration.sql').is_file()]
             print('Database migration history read.', flush=True)
-            pending = validate_pending(json.loads(checked.stdout), folders, checksum)
+            history = json.loads(checked.stdout)
+            guard_sql = checkout / 'prisma/migrations' / EMAIL_GUARD_MIGRATION / 'migration.sql'
+            pending = validate_pending(history['migrations'], folders, checksum,
+                                       email_column=history.get('emailColumn'),
+                                       email_guard_checksum=hashlib.sha256(guard_sql.read_bytes()).hexdigest())
+            if any(row['migration_name'] == LEGACY_EMAIL_MIGRATION and row.get('finished_at') and not row.get('rolled_back_at') for row in history['migrations']):
+                print('Legacy email-count record verified; database history preserved.', flush=True)
             if pending:
                 print('Applying the additive Reporting Desk migration...', flush=True)
                 run([NODE, str(live / 'node_modules/prisma/build/index.js'), 'migrate', 'deploy'], private_env=migration_env, cwd=checkout, as_app=True)

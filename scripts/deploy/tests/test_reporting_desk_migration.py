@@ -21,6 +21,27 @@ class ReportingMigrationTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'absent'):
             helper.validate_pending([{'migration_name': 'future', 'finished_at': 'done', 'rolled_back_at': None}], [helper.MIGRATION], 'checksum')
 
+    def test_legacy_email_record_requires_the_exact_canonical_guard_and_column(self):
+        applied = [
+            {'migration_name': helper.LEGACY_EMAIL_MIGRATION, 'finished_at': 'done', 'rolled_back_at': None, 'checksum': 'legacy'},
+            {'migration_name': helper.EMAIL_GUARD_MIGRATION, 'finished_at': 'done', 'rolled_back_at': None, 'checksum': 'canonical'},
+        ]
+        folders = [helper.EMAIL_GUARD_MIGRATION, helper.MIGRATION]
+        column = {'data_type': 'integer', 'is_nullable': 'NO', 'column_default': '0'}
+        options = {'email_column': column, 'email_guard_checksum': 'canonical'}
+        self.assertTrue(helper.validate_pending(applied, folders, 'desk', **options))
+        for invalid in [dict(column, data_type='bigint'), dict(column, is_nullable='YES'), dict(column, column_default='1'), None]:
+            with self.assertRaisesRegex(RuntimeError, 'Legacy email-count migration needs review'):
+                helper.validate_pending(applied, folders, 'desk', **dict(options, email_column=invalid))
+        with self.assertRaisesRegex(RuntimeError, 'Legacy email-count migration needs review'):
+            helper.validate_pending(applied, folders, 'desk', **dict(options, email_guard_checksum='changed'))
+        with self.assertRaisesRegex(RuntimeError, 'Legacy email-count migration needs review'):
+            helper.validate_pending(applied[:1], folders, 'desk', **options)
+        with self.assertRaisesRegex(RuntimeError, 'absent.*unexpected'):
+            helper.validate_pending(applied + [{'migration_name':'unexpected','finished_at':'done','rolled_back_at':None}], folders, 'desk', **options)
+        with self.assertRaisesRegex(RuntimeError, 'Other migrations'):
+            helper.validate_pending(applied, folders + ['unreviewed'], 'desk', **options)
+
     def test_failure_output_is_specific_without_exposing_arbitrary_errors(self):
         self.assertEqual(helper.failure_reason(RuntimeError('password=private')), 'RuntimeError')
         self.assertEqual(helper.failure_reason(helper.PreparationError('Dependency check failed.')), 'Dependency check failed.')
