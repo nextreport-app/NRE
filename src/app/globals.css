@@ -1964,3 +1964,6 @@ html[data-site-theme] .nre-colored-footer .nre-footer-bottom .nre-footer-social-
 @media(max-width:639px){.nre-footer-grid>div:last-child {grid-column:1/-1;}.nre-footer-grid>div:last-child nav {flex-direction:row;flex-wrap:wrap;column-gap:20px;row-gap:10px;}}
 
 @media(max-width:700px){html[data-site-area="site"] .nre-footer-fineprint {padding-bottom:80px;}}
+
+/* Keep the approved black wordmark readable without recoloring it. */
+.nre-brand-wordmark-backed, html[data-site-theme="dark"] .nre-brand-wordmark { background:#fff; border-radius:4px; }

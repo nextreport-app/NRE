@@ -72,7 +72,7 @@ describe("performance alert email", () => {
     expect(html).not.toContain("<pre");
     expect(html).toContain("CRITICAL ALERT");
     expect(html).toContain('src="https://nextreport.in/brand/nextreport-wordmark-inverse.png"');
-    expect(html).toContain('alt="NextReport" width="180" height="28"');
+    expect(html).toContain('alt="NextReport" width="180" height="33"');
     expect(html).toContain('role="presentation"');
     expect(html).toContain("max-width:600px");
     expect(html).toContain("Review performance &rarr;");
