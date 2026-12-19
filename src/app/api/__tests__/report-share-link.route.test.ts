@@ -5,7 +5,7 @@ import {auth} from "@/lib/auth";
 import {prisma} from "@/lib/prisma";
 import {POST} from "../reports/[id]/share-link/route";
 const params={params:Promise.resolve({id:"report"})};
-const request=(action:string,origin="https://nextreport.in")=>new Request("https://nextreport.in/api/reports/report/share-link",{method:"POST",headers:{"Content-Type":"application/json",origin},body:JSON.stringify({action})});
+const request=(action:string,origin="https://nextreport.net")=>new Request("https://nextreport.net/api/reports/report/share-link",{method:"POST",headers:{"Content-Type":"application/json",origin},body:JSON.stringify({action})});
 beforeEach(()=>{vi.clearAllMocks();vi.mocked(auth).mockResolvedValue({user:{id:"owner"}} as never);vi.mocked(prisma.report.updateMany).mockResolvedValue({count:1});});
 describe("report link access",()=>{
  it("requires authentication",async()=>{vi.mocked(auth).mockResolvedValue(null as never);expect((await POST(request("reset"),params)).status).toBe(401);expect(prisma.report.updateMany).not.toHaveBeenCalled();});

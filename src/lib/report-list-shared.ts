@@ -3,7 +3,7 @@ import { formatReportWeekRange } from "@/lib/nre/report-display-name";
 
 /** The public read-only share page's URL — see app/r/[token]/page.tsx. Shared by report-history-list.tsx (recent 10) and full-report-history-list.tsx (all reports). */
 export function shareReportUrl(shareToken: string): string {
-  return `nextreport.in/r/${shareToken}`;
+  return `nextreport.net/r/${shareToken}`;
 }
 
 /** @deprecated Prefer formatReportGeneratedAt for history rows. */

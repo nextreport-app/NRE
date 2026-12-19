@@ -16,7 +16,7 @@ describe("isCronBearerAuthorized", () => {
 
   it("returns false when CRON_SECRET is unset", () => {
     vi.stubEnv("CRON_SECRET", "");
-    const req = new Request("https://nextreport.in/api/cron/purge-reports", {
+    const req = new Request("https://nextreport.net/api/cron/purge-reports", {
       headers: { Authorization: "Bearer anything" },
     });
     expect(isCronBearerAuthorized(req)).toBe(false);
@@ -24,10 +24,10 @@ describe("isCronBearerAuthorized", () => {
 
   it("returns true only for exact Bearer match", () => {
     vi.stubEnv("CRON_SECRET", "test-secret");
-    const ok = new Request("https://nextreport.in/api/jobs/generate-report", {
+    const ok = new Request("https://nextreport.net/api/jobs/generate-report", {
       headers: { Authorization: "Bearer test-secret" },
     });
-    const bad = new Request("https://nextreport.in/api/jobs/generate-report", {
+    const bad = new Request("https://nextreport.net/api/jobs/generate-report", {
       headers: { Authorization: "Bearer wrong" },
     });
     expect(isCronBearerAuthorized(ok)).toBe(true);

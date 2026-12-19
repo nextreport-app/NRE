@@ -14,12 +14,12 @@ describe("buildClientReportWhatsAppShareUrl", () => {
       reportTypeLabel: "Weekly Performance Report",
       platformLabel: "Meta Ads",
       dateRangeLabel: "Sep 22 – Sep 28",
-      reportUrl: "https://nextreport.in/r/abc",
+      reportUrl: "https://nextreport.net/r/abc",
     });
     expect(url).toContain("wa.me");
     expect(decodeURIComponent(url)).toContain("Acme Co");
     expect(decodeURIComponent(url)).toContain("Sep 22");
-    expect(decodeURIComponent(url)).toContain("nextreport.in/r/abc");
+    expect(decodeURIComponent(url)).toContain("nextreport.net/r/abc");
   });
 });
 
@@ -31,13 +31,13 @@ describe("buildClientReportShareMessage", () => {
       reportTypeLabel: "Weekly Performance Report",
       platformLabel: "Meta Ads",
       dateRangeLabel: "Sep 22 – Sep 28",
-      reportUrl: "https://nextreport.in/r/abc",
+      reportUrl: "https://nextreport.net/r/abc",
     };
     const message = buildClientReportShareMessage(input);
     const wa = buildClientReportWhatsAppShareUrl(input);
     expect(message).toContain("Acme Co");
     expect(message).toContain("Sep 22 – Sep 28");
-    expect(message).toContain("https://nextreport.in/r/abc");
+    expect(message).toContain("https://nextreport.net/r/abc");
     expect(message).toContain("ready to review");
     expect(decodeURIComponent(wa)).toContain("Acme Co");
     expect(decodeURIComponent(wa)).toContain("ready to review");
@@ -51,11 +51,11 @@ describe("buildClientReportTeamsShareUrl", () => {
       reportTypeLabel: "Weekly Performance Report",
       platformLabel: "Meta Ads",
       dateRangeLabel: "Sep 22 – Sep 28",
-      reportUrl: "https://nextreport.in/r/abc",
+      reportUrl: "https://nextreport.net/r/abc",
     });
     expect(url).toContain("teams.microsoft.com/share");
     const decoded = decodeURIComponent(url.replace(/\+/g, " "));
-    expect(decoded).toContain("nextreport.in/r/abc");
+    expect(decoded).toContain("nextreport.net/r/abc");
     expect(decoded).toContain("Acme Co");
   });
 });
@@ -67,11 +67,11 @@ describe("buildClientReportSlackShareUrl", () => {
       reportTypeLabel: "Weekly Performance Report",
       platformLabel: "Meta Ads",
       dateRangeLabel: "Sep 22 – Sep 28",
-      reportUrl: "https://nextreport.in/r/abc",
+      reportUrl: "https://nextreport.net/r/abc",
     });
     expect(url).toContain("slack.com/share");
     expect(decodeURIComponent(url)).toContain("Acme Co");
-    expect(decodeURIComponent(url)).toContain("nextreport.in/r/abc");
+    expect(decodeURIComponent(url)).toContain("nextreport.net/r/abc");
   });
 });
 
@@ -79,7 +79,7 @@ describe("buildClientReportSlackShareUrl", () => {
 describe("report link deployment scope", () => {
   it("keeps preview tokens on the preview deployment rather than production", () => {
     expect(buildShareReportAbsoluteUrl("preview-token", "https://nre-preview.vercel.app")).toBe("https://nre-preview.vercel.app/r/preview-token");
-    expect(buildShareReportAbsoluteUrl("live-token", "https://nextreport.in")).toBe("https://nextreport.in/r/live-token");
+    expect(buildShareReportAbsoluteUrl("live-token", "https://nextreport.net")).toBe("https://nextreport.net/r/live-token");
   });
   it("preserves HTTP for local review links", () => {
     expect(buildShareReportAbsoluteUrl("local-token", "http://localhost:3002")).toBe("http://localhost:3002/r/local-token");

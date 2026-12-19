@@ -37,7 +37,7 @@ export function reportEmailCopy(
   const content = {
     clientName,
     ...summary,
-    shareLink: `https://nextreport.in/r/${report.shareToken}`,
+    shareLink: `https://nextreport.net/r/${report.shareToken}`,
     driveLink: report.slidesUrl ?? undefined,
     senderName: user.name || user.email,
     agencyName: user.agencyName ?? undefined,

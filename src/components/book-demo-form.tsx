@@ -8,7 +8,7 @@ type Status = "idle" | "loading" | "done" | "error";
 const inputClassName =
   "w-full rounded-md border border-navy-border bg-navy px-3 py-2 text-sm text-white outline-none focus:border-accent";
 
-const ERROR_MESSAGE = "Something went wrong. Please email us directly at hello@nextreport.in";
+const ERROR_MESSAGE = "Something went wrong. Please email us directly at hello@nextreport.net";
 
 export function BookDemoForm() {
   const [name, setName] = useState("");

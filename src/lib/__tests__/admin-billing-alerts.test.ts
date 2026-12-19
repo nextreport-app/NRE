@@ -45,7 +45,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllEnvs());
 it("defaults to the owner inbox and deduplicates configured recipients", () => {
-  expect(subscriptionAlertRecipients()).toEqual(["nextreport.in@gmail.com"]);
+  expect(subscriptionAlertRecipients()).toEqual(["nextreport.net@gmail.com"]);
   vi.stubEnv(
     "SUBSCRIPTION_NOTIFY_EMAILS",
     "Owner@Example.test, owner@example.test",
@@ -62,7 +62,7 @@ it("queues recorded purchase details with the same key across callback/webhook r
     key: "admin-payment:pay_a",
     kind: "ADMIN_PAYMENT",
     userId: "buyer",
-    payload: { to: ["nextreport.in@gmail.com"] },
+    payload: { to: ["nextreport.net@gmail.com"] },
   });
   expect(first.payload.text).toContain("Agency Plus");
   expect(first.payload.text).toContain("1,699.00");

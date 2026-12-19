@@ -7,7 +7,7 @@ export async function runMonitoringAlerts({ secret, fetchImpl = globalThis.fetch
   const failed = [];
   for (const endpoint of endpoints) {
     try {
-      const response = await fetchImpl(`https://nextreport.in/api/cron/${endpoint}`, {
+      const response = await fetchImpl(`https://nextreport.net/api/cron/${endpoint}`, {
         method: 'GET', redirect: 'error', signal: AbortSignal.timeout(330000),
         headers: { Authorization: `Bearer ${secret.trim()}` },
       });

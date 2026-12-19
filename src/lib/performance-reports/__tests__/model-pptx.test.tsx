@@ -73,7 +73,7 @@ describe("dashboard report accuracy and delivery", () => {
   it("passes exact dates and rolling/custom dashboard context into review", () => {
     const url = new URL(
       dashboardReportHref("client", "ga4", website),
-      "https://nextreport.in",
+      "https://nextreport.net",
     );
     expect(url.searchParams.get("start")).toBe("2026-12-01");
     expect(url.searchParams.get("checkedAt")).toBe(website.checkedAt);

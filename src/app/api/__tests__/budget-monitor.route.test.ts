@@ -5,7 +5,7 @@ vi.mock("@/lib/prisma",()=>({prisma:{client:{findUnique:m.find,update:m.update}}
 vi.mock("@/lib/budget-monitor",()=>({checkClientBudget:m.check}));
 import{GET,POST}from "../clients/[id]/budget-monitor/route";
 const ctx={params:Promise.resolve({id:"c"})};
-const req=(body?:object)=>new Request("https://nextreport.in/api/clients/c/budget-monitor",body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{});
+const req=(body?:object)=>new Request("https://nextreport.net/api/clients/c/budget-monitor",body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{});
 beforeEach(()=>{vi.clearAllMocks();m.user="owner";m.find.mockResolvedValue({id:"c",userId:"owner",monthlyBudget:750,metaAdAccountId:"123",currency:"USD",timezone:"UTC",budgetMonitorEnabled:true,budgetMonitorEmailEnabled:true,budgetMonitorSnapshot:null,secret:"DO-NOT-EXPORT"});m.check.mockResolvedValue({month:"2026-11"});});
 it("requires authentication and ownership before any check or change",async()=>{
  m.user="";expect((await GET(req(),ctx)).status).toBe(401);expect(m.find).not.toHaveBeenCalled();

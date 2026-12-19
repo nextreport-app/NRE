@@ -38,7 +38,7 @@ import {
 } from "../clients/[id]/routine-automation/route";
 const params = { params: Promise.resolve({ id: "owned" }) };
 const req = (body: unknown = {}, origin?: string) =>
-  new Request("https://nextreport.in/api/report", {
+  new Request("https://nextreport.net/api/report", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -111,7 +111,7 @@ it("preserving requires a reviewed digest, same-origin write and authenticated o
 it("link reads are private and writes bind the owner and reviewed versions", async () => {
   const r = await readLink(
     new Request(
-      "https://nextreport.in/api/clients/owned/routine-automation?routineId=extra",
+      "https://nextreport.net/api/clients/owned/routine-automation?routineId=extra",
     ),
     params,
   );

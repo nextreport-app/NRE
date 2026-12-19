@@ -3,18 +3,18 @@ const m = vi.hoisted(() => ({ user: vi.fn() }));
 vi.mock("../prisma", () => ({ prisma: { user: { findUnique: m.user } } }));
 import { adminAccess, requireAdminAccess } from "../admin-access";
 import { isAdminEmail } from "../subscription";
-const owner = { user: { id: "owner", email: "nextreport.in@gmail.com" } };
+const owner = { user: { id: "owner", email: "nextreport.net@gmail.com" } };
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv("ADMIN_EMAILS", "");
   m.user.mockResolvedValue({
-    email: "nextreport.in@gmail.com",
+    email: "nextreport.net@gmail.com",
     emailVerified: new Date(),
   });
 });
 afterEach(() => vi.unstubAllEnvs());
 it("authorizes the explicitly approved owner without requiring a production env edit", async () => {
-  expect(isAdminEmail("NEXTREPORT.IN@GMAIL.COM")).toBe(true);
+  expect(isAdminEmail("NEXTREPORT.NET@GMAIL.COM")).toBe(true);
   expect(await adminAccess(owner)).toBe("allowed");
 });
 it("keeps existing additional admin identities configurable", async () => {
@@ -38,7 +38,7 @@ it("does not grant the uploader or a notification recipient admin access", async
 });
 it("rejects an unverified claim to the owner's email", async () => {
   m.user.mockResolvedValue({
-    email: "nextreport.in@gmail.com",
+    email: "nextreport.net@gmail.com",
     emailVerified: null,
   });
   expect(await adminAccess(owner)).toBe("unverified");
@@ -55,7 +55,7 @@ it("rejects stale or mismatched session identities", async () => {
 });
 it.each([
   null,
-  { user: { email: "nextreport.in@gmail.com" } },
+  { user: { email: "nextreport.net@gmail.com" } },
   { user: { id: "missing", email: null } },
 ])("denies missing authenticated identity %s", async (session) => {
   expect(await adminAccess(session)).toBe("denied");

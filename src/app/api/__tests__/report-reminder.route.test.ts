@@ -23,7 +23,7 @@ import { POST } from "../clients/[id]/report-reminder/route";
 import { GET } from "../cron/report-reminders/route";
 import { ServiceError } from "@/lib/service-error";
 const request = (body: unknown) =>
-  new Request("https://nextreport.in/api/clients/c/report-reminder", {
+  new Request("https://nextreport.net/api/clients/c/report-reminder", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -71,7 +71,7 @@ it("validates cadence and forbids arbitrary recipients", async () => {
 it("requires the cron secret before any reminder processing", async () => {
   vi.stubEnv("CRON_SECRET", "secret");
   expect(
-    (await GET(new Request("https://nextreport.in/api/cron/report-reminders")))
+    (await GET(new Request("https://nextreport.net/api/cron/report-reminders")))
       .status,
   ).toBe(401);
   expect(m.run).not.toHaveBeenCalled();
@@ -83,7 +83,7 @@ it("runs reminders only with a valid cron bearer", async () => {
   expect(
     (
       await GET(
-        new Request("https://nextreport.in/api/cron/report-reminders", {
+        new Request("https://nextreport.net/api/cron/report-reminders", {
           headers: { authorization: "Bearer secret" },
         }),
       )

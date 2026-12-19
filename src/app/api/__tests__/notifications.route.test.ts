@@ -13,7 +13,7 @@ import { prisma } from "@/lib/prisma";
 import { GET as getNotifications } from "../notifications/route";
 const GET = (query = "") =>
   getNotifications(
-    new Request(`https://nextreport.in/api/notifications${query}`),
+    new Request(`https://nextreport.net/api/notifications${query}`),
   );
 beforeEach(() => {
   vi.clearAllMocks();

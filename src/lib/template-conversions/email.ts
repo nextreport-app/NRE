@@ -20,7 +20,7 @@ export function buildTemplateSubmissionEmail(
   input: TemplateSubmissionEmail,
   audience: "owner" | "team",
 ) {
-  const base = (process.env.NEXTAUTH_URL ?? "https://nextreport.in").replace(
+  const base = (process.env.NEXTAUTH_URL ?? "https://nextreport.net").replace(
     /\/$/,
     "",
   );

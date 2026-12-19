@@ -21,7 +21,7 @@ vi.mock("../../prisma", () => ({
   },
 }));
 vi.mock("../../email", () => ({
-  FROM_ADDRESS: "NextReport <hello@nextreport.in>",
+  FROM_ADDRESS: "NextReport <hello@nextreport.net>",
   getResendClient: () => ({ emails: { send: m.send } }),
 }));
 vi.mock("../../storage", () => ({ readReportFile: m.read }));

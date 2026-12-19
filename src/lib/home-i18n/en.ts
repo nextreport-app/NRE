@@ -140,7 +140,7 @@ export const HOME_EN: HomeCopy = {
     send: "Send enquiry",
     sending: "Sending…",
     success: "Thanks — we'll reply within one business day.",
-    error: "Something went wrong — email hello@nextreport.in directly.",
+    error: "Something went wrong — email hello@nextreport.net directly.",
   },
   pricing: {
     billingPeriodAria: "Billing period",

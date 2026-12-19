@@ -72,13 +72,13 @@ ${wa.htmlItems}
       message,
       "",
       "— NextReport team",
-      "hello@nextreport.in",
+      "hello@nextreport.net",
     ].join("\n"),
     html: `<p>Hi ${name},</p>
 <p>Thanks for contacting NextReport. We received your message and will reply within one business day.</p>
 <p><strong>Your message (${subject}):</strong></p>
 <p style="white-space:pre-wrap">${message.replace(/</g, "&lt;")}</p>
-<p>— NextReport team<br/>hello@nextreport.in</p>`,
+<p>— NextReport team<br/>hello@nextreport.net</p>`,
   });
 
   if (!dbSaved && !emailResult.success) {

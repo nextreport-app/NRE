@@ -40,7 +40,7 @@ export default async function ReferPage() {
 
         <div className="mt-8 flex flex-wrap gap-3">
           <a
-            href="mailto:hello@nextreport.in?subject=Agency%20referral"
+            href="mailto:hello@nextreport.net?subject=Agency%20referral"
             className="rounded-md bg-accent px-5 py-2.5 text-sm font-medium text-navy hover:bg-accent-hover"
           >
             Refer by email
@@ -55,8 +55,8 @@ export default async function ReferPage() {
 
         <p className="mt-8 text-xs text-ink-muted">
           Managing 50+ client accounts? Ask about bulk agency pricing:{" "}
-          <a href="mailto:hello@nextreport.in?subject=Bulk%20agency%20pricing" className="text-accent hover:underline">
-            hello@nextreport.in
+          <a href="mailto:hello@nextreport.net?subject=Bulk%20agency%20pricing" className="text-accent hover:underline">
+            hello@nextreport.net
           </a>
         </p>
       </main>

@@ -5,7 +5,7 @@ const secret='private-test-secret';
 test('uses a fixed HTTPS destination, private header, no redirects and logs only counters',async()=>{
  const logs=[];let request;
  const result=await runSchedulerTick({secret,log:value=>logs.push(value),fetchImpl:async(url,options)=>{request={url,options};return new Response(JSON.stringify({ok:true,enqueued:2,processed:1,remaining:1,emailRetries:{checked:1,accepted:1,failed:0},secret,payload:'private mail'}));}});
- assert.equal(request.url,'https://nextreport.in/api/cron/report-schedules');assert.equal(request.options.headers.Authorization,`Bearer ${secret}`);assert.equal(request.options.redirect,'error');assert.ok(request.options.signal);assert.equal(result.enqueued,2);assert.equal(logs.join('').includes(secret),false);assert.equal(logs.join('').includes('private mail'),false);
+ assert.equal(request.url,'https://nextreport.net/api/cron/report-schedules');assert.equal(request.options.headers.Authorization,`Bearer ${secret}`);assert.equal(request.options.redirect,'error');assert.ok(request.options.signal);assert.equal(result.enqueued,2);assert.equal(logs.join('').includes(secret),false);assert.equal(logs.join('').includes('private mail'),false);
 });
 test('does not make a request without a private secret',async()=>{let called=false;await assert.rejects(runSchedulerTick({secret:'',fetchImpl:async()=>{called=true;}}),/repository secret/);assert.equal(called,false);});
 test('sanitizes thrown network errors instead of logging possible header details',async()=>{await assert.rejects(runSchedulerTick({secret,fetchImpl:async()=>{throw Error(secret);}}),error=>!error.message.includes(secret)&&error.message.includes('failed or timed out'));});

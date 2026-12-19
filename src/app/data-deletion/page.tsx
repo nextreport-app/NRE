@@ -58,7 +58,7 @@ export default async function DataDeletionPage({
         <div className="mt-8 space-y-8 text-sm leading-relaxed text-ink-secondary">
           <p>
             NextReport (&ldquo;we,&rdquo; &ldquo;us,&rdquo; or &ldquo;our&rdquo;) operates the web
-            application at <span className="text-white">nextreport.in</span>. If you have connected
+            application at <span className="text-white">nextreport.net</span>. If you have connected
             your Facebook or Meta account to NextReport, or if we otherwise hold personal data about
             you, you can request that we delete it using the instructions below.
           </p>
@@ -113,8 +113,8 @@ export default async function DataDeletionPage({
             <h3 className="mb-2 mt-4 font-medium text-white">Option 2 — Request deletion by email</h3>
             <p>
               Email us at{" "}
-              <a href="mailto:hello@nextreport.in" className="text-accent hover:underline">
-                hello@nextreport.in
+              <a href="mailto:hello@nextreport.net" className="text-accent hover:underline">
+                hello@nextreport.net
               </a>{" "}
               with the subject line <span className="text-white">Data Deletion Request</span> and
               include:
@@ -159,8 +159,8 @@ export default async function DataDeletionPage({
             <h2 className="mb-2 text-lg font-medium text-white">Questions</h2>
             <p>
               For questions about this process or your privacy rights, email{" "}
-              <a href="mailto:hello@nextreport.in" className="text-accent hover:underline">
-                hello@nextreport.in
+              <a href="mailto:hello@nextreport.net" className="text-accent hover:underline">
+                hello@nextreport.net
               </a>{" "}
               or read our{" "}
               <Link href="/privacy" className="text-accent hover:underline">

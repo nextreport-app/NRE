@@ -21,7 +21,7 @@ vi.mock("../auth/login-form", () => ({
 }));
 vi.mock("next-auth/react", () => ({
   signOut: vi.fn(),
-  useSession: () => ({ data: { user: { email: "nextreport.in@gmail.com" } } }),
+  useSession: () => ({ data: { user: { email: "nextreport.net@gmail.com" } } }),
 }));
 import AdminLogin from "@/app/admin/login/page";
 import AdminHome from "@/app/(dashboard)/admin/page";
@@ -30,7 +30,7 @@ beforeEach(() => {
   vi.stubEnv("ADMIN_EMAILS", "");
   m.auth.mockResolvedValue(null);
   m.user.mockResolvedValue({
-    email: "nextreport.in@gmail.com",
+    email: "nextreport.net@gmail.com",
     emailVerified: new Date(),
   });
 });
@@ -43,7 +43,7 @@ it("offers a dedicated admin login to a logged-out owner", async () => {
 });
 it("takes a verified owner back to the requested private review", async () => {
   m.auth.mockResolvedValue({
-    user: { id: "owner", email: "nextreport.in@gmail.com" },
+    user: { id: "owner", email: "nextreport.net@gmail.com" },
   });
   await expect(
     AdminLogin({
@@ -55,7 +55,7 @@ it("takes a verified owner back to the requested private review", async () => {
 });
 it("blocks external login callbacks", async () => {
   m.auth.mockResolvedValue({
-    user: { id: "owner", email: "nextreport.in@gmail.com" },
+    user: { id: "owner", email: "nextreport.net@gmail.com" },
   });
   await expect(
     AdminLogin({
@@ -65,7 +65,7 @@ it("blocks external login callbacks", async () => {
 });
 it("gives the owner a dashboard to all request areas", async () => {
   m.auth.mockResolvedValue({
-    user: { id: "owner", email: "nextreport.in@gmail.com" },
+    user: { id: "owner", email: "nextreport.net@gmail.com" },
   });
   const html = renderToStaticMarkup(await AdminHome());
   expect(html).toContain('href="/admin/templates"');

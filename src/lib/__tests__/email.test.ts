@@ -18,7 +18,7 @@ const BASE_INPUT = {
   clientName: "Acme Co",
   reportType: "Weekly",
   dateRange: "July 18 - July 24",
-  shareLink: "https://nextreport.in/r/abc123",
+  shareLink: "https://nextreport.net/r/abc123",
   senderName: "Jordan Lee",
 };
 
@@ -47,8 +47,8 @@ describe("sendReportEmail", () => {
 
     expect(sendMock).toHaveBeenCalledTimes(1);
     const call = sendMock.mock.calls[0][0];
-    expect(call.from).toBe("NextReport <hello@nextreport.in>");
-    expect(call.replyTo).toBe("NextReport <hello@nextreport.in>");
+    expect(call.from).toBe("NextReport <hello@nextreport.net>");
+    expect(call.replyTo).toBe("NextReport <hello@nextreport.net>");
     expect(call.to).toBe("client@example.com");
   });
 
@@ -59,7 +59,7 @@ describe("sendReportEmail", () => {
     const call = sendMock.mock.calls[0][0];
     expect(call.subject).toBe("Acme Co — Weekly Report — July 18 - July 24");
     expect(call.html).toContain("View Report");
-    expect(call.text).toContain("https://nextreport.in/r/abc123");
+    expect(call.text).toContain("https://nextreport.net/r/abc123");
   });
 
   it("returns success: true on a clean Resend response", async () => {

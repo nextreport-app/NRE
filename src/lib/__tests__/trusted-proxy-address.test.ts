@@ -3,7 +3,7 @@ vi.mock('@/lib/prisma',()=>({prisma:{}}));
 vi.mock('@/lib/subscription',()=>({getSubscriptionStatus:vi.fn()}));
 import {requestAddress} from '../usage-rate-limit';
 afterEach(()=>vi.unstubAllEnvs());
-function request(headers:Record<string,string>){return new Request('https://nextreport.in/login',{headers});}
+function request(headers:Record<string,string>){return new Request('https://nextreport.net/login',{headers});}
 it('uses only the overwritten Nginx header when the operator explicitly trusts that proxy',()=>{
  vi.stubEnv('VERCEL',undefined);vi.stubEnv('NEXTREPORT_TRUST_NGINX','true');
  expect(requestAddress(request({'x-real-ip':'203.0.113.3','x-forwarded-for':'attacker-controlled','cf-connecting-ip':'also-ignored'}))).toBe('203.0.113.3');

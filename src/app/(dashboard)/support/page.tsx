@@ -71,8 +71,8 @@ export default async function SupportPage({
         </Link>
         {" · "}
         Email{" "}
-        <a href="mailto:hello@nextreport.in" className="text-dash-accent hover:underline">
-          hello@nextreport.in
+        <a href="mailto:hello@nextreport.net" className="text-dash-accent hover:underline">
+          hello@nextreport.net
         </a>
       </p>
     </div>

@@ -77,7 +77,7 @@ export const HOME_OTHER_PATCHES: Partial<
       send: "Invia richiesta",
       sending: "Invio…",
       success: "Grazie — rispondiamo entro un giorno lavorativo.",
-      error: "Errore — scrivi a hello@nextreport.in.",
+      error: "Errore — scrivi a hello@nextreport.net.",
     },
     pricing: {
       monthly: "Mensile",

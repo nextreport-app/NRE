@@ -38,7 +38,7 @@ describe("ReportNotificationPayload", () => {
       platform: "META",
       reportType: "WEEKLY",
       displayName: "Weekly — Aug 1-7",
-      shareUrl: "https://nextreport.in/r/abc",
+      shareUrl: "https://nextreport.net/r/abc",
       healthScore: 82,
       healthBadge: "Strong performance",
       generatedAt: new Date().toISOString(),

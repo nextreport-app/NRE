@@ -8,7 +8,7 @@ const hash = (token: string) => createHash("sha256").update(token).digest("hex")
 export async function sendVerificationEmail(userId: string) {
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
   if (user.emailVerified) return;
-  if (!process.env.RESEND_API_KEY) throw new ServiceError("Email delivery is unavailable. Contact hello@nextreport.in.", 503);
+  if (!process.env.RESEND_API_KEY) throw new ServiceError("Email delivery is unavailable. Contact hello@nextreport.net.", 503);
   const token = randomBytes(32).toString("hex");
   const identifier = `verify-email:${userId}`;
   await prisma.$transaction(async tx => {

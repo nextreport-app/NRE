@@ -31,7 +31,7 @@ export default async function TermsPage() {
         <p>
           These Terms of Service (&ldquo;Terms&rdquo;) govern your use of NextReport,
           the web application available at{" "}
-          <span className="text-white">nextreport.in</span> (the
+          <span className="text-white">nextreport.net</span> (the
           &ldquo;Service&rdquo;), operated by NextReport (&ldquo;we,&rdquo;
           &ldquo;us,&rdquo; or &ldquo;our&rdquo;). By creating an account or using the
           Service, you agree to these Terms.
@@ -52,8 +52,8 @@ export default async function TermsPage() {
             You&apos;re responsible for maintaining the confidentiality of your login
             credentials and for all activity under your account. Notify us immediately
             at{" "}
-            <a href="mailto:hello@nextreport.in" className="text-accent hover:underline">
-              hello@nextreport.in
+            <a href="mailto:hello@nextreport.net" className="text-accent hover:underline">
+              hello@nextreport.net
             </a>{" "}
             if you suspect unauthorised use.
           </p>
@@ -84,7 +84,7 @@ export default async function TermsPage() {
           <h2 className="mb-2 text-lg font-medium text-white">Plans, billing and fair use</h2>
           <p>The seven-day trial includes up to 3 active client workspaces and 10 generated reports. Freelancer includes up to 10 active clients, Agency up to 50, and Agency Plus up to 100. Each workspace represents one brand. Deleting a client frees a slot and removes its report history and live links.</p>
           <p className="mt-2">Paid plans have no monthly report quota, subject to the technical limits shown on <Link href="/pricing" className="text-accent underline">Pricing</Link>. Generation is limited to one report at a time per account and shared service capacity. Account resale, sharing a subscription across unrelated agencies, automated bulk generation and attempts to evade safeguards are not included. Contact us for larger workloads.</p>
-          <p className="mt-2">Recurring subscriptions renew until cancelled. A checkout described as a one-time payment purchases only its stated period and does not renew automatically. Cancelling renewal preserves already paid access until the paid-through date. Contact hello@nextreport.in for billing errors or plan changes.</p>
+          <p className="mt-2">Recurring subscriptions renew until cancelled. A checkout described as a one-time payment purchases only its stated period and does not renew automatically. Cancelling renewal preserves already paid access until the paid-through date. Contact hello@nextreport.net for billing errors or plan changes.</p>
           <p className="mt-2">Report storage defaults to 7 days, with available retention settings depending on plan. Download reports you need to retain. Verify your account email before adding clients or generating reports.</p>
         </section>
 
@@ -141,8 +141,8 @@ export default async function TermsPage() {
           <h2 className="mb-2 text-lg font-medium text-white">11. Contact us</h2>
           <p>
             Questions about these Terms? Email us at{" "}
-            <a href="mailto:hello@nextreport.in" className="text-accent hover:underline">
-              hello@nextreport.in
+            <a href="mailto:hello@nextreport.net" className="text-accent hover:underline">
+              hello@nextreport.net
             </a>
             .
           </p>

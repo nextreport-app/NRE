@@ -106,7 +106,7 @@ export async function notifyReportGenerated(
 
 export function buildShareUrl(shareToken: string | null | undefined, baseUrl?: string): string | null {
   if (!shareToken) return null;
-  const origin = (baseUrl ?? process.env.NEXTAUTH_URL ?? "https://nextreport.in").replace(/\/$/, "");
+  const origin = (baseUrl ?? process.env.NEXTAUTH_URL ?? "https://nextreport.net").replace(/\/$/, "");
   return `${origin}/r/${shareToken}`;
 }
 

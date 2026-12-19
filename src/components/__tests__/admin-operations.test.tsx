@@ -9,7 +9,7 @@ const m = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/auth", () => ({
   auth: async () => ({
-    user: { id: "owner", email: "nextreport.in@gmail.com" },
+    user: { id: "owner", email: "nextreport.net@gmail.com" },
   }),
 }));
 vi.mock("@/lib/admin-access", () => ({ adminAccess: m.access }));
@@ -68,7 +68,7 @@ beforeEach(() => {
   ];
   m.users.mockImplementation(async (args) =>
     args.where?.paidThrough
-      ? [...users, { ...users[0], email: "nextreport.in@gmail.com" }]
+      ? [...users, { ...users[0], email: "nextreport.net@gmail.com" }]
       : users,
   );
   m.tickets.mockResolvedValue([

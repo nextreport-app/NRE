@@ -136,7 +136,7 @@ describe("wizard-generate-snapshot", () => {
 
 
 it("keeps completed reports recoverable on refresh without losing other URL choices", () => {
- const url=wizardReportResumeUrl("https://nextreport.in/clients/example/reports/new?view=full#report", "saved-report");
+ const url=wizardReportResumeUrl("https://nextreport.net/clients/example/reports/new?view=full#report", "saved-report");
  expect(url).toBe("/clients/example/reports/new?view=full&resumeReport=saved-report#report");
- expect(wizardReportResumeUrl("https://nextreport.in"+url,null)).toBe("/clients/example/reports/new?view=full#report");
+ expect(wizardReportResumeUrl("https://nextreport.net"+url,null)).toBe("/clients/example/reports/new?view=full#report");
 });

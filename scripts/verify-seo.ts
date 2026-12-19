@@ -128,14 +128,14 @@ async function main() {
         target.protocol === "https:" ? httpsRequest : httpRequest
       )(
         target,
-        { method: "HEAD", headers: { Host: "www.nextreport.in" } },
+        { method: "HEAD", headers: { Host: "www.nextreport.net" } },
         (response) => {
           response.resume();
           try {
             assert.equal(response.statusCode, 308);
             assert.equal(
               response.headers.location,
-              "https://nextreport.in/pricing",
+              "https://nextreport.net/pricing",
             );
             resolve();
           } catch (error) {

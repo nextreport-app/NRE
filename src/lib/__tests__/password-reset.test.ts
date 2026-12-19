@@ -17,7 +17,7 @@ describe("password reset email origin", () => {
     process.env.VERCEL_ENV = "production";
     process.env.VERCEL_URL = "nre-preview-branch.vercel.app";
     delete process.env.NEXTAUTH_URL;
-    expect(appBaseUrl()).toBe("https://nextreport.in");
+    expect(appBaseUrl()).toBe("https://nextreport.net");
     process.env = prev;
   });
 });

@@ -18,6 +18,6 @@ test('network annotations report only an allowlisted failure code and public hos
  try{
   const preload=join(dir,'fetch.mjs');writeFileSync(preload,`globalThis.fetch=async(url)=>{if(String(url).includes('api.github.com'))return Response.json([]);throw new TypeError('PRIVATE_TOKEN_MUST_NOT_BE_PRINTED',{cause:{code:'UND_ERR_CONNECT_TIMEOUT'}});};`);
   const run=spawnSync(process.execPath,['--import',preload,resolve('scripts/agents/check-repair-connections.mjs')],{encoding:'utf8',env:{...process.env,GITHUB_REPOSITORY:'synthetic/repo',GH_TOKEN:'synthetic-github',QUALITY_AGENT_READ_TOKEN:'synthetic-read-token'.repeat(3),QUALITY_AGENT_WORKER_TOKEN:'synthetic-worker-token'.repeat(3)}});
-  assert.equal(run.status,1);assert.match(run.stderr,/Incident feed \(nextreport.in\): UND_ERR_CONNECT_TIMEOUT/);assert.ok(!run.stderr.includes('PRIVATE_TOKEN_MUST_NOT_BE_PRINTED'));
+  assert.equal(run.status,1);assert.match(run.stderr,/Incident feed \(nextreport.net\): UND_ERR_CONNECT_TIMEOUT/);assert.ok(!run.stderr.includes('PRIVATE_TOKEN_MUST_NOT_BE_PRINTED'));
  }finally{rmSync(dir,{recursive:true,force:true})}
 });

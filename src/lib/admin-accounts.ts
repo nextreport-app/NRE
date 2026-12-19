@@ -3,5 +3,5 @@
  * ADMIN_EMAILS can authorize additional staff without changing this owner identity.
  */
 export const OWNER_ADMIN_EMAILS: readonly string[] = [
-  "nextreport.in@gmail.com",
+  "nextreport.net@gmail.com",
 ];

@@ -20,7 +20,7 @@ export interface ReportEmailProps {
   /** Human label, already resolved by the caller — "Weekly" / "Monthly" / "Comparison", not the raw ReportType enum value. */
   reportType: string;
   dateRange: string;
-  /** Full https://nextreport.in/r/[shareToken] URL. */
+  /** Full https://nextreport.net/r/[shareToken] URL. */
   shareLink: string;
   /** Report.slidesUrl (Google Slides), if this report was ever saved to Drive. */
   driveLink?: string;

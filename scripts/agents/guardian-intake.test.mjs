@@ -12,7 +12,7 @@ if(url.hostname==='api.github.com'){
  if(url.pathname.endsWith('/issues')&&options.method==='POST'){posts.push(JSON.parse(options.body));writeFileSync(process.env.TEST_POSTS,JSON.stringify(posts));return new Response('{}',{status:201})}
  if(url.pathname.endsWith('/issues'))return new Response(JSON.stringify([{body:'<!-- nextreport-incident:cexistingincident123456789 -->'}]));
 }
-if(url.hostname==='nextreport.in'){
+if(url.hostname==='nextreport.net'){
  if(options.headers.Authorization!=='Bearer synthetic-feed-token')throw Error('Feed credential must be normalized');
  if(options.redirect!=='error')throw Error('Feed redirects must not forward the credential');
  return new Response(JSON.stringify({incidents:[{id:'cexistingincident123456789',kind:'CSV_MISMATCH',platform:'META',reportType:'WEEKLY',signalCodes:['CPC']},{id:'cnewincidentreference12345',kind:'CSV_MISMATCH',state:'QUEUED',platform:'META',reportType:'MONTHLY',diagnosticProfile:{version:1,rowCount:30,signalCount:1,missingReportValues:true},signalCodes:['CPC','private-name'],userId:'private-user',message:'private-message',csvDisplay:'$12345'}],nextCursor:null}));

@@ -26,27 +26,27 @@ describe("SEO and analytics privacy readiness", () => {
     ])
       expect(
         analyticsPageLocation(
-          "https://nextreport.in",
+          "https://nextreport.net",
           path,
           "?email=person@example.com",
         ),
       ).toBeNull();
     expect(
       analyticsPageLocation(
-        "https://nextreport.in",
+        "https://nextreport.net",
         "/pricing",
         "?email=person@example.com&token=secret&utm_source=google&utm_campaign=launch",
       ),
     ).toBe(
-      "https://nextreport.in/pricing?utm_source=google&utm_campaign=launch",
+      "https://nextreport.net/pricing?utm_source=google&utm_campaign=launch",
     );
     expect(
       analyticsPageLocation(
-        "https://nextreport.in",
+        "https://nextreport.net",
         "/",
         "?utm_source=person@example.com&utm_campaign=9876543210",
       ),
-    ).toBe("https://nextreport.in/");
+    ).toBe("https://nextreport.net/");
   });
   it("initializes denied consent without loading a vendor or duplicating the queue", () => {
     const window: Record<string, unknown> = {};
@@ -94,7 +94,7 @@ describe("SEO and analytics privacy readiness", () => {
     const entries = sitemap();
     for (const path of ["/help/download", "/help/metrics", "/help/objectives"])
       expect(
-        entries.some((entry) => entry.url === `https://nextreport.in${path}`),
+        entries.some((entry) => entry.url === `https://nextreport.net${path}`),
       ).toBe(true);
     expect(entries.every((entry) => !entry.lastModified)).toBe(true);
     expect(
@@ -102,7 +102,7 @@ describe("SEO and analytics privacy readiness", () => {
         /\/clients|\/r\/|\/case-studies|\/login/.test(entry.url),
       ),
     ).toBe(false);
-    expect(robots().sitemap).toBe("https://nextreport.in/sitemap.xml");
+    expect(robots().sitemap).toBe("https://nextreport.net/sitemap.xml");
   });
 });
 

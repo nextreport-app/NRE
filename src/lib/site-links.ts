@@ -36,7 +36,7 @@ export const FOOTER_LEGAL_LINKS: SiteLink[] = [
   { href: "/data-deletion", label: "Data Deletion" },
 ];
 
-export const SUPPORT_EMAIL = "hello@nextreport.in";
+export const SUPPORT_EMAIL = "hello@nextreport.net";
 export const WHATSAPP_URL = "https://wa.me/918882578327";
 
 export function filterBetaLinks(links: SiteLink[], hidePricing: boolean): SiteLink[] {

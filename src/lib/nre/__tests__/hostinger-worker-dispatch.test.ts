@@ -6,7 +6,7 @@ import {processReportGeneration} from '../report-generation-job';
 beforeEach(() => {
   vi.stubEnv('CRON_SECRET','private-test-secret');
   vi.stubEnv('NEXTREPORT_INTERNAL_URL','http://127.0.0.1:3001');
-  vi.stubEnv('NEXTAUTH_URL','https://nextreport.in');
+  vi.stubEnv('NEXTAUTH_URL','https://nextreport.net');
   vi.stubGlobal('fetch',vi.fn().mockResolvedValue(new Response('{}')));
 });
 afterEach(() => { vi.unstubAllEnvs();vi.unstubAllGlobals();vi.clearAllMocks(); });

@@ -12,7 +12,7 @@ test('deployment monitor requires both a merged fix and production ancestry befo
    writeFileSync(preload,`import {writeFileSync} from 'node:fs';
 const scenario=process.env.SCENARIO;globalThis.fetch=async(input,options={})=>{
  const url=new URL(String(input));let data;
- if(url.hostname==='nextreport.in'){
+ if(url.hostname==='nextreport.net'){
  const expected=url.pathname.endsWith('quality-incidents')?'Bearer synthetic-read':'Bearer synthetic-worker';if(options.headers.Authorization!==expected)throw Error('Credential must be normalized');
   if(url.pathname.endsWith('quality-incidents'))data={incidents:[{id:'cincidentreference123456789',state:'FIX_PROPOSED',fixPrNumber:123}],nextCursor:null};
   else if(options.method==='POST'){writeFileSync(process.env.POSTS,JSON.stringify([JSON.parse(options.body)]));data={updated:true}}

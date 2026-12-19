@@ -8,7 +8,7 @@ export function googleOAuthReconnectMessage(service: "Google Ads" | "Google Anal
     `Could not refresh ${service} access — your connection is stale. ` +
     `In Account settings, click Disconnect, then Connect again (choose Allow on Google's consent screen). ` +
     `If this keeps happening, confirm Production Vercel env matches the OAuth client in Google Cloud ` +
-    `(client ID, client secret, and callback URLs for nextreport.in).`
+    `(client ID, client secret, and callback URLs for nextreport.net).`
   );
 }
 

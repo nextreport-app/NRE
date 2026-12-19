@@ -48,7 +48,7 @@ it("excludes owner and configured staff regardless of email case and combines se
   expect(where.AND).toContainEqual({
     NOT: {
       OR: expect.arrayContaining([
-        { email: { equals: "nextreport.in@gmail.com", mode: "insensitive" } },
+        { email: { equals: "nextreport.net@gmail.com", mode: "insensitive" } },
         { email: { equals: "STAFF@example.test", mode: "insensitive" } },
       ]),
     },

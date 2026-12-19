@@ -126,7 +126,7 @@ export function buildClientReportMailtoShareUrl(input: ClientReportShareMessageI
 }
 
 export function buildShareReportUrl(shareToken: string): string {
-  return `nextreport.in/r/${shareToken}`;
+  return `nextreport.net/r/${shareToken}`;
 }
 
 export { buildShareReportAbsoluteUrl } from "@/lib/report-share-url";

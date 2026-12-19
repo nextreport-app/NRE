@@ -232,12 +232,12 @@ it("returns an explicit lead connection to the same client dashboard using signe
 
 afterEach(() => vi.unstubAllEnvs());
 it.each(cases)("uses the public origin for %s callbacks behind a loopback proxy", async (provider, callback, cookie) => {
-  vi.stubEnv("NEXTAUTH_URL", "https://nextreport.in");
+  vi.stubEnv("NEXTAUTH_URL", "https://nextreport.net");
   const original = await request(provider, cookie);
   const loopback = new NextRequest(original.url.replace("https://app.test", "https://localhost:3001"), { headers: original.headers });
   const response = await callback(loopback);
-  expect(new URL(response.headers.get("location")!).origin).toBe("https://nextreport.in");
+  expect(new URL(response.headers.get("location")!).origin).toBe("https://nextreport.net");
   expect(new URL(response.headers.get("location")!).search).not.toContain("error=");
   if (provider !== "tiktok")
-    expect(m.exchange.mock.calls[0][1]).toBe(`https://nextreport.in/api/${provider}/callback`);
+    expect(m.exchange.mock.calls[0][1]).toBe(`https://nextreport.net/api/${provider}/callback`);
 });

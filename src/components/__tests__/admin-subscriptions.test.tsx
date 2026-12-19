@@ -11,12 +11,12 @@ vi.mock("../admin-subscription-accounts", () => ({ AdminSubscriptionAccounts: m.
 import Page from "@/app/(dashboard)/admin/subscriptions/page";
 beforeEach(() => {
   vi.clearAllMocks();
-  m.auth.mockResolvedValue({ user: { id: "owner", email: "nextreport.in@gmail.com" } });
+  m.auth.mockResolvedValue({ user: { id: "owner", email: "nextreport.net@gmail.com" } });
   m.access.mockResolvedValue("allowed");
   m.accounts.mockResolvedValue(<section>Customer accounts</section>);
   m.count.mockResolvedValue(1);
   m.payments.mockResolvedValue([{ id: "pay_a", userId: "buyer", checkoutId: "checkout_a", createdAt: new Date("2026-12-07T10:00:00Z"), paidThrough: new Date("2027-01-07T10:00:00Z") }]);
-  m.users.mockImplementation((args: { where: { planId?: unknown } }) => args.where.planId ? Promise.resolve([{ email: "buyer@example.test", planId: "agency_plus" }, { email: "nextreport.in@gmail.com", planId: "agency_plus" }]) : Promise.resolve([{ id: "buyer", name: "Buyer", email: "buyer@example.test" }]));
+  m.users.mockImplementation((args: { where: { planId?: unknown } }) => args.where.planId ? Promise.resolve([{ email: "buyer@example.test", planId: "agency_plus" }, { email: "nextreport.net@gmail.com", planId: "agency_plus" }]) : Promise.resolve([{ id: "buyer", name: "Buyer", email: "buyer@example.test" }]));
   m.checkouts.mockResolvedValue([{ id: "checkout_a", planId: "starter", currency: "INR", amount: 39900, interval: "monthly" }]);
   m.alerts.mockResolvedValue([{ key: "admin-payment:pay_a", status: "ACCEPTED" }]);
 });

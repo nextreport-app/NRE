@@ -1,7 +1,7 @@
 /**
  * Inbound notifications for website forms, support tickets, and billing events.
  * Uses Resend (same as report emails) — requires RESEND_API_KEY and a verified
- * nextreport.in domain. Set Cloudflare Email Routing on hello@, billing@, and
+ * nextreport.net domain. Set Cloudflare Email Routing on hello@, billing@, and
  * support@ to forward into your Gmail inbox (see .env.example).
  */
 
@@ -21,12 +21,12 @@ const CHANNEL_ENV: Record<InboundChannel, string> = {
 
 /** Default routing — override with env vars on Vercel. */
 const CHANNEL_DEFAULT: Record<InboundChannel, string> = {
-  contact: "hello@nextreport.in",
-  demo: "hello@nextreport.in",
-  newsletter: "hello@nextreport.in",
-  support: "support@nextreport.in",
-  billing: "billing@nextreport.in",
-  reports: "hello@nextreport.in",
+  contact: "hello@nextreport.net",
+  demo: "hello@nextreport.net",
+  newsletter: "hello@nextreport.net",
+  support: "hello@nextreport.net",
+  billing: "hello@nextreport.net",
+  reports: "hello@nextreport.net",
 };
 
 function parseRecipients(raw: string | undefined, fallback: string): string[] {

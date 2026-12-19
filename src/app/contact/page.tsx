@@ -11,7 +11,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata: Metadata = pageMetadata({
   title: "Contact & Support",
   description:
-    "Questions about NextReport? Email hello@nextreport.in — demos, pricing, billing, or product help. We reply within one business day.",
+    "Questions about NextReport? Email hello@nextreport.net — demos, pricing, billing, or product help. We reply within one business day.",
   path: "/contact",
 });
 
@@ -37,8 +37,8 @@ export default async function ContactPage() {
           </p>
           <p className="mt-3 text-sm text-ink-muted">
             Or email us directly:{" "}
-            <a href="mailto:hello@nextreport.in" className="text-accent-orange underline underline-offset-4 hover:decoration-2">
-              hello@nextreport.in
+            <a href="mailto:hello@nextreport.net" className="text-accent-orange underline underline-offset-4 hover:decoration-2">
+              hello@nextreport.net
             </a>
           </p>
         </div>

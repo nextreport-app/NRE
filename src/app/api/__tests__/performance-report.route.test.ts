@@ -59,7 +59,7 @@ const body = {
 };
 const params = { params: Promise.resolve({ id: "client" }) };
 const request = (value: unknown = body) =>
-  new Request("https://nextreport.in/api/clients/client/performance-report", {
+  new Request("https://nextreport.net/api/clients/client/performance-report", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(value),
@@ -97,7 +97,7 @@ it("requires authentication before generation or preview", async () => {
   m.auth.mockResolvedValue(null);
   expect((await POST(request(), params)).status).toBe(401);
   expect(
-    (await GET(new Request("https://nextreport.in/api"), params)).status,
+    (await GET(new Request("https://nextreport.net/api"), params)).status,
   ).toBe(401);
   expect(m.snapshot).not.toHaveBeenCalled();
 });
@@ -165,7 +165,7 @@ it("does not expose an unowned preview", async () => {
   expect(
     (
       await GET(
-        new Request("https://nextreport.in/api?reportId=secret"),
+        new Request("https://nextreport.net/api?reportId=secret"),
         params,
       )
     ).status,
@@ -182,7 +182,7 @@ it("resumes a completed report without reading or refreshing source snapshots", 
     ),
   });
   const r = await GET(
-    new Request("https://nextreport.in/api?reportId=report"),
+    new Request("https://nextreport.net/api?reportId=report"),
     params,
   );
   expect(r.status).toBe(200);

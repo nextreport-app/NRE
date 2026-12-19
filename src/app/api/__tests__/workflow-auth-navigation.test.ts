@@ -7,7 +7,7 @@ vi.mock("@/lib/auth.config", () => ({ default: {} }));
 import proxy from "@/proxy";
 import { safeAuthRedirect } from "@/lib/safe-auth-redirect";
 const invoke = (path: string, signedIn = false) => {
-  const req = new NextRequest(`https://nextreport.in${path}`);
+  const req = new NextRequest(`https://nextreport.net${path}`);
   Object.defineProperty(req, "auth", {
     value: signedIn ? { user: { id: "owner" } } : null,
   });

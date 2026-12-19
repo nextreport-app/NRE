@@ -27,10 +27,10 @@ const request = (status = "CLOSED", version = "2026-11-30T00:00:00.000Z") =>
 beforeEach(() => {
   vi.clearAllMocks();
   m.auth.mockResolvedValue({
-    user: { id: "admin", email: "nextreport.in@gmail.com" },
+    user: { id: "admin", email: "nextreport.net@gmail.com" },
   });
   m.user.mockResolvedValue({
-    email: "nextreport.in@gmail.com",
+    email: "nextreport.net@gmail.com",
     emailVerified: new Date(),
   });
   m.update.mockResolvedValue({ count: 1 });
@@ -72,7 +72,7 @@ it.each([null, { user: { id: "customer", email: "customer@example.test" } }])(
 );
 it("denies unverified owner identities", async () => {
   m.user.mockResolvedValue({
-    email: "nextreport.in@gmail.com",
+    email: "nextreport.net@gmail.com",
     emailVerified: null,
   });
   expect((await PATCH(request(), params)).status).toBe(404);

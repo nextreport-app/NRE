@@ -21,7 +21,7 @@ const req = (
   },
   origin?: string,
 ) =>
-  new Request("https://nextreport.in/api/clients/client/delivery-profile", {
+  new Request("https://nextreport.net/api/clients/client/delivery-profile", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

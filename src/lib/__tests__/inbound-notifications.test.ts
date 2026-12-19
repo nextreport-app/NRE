@@ -25,17 +25,17 @@ describe("inbound-notifications", () => {
 
   it("routes contact notifications to hello@ by default", () => {
     delete process.env.CONTACT_NOTIFY_EMAILS;
-    expect(inboundNotifyRecipients("contact")).toEqual(["hello@nextreport.in"]);
+    expect(inboundNotifyRecipients("contact")).toEqual(["hello@nextreport.net"]);
   });
 
   it("routes support notifications to support@ by default", () => {
     delete process.env.SUPPORT_NOTIFY_EMAILS;
-    expect(inboundNotifyRecipients("support")).toEqual(["support@nextreport.in"]);
+    expect(inboundNotifyRecipients("support")).toEqual(["hello@nextreport.net"]);
   });
 
   it("routes report notifications to hello@ by default", () => {
     delete process.env.REPORTS_NOTIFY_EMAILS;
-    expect(inboundNotifyRecipients("reports")).toEqual(["hello@nextreport.in"]);
+    expect(inboundNotifyRecipients("reports")).toEqual(["hello@nextreport.net"]);
   });
 
   it("sends team notification with visitor reply-to", async () => {
@@ -50,7 +50,7 @@ describe("inbound-notifications", () => {
     expect(result.success).toBe(true);
     expect(sendMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        to: ["hello@nextreport.in"],
+        to: ["hello@nextreport.net"],
         replyTo: "visitor@example.com",
       }),
     );
@@ -69,7 +69,7 @@ describe("inbound-notifications", () => {
     expect(result.success).toBe(true);
     expect(sendMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        to: ["support@nextreport.in"],
+        to: ["hello@nextreport.net"],
         attachments: [
           {
             filename: "report.csv",

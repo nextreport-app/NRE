@@ -113,7 +113,7 @@ export default async function BillingPage() {
           </div>
         )}
 
-        {status.isSubscribed && !status.isAdminOverride && <p className="mt-6 text-sm text-dash-ink-secondary">Need a different plan? <a href="mailto:hello@nextreport.in" className="text-dash-accent underline">Contact support</a> to avoid overlapping subscriptions.</p>}
+        {status.isSubscribed && !status.isAdminOverride && <p className="mt-6 text-sm text-dash-ink-secondary">Need a different plan? <a href="mailto:hello@nextreport.net" className="text-dash-accent underline">Contact support</a> to avoid overlapping subscriptions.</p>}
 
         {!status.isAdminOverride && user.razorpaySubscriptionId && (
           <div className="mt-6">

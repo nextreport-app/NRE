@@ -248,12 +248,12 @@ ${
         `Category: ${fields.category}`,
         "",
         "— NextReport support",
-        "support@nextreport.in",
+        "hello@nextreport.net",
       ].join("\n"),
       html: `<p>Hi ${fields.name},</p>
 <p>We received your support ticket and will reply within one business day.</p>
 <p><strong>Category:</strong> ${fields.category}</p>
-<p>— NextReport support<br/>support@nextreport.in</p>`,
+<p>— NextReport support<br/>hello@nextreport.net</p>`,
     });
 
     return NextResponse.json({ ok: true, ticketId: ticket.id });

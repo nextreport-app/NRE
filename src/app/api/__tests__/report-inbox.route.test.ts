@@ -12,7 +12,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { GET } from "../report-inbox/route";
 const request = (query = "") =>
-  new Request(`https://nextreport.in/api/report-inbox${query}`);
+  new Request(`https://nextreport.net/api/report-inbox${query}`);
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(auth).mockResolvedValue({ user: { id: "owner" } } as never);

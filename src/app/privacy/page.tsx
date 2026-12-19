@@ -32,7 +32,7 @@ export default async function PrivacyPage() {
         <p>
           NextReport (&ldquo;NextReport,&rdquo; &ldquo;we,&rdquo; &ldquo;us,&rdquo; or
           &ldquo;our&rdquo;) operates the NextReport web application at{" "}
-          <span className="text-white">nextreport.in</span>. This Privacy Policy
+          <span className="text-white">nextreport.net</span>. This Privacy Policy
           explains what information we collect, how we use it, and the choices you
           have.
         </p>
@@ -255,8 +255,8 @@ export default async function PrivacyPage() {
           <p className="mt-2">
             No method of transmission or storage is 100% secure. If you believe your account has
             been compromised, contact us immediately at{" "}
-            <a href="mailto:hello@nextreport.in" className="text-accent hover:underline">
-              hello@nextreport.in
+            <a href="mailto:hello@nextreport.net" className="text-accent hover:underline">
+              hello@nextreport.net
             </a>
             .
           </p>
@@ -285,8 +285,8 @@ export default async function PrivacyPage() {
             We retain your account data and generated reports for as long as your
             account is active. You may request deletion of your account and all
             associated data at any time by emailing us at{" "}
-            <a href="mailto:hello@nextreport.in" className="text-accent hover:underline">
-              hello@nextreport.in
+            <a href="mailto:hello@nextreport.net" className="text-accent hover:underline">
+              hello@nextreport.net
             </a>
             , or by following the instructions on our{" "}
             <Link href="/data-deletion" className="text-accent hover:underline">
@@ -316,8 +316,8 @@ export default async function PrivacyPage() {
           <h2 className="mb-2 text-lg font-medium text-white">11. Contact us</h2>
           <p>
             Questions about this Privacy Policy? Email us at{" "}
-            <a href="mailto:hello@nextreport.in" className="text-accent hover:underline">
-              hello@nextreport.in
+            <a href="mailto:hello@nextreport.net" className="text-accent hover:underline">
+              hello@nextreport.net
             </a>
             .
           </p>

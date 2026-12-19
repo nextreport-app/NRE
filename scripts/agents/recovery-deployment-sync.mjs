@@ -2,7 +2,7 @@
 const repo=process.env.GITHUB_REPOSITORY,readToken=process.env.QUALITY_AGENT_READ_TOKEN?.trim(),workerToken=process.env.QUALITY_AGENT_WORKER_TOKEN?.trim(),gh=process.env.GH_TOKEN;
 if(!readToken||!workerToken){console.log('Recovery deployment sync is not configured.');process.exit(0)}
 if(!/^[\w.-]+\/[\w.-]+$/.test(repo??'')||!gh)throw new Error('Invalid repository context');
-const origin=new URL(process.env.NEXTREPORT_APP_ORIGIN||'https://nextreport.in');if(origin.protocol!=='https:'||origin.pathname!=='/'||origin.search||origin.hash||origin.username||origin.password)throw new Error('HTTPS application origin required');
+const origin=new URL(process.env.NEXTREPORT_APP_ORIGIN||'https://nextreport.net');if(origin.protocol!=='https:'||origin.pathname!=='/'||origin.search||origin.hash||origin.username||origin.password)throw new Error('HTTPS application origin required');
 async function app(path,token,body){const response=await fetch(new URL(path,origin),{method:body?'POST':'GET',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,redirect:'error',signal:AbortSignal.timeout(30000)});if(!response.ok)throw new Error(`Recovery service failed (${response.status})`);return response.json()}
 async function github(path){const response=await fetch(`https://api.github.com/repos/${repo}/${path}`,{headers:{Authorization:`Bearer ${gh}`,Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(30000)});if(!response.ok)throw new Error(`GitHub verification failed (${response.status})`);return response.json()}
 const production=await app('/api/internal/quality-recovery',workerToken);

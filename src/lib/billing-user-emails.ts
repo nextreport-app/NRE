@@ -10,7 +10,7 @@ function identity(input: LifecycleRecipient) { return input.userId ?? createHash
 export function formatLifecycleEmail(input: LifecycleRecipient & { title: string; lines: string[]; action: string; path: string }) {
   const greeting = input.name?.trim() ? `Hi ${input.name.trim()},` : "Hi,";
   const url = new URL(input.path, appBaseUrl()).toString();
-  const text = [greeting,"",input.title,"",...input.lines,"",`${input.action}: ${url}`,"","Questions? Reply to hello@nextreport.in."].join("\n");
+  const text = [greeting,"",input.title,"",...input.lines,"",`${input.action}: ${url}`,"","Questions? Reply to hello@nextreport.net."].join("\n");
   const html = `<div style="background:#f1f5f9;padding:24px 12px;font-family:Arial,sans-serif;color:#0f172a"><div style="max-width:560px;margin:auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden"><div style="padding:22px;background:#0d1b2e;border-top:4px solid #f6ad55;color:#fff;font-weight:bold">${emailBrandWordmark(undefined, true)}</div><div style="padding:24px"><p>${escape(greeting)}</p><h1 style="font-size:22px">${escape(input.title)}</h1>${input.lines.map(line=>`<p style="font-size:14px;line-height:1.7">${escape(line)}</p>`).join("")}<p style="margin:26px 0"><a href="${escape(url)}" style="display:inline-block;padding:13px 20px;border-radius:8px;background:#f6ad55;color:#0d1b2e;font-weight:bold;text-decoration:none">${escape(input.action)} →</a></p><p style="font-size:12px;color:#64748b">Questions? Reply to this email. We’re here to help.</p></div></div></div>`;
   return { subject: input.title, text, html };
 }

@@ -60,8 +60,8 @@ it("uses the same owner/client-bound OAuth state with an explicit lead permissio
 
 
 it("sends Meta the public callback URL when Next listens on localhost", async () => {
-  vi.stubEnv("NEXTAUTH_URL", "https://nextreport.in");
+  vi.stubEnv("NEXTAUTH_URL", "https://nextreport.net");
   const res = await GET(new NextRequest("https://localhost:3001/api/meta/connect"));
   expect(new URL(res.headers.get("Location")!).searchParams.get("redirect_uri"))
-    .toBe("https://nextreport.in/api/meta/callback");
+    .toBe("https://nextreport.net/api/meta/callback");
 });

@@ -91,7 +91,7 @@ export function resolveShareBrandingDisplay(
         showNextReportLogo: true,
         headerTitle: "NextReport",
         showPoweredBy: true,
-        footerPrimary: "This report was generated using NextReport · nextreport.in",
+        footerPrimary: "This report was generated using NextReport · nextreport.net",
         showGeneratedDate: true,
       };
   }
@@ -135,7 +135,7 @@ export function emailFooterPrimary(
 }
 
 export function emailFooterSiteLine(branding: ReportBrandingSettings): string | null {
-  if (branding.mode === "nextreport") return "nextreport.in";
+  if (branding.mode === "nextreport") return "nextreport.net";
   return null;
 }
 

@@ -13,18 +13,18 @@ describe("Clarity consent bootstrap", () => {
     expect(window.clarity).toBe(original); expect(window.clarity!.q).toHaveLength(1);
     expect(CLARITY_PROJECT_ID).toBe("zeg3y17w2d");
   });
-  it.each(["https://nextreport.in/", "https://nextreport.in/pricing?utm_source=google&utm_campaign=launch", "https://nextreport.in/privacy"])("allows approved public URL %s", value => {
+  it.each(["https://nextreport.net/", "https://nextreport.net/pricing?utm_source=google&utm_campaign=launch", "https://nextreport.net/privacy"])("allows approved public URL %s", value => {
     expect(clarityUrlAllowed(new URL(value))).toBe(true);
   });
-  it.each(["https://nextreport.in/clients", "https://nextreport.in/clients/123/reports/new", "https://nextreport.in/r/private-token", "https://nextreport.in/login", "https://nextreport.in/?email=person@example.com", "https://nextreport.in/?utm_source=person@example.com", "https://nextreport.in/#access_token=secret"])("excludes private or sensitive URL %s", value => {
+  it.each(["https://nextreport.net/clients", "https://nextreport.net/clients/123/reports/new", "https://nextreport.net/r/private-token", "https://nextreport.net/login", "https://nextreport.net/?email=person@example.com", "https://nextreport.net/?utm_source=person@example.com", "https://nextreport.net/#access_token=secret"])("excludes private or sensitive URL %s", value => {
     expect(clarityUrlAllowed(new URL(value))).toBe(false);
   });
 });
 
 it("does not start a recording in a private-origin SPA document or expose private referrers", () => {
- const publicPage = new URL("https://nextreport.in/");
- expect(clarityDocumentAllowed(new URL("https://nextreport.in/clients"), publicPage, "")).toBe(false);
- expect(clarityDocumentAllowed(publicPage, publicPage, "https://nextreport.in/r/private-token")).toBe(false);
+ const publicPage = new URL("https://nextreport.net/");
+ expect(clarityDocumentAllowed(new URL("https://nextreport.net/clients"), publicPage, "")).toBe(false);
+ expect(clarityDocumentAllowed(publicPage, publicPage, "https://nextreport.net/r/private-token")).toBe(false);
  expect(clarityDocumentAllowed(publicPage, publicPage, "https://search.example/?email=person@example.com")).toBe(false);
  expect(clarityDocumentAllowed(publicPage, publicPage, "https://search.example/")).toBe(true);
 });

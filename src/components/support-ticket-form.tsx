@@ -62,7 +62,7 @@ export function SupportTicketForm({
       const res = await fetch("/api/support", { method: "POST", body: formData });
       const data = (await res.json().catch(() => null)) as { error?: string } | null;
       if (!res.ok) {
-        setErrorMessage(data?.error ?? "Something went wrong. Email hello@nextreport.in directly.");
+        setErrorMessage(data?.error ?? "Something went wrong. Email hello@nextreport.net directly.");
         setStatus("error");
         return;
       }
@@ -70,7 +70,7 @@ export function SupportTicketForm({
       setAttachments([]);
       setStatus("done");
     } catch {
-      setErrorMessage("Something went wrong. Email hello@nextreport.in directly.");
+      setErrorMessage("Something went wrong. Email hello@nextreport.net directly.");
       setStatus("error");
     }
   }

@@ -8,7 +8,7 @@ import { createMetaDeletionConfirmationCode, parseMetaSignedRequest } from "@/li
  * a user removes the app from Facebook Business integrations.
  *
  * Configure in Meta App Dashboard → Settings → Basic → Data Deletion
- * Callback URL: https://nextreport.in/api/meta/data-deletion
+ * Callback URL: https://nextreport.net/api/meta/data-deletion
  */
 export async function POST(req: NextRequest) {
   const form = await req.formData().catch(() => null);
@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
   // disconnected instead of falling back to an unrelated default identity.
   await prisma.sharedMetaProfile.deleteMany({where:{externalId:payload.user_id}});
 
-  const baseUrl = process.env.NEXTAUTH_URL?.replace(/\/$/, "") ?? "https://nextreport.in";
+  const baseUrl = process.env.NEXTAUTH_URL?.replace(/\/$/, "") ?? "https://nextreport.net";
   const statusUrl = `${baseUrl}/data-deletion?code=${encodeURIComponent(confirmationCode)}`;
 
   return NextResponse.json({

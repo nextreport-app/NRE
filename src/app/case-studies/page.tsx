@@ -71,8 +71,8 @@ export default async function CaseStudiesPage() {
 
         <p className="mt-12 text-sm text-ink-secondary">
           Want to be featured?{" "}
-          <a href="mailto:hello@nextreport.in?subject=Case%20study" className="text-accent hover:underline">
-            Email hello@nextreport.in
+          <a href="mailto:hello@nextreport.net?subject=Case%20study" className="text-accent hover:underline">
+            Email hello@nextreport.net
           </a>
         </p>
       </main>

@@ -13,7 +13,7 @@ vi.mock("@/lib/blob-deletion-outbox", () => ({
 import { PATCH } from "../clients/[id]/route";
 const ctx = { params: Promise.resolve({ id: "c" }) };
 const request = (monthlyBudget: number) =>
-  new Request("https://nextreport.in/api/clients/c", {
+  new Request("https://nextreport.net/api/clients/c", {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ monthlyBudget }),
@@ -50,6 +50,6 @@ it("rejects non-positive amounts without changing the saved budget", async () =>
   expect(m.update).not.toHaveBeenCalled();
 });
 it('does not alter the budget when only general client details are saved',async()=>{
- const response=await PATCH(new Request('https://nextreport.in/api/clients/c',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({accountName:'Renamed client'})}),ctx);
+ const response=await PATCH(new Request('https://nextreport.net/api/clients/c',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({accountName:'Renamed client'})}),ctx);
  expect(response.status).toBe(200);expect(m.update).toHaveBeenCalledWith({where:{id:'c'},data:{accountName:'Renamed client'}});
 });

@@ -64,7 +64,7 @@ export default async function PricingPage() {
 
         <p className="mx-auto mt-10 max-w-xl text-center text-sm text-ink-muted">
           Running a larger agency?{" "}
-          <a href="mailto:hello@nextreport.in" className="text-accent hover:underline">
+          <a href="mailto:hello@nextreport.net" className="text-accent hover:underline">
             Email us
           </a>{" "}
           for more than 100 clients, high-volume reporting, or custom onboarding.

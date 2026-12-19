@@ -737,7 +737,7 @@ export function ShareReportView({
   clientTimezone?: string;
   shareToken?: string;
   mode?: "share" | "print" | "preview";
-  /** Prefix for /metric-icons on the share page (e.g. https://nextreport.in). */
+  /** Prefix for /metric-icons on the share page (e.g. https://nextreport.net). */
   assetBaseUrl?: string;
 }) {
   const isPrint = mode === "print";

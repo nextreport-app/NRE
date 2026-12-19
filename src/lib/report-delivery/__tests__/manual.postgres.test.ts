@@ -19,7 +19,7 @@ import {
 const transport = vi.hoisted(() => ({ send: vi.fn() }));
 const storage = vi.hoisted(() => ({ fail: false }));
 vi.mock("../../email", () => ({
-  FROM_ADDRESS: "NextReport <hello@nextreport.in>",
+  FROM_ADDRESS: "NextReport <hello@nextreport.net>",
   getResendClient: () => ({ emails: { send: transport.send } }),
 }));
 vi.mock("../../storage", () => ({
@@ -571,7 +571,7 @@ describe.skipIf(!url)("manual reporting delivery on real PostgreSQL", () => {
         to: settings.recipients,
         replyTo: `${owner}@example.test`,
         subject: "Approved report",
-        text: `https://nextreport.in/r/a/${token}`,
+        text: `https://nextreport.net/r/a/${token}`,
         html: "<p>Approved report</p>",
       }),
     });

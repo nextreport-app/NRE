@@ -27,7 +27,7 @@ describe("selected metric guide",()=>{
     const template=await loadTemplate(fs.readFileSync("templates/dark.pptx"));
     const xml=buildLegendSlideXml(template.legend.xml,Array.from({length:16},(_,i)=>({term:`Metric ${i}`,explanation:`Definition ${i}`})));
     expect(xml).not.toContain("selected terms shown");
-    expect(xml).not.toContain("nextreport.in/help/metrics");
+    expect(xml).not.toContain("nextreport.net/help/metrics");
     expect(xml).not.toContain("Metric 12</a:t>");
   });
   it("escapes metric text",async()=>{

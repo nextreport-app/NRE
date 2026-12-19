@@ -18,7 +18,7 @@ import { POST } from "../clients/[id]/reporting-routines/route";
 import { ServiceError } from "@/lib/service-error";
 const params = { params: Promise.resolve({ id: "client" }) };
 const req = (body: unknown, origin?: string) =>
-  new Request("https://nextreport.in/api/clients/client/reporting-routines", {
+  new Request("https://nextreport.net/api/clients/client/reporting-routines", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

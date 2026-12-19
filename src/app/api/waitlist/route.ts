@@ -37,7 +37,7 @@ export async function POST(req: Request) {
     ? `Newsletter signup — ${email}`
     : `Pricing waitlist — ${planId} — ${email}`;
   const teamText = [
-    isNewsletter ? "New newsletter subscriber on nextreport.in." : "New pricing waitlist signup.",
+    isNewsletter ? "New newsletter subscriber on nextreport.net." : "New pricing waitlist signup.",
     "",
     `Email: ${email}`,
     planId ? `Plan interest: ${planId}` : "Source: footer / stay updated",
@@ -69,11 +69,11 @@ ${country ? `<li><strong>Country:</strong> ${country}</li>` : ""}
         "You'll hear from us about new features, reporting tips, and product news — no spam.",
         "",
         "— NextReport team",
-        "hello@nextreport.in",
+        "hello@nextreport.net",
       ].join("\n"),
       html: `<p>Thanks for subscribing to NextReport updates.</p>
 <p>You'll hear from us about new features, reporting tips, and product news — no spam.</p>
-<p>— NextReport team<br/>hello@nextreport.in</p>`,
+<p>— NextReport team<br/>hello@nextreport.net</p>`,
     });
   }
 

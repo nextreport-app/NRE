@@ -21,7 +21,7 @@ describe("seo", () => {
       description: "Test description for pricing page metadata.",
       path: "/pricing",
     });
-    expect(meta.alternates?.canonical).toBe("https://nextreport.in/pricing");
+    expect(meta.alternates?.canonical).toBe("https://nextreport.net/pricing");
     expect((meta.twitter && "card" in meta.twitter ? meta.twitter.card : undefined)).toBe("summary_large_image");
     expect(meta.openGraph?.locale).toBe("en_IN");
   });

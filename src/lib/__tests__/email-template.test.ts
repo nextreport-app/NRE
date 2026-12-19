@@ -6,7 +6,7 @@ function baseProps(overrides: Partial<ReportEmailProps> = {}): ReportEmailProps 
     clientName: "Acme Co",
     reportType: "Weekly",
     dateRange: "July 18 - July 24",
-    shareLink: "https://nextreport.in/r/abc123xyz789",
+    shareLink: "https://nextreport.net/r/abc123xyz789",
     senderName: "Jordan Lee",
     ...overrides,
   };
@@ -33,7 +33,7 @@ describe("buildReportEmailHtml", () => {
 
   it("renders the CTA button linking to shareLink", () => {
     const html = buildReportEmailHtml(baseProps());
-    expect(html).toContain('href="https://nextreport.in/r/abc123xyz789"');
+    expect(html).toContain('href="https://nextreport.net/r/abc123xyz789"');
     expect(html).toContain("View Report →");
   });
 
@@ -71,12 +71,12 @@ describe("buildReportEmailHtml", () => {
     );
     expect(html).not.toContain("via NextReport");
     expect(html).not.toContain("using NextReport");
-    expect(html).not.toContain(">nextreport.in<");
+    expect(html).not.toContain(">nextreport.net<");
   });
 
   it("includes the domain and the recipient-context disclaimer", () => {
     const html = buildReportEmailHtml(baseProps());
-    expect(html).toContain("nextreport.in");
+    expect(html).toContain("nextreport.net");
     expect(html).toContain("You are receiving this because your agency shared a performance report with you.");
   });
 
@@ -104,7 +104,7 @@ describe("buildReportEmailText", () => {
   it("includes the share link and default greeting as plain text", () => {
     const text = buildReportEmailText(baseProps());
     expect(text).toContain("Please find your Weekly performance report for July 18 - July 24 below.");
-    expect(text).toContain("View Report: https://nextreport.in/r/abc123xyz789");
+    expect(text).toContain("View Report: https://nextreport.net/r/abc123xyz789");
   });
 
   it("includes the drive link line only when driveLink is given", () => {

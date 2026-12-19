@@ -34,7 +34,7 @@ import { saveAgencyLogo, readLogoFile, deleteLogoFile } from "@/lib/storage";
 import { POST, DELETE, GET } from "../account/logo/route";
 import { GET as publicLogo } from "../r/[token]/agency-logo/route";
 const request = () =>
-  new Request("https://nextreport.in/api/account/logo", {
+  new Request("https://nextreport.net/api/account/logo", {
     method: "POST",
     body: new FormData(),
   });
@@ -72,7 +72,7 @@ it("replaces the profile pointer without deleting snapshotted report branding", 
   expect(deleteLogoFile).not.toHaveBeenCalled();
   expect(
     (
-      await publicLogo(new Request("https://nextreport.in/r/token"), {
+      await publicLogo(new Request("https://nextreport.net/r/token"), {
         params: Promise.resolve({ token: "token" }),
       })
     ).status,
@@ -90,7 +90,7 @@ it("removes the current profile pointer while old reports can still load their r
   expect(deleteLogoFile).not.toHaveBeenCalled();
   expect(
     (
-      await publicLogo(new Request("https://nextreport.in/r/token"), {
+      await publicLogo(new Request("https://nextreport.net/r/token"), {
         params: Promise.resolve({ token: "token" }),
       })
     ).status,
@@ -111,7 +111,7 @@ it("keeps unapproved scheduled draft logos private", async () => {
   } as never);
   expect(
     (
-      await publicLogo(new Request("https://nextreport.in/r/token"), {
+      await publicLogo(new Request("https://nextreport.net/r/token"), {
         params: Promise.resolve({ token: "token" }),
       })
     ).status,

@@ -25,7 +25,7 @@ import { POST, GET, DELETE } from "../reports/[id]/send-email/route";
 import { ServiceError } from "@/lib/service-error";
 const params = { params: Promise.resolve({ id: "report" }) };
 const request = (body: unknown = { to: "client@example.test" }) =>
-  new Request("https://nextreport.in/api/reports/report/send-email", {
+  new Request("https://nextreport.net/api/reports/report/send-email", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -104,6 +104,6 @@ it("passes only owner-scoped cancellation requests to the service", async () => 
 
 afterEach(()=>vi.unstubAllEnvs());
 it("accepts the configured public origin behind Hostinger’s loopback proxy",async()=>{
- vi.stubEnv("NEXTAUTH_URL","https://nextreport.in");const req=new Request("http://localhost:3001/api/reports/report/send-email",{method:"POST",headers:{"Content-Type":"application/json",origin:"https://nextreport.in"},body:JSON.stringify({to:"client@example.test"})});
+ vi.stubEnv("NEXTAUTH_URL","https://nextreport.net");const req=new Request("http://localhost:3001/api/reports/report/send-email",{method:"POST",headers:{"Content-Type":"application/json",origin:"https://nextreport.net"},body:JSON.stringify({to:"client@example.test"})});
  expect((await POST(req,params)).status).toBe(200);
 });

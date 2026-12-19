@@ -10,7 +10,7 @@ async function check() {
   if (!readToken || readToken.length < 32) throw new CheckFailure('QUALITY_AGENT_READ_TOKEN is missing or shorter than 32 characters in GitHub Actions.');
   if (!workerToken || workerToken.length < 32) throw new CheckFailure('QUALITY_AGENT_WORKER_TOKEN is missing or shorter than 32 characters in GitHub Actions.');
   let origin;
-  try { origin = new URL(process.env.NEXTREPORT_APP_ORIGIN || 'https://nextreport.in'); } catch { throw new CheckFailure('NEXTREPORT_APP_ORIGIN must be a valid HTTPS origin.'); }
+  try { origin = new URL(process.env.NEXTREPORT_APP_ORIGIN || 'https://nextreport.net'); } catch { throw new CheckFailure('NEXTREPORT_APP_ORIGIN must be a valid HTTPS origin.'); }
   if (origin.protocol !== 'https:' || origin.pathname !== '/' || origin.search || origin.hash || origin.username || origin.password) throw new CheckFailure('NEXTREPORT_APP_ORIGIN must be an HTTPS origin without a path, credentials or query.');
   async function get(url, token, label) {
     let response;

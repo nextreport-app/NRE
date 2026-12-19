@@ -142,7 +142,7 @@ export const FR_HOME_PATCH: HomeCopyPatch = {
     send: "Envoyer",
     sending: "Envoi…",
     success: "Merci — nous répondons sous un jour ouvré.",
-    error: "Erreur — écrivez directement à hello@nextreport.in.",
+    error: "Erreur — écrivez directement à hello@nextreport.net.",
   },
   pricing: {
     billingPeriodAria: "Période de facturation",

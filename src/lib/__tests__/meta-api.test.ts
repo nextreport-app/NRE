@@ -46,10 +46,10 @@ describe("metaApiVersion", () => {
 describe("buildMetaConnectUrl", () => {
   it("builds a Facebook OAuth URL with ads_read scopes", () => {
     process.env.META_APP_ID = "app-123";
-    const url = new URL(buildMetaConnectUrl("https://nextreport.in/api/meta/callback", "state-abc"));
+    const url = new URL(buildMetaConnectUrl("https://nextreport.net/api/meta/callback", "state-abc"));
     expect(url.hostname).toBe("www.facebook.com");
     expect(url.searchParams.get("client_id")).toBe("app-123");
-    expect(url.searchParams.get("redirect_uri")).toBe("https://nextreport.in/api/meta/callback");
+    expect(url.searchParams.get("redirect_uri")).toBe("https://nextreport.net/api/meta/callback");
     expect(url.searchParams.get("scope")).toBe("ads_read");
     expect(url.searchParams.get("state")).toBe("state-abc");
   });
@@ -67,7 +67,7 @@ describe("exchangeMetaAuthCode", () => {
       }),
     );
 
-    const tokens = await exchangeMetaAuthCode("code-xyz", "https://nextreport.in/api/meta/callback");
+    const tokens = await exchangeMetaAuthCode("code-xyz", "https://nextreport.net/api/meta/callback");
     expect(tokens.access_token).toBe("short-token");
   });
 });
@@ -139,7 +139,7 @@ describe("Meta read credential boundaries", () => {
   it("does not expose raw OAuth errors or provider tokens in exceptions", async () => {
     process.env.META_APP_ID="app";process.env.META_APP_SECRET="secret";
     vi.stubGlobal("fetch",vi.fn().mockResolvedValue({ok:false,status:400,text:async()=>"access_token=private-token"}));
-    await expect(exchangeMetaAuthCode("code","https://nextreport.in/api/meta/callback")).rejects.toThrow("Could not connect to Meta");
+    await expect(exchangeMetaAuthCode("code","https://nextreport.net/api/meta/callback")).rejects.toThrow("Could not connect to Meta");
   });
 });
 

@@ -3,7 +3,7 @@ import { buildReportEmailHtml, buildReportEmailSubject, buildReportEmailText, ty
 
 // Verified system sender. Client-report queues freeze the verified agency
 // reply-to separately; notifications retain this system inbox as their default.
-const FROM_ADDRESS = "NextReport <hello@nextreport.in>";
+const FROM_ADDRESS = "NextReport <hello@nextreport.net>";
 
 let client: Resend | null = null;
 

@@ -25,7 +25,7 @@ import { GET } from "../cron/report-schedules/route";
 import { prisma } from "@/lib/prisma";
 const guard = proxy as unknown as (request: NextRequest) => Response;
 function request(path: string, secret?: string) {
-  const req = new NextRequest(`https://nextreport.in${path}`, {
+  const req = new NextRequest(`https://nextreport.net${path}`, {
     headers: secret ? { authorization: `Bearer ${secret}` } : {},
   });
   Object.defineProperty(req, "auth", { value: null });
@@ -110,16 +110,16 @@ describe("scheduler entry boundary and handler agree", () => {
 
 
 it.each(["/clients", "/admin"])("keeps signed-out %s redirects on the public host behind the reverse proxy", path => {
-  vi.stubEnv("NEXTAUTH_URL", "https://nextreport.in");
+  vi.stubEnv("NEXTAUTH_URL", "https://nextreport.net");
   const req = new NextRequest(`https://localhost:3001${path}`);
   Object.defineProperty(req, "auth", {value:null});
   const location = new URL(guard(req).headers.get("location")!);
-  expect(location.origin).toBe("https://nextreport.in");
+  expect(location.origin).toBe("https://nextreport.net");
   expect(location.searchParams.get("callbackUrl")).toBe(path);
 });
 it("keeps signed-in login returns on the public host without accepting an external callback",()=>{
-  vi.stubEnv("NEXTAUTH_URL", "https://nextreport.in");
+  vi.stubEnv("NEXTAUTH_URL", "https://nextreport.net");
   const req = new NextRequest("https://localhost:3001/login?callbackUrl=https://untrusted.example/");
   Object.defineProperty(req,"auth",{value:{user:{id:"owner"}}});
-  expect(new URL(guard(req).headers.get("location")!).origin).toBe("https://nextreport.in");
+  expect(new URL(guard(req).headers.get("location")!).origin).toBe("https://nextreport.net");
 });

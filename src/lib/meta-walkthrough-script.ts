@@ -80,7 +80,7 @@ export const META_WALKTHROUGH_PARTS: readonly WalkthroughPart[] = [
     steps: [
       {
         title: "Go to the dashboard",
-        detail: "Open nextreport.in. If you are logged in, choose Go to Dashboard.",
+        detail: "Open nextreport.net. If you are logged in, choose Go to Dashboard.",
         voiceover:
           "Go to nextreport dot in. If you are already signed in, click Go to Dashboard.",
       },

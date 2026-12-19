@@ -5,7 +5,7 @@ export async function runSchedulerTick({ secret, fetchImpl = globalThis.fetch, l
   if (!secret?.trim()) throw new Error('Set the private REPORT_SCHEDULER_CRON_SECRET repository secret before enabling this runner.');
   let response;
   try {
-    response = await fetchImpl('https://nextreport.in/api/cron/report-schedules', {
+    response = await fetchImpl('https://nextreport.net/api/cron/report-schedules', {
       method: 'GET', redirect: 'error', signal: AbortSignal.timeout(330000),
       headers: { Authorization: `Bearer ${secret.trim()}` },
     });

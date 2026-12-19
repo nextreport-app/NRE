@@ -71,7 +71,7 @@ describe("performance alert email", () => {
     const { html, text } = render();
     expect(html).not.toContain("<pre");
     expect(html).toContain("CRITICAL ALERT");
-    expect(html).toContain('src="https://nextreport.in/brand/nextreport-wordmark-inverse.png"');
+    expect(html).toContain('src="https://nextreport.net/brand/nextreport-wordmark-inverse.png"');
     expect(html).toContain('alt="NextReport" width="180" height="33"');
     expect(html).toContain('role="presentation"');
     expect(html).toContain("max-width:600px");
@@ -84,8 +84,8 @@ describe("performance alert email", () => {
     expect(text).toContain("Cost Per Website Lead increased by 281.7%");
     expect(text).toContain("$51.14 · Previous: $13.40");
     expect(html).not.toContain("Old verbose explanation");
-    expect(text).toContain("Manage them in Client Settings: https://nextreport.in/clients/client%261#budget-monitor");
-    expect(html).toContain('href="https://nextreport.in/clients/client%261#budget-monitor"');
+    expect(text).toContain("Manage them in Client Settings: https://nextreport.net/clients/client%261#budget-monitor");
+    expect(html).toContain('href="https://nextreport.net/clients/client%261#budget-monitor"');
   });
   it("escapes campaign, metric and account content rather than allowing HTML injection", () => {
     const c = {

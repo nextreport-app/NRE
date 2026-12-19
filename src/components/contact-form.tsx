@@ -12,7 +12,7 @@ const inputClassName =
 // non-2xx response) rather than surfacing the server's own validation
 // message, since the form's own required/type/minLength attributes already
 // catch the common cases before a request is even sent.
-const ERROR_MESSAGE = "Something went wrong. Please email us directly at hello@nextreport.in";
+const ERROR_MESSAGE = "Something went wrong. Please email us directly at hello@nextreport.net";
 
 export function ContactForm({
   defaultSubject = CONTACT_SUBJECTS[0],
