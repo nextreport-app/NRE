@@ -4,7 +4,6 @@ const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
 const vm=require('node:vm');
 const path=require('node:path');
-const {Client}=require('pg');
 const connection=process.env.NET_OWNER_TEST_DATABASE_URL;
 let c,ownerCommand;
 const expected={id:'net-rehearsal-owner',authVersion:4};
@@ -17,7 +16,7 @@ before(async()=>{
  if(!connection)return;
  const script=execFileSync('python3',['-c',`import importlib.util; s=importlib.util.spec_from_file_location('activation',${JSON.stringify(path.resolve(__dirname,'../hostinger-activate-net.py'))}); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(m.OWNER_SCRIPT)`],{encoding:'utf8',env:{...process.env,PYTHONDONTWRITEBYTECODE:'1'}});
  const module={exports:{}};vm.runInNewContext(script,{module,process:{env:{}}});ownerCommand=module.exports.ownerCommand;
- c=new Client({connectionString:connection});await c.connect();
+ const {Client}=require('pg');c=new Client({connectionString:connection});await c.connect();
 });
 beforeEach(async()=>{
  if(!connection)return;
