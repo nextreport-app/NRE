@@ -1,0 +1,457 @@
+{
+  "oldDomain": "nextreport.in",
+  "newDomain": "nextreport.net",
+  "status": "Preparation only; no production changes",
+  "references": [
+    {
+      "path": "src/components/book-demo-form.tsx",
+      "lines": [
+        11
+      ]
+    },
+    {
+      "path": "src/components/contact-form.tsx",
+      "lines": [
+        15
+      ]
+    },
+    {
+      "path": "src/components/share-report-view.tsx",
+      "lines": [
+        740
+      ]
+    },
+    {
+      "path": "src/components/support-ticket-form.tsx",
+      "lines": [
+        65,
+        73
+      ]
+    },
+    {
+      "path": "src/lib/app-base-url.ts",
+      "lines": [
+        4
+      ]
+    },
+    {
+      "path": "src/lib/atomic-client-create.ts",
+      "lines": [
+        16
+      ]
+    },
+    {
+      "path": "src/lib/billing-user-emails.ts",
+      "lines": [
+        13
+      ]
+    },
+    {
+      "path": "src/lib/email-template.ts",
+      "lines": [
+        23
+      ]
+    },
+    {
+      "path": "src/lib/email-verification.ts",
+      "lines": [
+        11
+      ]
+    },
+    {
+      "path": "src/lib/email.ts",
+      "lines": [
+        6
+      ]
+    },
+    {
+      "path": "src/lib/google-oauth-refresh-error.ts",
+      "lines": [
+        11
+      ]
+    },
+    {
+      "path": "src/lib/inbound-notifications.ts",
+      "lines": [
+        4,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29
+      ]
+    },
+    {
+      "path": "src/lib/meta-walkthrough-script.ts",
+      "lines": [
+        83
+      ]
+    },
+    {
+      "path": "src/lib/report-branding.ts",
+      "lines": [
+        94,
+        138
+      ]
+    },
+    {
+      "path": "src/lib/report-list-shared.ts",
+      "lines": [
+        6
+      ]
+    },
+    {
+      "path": "src/lib/report-notifications.ts",
+      "lines": [
+        109
+      ]
+    },
+    {
+      "path": "src/lib/report-share-url.ts",
+      "lines": [
+        3
+      ]
+    },
+    {
+      "path": "src/lib/seo.ts",
+      "lines": [
+        4,
+        6
+      ]
+    },
+    {
+      "path": "src/lib/site-links.ts",
+      "lines": [
+        39
+      ]
+    },
+    {
+      "path": "src/lib/admin-accounts.ts",
+      "lines": [
+        6
+      ]
+    },
+    {
+      "path": "src/lib/budget-monitor.ts",
+      "lines": [
+        319
+      ]
+    },
+    {
+      "path": "src/lib/brand-email.ts",
+      "lines": [
+        2
+      ]
+    },
+    {
+      "path": "src/app/case-studies/page.tsx",
+      "lines": [
+        74,
+        75
+      ]
+    },
+    {
+      "path": "src/app/contact/page.tsx",
+      "lines": [
+        14,
+        40,
+        41
+      ]
+    },
+    {
+      "path": "src/app/data-deletion/page.tsx",
+      "lines": [
+        61,
+        116,
+        117,
+        162,
+        163
+      ]
+    },
+    {
+      "path": "src/app/pricing/page.tsx",
+      "lines": [
+        67
+      ]
+    },
+    {
+      "path": "src/app/privacy/page.tsx",
+      "lines": [
+        35,
+        258,
+        259,
+        288,
+        289,
+        319,
+        320
+      ]
+    },
+    {
+      "path": "src/app/refer/page.tsx",
+      "lines": [
+        43,
+        58,
+        59
+      ]
+    },
+    {
+      "path": "src/app/terms/page.tsx",
+      "lines": [
+        34,
+        55,
+        56,
+        87,
+        144,
+        145
+      ]
+    },
+    {
+      "path": "src/app/(dashboard)/billing/page.tsx",
+      "lines": [
+        116
+      ]
+    },
+    {
+      "path": "src/app/(dashboard)/support/page.tsx",
+      "lines": [
+        74,
+        75
+      ]
+    },
+    {
+      "path": "src/app/api/book-demo/route.ts",
+      "lines": [
+        81,
+        87
+      ]
+    },
+    {
+      "path": "src/app/api/contact/route.ts",
+      "lines": [
+        75,
+        81
+      ]
+    },
+    {
+      "path": "src/app/api/support/route.ts",
+      "lines": [
+        251,
+        256
+      ]
+    },
+    {
+      "path": "src/app/api/waitlist/route.ts",
+      "lines": [
+        40,
+        72,
+        76
+      ]
+    },
+    {
+      "path": "src/app/api/meta/data-deletion/route.ts",
+      "lines": [
+        11,
+        49
+      ]
+    },
+    {
+      "path": "src/app/api/admin/template-conversions/[id]/route.ts",
+      "lines": [
+        94
+      ]
+    },
+    {
+      "path": "src/components/report-upload-wizard/utils.ts",
+      "lines": [
+        129
+      ]
+    },
+    {
+      "path": "src/lib/home-i18n/en.ts",
+      "lines": [
+        143
+      ]
+    },
+    {
+      "path": "src/lib/performance-monitor/alert-email.ts",
+      "lines": [
+        59,
+        60
+      ]
+    },
+    {
+      "path": "src/lib/report-delivery/content.ts",
+      "lines": [
+        40
+      ]
+    },
+    {
+      "path": "src/lib/template-conversions/email.ts",
+      "lines": [
+        23
+      ]
+    },
+    {
+      "path": "src/lib/report-schedules/service.ts",
+      "lines": [
+        372
+      ]
+    },
+    {
+      "path": "src/lib/report-reminders/email.ts",
+      "lines": [
+        27,
+        28
+      ]
+    },
+    {
+      "path": "src/lib/home-i18n/locales/de-patch.ts",
+      "lines": [
+        140
+      ]
+    },
+    {
+      "path": "src/lib/home-i18n/locales/es-patch.ts",
+      "lines": [
+        146
+      ]
+    },
+    {
+      "path": "src/lib/home-i18n/locales/fr-patch.ts",
+      "lines": [
+        145
+      ]
+    },
+    {
+      "path": "src/lib/home-i18n/locales/other-patches.ts",
+      "lines": [
+        80
+      ]
+    },
+    {
+      "path": "src/lib/home-i18n/locales/pt-patch.ts",
+      "lines": [
+        144
+      ]
+    },
+    {
+      "path": "scripts/verify-seo.ts",
+      "lines": [
+        131,
+        138
+      ]
+    },
+    {
+      "path": "scripts/run-report-scheduler.mjs",
+      "lines": [
+        8
+      ]
+    },
+    {
+      "path": "scripts/run-report-scheduler.test.mjs",
+      "lines": [
+        8
+      ]
+    },
+    {
+      "path": "scripts/run-monitoring-alerts.mjs",
+      "lines": [
+        10
+      ]
+    },
+    {
+      "path": "scripts/run-monitoring-alerts.test.mjs",
+      "lines": [
+        11
+      ]
+    },
+    {
+      "path": "scripts/agents/guardian-intake.mjs",
+      "lines": [
+        32
+      ]
+    },
+    {
+      "path": "scripts/agents/guardian-intake.test.mjs",
+      "lines": [
+        15
+      ]
+    },
+    {
+      "path": "scripts/agents/recovery-deployment-sync.mjs",
+      "lines": [
+        5
+      ]
+    },
+    {
+      "path": "scripts/agents/recovery.test.mjs",
+      "lines": [
+        15
+      ]
+    },
+    {
+      "path": "scripts/agents/check-repair-connections.test.mjs",
+      "lines": [
+        21
+      ]
+    },
+    {
+      "path": "scripts/agents/check-repair-connections.mjs",
+      "lines": [
+        13
+      ]
+    },
+    {
+      "path": "scripts/deploy/hostinger-wait-ready.py",
+      "lines": [
+        12
+      ]
+    },
+    {
+      "path": "scripts/deploy/hostinger-cron-runner.mjs",
+      "lines": [
+        26
+      ]
+    },
+    {
+      "path": "scripts/deploy/hostinger-export-quality-token.cjs",
+      "lines": [
+        12
+      ]
+    },
+    {
+      "path": "scripts/deploy/tests/test_release_helpers.py",
+      "lines": [
+        22
+      ]
+    },
+    {
+      "path": ".github/workflows/report-repair-agent.yml",
+      "lines": [
+        97,
+        280
+      ]
+    },
+    {
+      "path": ".env.example",
+      "lines": [
+        169,
+        171,
+        173,
+        175,
+        178,
+        179,
+        180,
+        181,
+        182,
+        183,
+        186,
+        191,
+        192,
+        201,
+        259
+      ]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+# NextReport .net transition
+
+Status: preparation only. Current canonical production origin and sender remain .in. Do not deploy a global replacement before DNS, TLS, provider callbacks and verified sending are ready.
+
+## Approved outcome
+
+- Canonical web origin https://nextreport.net; www redirects to apex.
+- Existing .in and www.in browser links preserve path and query when redirecting to .net.
+- Public contact hello@nextreport.net forwards to nextreport.net@gmail.com.
+- Also preserve support@ and billing@ aliases and route them into the new inbox. Inventory additional existing aliases before changes.
+- All website form channels, billing/payment alerts, template conversion notifications, report alerts and signup notices use the new routing.
+- Existing owner account changes to nextreport.net@gmail.com while keeping the same User ID and relationships. No second owner account, no recreated clients or subscriptions.
+- Retain .in domain and mail routing for continuity. Changing aliases does not migrate historical Gmail messages, Drive ownership, or third-party account identities.
+
+## Ordered gates
+
+1. Add .net to the existing Cloudflare account. Copy only the two nameservers Cloudflare assigns into Hostinger's .net registrar nameserver settings. Keep .in untouched. Wait for Active.
+2. Add .net apex A record to the existing VPS (82.25.105.109), www CNAME to apex; match deliberate proxy/TLS settings after the new origin certificate is installed. Do not publish an AAAA record without verified IPv6 service. Keep certificate validation and Cloudflare reachability intact. No blind proxy switch.
+3. Configure .net Cloudflare Email Routing: verify nextreport.net@gmail.com as destination, then hello/support/billing aliases. Inspect generated MX, SPF and routing records. Do not duplicate SPF records at one hostname.
+4. Add .net to the existing Resend account and verify the exact sending/DKIM records Resend supplies. Keep inbound MX delegated to Cloudflare; do not overwrite it with unrelated provider MX. Verify relevant envelope subdomain records separately. Add staged DMARC policy after SPF/DKIM alignment review. Verify Gmail receipt and replies without loops. Forwarding alone does not enable Gmail to send as hello@nextreport.net; authenticated send-as needs separate setup if desired.
+5. Install certificate coverage for .net + www.net on the origin; retain .in certificate for HTTPS redirects and legacy callbacks. Build reversible Nginx configuration with nginx -t before reload; preserve trusted proxy handling, private localhost app binding, upload limits and timeouts.
+6. Register new provider URLs while retaining old URLs where supported. Keep the same OAuth applications, client IDs/secrets, encryption keys and database. Update verification/domain branding and re-review requirements with each provider.
+7. Prepare code/env/operations changes from source-inventory.json, tests and rollback instructions. Include runtime NEXTAUTH_URL/AUTH_URL/NEXT_PUBLIC_APP_URL, scheduler Host handling, deployment health helper, GitHub quality-agent origin, canonical/sitemap/robots/OG/schema, translations/legal/contact copy, report footers/PPTX, share links, all notification channels and verified FROM sender.
+8. Before cutover inspect unresolved queued emails and scheduled runs; preserve their frozen payloads and links. Do not rewrite previously accepted email evidence or preserved report content. Existing .in links remain reachable.
+9. Back up database and environment/Nginx configuration. Safely pause only affected background work if required. Change canonical origin and sender only after verification gates; activate tested release, restart app, check internal/public readiness, then resume timers.
+10. Move owner identity using exact User ID and guarded transaction after verifying new mailbox ownership. Inventory existing Google auth Account linkage, credentials and email-verification state first. Keep identity-provider subjects distinct; new Gmail is a different Google identity and must be linked deliberately, never by blanket replacement or creating a new app owner. Preserve old provider grants/Drive identities unless an explicit account migration is requested. Test old-session/new-domain login and admin access; expect a fresh login because browser cookies do not move across domains.
+11. Enable old-domain browser redirects after checking callback/webhook exceptions. POST webhooks must remain processable at their registered URL until providers are updated; do not assume providers follow redirects. Test provider callbacks started before cutover and manage in-flight login states safely.
+12. Verify every form category, new sender authentication and Gmail arrival; login/password reset/verification, OAuth connections, wizard CSV/API, PPTX/browser/Drive, reporting desk/archives, billing checkout/webhook, schedulers, admin/quality agents, robots/sitemap/canonical and old path/query redirects. No customer emails or charges merely to test migration.
+13. Update Search Console, analytics/tag settings, Meta verification/apps/review materials, Razorpay business website/webhook URLs, social bios, external legal links, recovery documents and backup/deploy origin settings. Preserve old email aliases and domain renewal reminders.
+
+## Provider endpoint inventory
+
+Add these new URLs to the corresponding existing app configuration before changing runtime origin:
+
+- Google sign-in: https://nextreport.net/api/auth/callback/google (confirm active auth provider configuration).
+- Google Drive: https://nextreport.net/api/google-drive/callback
+- Google Ads: https://nextreport.net/api/google-ads/callback
+- GA4: https://nextreport.net/api/ga4/callback
+- Search Console: https://nextreport.net/api/gsc/callback
+- Meta Ads: https://nextreport.net/api/meta/callback
+- Meta Social: https://nextreport.net/api/social/meta/callback
+- Meta deletion: https://nextreport.net/api/meta/data-deletion
+- Meta Social deletion: https://nextreport.net/api/social/meta/data-deletion
+- TikTok: https://nextreport.net/api/tiktok/callback
+- Razorpay: https://nextreport.net/api/payments/webhook
+
+Inventory any additional external callbacks in provider dashboards; source routes alone cannot prove dashboard registrations.
+
+## Notification configuration inventory
+
+Review CONTACT_NOTIFY_EMAILS, DEMO_NOTIFY_EMAILS, NEWSLETTER_NOTIFY_EMAILS, SUPPORT_NOTIFY_EMAILS, BILLING_NOTIFY_EMAILS, REPORTS_NOTIFY_EMAILS, SIGNUP_NOTIFY_EMAILS, SUBSCRIPTION_NOTIFY_EMAILS, TEMPLATE_NOTIFY_EMAILS, ADMIN_EMAILS, SOCIAL_PROOF_USER_EMAIL and any configured custom sender/reply-to settings. Preserve other staff/customer addresses. Public address remains hello@nextreport.net; internal notifications may go directly to the verified new Gmail to avoid forwarding dependency.
+
+## Rollback
+
+Retain the prior built release and backed-up environment/Nginx config; retain both DNS zones, both sender verifications and callback registrations. Before reverting origin, inspect emails and OAuth states created after cutover. Preserve all data and accepted-send evidence. Test health after any rollback. Do not disable .in, delete old Google Accounts, rotate protection keys, or bulk-edit customer emails.
