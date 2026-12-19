@@ -23,7 +23,7 @@ export async function runJob(job, { env = process.env, fetchImpl = fetch, log = 
     try {
       const response = await fetchImpl(`http://127.0.0.1:3001/api/cron/${endpoint}`, {
         method: 'GET', redirect: 'error', signal: AbortSignal.timeout(330000),
-        headers: { Authorization: `Bearer ${secret}`, Host: 'nextreport.in', 'X-Forwarded-Proto': 'https' },
+        headers: { Authorization: `Bearer ${secret}`, Host: 'nextreport.net', 'X-Forwarded-Proto': 'https' },
       });
       if (!response.ok) throw Error('HTTP failure');
       const body = await response.json();

@@ -53,3 +53,23 @@ Review CONTACT_NOTIFY_EMAILS, DEMO_NOTIFY_EMAILS, NEWSLETTER_NOTIFY_EMAILS, SUPP
 ## Rollback
 
 Retain the prior built release and backed-up environment/Nginx config; retain both DNS zones, both sender verifications and callback registrations. Before reverting origin, inspect emails and OAuth states created after cutover. Preserve all data and accepted-send evidence. Test health after any rollback. Do not disable .in, delete old Google Accounts, rotate protection keys, or bulk-edit customer emails.
+
+## Preparation progress
+
+Confirmed by the operator:
+- .net registered at Hostinger; Cloudflare zone active on anna/leonidas.
+- Proxied apex A and www CNAME configured.
+- Cloudflare forwarding aliases created; hello@.net forwarding to the new Gmail tested.
+- New Gmail destination verified; .net Resend domain verified with sending enabled, receiving disabled.
+- Existing Resend key permits the new domain. No rotation required.
+- .net origin certificate installed by the pinned preparation helper; both hosts show the staging message through Cloudflare Full (strict).
+- New Google sign-in/Drive/Ads/GA4/GSC callback registrations saved, retaining old entries.
+- New Meta Ads/Social callback registrations saved.
+- TikTok not connected or used; retain a deferred callback/branding checklist if enabled later.
+- Razorpay temporarily edited to .net and then restored to .in while the new domain serves 503. Do not switch it again until the new handler is live.
+
+The feature branch contains application substitutions and the read-only Hostinger release preparation helper. No domain cutover has happened. Next prepare the release, then review actual owner/in-flight-job state before activating.
+
+Preparation checks: .net production build passed; relevant origin/email/provider tests passed; deployment Python and Node tests passed. Broad app regression run passed 1,764 tests with one unrelated existing failure: agency-logo-spec.test.ts expects display dimensions in guidance that are absent from the unchanged main implementation. Database opt-in suites were not enabled in that run. No production data or email was touched by local tests.
+
+Cutover must install the new cron runner and readiness helper into the stable /opt/nextreport/ops paths as well as activating the application release. Preserve existing secret values. GitHub quality/recovery workflows must use NEXTREPORT_APP_ORIGIN=https://nextreport.net if an explicit repository variable is configured; existing read/worker secrets remain unchanged.

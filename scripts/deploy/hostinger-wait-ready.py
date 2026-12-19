@@ -9,7 +9,7 @@ def wait_ready(timeout=60):
     while time.monotonic() < deadline:
         try:
             for path in ['/', '/login']:
-                request = urllib.request.Request('http://127.0.0.1:3001' + path, headers={'Host':'nextreport.in'})
+                request = urllib.request.Request('http://127.0.0.1:3001' + path, headers={'Host':'nextreport.net'})
                 with urllib.request.urlopen(request, timeout=5) as response:
                     if response.status != 200:
                         raise RuntimeError()

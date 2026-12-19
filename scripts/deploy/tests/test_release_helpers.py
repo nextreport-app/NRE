@@ -19,7 +19,7 @@ class ReleaseTests(unittest.TestCase):
         with patch.object(m.urllib.request,'urlopen',return_value=response) as request:
             self.assertTrue(m.wait_ready())
         self.assertEqual([x.args[0].full_url for x in request.call_args_list],['http://127.0.0.1:3001/','http://127.0.0.1:3001/login'])
-        self.assertTrue(all(x.args[0].get_header('Host')=='nextreport.in' for x in request.call_args_list))
+        self.assertTrue(all(x.args[0].get_header('Host')=='nextreport.net' for x in request.call_args_list))
 
     def test_activation_config_keeps_runtime_unprivileged_service_and_loopback_port(self):
         m=load('hostinger-activate-release.py')

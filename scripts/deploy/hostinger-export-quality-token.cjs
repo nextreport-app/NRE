@@ -9,7 +9,7 @@ async function exportQualityToken({worker=false,settingsPath='/opt/nextreport/co
  const home=fs.lstatSync(transferHome);
  if(!home.isDirectory()||home.isSymbolicLink())throw new ExportFailure('Transfer home must be a real directory. No credential was exported.');
  const endpoint=worker?'quality-recovery':'quality-incidents';
- for(const origin of ['http://127.0.0.1:3001','https://nextreport.in']) {
+ for(const origin of ['http://127.0.0.1:3001','https://nextreport.net']) {
   let response;
   try {response=await fetcher(`${origin}/api/internal/${endpoint}`,{method:'GET',headers:{Authorization:`Bearer ${token}`},redirect:'error',signal:AbortSignal.timeout(20000)});}catch{throw new ExportFailure('A read-only credential check could not connect. No credential was exported.');}
   const status=response.status;await response.body?.cancel();

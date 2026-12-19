@@ -16,3 +16,10 @@ it('rejects non-web configured origins',()=>{
  vi.stubEnv('NEXTAUTH_URL','file:///private');
  expect(()=>oauthAppOrigin('https://nextreport.net/connect')).toThrow('HTTP or HTTPS');
 });
+it('uses the runtime origin ahead of stale build-time public and legacy hosting values',async()=>{
+ const {appBaseUrl}=await import('../app-base-url');
+ vi.stubEnv('NEXTAUTH_URL','https://nextreport.net/');
+ vi.stubEnv('NEXT_PUBLIC_APP_URL','https://nextreport.in');
+ vi.stubEnv('VERCEL_ENV','production');
+ expect(appBaseUrl()).toBe('https://nextreport.net');
+});
