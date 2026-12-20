@@ -2,7 +2,6 @@ import { forEachConcurrent } from "./for-each-concurrent";
 import {
   loadMetaBudget,
   loadMetaRange,
-  loadPerformanceRange,
 } from "./performance-jobs";
 import { prepareMetaSections } from "./meta-section-preparation";
 export type PerformanceWarmupClient = {
@@ -26,12 +25,6 @@ export async function preparePerformanceDefaults(
               prepareMetaSections(owner, c.id, rows),
             ),
           ]
-        : []),
-      ...(c.ga4PropertyId
-        ? [loadPerformanceRange(owner, "website", c.id, { days: 30 })]
-        : []),
-      ...(c.gscSiteUrl
-        ? [loadPerformanceRange(owner, "search", c.id, { days: 30 })]
         : []),
     ]);
   });

@@ -12,7 +12,7 @@ import {
 } from "../meta-launch-scope";
 
 describe("meta launch scope", () => {
-  it("keeps ads reports Meta-only while allowing GA4 dashboard setup", () => {
+  it("keeps ads reports Meta-only and defers Google dashboard setup", () => {
     expect(LAUNCH_ENABLED_PLATFORMS).toEqual(["META"]);
     expect(isLaunchPlatformEnabled("META")).toBe(true);
     expect(isLaunchPlatformEnabled("GOOGLE")).toBe(false);
@@ -20,7 +20,7 @@ describe("meta launch scope", () => {
     expect(isLaunchPlatformEnabled("GA4")).toBe(false);
     expect(isClientPlatformConnectionVisible("googleAds")).toBe(false);
     expect(isClientPlatformConnectionVisible("tiktok")).toBe(false);
-    expect(isClientPlatformConnectionVisible("ga4")).toBe(true);
+    expect(isClientPlatformConnectionVisible("ga4")).toBe(false);
     expect(isWizardPlatformSwitchEnabled()).toBe(false);
   });
 

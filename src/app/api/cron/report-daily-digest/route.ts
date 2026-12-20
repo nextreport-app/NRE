@@ -5,7 +5,7 @@ export const maxDuration = 300;
 
 /**
  * Daily cron — one team email summarizing reports generated yesterday (IST).
- * Schedule: 18:30 UTC = midnight IST (see vercel.json).
+ * Schedule: 18:30 UTC = midnight IST (Hostinger digest timer).
  * Requires CRON_SECRET bearer token.
  */
 export async function GET(request: Request) {

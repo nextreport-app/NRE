@@ -51,7 +51,7 @@ export async function requireClientCapacity(userId: string): Promise<NextRespons
     if (activeClientCount >= status.clientLimit) {
       return NextResponse.json(
         {
-          error: `The ${getPlanDisplayName(status.planId)} plan is limited to ${status.clientLimit} client workspaces (one brand each — Meta, Google, TikTok, and GA4 included). ${CLIENT_LIMIT_EXPLAINER} Delete an unused client or visit Billing to review your plan.`,
+          error: `The ${getPlanDisplayName(status.planId)} plan is limited to ${status.clientLimit} client workspaces (one brand each — Meta reporting included). ${CLIENT_LIMIT_EXPLAINER} Delete an unused client or visit Billing to review your plan.`,
         },
         { status: 403 },
       );

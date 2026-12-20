@@ -1,4 +1,5 @@
 "use client";
+import { isReportingConnectionVisible } from "@/lib/meta-launch-scope";
 import { announceConnectionChange } from "./connection-workflow";
 import { SettingsSectionIcon } from "./settings-section-icon";
 import { MetaProfileSelect } from "./meta-profile-select";
@@ -66,10 +67,10 @@ export function ClientProviderSettings({
     >
       <h2 className="flex items-center gap-3 text-lg font-semibold"><SettingsSectionIcon kind="connections"/>Connections for this client</h2>
       <p className="mt-2 text-sm text-dash-ink-secondary">
-        Connect each source for this client, then choose the property or site that belongs to them.
+        Choose this client’s Meta profile and ad account. Add a Google Drive connection when you need report exports.
       </p>
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
-        {connections.filter(c => c.provider !== "tiktok" || !tiktokRegionRestricted).sort((a, b) =>
+        {connections.filter(c => isReportingConnectionVisible(c.provider) && (c.provider !== "tiktok" || !tiktokRegionRestricted)).sort((a, b) =>
           ["ga4", "gsc", "google-drive", "meta", "google-ads", "tiktok"].indexOf(a.provider) - ["ga4", "gsc", "google-drive", "meta", "google-ads", "tiktok"].indexOf(b.provider)
         ).map((c) => {
           const Icon = c.provider === "google-drive" ? null : icons[c.provider];

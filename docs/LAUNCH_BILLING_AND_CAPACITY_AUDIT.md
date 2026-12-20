@@ -1,3 +1,5 @@
+> Historical audit evidence. Original domains and observations below are preserved, not current deployment settings. Production is https://nextreport.net on Hostinger; see docs/domain-migration/nextreport-net.md for cutover status.
+
 # Launch billing, authentication and capacity audit
 
 27 October 2026 (IST). Scope: public pricing, signup/login/reset, checkout verification, subscription lifecycle, client capacity, report admission, worker retries and storage cleanup. This is a targeted code review with adversarial tests, not an independent penetration test or a production load certification. No live payments, production database changes, emails or console configuration changes were performed during the review.

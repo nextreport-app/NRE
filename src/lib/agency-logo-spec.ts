@@ -16,5 +16,5 @@ export const AGENCY_LOGO_RECOMMENDED_PX = {
 
 export function agencyLogoUploadGuidance(): string {
   const { width, height } = AGENCY_LOGO_RECOMMENDED_PX;
-  return `PNG, JPG, WebP or SVG · up to 2 MB. Recommended: ${width} × ${height} px with a transparent background.`;
+  return `PNG, JPG, WebP or SVG · up to 2 MB. Recommended: ${width} × ${height} px with a transparent background. Displayed up to ${AGENCY_LOGO_DISPLAY_MAX_PX.width} × ${AGENCY_LOGO_DISPLAY_MAX_PX.height} px.`;
 }

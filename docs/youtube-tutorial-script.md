@@ -2,7 +2,7 @@
 
 **Title:** How to Generate a Meta Ads Client Report in 5 Minutes | NextReport Tutorial  
 **Length:** ~8–10 minutes  
-**URL to show:** https://nextreport.in
+**URL to show:** https://nextreport.net
 
 ---
 
@@ -17,7 +17,7 @@
 
 ## Intro (0:00 – 0:30)
 
-**On screen:** nextreport.in homepage
+**On screen:** nextreport.net homepage
 
 **Say:**
 > If you run Meta Ads for clients, you know the pain — download CSV, copy numbers into PowerPoint, write summaries, fix formatting. NextReport automates that. Upload a CSV, get a branded PowerPoint or Google Slides report with AI-written insights in minutes. Let me show you the full workflow.
@@ -93,7 +93,7 @@
 **On screen:** Pricing or homepage CTA
 
 **Say:**
-> Try NextReport free for 7 days at nextreport.in. Link in the description. If this helped, subscribe for more agency automation tips.
+> Try NextReport free for 7 days at nextreport.net. Link in the description. If this helped, subscribe for more agency automation tips.
 
 ---
 
@@ -102,9 +102,9 @@
 ```
 NextReport automates Meta & Google Ads client reporting — CSV in, branded PowerPoint out.
 
-🔗 Try free: https://nextreport.in
-📋 CSV download guide: https://nextreport.in/help/download
-💬 Questions: hello@nextreport.in
+🔗 Try free: https://nextreport.net
+📋 CSV download guide: https://nextreport.net/help/download
+💬 Questions: hello@nextreport.net
 
 Chapters:
 0:00 Intro

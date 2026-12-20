@@ -1,3 +1,5 @@
+> Google and TikTok reporting are deferred for the Meta-only launch. Retained implementation/setup notes do not indicate public availability. Google sign-in and Drive export remain available.
+
 # Google Search Console integration
 
 ## User workflow
@@ -14,7 +16,7 @@ Default Last 30 days ends three Pacific calendar days before today to allow norm
 
 1. Deploy migration `20261125170000_search_console` with the generated Prisma client. The normal production build runs `prisma migrate deploy`. This adds three User fields, Client.gscSiteUrl and a cascading SearchConsoleSnapshot table. No existing client assignments or grants are migrated or overwritten.
 2. In the Google Cloud project owning the chosen OAuth Web client, enable **Google Search Console API** (`searchconsole.googleapis.com`). Listing sites alone is not enough to validate reporting.
-3. Register the exact authorized redirect URI: `https://nextreport.in/api/gsc/callback` for production, and the appropriate HTTPS host for review/staging. No wildcard callbacks. Configure the authorized application domains and existing privacy policy URL.
+3. Register the exact authorized redirect URI: `https://nextreport.net/api/gsc/callback` for production, and the appropriate HTTPS host for review/staging. No wildcard callbacks. Configure the authorized application domains and existing privacy policy URL.
 4. Set both `GSC_CLIENT_ID` and `GSC_CLIENT_SECRET` in the deployment environment. If both are absent, the code can reuse the complete GA4 OAuth client pair, then the complete Google Ads pair. It never mixes an ID from one pair with a secret from another. Reusing a client configuration does not reuse its GA4/Ads refresh token or change their requested scopes.
 5. Add `https://www.googleapis.com/auth/webmasters.readonly`, `openid`, and `email` to the appropriate Google Auth Platform consent configuration. Complete Google's applicable data-access verification/testing-user requirements before broad customer use. The NextReport login flow does not request Search Console access. Do not claim existing Google verification automatically covers this new scope.
 6. Keep the existing token encryption key configuration stable (`META_TOKEN_ENCRYPTION_KEY`/supported AUTH_SECRET keys). Both agency refresh grants and client overrides are encrypted at rest using authenticated encryption. Do not put client secrets or tokens in NEXT_PUBLIC variables. Tokens are never included in dashboard responses.

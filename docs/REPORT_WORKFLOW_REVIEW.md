@@ -1,3 +1,5 @@
+> Historical audit evidence. Original domains and observations below are preserved, not current deployment settings. Production is https://nextreport.net on Hostinger; see docs/domain-migration/nextreport-net.md for cutover status.
+
 # Four-report workflow review — 4 November 2026
 
 Baseline: production PR #660 (`c332ead`). This review uses the repository, synthetic CSV fixtures, actual PPT renderers, mocked provider/route tests, browser rendering, and LibreOffice. It does not claim authenticated production workflow testing, real Meta account acceptance, real email delivery, Microsoft PowerPoint rendering, or Google Slides conversion.

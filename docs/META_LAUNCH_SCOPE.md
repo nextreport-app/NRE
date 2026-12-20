@@ -1,6 +1,6 @@
 # Product launch scope
 
-Updated November 7, 2026.
+Updated December 20, 2026.
 
 **Meta Ads reporting is live with manual CSV upload and read-only Meta API sync**, included in the trial and every paid plan. Both sources use the same campaign/objective detection, metric review, calculations, report builders and PPT renderers. See [the launch audit](META_API_LAUNCH_AUDIT.md) and [four-report contracts](FOUR_REPORT_WORKFLOWS.md).
 
@@ -22,10 +22,19 @@ The optional stored previous-month CSV supplement remains manual-only by the own
 
 Before public rollout, the owner must confirm Meta's app is in Live mode with the required `ads_read` access approved for external users. Existing successful owner/developer-account connections do not prove external-user eligibility. This Meta dashboard status cannot be verified from repository tests.
 
-Production deployment is separate from this code change. Keep existing Meta credentials and stable token encryption configuration. If the API kill switch is explicitly false in Vercel, set it true or remove it before redeploying.
+Production deployment is separate from this code change. Keep existing Meta credentials and stable token encryption configuration. If the API kill switch is explicitly false in the Hostinger production environment, set it true or remove it before redeploying.
 
 ## Breakdown and Creative choices
 
 Meta Import also offers standalone **Breakdown** (Age, Location, Placement or Platform) and **Creative** reports through CSV or API. Each uses one explicit date range and one source; it skips the standard metric-card step. API sources are prepared automatically on Review. Creative CSV reports support metrics without images and optional image uploads by Ad ID; API reports use available images/video posters. The deferred legacy CREATIVE wizard is still disabled. The new choice is carried as owned `reportSelection` metadata through the standard generation job, and persisted with its correct report type/title. See [workflow and source contract](reporting/META_AUDIENCE_AND_CREATIVE_PLAN.md).
 
-GA4 website-dashboard Beta: GA4 account connection and client property setup are now visible for the private website dashboard. Ad report platform selection remains Meta-only; Google/TikTok and GA4 report generation remain gated. Marketing/pricing platform scope is unchanged.
+## Meta-only public launch
+
+Only Meta reporting is available now, including Facebook/Instagram social data
+and Meta Ads. Google Ads, Analytics, Search Console and TikTok reporting are
+coming soon. They are absent from navigation, client connection controls,
+report routine source choices and pricing inclusions. Old dashboard/wizard
+URLs show an availability notice; deferred API routes are gated. Automatic
+login preparation fetches Meta data only. Existing grants and reports remain
+stored for a future rollout. Google sign-in and Google Drive/Slides export
+remain available for Meta reports.

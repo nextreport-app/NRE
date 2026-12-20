@@ -1,6 +1,6 @@
 import { oauthAppOrigin } from "@/lib/app-base-url";
 import { bindProviderOAuth } from "@/lib/client-provider-oauth";
-import { isIndiaCountryCode } from "@/lib/visitor-geo";
+import { isIndiaCountryCode, visitorCountryCodeFromHeaders } from "@/lib/visitor-geo";
 import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
   const session = await auth();
   if (!session?.user) return NextResponse.redirect(new URL("/login", oauthAppOrigin(req.url)));
 
-  if (isIndiaCountryCode(req.headers.get("x-vercel-ip-country"))) {
+  if (isIndiaCountryCode(visitorCountryCodeFromHeaders(req.headers))) {
     return NextResponse.redirect(new URL("/account?tiktok_ads_error=region_unavailable", oauthAppOrigin(req.url)));
   }
 

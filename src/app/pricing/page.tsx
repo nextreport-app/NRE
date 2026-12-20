@@ -15,7 +15,7 @@ import { PRICING_FAQS } from "@/lib/pricing-faq";
 export const metadata: Metadata = pageMetadata({
   title: "Pricing — Agency Reporting Software",
   description:
-    "Meta Ads reports, performance comparisons, budget warnings, scheduled drafts and a GA4 dashboard. Freelancer: $5/₹399 for 10 clients, Agency: $12/₹999 for 50, Agency Plus: $20/₹1,699 for 100. 7-day free trial.",
+    "Meta Ads reports, performance comparisons, budget warnings, scheduled drafts. Freelancer: $5/₹399 for 10 clients, Agency: $12/₹999 for 50, Agency Plus: $20/₹1,699 for 100. 7-day free trial.",
   path: "/pricing",
 });
 
@@ -51,7 +51,7 @@ export default async function PricingPage() {
         </p>
 
         <p className="mx-auto mt-4 max-w-2xl text-center text-sm leading-relaxed text-ink-secondary">
-          Every paid plan includes Meta reports, performance comparisons, budget alerts, GA4 and scheduled drafts.
+          Every paid plan includes Meta reports, performance comparisons, budget alerts and scheduled drafts. Google and TikTok reporting are coming soon.
           Choose by client count. Review every draft before sending.
           Custom templates and creative reporting are in Beta.
         </p>

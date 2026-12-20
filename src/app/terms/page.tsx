@@ -101,7 +101,7 @@ export default async function TermsPage() {
           <h2 className="mb-2 text-lg font-medium text-white">6. Third-party services</h2>
           <p>
             The Service relies on third-party infrastructure providers, including
-            Vercel, Supabase, Google, Anthropic, and Google Gemini. Your use of the Service
+            Hostinger, Vercel Blob, Supabase, Google, Anthropic, and Google Gemini. Your use of the Service
             is also subject to those providers&apos; own terms where applicable.
           </p>
         </section>

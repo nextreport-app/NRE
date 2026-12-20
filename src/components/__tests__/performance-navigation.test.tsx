@@ -30,18 +30,18 @@ describe("client performance discovery", () => {
     expect(html).not.toContain("Client tasks");
     expect(html).toContain('href="/performance/social?client=client-1"');
   });
-  it.each(["meta", "website", "seo"] as const)("keeps the client when switching from %s", current => {
+  it.each(["meta", "social"] as const)("keeps the client when switching from %s", current => {
     const html = renderToStaticMarkup(<OverviewNavigation current={current} clientId="client&one" />);
     expect(html).toContain('href="/performance/social?client=client%26one"');
     expect(html).toContain('href="/performance/meta-ads?client=client%26one"');
-    expect(html).toContain('href="/performance/google-analytics?client=client%26one"');
-    expect(html).toContain('href="/performance/search-console?client=client%26one"');
+    expect(html).not.toContain('href="/performance/google-analytics');
+    expect(html).not.toContain('href="/performance/search-console');
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
   });
   it("keeps portfolio navigation unscoped and names the header link Performance", () => {
     const html = renderToStaticMarkup(<OverviewNavigation current="meta" />);
     expect(html).toContain('href="/performance/meta-ads"');
-    expect(html).toContain('href="/performance/google-analytics"');
+    expect(html).not.toContain('href="/performance/google-analytics"');
     expect(dashboardCopy("en").navOverview).toBe("Performance");
   });
 });

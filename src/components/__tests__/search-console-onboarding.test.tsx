@@ -40,16 +40,16 @@ beforeEach(() => {
   m.user.mockResolvedValue({ id: "owner", emailVerified: new Date() });
   m.capacity.mockResolvedValue({ activeClientCount: 0 });
 });
-it("continues SEO onboarding to site setup without presenting a report template", async () => {
+it("routes a retired SEO onboarding link into normal Meta client setup", async () => {
   const html = renderToStaticMarkup(
     await NewClientPage({
       searchParams: Promise.resolve({ task: "search-console" }),
     }),
   );
-  expect(html).toContain('data-task="search-console"');
-  expect(html).toContain('data-template="false"');
-  expect(html).toContain("Create client &amp; choose site");
-  expect(html).toContain("No report import is needed");
+  expect(html).toContain('data-task="report"');
+  expect(html).toContain('data-template="true"');
+  expect(html).not.toContain("Create client &amp; choose site");
+  expect(html).not.toContain("connect Google Search Console");
 });
 it("preserves normal report creation and ignores arbitrary destination strings", async () => {
   const html = renderToStaticMarkup(

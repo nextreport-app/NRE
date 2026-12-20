@@ -68,7 +68,6 @@ export default async function ReportsPage({
     "HISTORICAL",
     "CREATIVE",
     "BREAKDOWN",
-    "WEBSITE",
     "QUARTER",
     "YTD",
   ] as const;

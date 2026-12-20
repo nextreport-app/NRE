@@ -1,3 +1,4 @@
+import { DEFERRED_LAUNCH_NOTICE, isActiveReportPlatform } from "@/lib/meta-launch-scope";
 import { readReportDesignSelection } from "@/lib/nre/report-design-selection";
 import {buildMetaContentPresentation} from "@/lib/nre/meta-report-content/data";
 import { metaApiSelectionCoverageError } from "@/lib/nre/meta-api-selection-coverage";
@@ -141,6 +142,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   if (reportType === "PREVIOUS_MONTH_SUMMARY") {
     const platform = platformOverride ?? "META";
+    if (!isActiveReportPlatform(platform)) return NextResponse.json({ error: DEFERRED_LAUNCH_NOTICE, code: "REPORTING_COMING_SOON" }, { status: 503 });
     if (!client.previousMonthDataUrl) {
       return NextResponse.json({ error: "This client has no Previous Month Data on file." }, { status: 400 });
     }
@@ -214,6 +216,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (apiCoverageError) return NextResponse.json({ valid: false, error: apiCoverageError, errors: [{ field: "dateSelection", message: apiCoverageError }], warnings: [] }, { status: 400 });
   alignCsvReportFormData(formData, mtdParsed.rows, client.timezone);
   const platform = mtdParsed.platform;
+    if (!isActiveReportPlatform(platform)) return NextResponse.json({ error: DEFERRED_LAUNCH_NOTICE, code: "REPORTING_COMING_SOON" }, { status: 503 });
   if(mtdParsed.metaReportContent?.sourceOnly && !["WEEKLY","MONTHLY","HISTORICAL"].includes(reportType ?? "WEEKLY")) return NextResponse.json({error:"Audience-only imports support Weekly and Monthly reports. For Compare or Daily, start with an unsegmented daily CSV."},{status:400});
 
   if (reportType === "COMPARISON") {

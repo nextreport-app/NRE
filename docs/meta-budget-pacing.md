@@ -4,7 +4,7 @@ No migration or new credentials are needed. Existing positive `Client.monthlyBud
 
 ## Workflow
 
-In Client settings → Budget & pacing, connect a Meta ad account, select Sync budgets & spend to preview the plan without enabling alerts. Enable monitoring/email alerts for background checks and notifications. Automatic mode needs no typed amount. A server cron already configured in vercel.json scans enabled accounts daily even when the page is closed. The endpoint also supports an authenticated external scheduler for more frequent checks, subject to existing rate limits; do not imply hourly monitoring on the current daily Vercel schedule. Existing five-minute leases/cooldowns and ownership/provider guards remain in force.
+In Client settings → Budget & pacing, connect a Meta ad account, select Sync budgets & spend to preview the plan without enabling alerts. Enable monitoring/email alerts for background checks and notifications. Automatic mode needs no typed amount. The Hostinger monitoring timer scans enabled accounts hourly, even when the page is closed. The endpoint retains authenticated scheduler access and existing rate limits. Existing five-minute leases/cooldowns and ownership/provider guards remain in force.
 
 Campaign and ad-set budget settings are read with ads_read, never modified. Campaign budgets take precedence over child ad-set budgets. Otherwise only active ad-set budgets under active campaigns contribute. Currency, timezone and account ownership must match. Cursor pagination remains account-scoped and rejects malformed or incomplete responses. Amounts are decoded using the currency's minor-unit exponent; currencies other than zero/two fractional digits require an approved target.
 

@@ -3,8 +3,6 @@ import { normalizedTaskReportType } from "../report-reminders/completion-matchin
 import type { MetaReportSelection } from "../nre/meta-report-content/selection";
 export const ROUTINE_SOURCES = [
   { value: "META", label: "Meta Ads" },
-  { value: "GA4", label: "Website · GA4" },
-  { value: "SEARCH_CONSOLE", label: "Google Search Console" },
 ] as const;
 export const META_ROUTINE_TYPES = [
   { value: "WEEKLY", label: "Weekly overview" },
@@ -15,8 +13,7 @@ export const META_ROUTINE_TYPES = [
   { value: "CREATIVE", label: "Creative performance" },
 ] as const;
 export function routineAvailable(source: string, type: string) {
-  if (source === "GA4" || source === "SEARCH_CONSOLE")
-    return type === "WEBSITE";
+  if (source !== "META") return false;
   return (
     source === "META" &&
     (isLaunchReportTypeEnabled(type) ||

@@ -1,3 +1,4 @@
+import { isDeferredReportingPath, DEFERRED_LAUNCH_NOTICE } from "@/lib/meta-launch-scope";
 import { oauthAppOrigin } from "@/lib/app-base-url";
 import { safeAuthRedirect } from "@/lib/safe-auth-redirect";
 import NextAuth from "next-auth";
@@ -39,6 +40,10 @@ const { auth } = NextAuth(authConfig);
 
 export default auth((req) => {
   const { pathname } = req.nextUrl;
+
+  if (isDeferredReportingPath(pathname)) {
+    return NextResponse.json({ error: DEFERRED_LAUNCH_NOTICE, code: "REPORTING_COMING_SOON" }, { status: 503 });
+  }
 
   // Crawlers must receive XML/text — never redirect sitemap or robots to login.
   if (pathname === "/sitemap.xml" || pathname === "/robots.txt") {

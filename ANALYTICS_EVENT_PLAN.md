@@ -33,7 +33,7 @@ Billing currency and CSV/report currency are separate: a customer may pay in USD
 
 ## Google account settings requiring an owner
 
-1. Confirm the production Measurement ID and correct web stream at `https://nextreport.in`; inspect tag history for any separately installed GTM container.
+1. Confirm the production Measurement ID and correct web stream at `https://nextreport.net`; inspect tag history for any separately installed GTM container.
 2. Review Enhanced Measurement: page loads/history, forms, outbound links, file downloads and site search. Choose automatic or manual page_view, not both. Validate single events on initial load, public SPA navigation, reload and back/forward.
 3. Check **no private URL/token/query payload** leaves the browser, including an immediate public→private transition, consent withdrawal and enhanced automatic events. Use GA redaction/query settings where available; disable unsafe automatic options. This is a release-readiness follow-up, not a claimed pass.
 4. Audit Realtime/DebugView with approved synthetic data; verify denied visitors emit no analytics requests before acceptance. Include cookie/storage-blocked and cross-tab consent cases.
@@ -44,7 +44,7 @@ Billing currency and CSV/report currency are separate: a customer may pay in USD
 
 ## Search Console hand-off
 
-Prefer a Domain property for `nextreport.in` where DNS ownership is available; otherwise use the exact HTTPS URL-prefix property. Optional `GOOGLE_SITE_VERIFICATION` metadata is supported, but a configured token is not confirmation. After deployment, submit `https://nextreport.in/sitemap.xml`, inspect the primary landing pages, and review indexing/crawl/security/manual-action/CWV reports. Google determines indexing, rankings and sitelinks; none can be certified from a passing local test.
+Prefer a Domain property for `nextreport.net` where DNS ownership is available; otherwise use the exact HTTPS URL-prefix property. Optional `GOOGLE_SITE_VERIFICATION` metadata is supported, but a configured token is not confirmation. After deployment, submit `https://nextreport.net/sitemap.xml`, inspect the primary landing pages, and review indexing/crawl/security/manual-action/CWV reports. Google determines indexing, rankings and sitelinks; none can be certified from a passing local test.
 
 
 ## 23 November 2026 follow-up: tracking and empty dashboards

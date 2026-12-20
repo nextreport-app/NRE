@@ -11,7 +11,7 @@ import urllib.request
 
 HASHES = {
   "hostinger-backup.py": {
-    "sha256": "6daba3541437b5b118b8d484ffb9f957d41f28b974625736b809933ea56406e1",
+    "sha256": "d13848551952432ab35521a2b951913a090fcc35c2e7aaeb1c82410ed5933547",
     "target": "backup.py"
   },
   "hostinger-backup-crypto.cjs": {

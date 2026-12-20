@@ -2,8 +2,7 @@
  * Enqueue async report generation — production uses an internal HTTP worker;
  * local dev without CRON_SECRET runs inline.
  *
- * On Vercel, an un-awaited fetch is not guaranteed to run once the route
- * returns — scheduleReportGenerationJob uses Next.js after() so the worker
+ * scheduleReportGenerationJob uses Next.js after() so the worker
  * request is kept alive until it is dispatched.
  *
  * This module must not statically import PPTX render code (Function Storage).
@@ -24,10 +23,10 @@ function internalBaseUrl(): string {
     }
     return url.origin;
   }
+  const authUrl = (process.env.NEXTAUTH_URL ?? process.env.AUTH_URL)?.trim();
+  if (authUrl) return authUrl.replace(/\/$/, "");
   const vercel = process.env.VERCEL_URL?.trim();
   if (vercel) return vercel.startsWith("http") ? vercel : `https://${vercel}`;
-  const authUrl = process.env.NEXTAUTH_URL?.trim();
-  if (authUrl) return authUrl.replace(/\/$/, "");
   return "http://localhost:3000";
 }
 

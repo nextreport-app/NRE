@@ -82,7 +82,7 @@ def main():
             bundle = Path(scratch) / 'backup.tar'
             with tarfile.open(bundle, 'w') as archive:
                 archive.add(dump, arcname='database.dump')
-                paths = [CONTROL / 'production.hostinger.env', Path('/etc/nginx/sites-available/nextreport'), Path('/etc/ssl/nextreport'), Path('/etc/systemd/system/nextreport.service'), Path('/etc/systemd/system/nextreport.service.d')]
+                paths = [CONTROL / 'production.hostinger.env', Path('/etc/nginx/sites-available/nextreport'), Path('/etc/ssl/nextreport'), Path('/etc/nginx/sites-available/nextreport-net'), Path('/etc/ssl/nextreport-net'), Path('/etc/systemd/system/nextreport.service'), Path('/etc/systemd/system/nextreport.service.d')]
                 paths += list(Path('/etc/systemd/system').glob('nextreport-*.service')) + list(Path('/etc/systemd/system').glob('nextreport-*.timer'))
                 for path in paths:
                     if path.exists():

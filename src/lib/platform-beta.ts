@@ -18,8 +18,8 @@ export function isPlatformBeta(platform: PlatformBetaId): boolean {
 /** Short line for cards and compact UI. */
 export function platformBetaCardNote(platform: PlatformBetaId): string | null {
   if (!isPlatformBeta(platform)) return null;
-  return "Connection management is available for testing. Report generation remains hidden until platform testing is complete.";
+  return "Reporting is coming soon.";
 }
 
 /** Full notice for wizard and settings panels. */
-export const PLATFORM_BETA_NOTICE = `Meta Ads CSV upload and API sync are live. ${LAUNCHING_SOON_PLATFORMS_LABEL} reporting is coming soon; their connection settings remain available for setup.`;
+export const PLATFORM_BETA_NOTICE = `Meta Ads CSV upload and API sync are live. ${LAUNCHING_SOON_PLATFORMS_LABEL} are coming soon.`;

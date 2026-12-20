@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isIndiaCountryCode, shouldShowTikTokToVisitor } from "../visitor-geo";
+import { isIndiaCountryCode, shouldShowTikTokToVisitor, visitorCountryCodeFromHeaders } from "../visitor-geo";
 
 describe("visitor geo", () => {
   it("detects India country code", () => {
@@ -15,4 +15,11 @@ describe("visitor geo", () => {
     expect(shouldShowTikTokToVisitor(null)).toBe(true);
     expect(shouldShowTikTokToVisitor(undefined)).toBe(true);
   });
+});
+
+it('uses Cloudflare country before legacy hosting headers', () => {
+ expect(visitorCountryCodeFromHeaders(new Headers({'cf-ipcountry':'IN','x-vercel-ip-country':'US'}))).toBe('IN');
+ expect(visitorCountryCodeFromHeaders(new Headers({'x-vercel-ip-country':'GB'}))).toBe('GB');
+ expect(visitorCountryCodeFromHeaders(new Headers({'cf-ipcountry':'XX','x-vercel-ip-country':'IN'}))).toBeNull();
+ expect(visitorCountryCodeFromHeaders(new Headers({'cf-ipcountry':'invalid'}))).toBeNull();
 });

@@ -1,3 +1,5 @@
+> Historical audit evidence. Original domains and observations below are preserved, not current deployment settings. Production is https://nextreport.net on Hostinger; see docs/domain-migration/nextreport-net.md for cutover status.
+
 # Technical SEO, performance, analytics and reporting audit
 
 Audit date: **4 November 2026 (Asia/Calcutta)**. Baseline: `4545484`. Work is on `fix/seo-performance-reporting`; **not deployed**.

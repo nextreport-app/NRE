@@ -1,3 +1,4 @@
+import { DEFERRED_LAUNCH_NOTICE, isActiveReportPlatform } from "@/lib/meta-launch-scope";
 import {verifyMetaContentTotals,mergeMetaVerification} from "@/lib/nre/meta-report-content/verification";
 import {buildMetaContentPresentation} from "@/lib/nre/meta-report-content/data";
 import { metaApiSelectionCoverageError } from "@/lib/nre/meta-api-selection-coverage";
@@ -89,6 +90,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (apiCoverageError) return NextResponse.json({ valid: false, error: apiCoverageError, errors: [{ field: "dateSelection", message: apiCoverageError }], warnings: [] }, { status: 400 });
   alignCsvReportFormData(formData, mtdParsed.rows, client.timezone);
   const platform = mtdParsed.platform;
+    if (!isActiveReportPlatform(platform)) return NextResponse.json({ error: DEFERRED_LAUNCH_NOTICE, code: "REPORTING_COMING_SOON" }, { status: 503 });
   const parsedReportType = formData ? parseJsonFormField(formData, "reportType", reportTypeSchema) : undefined;
   if(mtdParsed.metaReportContent?.sourceOnly && parsedReportType && !["WEEKLY","MONTHLY","HISTORICAL"].includes(parsedReportType)) return NextResponse.json({valid:false,error:"Audience-only imports support Weekly and Monthly reports. For Compare or Daily, start with an unsegmented daily CSV."},{status:400});
   const validation = validateMtdDailyCsv(mtdParsed.colMap, mtdParsed.rows, undefined, mtdParsed.headers, platform, undefined, parsedReportType);

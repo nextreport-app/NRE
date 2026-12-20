@@ -5,7 +5,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { usePerformanceSearch } from "@/hooks/use-performance-navigation";
 import {
-  performanceDestinations,
+  activePerformanceDestinations as performanceDestinations,
   performanceHref,
   safePerformanceHref,
 } from "@/lib/performance-navigation";

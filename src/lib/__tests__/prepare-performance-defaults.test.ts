@@ -18,7 +18,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   jobs.meta.mockResolvedValue([]);
 });
-it("prepares only connected sources with Meta 7 days and GA4/Search 30 days", async () => {
+it("prepares connected Meta sources only and leaves deferred Google sources untouched", async () => {
   await preparePerformanceDefaults("owner", [
     { id: "meta", accountName: "M", metaAdAccountId: "act_1" },
     {
@@ -38,21 +38,16 @@ it("prepares only connected sources with Meta 7 days and GA4/Search 30 days", as
   );
   expect(jobs.budget).toHaveBeenCalledExactlyOnceWith("owner", "meta");
   expect(jobs.sections).toHaveBeenCalledExactlyOnceWith("owner", "meta", []);
-  expect(jobs.range.mock.calls).toEqual([
-    ["owner", "website", "google", { days: 30 }],
-    ["owner", "search", "google", { days: 30 }],
-  ]);
+  expect(jobs.range).not.toHaveBeenCalled();
 });
 it("one unavailable provider does not prevent other accounts from preparing", async () => {
-  jobs.meta.mockRejectedValue(Error("Reconnect"));
+  jobs.meta.mockRejectedValueOnce(Error("Reconnect"));
   await expect(
     preparePerformanceDefaults("owner", [
       { id: "bad", accountName: "B", metaAdAccountId: "act_1" },
-      { id: "good", accountName: "G", ga4PropertyId: "123" },
+      { id: "good", accountName: "G", metaAdAccountId: "act_2", ga4PropertyId: "123" },
     ]),
   ).resolves.toBeUndefined();
-  expect(jobs.range).toHaveBeenCalledWith("owner", "website", "good", {
-    days: 30,
-  });
-  expect(jobs.sections).not.toHaveBeenCalled();
+  expect(jobs.range).not.toHaveBeenCalled();
+  expect(jobs.sections).toHaveBeenCalledExactlyOnceWith("owner", "good", []);
 });

@@ -27,9 +27,9 @@ import { TestimonialsSection } from "@/components/home/testimonials-section";
 import { TryNextReportCtaSection } from "@/components/home/try-next-report-cta-section";
 
 export const metadata = pageMetadata({
-  title: "Meta Ads Reporting, Budget Alerts & GA4 Overview",
+  title: "Meta Ads Reporting & Budget Alerts",
   description:
-    "Branded Meta Ads reports from API sync or CSV, campaign performance comparisons, budget pacing alerts, scheduled drafts and a separate GA4 website dashboard. 7-day free trial.",
+    "Branded Meta Ads reports from API sync or CSV, campaign performance comparisons, budget pacing alerts, scheduled drafts. 7-day free trial.",
   path: "/",
   keywords: [
     "meta ads weekly report template automation",

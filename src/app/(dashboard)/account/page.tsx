@@ -1,7 +1,6 @@
 import { AccountAppearance } from "@/components/account-appearance";
 import { AccountReportTemplate } from "@/components/account-report-template";
 import { TemplateConversionWorkspace } from "@/components/template-conversion-workspace";
-import { getVisitorCountryCode, isIndiaCountryCode } from "@/lib/visitor-geo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
@@ -16,15 +15,11 @@ import { getPlanDisplayName } from "@/lib/plan-labels";
 import { normalizeReportBrandingMode } from "@/lib/report-branding";
 import { GoogleDriveSettings } from "@/components/google-drive-settings";
 import { MetaAdsSettings } from "@/components/meta-ads-settings";
-import { GoogleAdsSettings } from "@/components/google-ads-settings";
 import { IntegrationSettings } from "@/components/integration-settings";
 import { getSubscriptionStatus, isAdminEmail } from "@/lib/subscription";
 import {
-  isGoogleAdsApiConfigured,
   isMetaApiConfigured,
-  isTikTokApiConfigured,
 } from "@/lib/integrations-config";
-import { TikTokAdsSettings } from "@/components/tiktok-ads-settings";
 
 function SectionHeading({
   children,
@@ -103,17 +98,8 @@ export default async function AccountSettingsPage({
     google_drive_error,
     meta_ads_connected,
     meta_ads_error,
-    google_ads_connected,
-    google_ads_error,
-    tiktok_ads_connected,
-    tiktok_ads_error,
   } = params;
   const metaConfigured = isMetaApiConfigured();
-  const googleAdsConfigured = isGoogleAdsApiConfigured();
-  const tiktokRegionRestricted = isIndiaCountryCode(
-    await getVisitorCountryCode(),
-  );
-  const tiktokConfigured = isTikTokApiConfigured();
 
   const status = getSubscriptionStatus(user);
   const retentionOptions = allowedReportRetentionOptions(status.planId);
@@ -180,24 +166,11 @@ export default async function AccountSettingsPage({
           Password &amp; account access →
         </Link>
       </section>
-      {(params.ga4_connected ||
-        params.ga4_error ||
-        params.gsc_connected ||
-        params.gsc_error) && (
-        <p role="status" className="mb-4 text-sm text-dash-ink-secondary">
-          Manage analytics and Search Console connections in the relevant
-          client’s settings.{" "}
-          <Link href="/clients" className="text-dash-accent underline">
-            Open My Clients
-          </Link>
-        </p>
-      )}
       <section id="appearance" className="scroll-mt-6"><SectionHeading>Appearance</SectionHeading><AccountAppearance/></section>
       <section id="client-connections" className="mb-10 scroll-mt-6">
         <SectionHeading>Connections for individual clients</SectionHeading>
         <p className="text-sm text-dash-ink-secondary">
-          Manage Meta accounts, GA4 properties, Search Console sites and Drive
-          folders in each client’s settings.
+          Manage Meta accounts and Google Drive export folders in each client’s settings.
         </p>
         <Link
           href="/clients"
@@ -280,37 +253,7 @@ export default async function AccountSettingsPage({
         />
       </section>
 
-      <section id="other-platform-connections" className="mb-10 scroll-mt-6">
-        <SectionHeading>Other platform connections</SectionHeading>
-        <p className="mt-2 text-[13px] text-dash-ink-secondary">
-          For testing only. These platforms are not included in the current Meta
-          Ads reporting launch.
-        </p>
-        <div className="mt-6 space-y-6">
-          <section className="space-y-3">
-            <SectionHeading nested>Google Ads</SectionHeading>
-            <GoogleAdsSettings
-              initialConnectedEmail={user.googleAdsConnectedEmail}
-              initialConnected={user.googleAdsEnabled}
-              justConnected={google_ads_connected === "1"}
-              connectError={google_ads_error ?? null}
-              googleAdsConfigured={googleAdsConfigured}
-            />
-          </section>
-
-          {!tiktokRegionRestricted && <section className="space-y-3 border-t border-dash-border pt-6">
-            <SectionHeading nested>TikTok Ads</SectionHeading>
-            <TikTokAdsSettings
-              initialConnectedName={user.tiktokConnectedName}
-              initialConnected={user.tiktokAdsEnabled}
-              justConnected={tiktok_ads_connected === "1"}
-              connectError={tiktok_ads_error ?? null}
-              regionRestricted={tiktokRegionRestricted}
-              tiktokConfigured={tiktokConfigured}
-            />
-          </section>}
-        </div>
-      </section>
+      <p className="mb-10 text-sm text-dash-ink-secondary">Google and TikTok reporting — coming soon.</p>
 
       <section id="automations" className="mb-10 scroll-mt-6">
         <SectionHeading>Report notifications &amp; automations</SectionHeading>

@@ -1,3 +1,5 @@
+> Historical audit evidence. Original domains and observations below are preserved, not current deployment settings. Production is https://nextreport.net on Hostinger; see docs/domain-migration/nextreport-net.md for cutover status.
+
 # NextReport product review and cautious engineering plan
 
 26 October 2026 (IST). The founder reports **no outside agencies have tried or paid yet**. This is a pre-validation product, despite substantial implementation work.

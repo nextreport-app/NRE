@@ -49,7 +49,7 @@ No cache purge, database cleanup or migration is needed for pricing. No external
 
 ## 3. Webhooks and verification
 
-Keep the existing webhook URL `https://nextreport.in/api/payments/webhook` and secret. Verify these events remain enabled:
+Keep the existing webhook URL `https://nextreport.net/api/payments/webhook` and secret. Verify these events remain enabled:
 
 - `payment.captured`
 - `subscription.authenticated`
@@ -90,7 +90,7 @@ not monthly recurring revenue; annual charges are shown as annual. Older payment
 without the new alert intent show “Not tracked (earlier payment)”. This page reads the
 existing ledger and requires no migration or backfill.
 
-New confirmed payment notifications go directly to `nextreport.in@gmail.com` by default.
+New confirmed payment notifications go directly to `nextreport.net@gmail.com` by default.
 Optionally override `SUBSCRIPTION_NOTIFY_EMAILS` with comma-separated recipients. This
 is separate from legacy `BILLING_NOTIFY_EMAILS`. Existing `RESEND_API_KEY`, verified
 sending domain and Razorpay webhook configuration must work in the deployed environment.

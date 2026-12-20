@@ -1,3 +1,4 @@
+import { DEFERRED_LAUNCH_NOTICE, isActiveReportPlatform } from "@/lib/meta-launch-scope";
 import { needsMetaCustomConversionCatalog } from "@/lib/nre/meta-custom-conversion-labels";
 import {standaloneMetaRange} from "@/lib/nre/meta-report-content/range";
 import {metaReportSelectionSchema,metaReportOptions,assertMetaReportSource} from "@/lib/nre/meta-report-content/selection";
@@ -92,6 +93,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const platformOverride = formData ? parseJsonFormField(formData, "platform", platformSchema) : undefined;
     const detectedPlatform = detectPlatform(headers);
     const platform = platformOverride ?? detectedPlatform;
+    if (!isActiveReportPlatform(platform)) return NextResponse.json({ error: DEFERRED_LAUNCH_NOTICE, code: "REPORTING_COMING_SOON" }, { status: 503 });
 
     let mtdParsed = parseMtdCsvForAdPlatform(mtdDailyBuffer, platform);
     const reportSelection=formData?parseJsonFormField(formData,"reportSelection",metaReportSelectionSchema):undefined;

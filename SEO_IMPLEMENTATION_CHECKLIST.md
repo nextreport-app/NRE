@@ -32,8 +32,8 @@
 
 - [ ] Review and merge the branch; approve/perform production deployment.
 - [ ] Confirm Vercel production environment/domain mapping and HTTP→HTTPS/www/trailing-slash behavior externally.
-- [ ] Open `https://nextreport.in/robots.txt` and `/sitemap.xml` unauthenticated; verify origin status, content types and canonical links after deploy.
-- [ ] Run `SEO_BASE_URL=https://nextreport.in npm run verify:seo` from permitted networking. A workspace tunnel 403 is not origin failure evidence.
+- [ ] Open `https://nextreport.net/robots.txt` and `/sitemap.xml` unauthenticated; verify origin status, content types and canonical links after deploy.
+- [ ] Run `SEO_BASE_URL=https://nextreport.net npm run verify:seo` from permitted networking. A workspace tunnel 403 is not origin failure evidence.
 - [ ] Use Rich Results Test / Schema Markup Validator. Do not promise FAQ/HowTo/software rich eligibility merely because JSON parses.
 - [ ] Configure and publish GTM-PZPXTRPH with the intended GA4 stream, consent requirements and custom page-view trigger described in ANALYTICS_EVENT_PLAN.md. Disable duplicate automatic page/form measurement.
 - [ ] Check actual GA requests, consent decline/accept/withdrawal, initial page_view and public SPA navigation in DebugView/Realtime.

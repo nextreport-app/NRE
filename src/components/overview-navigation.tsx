@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import {
-  performanceDestinations as platforms,
+  activePerformanceDestinations as platforms,
   performanceHref,
 } from "@/lib/performance-navigation";
 import { usePerformanceSearch } from "@/hooks/use-performance-navigation";

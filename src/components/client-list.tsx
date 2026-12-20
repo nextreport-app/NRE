@@ -134,7 +134,7 @@ export interface ClientListItem {
 type ClientFilter = "all" | "due" | "automation" | "issues";
 export function matchesClientFilter(client: ClientListItem, filter: ClientFilter) {
   if (filter === "automation") return !!client.nextScheduleAt;
-  if (filter === "issues") return [client.metaConnection, client.ga4Connection, client.gscConnection].includes("reconnect");
+  if (filter === "issues") return client.metaConnection === "reconnect";
   if (filter === "due") return !!client.reminder && !!client.reminderNow && ["overdue", "today", "approaching"].includes(reminderStatus(client.reminder, new Date(client.reminderNow ?? 0)).state);
   return true;
 }
@@ -204,8 +204,8 @@ function ClientCard({ client, scheduling = false }: { client: ClientListItem; sc
           <Link href={`/clients/${client.id}`} aria-label={`Client settings for ${client.accountName}`} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg px-2 py-2 text-xs font-semibold text-dash-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent"><ActionIcon kind="settings"/>Settings</Link>
         </div>
         <div className="flex flex-wrap gap-1.5" aria-label="Platform connections">
-          {([ ["Meta", client.metaConnection, client.metaAccountName], ["GA4", client.ga4Connection, client.ga4PropertyName], ["Search Console", client.gscConnection ?? "not-linked", client.gscSiteName] ] as const).map(([platform, status, name]) => status ? (
-            <Link key={platform} href={`/clients/${client.id}#${platform === "GA4" ? "website-analytics" : platform === "Search Console" ? "search-console" : "provider-meta"}`} className="nre-client-connection-link rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent"><StatusChip tone={status === "connected" ? "good" : status === "reconnect" ? "warn" : "neutral"} label={`${platform} ${status === "connected" ? "connected" : status === "reconnect" ? "reconnect" : "not linked"}`} title={status === "connected" ? name ?? `${platform} linked` : status === "reconnect" ? `Reconnect ${platform} in Client settings` : `Link ${platform} to this client`} /></Link>
+          {([ ["Meta", client.metaConnection, client.metaAccountName] ] as const).map(([platform, status, name]) => status ? (
+            <Link key={platform} href={`/clients/${client.id}#provider-meta`} className="nre-client-connection-link rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent"><StatusChip tone={status === "connected" ? "good" : status === "reconnect" ? "warn" : "neutral"} label={`${platform} ${status === "connected" ? "connected" : status === "reconnect" ? "reconnect" : "not linked"}`} title={status === "connected" ? name ?? `${platform} linked` : status === "reconnect" ? `Reconnect ${platform} in Client settings` : `Link ${platform} to this client`} /></Link>
           ) : null)}
         </div>
         {client.nextScheduleAt && <span className="inline-flex items-center gap-1.5 rounded-lg bg-dash-accent/10 px-2 py-1 text-xs font-semibold text-dash-accent"><ActionIcon kind="calendar"/>Report automation active</span>}

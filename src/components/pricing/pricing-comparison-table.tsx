@@ -24,7 +24,7 @@ export function PricingComparisonTable() {
     ],
     [copy.metaReporting, ...Array(3).fill(copy.included)],
     ["Meta performance overview & budget warnings", ...Array(3).fill(copy.included)],
-    ["GA4 website dashboard (separate connection)", ...Array(3).fill(copy.included)],
+    ["Google and TikTok reporting", ...Array(3).fill("Coming soon")],
     ["Scheduled Meta drafts & review inbox", ...Array(3).fill(copy.included)],
     ["Compatible agency template upload", ...Array(3).fill("Beta")],
     [copy.whiteLabel, ...Array(3).fill(copy.included)],

@@ -133,7 +133,7 @@ export default async function ClientDetailPage({
       </div>
 
       {connectionFailed && <p role="alert" className="mb-4 rounded-xl border border-dash-border p-4 text-sm text-dash-ink">Connection was not completed. Try connecting again and choose the login that has access to this client.</p>}
-      {connectionSaved && <p role="status" className="mb-4 rounded-xl border border-dash-border p-4 text-sm text-dash-ink">{connectionParams.gsc_connected === "1" ? "Search Console connected. Choose the site that belongs to this client below, then open SEO performance." : "Client connection saved. Choose its ad account, GA4 property or Drive folder before loading data or exporting."}</p>}
+      {connectionSaved && <p role="status" className="mb-4 rounded-xl border border-dash-border p-4 text-sm text-dash-ink">{connectionParams.gsc_connected === "1" ? "Search Console connected. Choose the site that belongs to this client below, then open SEO performance." : "Client connection saved. Choose its Meta ad account or Drive folder before loading data or exporting."}</p>}
       <WizardReturnBanner clientId={client.id} returnTo={returnTo} />
 
       <div className="space-y-4">

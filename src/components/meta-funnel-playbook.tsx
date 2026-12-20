@@ -68,7 +68,7 @@ export function MetaFunnelPlaybook() {
         <strong>Also plan for measurement and retention.</strong> Confirm event
         quality, consent, attribution windows, conversion lag, margins or
         qualified-lead value, sales follow-up and repeat-purchase behavior. Do
-        not sum attributed conversions across Meta and GA4. Audience membership
+        not sum attributed conversions across different attribution systems. Audience membership
         and lookalike availability depend on Meta eligibility and the data you
         are entitled to use. A simpler consolidated structure may be a better
         control than three separate funnel campaigns.

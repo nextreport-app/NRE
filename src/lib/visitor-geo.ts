@@ -2,7 +2,10 @@ import { headers } from "next/headers";
 
 /** ISO 3166-1 alpha-2 country code from the configured edge proxy (e.g. IN, US). */
 export async function getVisitorCountryCode(): Promise<string | null> {
-  const h = await headers();
+  return visitorCountryCodeFromHeaders(await headers());
+}
+
+export function visitorCountryCodeFromHeaders(h: Pick<Headers, "get">): string | null {
   const code = (h.get("cf-ipcountry") ?? h.get("x-vercel-ip-country"))?.trim().toUpperCase();
   return code && /^[A-Z]{2}$/.test(code) && code !== "XX" ? code : null;
 }

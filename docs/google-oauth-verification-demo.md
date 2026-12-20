@@ -1,3 +1,5 @@
+> Google and TikTok reporting are deferred for the Meta-only launch. Retained implementation/setup notes do not indicate public availability. Google sign-in and Drive export remain available.
+
 # Google OAuth verification — recording guide
 
 Updated 27 October 2026. Google signup/login is public and requests only `openid profile email`. The owner confirmed a previously unused Google account successfully created a NextReport account through the login screen. That combined signup/sign-in behavior is intentional. It does not grant Ads, Analytics, Gmail inbox or Drive access.
@@ -73,7 +75,7 @@ This section alone is insufficient for the pending Ads/GA4 review.
 
 Use only once the described functionality is demonstrably working. Add a separate explanation if Drive is in scope.
 
-> NextReport creates marketing reports from user-selected accounts and dates. Google sign-in uses only basic identity scopes. Google Ads is an optional, separate connection using https://www.googleapis.com/auth/adwords to list accessible customer accounts and read campaign/ad-group performance via Google Ads API reporting queries. Google Ads does not provide a narrower read-only OAuth reporting scope; our implementation performs no mutate operations. GA4 is a separate optional connection using https://www.googleapis.com/auth/analytics.readonly to list accessible properties through Analytics Admin API and read website performance through Analytics Data API runReport. Users select a property and dates, preview metrics, and generate a report. CSV upload requires neither API permission. Tokens are stored server-side; users can disconnect connections. Privacy: https://nextreport.in/privacy.
+> NextReport creates marketing reports from user-selected accounts and dates. Google sign-in uses only basic identity scopes. Google Ads is an optional, separate connection using https://www.googleapis.com/auth/adwords to list accessible customer accounts and read campaign/ad-group performance via Google Ads API reporting queries. Google Ads does not provide a narrower read-only OAuth reporting scope; our implementation performs no mutate operations. GA4 is a separate optional connection using https://www.googleapis.com/auth/analytics.readonly to list accessible properties through Analytics Admin API and read website performance through Analytics Data API runReport. Users select a property and dates, preview metrics, and generate a report. CSV upload requires neither API permission. Tokens are stored server-side; users can disconnect connections. Privacy: https://nextreport.net/privacy.
 
 ## Reply outline
 

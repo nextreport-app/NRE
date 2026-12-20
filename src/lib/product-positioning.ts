@@ -14,7 +14,7 @@ export const SPECIALIST_TIME_SAVINGS_LINE =
   "Every automated report saves about 15–25 minutes of specialist time. At typical agency billing rates, that adds up to meaningful capacity each month — not just a shorter Friday.";
 
 export const PRODUCT_ELEVATOR_PITCH =
-  "NextReport brings branded Meta reports, account performance comparisons, budget pacing, a separate GA4 website dashboard and scheduled drafts into one agency workflow. Review the numbers and summaries, then share PowerPoint, Slides or a browser link.";
+  "NextReport brings branded Meta reports, account performance comparisons, budget pacing and scheduled drafts into one agency workflow. Review the numbers and summaries, then share PowerPoint, Slides or a browser link.";
 
 export const PRODUCT_DIFFERENTIATOR_LINE =
   "Connect Meta Ads or upload the export you already pull from Ads Manager; get the deck you would have built by hand — with AI summary — in minutes.";

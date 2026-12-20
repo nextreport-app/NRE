@@ -24,6 +24,8 @@ export const performanceDestinations = [
     description: "Search visibility and clicks",
   },
 ] as const;
+/** Only Meta-owned sources are exposed during this launch. */
+export const activePerformanceDestinations = performanceDestinations.filter(d => d.key === "meta" || d.key === "social");
 export type PerformancePeriod =
   { days: 7 | 30 } | { days: "custom"; start: string; end: string };
 const validDate = (value: string) =>
@@ -67,7 +69,7 @@ export function performanceHref(path: string, search = "", clientId?: string) {
 export function safePerformanceHref(raw: string | null) {
   if (!raw) return null;
   const [path, search = ""] = raw.split("?");
-  return performanceDestinations.some((d) => d.href === path)
+  return activePerformanceDestinations.some((d) => d.href === path)
     ? performanceHref(path, search)
     : null;
 }

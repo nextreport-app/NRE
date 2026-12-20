@@ -1,3 +1,5 @@
+> Google and TikTok reporting are deferred for the Meta-only launch. Retained implementation/setup notes do not indicate public availability. Google sign-in and Drive export remain available.
+
 # NextReport integration roadmap
 
 Last updated: September 2026

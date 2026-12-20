@@ -15,7 +15,7 @@ it("resolves the actual master theme color and materializes it on the Drive conv
     const zip = await JSZip.loadAsync(
       await preparePptxForGoogleSlides(original),
     );
-    expect(original).toEqual(originalCopy);
+    expect(original.equals(originalCopy)).toBe(true);
     const xml = await zip.file("ppt/slides/slide1.xml")!.async("string");
     expect(xml).toContain("<p:bg>");
     if (file === "dark.pptx")

@@ -47,102 +47,63 @@ user explicitly unchecked stays unchecked next time, but a brand new
 campaign that didn't exist in any previous upload defaults to selected,
 the same as every other campaign the user never excluded.
 
-Every signup gets a 7-day free trial (`User.trialEndsAt`, no card required)
-with full access. Subscribing to **Agency (Starter)** (₹999/mo, up to 10 client workspaces) or
-**Professional** (₹2,499/mo, unlimited) is handled by Razorpay Checkout —
-see `/pricing` and `/billing`, `src/lib/razorpay.ts`, and
-`src/app/api/payments/`. Every payment is re-verified server-side against
-Razorpay's HMAC-SHA256 signature before a plan changes; the frontend
-reporting success is never trusted on its own. Once a trial expires (or a
-subscription is cancelled) without an active plan, adding new clients and
-generating reports are blocked — `src/lib/subscription.ts` and
-`subscription-guard.ts` are the single source of truth for that gate, both
-in the UI (paywall screen) and re-enforced in the API routes themselves.
+## Production
 
-A plan can also change server-to-server via `src/app/api/payments/webhook/`
-(Razorpay dashboard → Settings → Webhooks), independent of the browser-side
-Checkout flow — this is the authoritative path if a user's connection drops
-right after paying. It verifies every request against
-`RAZORPAY_WEBHOOK_SECRET` (a third Razorpay secret, separate from the API
-key pair above) before trusting anything in the payload, resolves which
-user a `payment.captured` event belongs to (by `razorpayCustomerId`, then
-by `userId` in the order's notes), and derives the plan from the amount
-actually captured rather than from any client-supplied value. A
-`payment.failed` event is logged only — it never changes a plan.
+The canonical site is **https://nextreport.net**. Both `.in` hosts and
+`www.nextreport.net` forward to it with paths and queries preserved. Selected
+legacy signed machine callbacks remain directly proxied for compatibility.
 
-`/pricing` detects the visitor's currency client-side (fetching
-`ipapi.co` directly from the browser, so it sees the visitor's real IP,
-not the server's) — India shows INR/Razorpay, everywhere else shows USD
-and, since Stripe isn't wired up yet, a waitlist form instead of a real
-Subscribe button (`src/lib/currency.ts`, `components/currency-pricing.tsx`,
-`components/waitlist-form.tsx`). A manual INR/USD switcher overrides
-detection, and detection failing or timing out defaults to USD. Waitlist
-emails are saved to `WaitlistEntry` via `POST /api/waitlist` (public, no
-auth — most visitors here are anonymous); re-submitting the same email
-updates its plan/country instead of creating a duplicate row.
+The application runs on Hostinger under systemd and Nginx. PostgreSQL and
+private Vercel Blob storage remain external dependencies; moving application
+hosting did not migrate or delete stored reports. Preserve the Blob store.
+
+Subscriptions, supported currencies, current prices and workspace limits are
+defined in `src/lib/plan-pricing.ts` and the subscription modules. Razorpay
+handles payments; the signed webhook is `/api/payments/webhook`. See `/pricing`
+for the current offer rather than copying historical prices from documents.
 
 ## Local development
 
 ```bash
-npm install                # also runs `prisma generate` via postinstall
-cp .env.example .env       # fill in DATABASE_URL, AUTH_SECRET, BLOB_READ_WRITE_TOKEN
-npx prisma migrate dev     # creates tables in your local Postgres
+npm ci
+cp .env.example .env
+# Fill local-only database URLs and a development AUTH_SECRET privately.
+# Confirm DATABASE_URL and DIRECT_URL target a disposable local database.
+npx prisma migrate deploy
 npm run dev
-npm test                   # 594 tests covering the NRE engine, PPTX, AI, Drive, and billing modules
+npm test
 ```
 
-Requires a local PostgreSQL instance (or point `DATABASE_URL` at any hosted
-Postgres — Supabase, Neon, etc.). Report generation also requires
-`BLOB_READ_WRITE_TOKEN` locally (see the storage row below) — everything else
-works without it.
+Provider integrations, report storage, AI generation and email require their
+own configured credentials. Do not use production credentials for automated
+local testing. Use mocked providers or isolated test services.
 
-## Deploying to Vercel
+## Deployment and recovery
 
-### 1. Environment variables (Vercel → Project → Settings → Environment Variables)
+Push tested changes to `main` to run **Deploy to Hostinger**. Vercel application
+deployments and cron execution are retired. The Hostinger deployment guard
+refuses unapplied schema changes; prepare additive migrations with the reviewed
+operator helper before activating code that requires them.
 
-| Variable | Required | Notes |
-|---|---|---|
-| `DATABASE_URL` | Yes | Postgres connection string. If using Supabase, use the **pooled** connection string and append `?pgbouncer=true` (or use the direct connection with `sslmode=require`). |
-| `AUTH_SECRET` | Yes | Random secret for NextAuth session signing. Generate with `openssl rand -base64 32` — do **not** reuse the dev placeholder from `.env.example`. |
-| `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | Only if using "Continue with Google" (required for "Get Google Slides Link") | From a Google Cloud Console OAuth client. In that client's **Authorized redirect URIs**, add `https://<your-domain>/api/auth/callback/google` and `https://<your-domain>/api/google-drive/callback` for **every** domain the app is served on (production domain and any Vercel preview/`.vercel.app` URL still in use) — a domain missing here is the most common cause of Google sign-in failing right after the account picker. Enable **Google Drive API** in the same project. While the OAuth consent screen is in **Testing**, each tester must be listed under **Test users** or Google shows «Access blocked — has not completed verification» — see [docs/google-oauth-test-users.md](docs/google-oauth-test-users.md). Leave the env vars blank to disable Google login entirely (email/password still works; "Get Google Slides Link" will show a "Connect Google Drive" prompt with no way to complete it). |
-| `NEXTAUTH_URL` | Recommended | Your production URL, e.g. `https://nextreport.in`. After changing this (or any env var), **redeploy** — Vercel serverless functions don't pick up updated environment variables until the next deployment. |
-| `BLOB_READ_WRITE_TOKEN` | Yes | **Don't set this by hand on Vercel.** Go to the project's **Storage** tab → **Create Database** → **Blob**, then connect it to this project — Vercel injects the token automatically. Works with the store set to **private** access (the app never generates a public/signed URL — it authenticates server-side with this token on every read). There is no local-disk fallback (Vercel's serverless functions have no writable filesystem), so report generation fails without this in every environment, including local dev — run `vercel env pull .env` after connecting Blob storage to get the same token locally. |
-| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | Yes (for subscription billing) | From the Razorpay dashboard (Settings → API Keys). `.env.example` ships this repo's **test mode** key pair (`rzp_test_...`) for local/staging use — generate and switch to a **live mode** key pair before accepting real payments. `RAZORPAY_KEY_SECRET` is read server-side only (`lib/razorpay.ts`, `api/payments/verify`) and must never be duplicated into a `NEXT_PUBLIC_`-prefixed variable. |
-| `NEXT_PUBLIC_RAZORPAY_KEY_ID` | Yes (for subscription billing) | Same value as `RAZORPAY_KEY_ID` — Razorpay's key ID is a publishable identifier the Checkout script needs client-side, unlike the secret. Set both together (and both to the matching live/test pair) whenever you rotate keys, or Checkout will open under one Razorpay account while orders are created under another. |
-| `RAZORPAY_WEBHOOK_SECRET` | Yes (for subscription billing) | A **separate** secret from the key pair above — shown once when you create the webhook in the Razorpay dashboard (Settings → Webhooks → Add New Webhook, URL `https://<your-domain>/api/payments/webhook`, subscribed to at least `payment.captured` and `payment.failed`). Read server-side only (`api/payments/webhook`); left blank, the endpoint rejects every request with a 500 rather than silently accepting unverified ones. Re-copy and update this if the webhook is ever recreated — Razorpay does not let you view an existing webhook's secret again after dismissing the creation dialog. |
-| `ADMIN_EMAILS` | Optional | Comma-separated email addresses (case-insensitive) that always get full Professional access — no trial countdown, no paywall, no client limit — regardless of that account's real `planId`/`trialEndsAt`. For the product owner's own account(s) to use during testing (and beyond) without hand-editing the database. Checked in `lib/subscription.ts`'s `getSubscriptionStatus`, so it can't be bypassed by hitting an API route directly. Leave blank to disable entirely. |
-| `RESEND_API_KEY` | Yes (for the download screen's "Send Report by Email" button) | From [resend.com/api-keys](https://resend.com/api-keys). Sends from `hello@nextreport.in`, which must be added and verified as a domain in the same Resend account (Domains → Add Domain) before sends will succeed. Read server-side only (`lib/email.ts`, `api/reports/[id]/send-email`); left blank, that endpoint returns "Email sending is not configured." rather than silently failing. |
+- [Shipping and validation](docs/HOW_TO_SHIP_A_CHANGE.md)
+- [Hostinger deployment and rollback](scripts/deploy/hostinger-autodeploy.md)
+- [Encrypted backups and restore verification](scripts/deploy/hostinger-backups.md)
+- [Operations and historical migration helpers](scripts/deploy/README.md)
 
-`ANTHROPIC_API_KEY`/`GEMINI_API_KEY` (see `.env.example`) are platform-level
-environment variables, like the Razorpay keys above — one set of keys for
-every user's AI-written insights, not configured per client or per user.
+Production settings are root-private in
+`/opt/nextreport/control/production.hostinger.env`; never commit or print them.
+Canonical URLs use `https://nextreport.net`, the application sender is
+`hello@nextreport.net`, and internal notifications use the new owner inbox.
+Restart/rebuild using the deployment procedure when runtime/build settings
+change. OAuth providers must authorize their corresponding `.net` callbacks.
 
-### 2. Database migrations
+`npm run build` includes `prisma migrate deploy`. For a code-only build check
+that must not apply migrations, run `npx next build --webpack` with isolated test
+configuration. Use the service journal and error reference to investigate
+production errors; avoid disclosing credentials or customer payloads.
 
-`postinstall` only runs `prisma generate` (builds the typed client) — it does
-**not** apply migrations. Run once against your production database before
-first use, and again after any future schema changes:
-
-```bash
-DATABASE_URL="<your production URL>" npx prisma migrate deploy
-```
-
-A forgotten migration is the most common cause of a generic "This page
-couldn't load — A server error occurred" screen: Prisma queries select every
-column on a model by default, so a field that exists in the deployed code's
-schema but not yet in the actual database table (e.g. after pulling a new
-zip) makes the query fail outright. `npx prisma migrate status` (with
-`DATABASE_URL` set to the production database) shows whether any migrations
-are pending. Every page now has an `error.tsx` boundary showing an "Error
-reference" digest instead of Next.js's bare default message — pass that
-digest along when reporting a server error so it can be matched to the exact
-failure in Vercel's function logs.
-
-### 3. Deploy
-
-Push to the connected branch — Vercel builds automatically. Confirm the
-build log shows `Generated Prisma Client` (from `postinstall`) before
-`next build` starts.
+Historical SEO evidence and `reference/` source material retain original URLs
+as provenance. They are not current deployment instructions.
 
 ## Project structure
 

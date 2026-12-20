@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PerformancePageHeader } from "../performance-page-header";
-import { performanceDestinations } from "@/lib/performance-navigation";
+import { activePerformanceDestinations as performanceDestinations } from "@/lib/performance-navigation";
 it.each(performanceDestinations)(
   "keeps the $label page heading and source navigation consistent",
   ({ key, label }) => {
@@ -11,7 +11,7 @@ it.each(performanceDestinations)(
     expect(html).toContain(`>${label}</h1>`);
     expect(html).toContain("nre-performance-page-title");
     expect(html.match(/<h1/g)).toHaveLength(1);
-    expect(html.match(/class="nre-dashboard-entry"/g)).toHaveLength(4);
+    expect(html.match(/class="nre-dashboard-entry"/g)).toHaveLength(2);
     expect(html).toContain('aria-current="page"');
     for (const destination of performanceDestinations)
       expect(html).toContain(`${destination.href}?client=client-example`);

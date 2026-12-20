@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "./prisma";
 
-/** Durable fixed-window buckets: an in-memory Map cannot protect multiple Vercel instances. */
+/** Durable fixed-window buckets: an in-memory Map cannot protect multiple application workers. */
 export async function takeRateLimit(scope: string, subject: string, limit: number, windowSeconds: number): Promise<boolean> {
   const start = Math.floor(Date.now() / (windowSeconds * 1000)) * windowSeconds * 1000;
   const key = createHash("sha256").update(`${scope}:${subject}:${start}`).digest("hex");
@@ -18,10 +18,10 @@ export async function takeRateLimit(scope: string, subject: string, limit: numbe
 export function requestAddress(req: Request): string {
   // Nginx must overwrite X-Real-IP, and the app listener must remain loopback
   // only, before this explicit self-hosted option is enabled.
-  const address = process.env.VERCEL
-    ? req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim()
-    : process.env.NEXTREPORT_TRUST_NGINX === "true"
-      ? req.headers.get("x-real-ip")?.trim()
+  const address = process.env.NEXTREPORT_TRUST_NGINX === "true"
+    ? req.headers.get("x-real-ip")?.trim()
+    : process.env.VERCEL
+      ? req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim()
       : null;
   if (!process.env.VERCEL && process.env.NEXTREPORT_TRUST_NGINX !== "true") return "local";
   return address && isIP(address) ? address.toLowerCase() : "unknown";

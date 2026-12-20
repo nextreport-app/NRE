@@ -53,6 +53,7 @@ vi.mock("@/lib/auth", () => ({
 }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+    $queryRaw: async () => [],
     user: {
       findUnique: async () => state.user,
       findMany: async () => [
@@ -103,6 +104,8 @@ vi.mock("@/lib/prisma", () => ({
         },
       ],
     },
+    reportReminderCompletion: { findMany: async () => [] },
+    reportingRoutineCompletion: { findMany: async () => [] },
     reportReminder: { findMany: async () => [], findUnique: async () => null },
     reportSchedule: { findMany: async () => [] },
     agencyTemplate: { findMany: async () => [] },
@@ -254,6 +257,8 @@ it("renders workspace and public routes with safe fixtures for palette review", 
     ],
     reportSchedules: [],
     reportReminder: null,
+    reportingRoutines: [],
+    routineAutomationLinks: [],
     lastReportSentAt: new Date("2026-11-25"),
   };
   state.report = {
@@ -360,7 +365,7 @@ it("renders workspace and public routes with safe fixtures for palette review", 
     state.path = item.path;
     try {
       const props = {
-        params: Promise.resolve({ id: "client", reportId: "report" }),
+        params: Promise.resolve({ id: item.name === "wizard" ? "example-client" : "client", reportId: "report" }),
         searchParams: Promise.resolve({}),
       };
       const raw =
@@ -444,5 +449,8 @@ it("renders workspace and public routes with safe fixtures for palette review", 
     ["client-edit", "Error: redirect:/clients/client#client-settings"],
     ["dashboard-redirect", "Error: redirect:/clients"],
     ["public-download", "Error: redirect:/help/download"],
+    ["client-history", "Error: redirect:/reports?client=client"],
+    ["reminders", "Error: redirect:/reports?tab=todo&client=client"],
+    ["schedules", "Error: redirect:/reports/automation/Example%20client?client=client"],
   ]);
 });

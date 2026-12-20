@@ -1,3 +1,5 @@
+> Historical audit evidence. Original domains and observations below are preserved, not current deployment settings. Production is https://nextreport.net on Hostinger; see docs/domain-migration/nextreport-net.md for cutover status.
+
 # Wizard review and launch gate
 
 Review: 26 October 2026. PR #588 remains a draft. Passing CI is not launch approval.

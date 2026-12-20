@@ -16,7 +16,13 @@ it('does not trust forwarding headers by default',()=>{
  expect(requestAddress(request({'x-real-ip':'203.0.113.3'}))).toBe('local');
 });
 it('preserves Vercel header handling and rejects missing or invalid addresses',()=>{
- vi.stubEnv('VERCEL','1');vi.stubEnv('NEXTREPORT_TRUST_NGINX','true');
+ vi.stubEnv('VERCEL','1');vi.stubEnv('NEXTREPORT_TRUST_NGINX',undefined);
  expect(requestAddress(request({'x-vercel-forwarded-for':'203.0.113.3, 203.0.113.4','x-real-ip':'203.0.113.8'}))).toBe('203.0.113.3');
  expect(requestAddress(request({'x-vercel-forwarded-for':'garbage'}))).toBe('unknown');
+});
+
+it('prefers explicitly trusted Nginx even when an old Vercel flag remains',()=>{
+ vi.stubEnv('VERCEL','1');vi.stubEnv('NEXTREPORT_TRUST_NGINX','true');
+ expect(requestAddress(request({'x-real-ip':'203.0.113.8','x-vercel-forwarded-for':'203.0.113.3'}))).toBe('203.0.113.8');
+ expect(requestAddress(request({'x-vercel-forwarded-for':'203.0.113.3'}))).toBe('unknown');
 });

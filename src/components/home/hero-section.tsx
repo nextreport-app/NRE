@@ -109,7 +109,7 @@ export function HeroSection({ loggedIn }: { loggedIn: boolean }) {
             <div className="nre-studio-product-backplate" aria-hidden="true" />
             <div className="nre-studio-data-card">
               <span className="nre-studio-data-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m8 12 3 3 5-6" strokeLinecap="round" strokeLinejoin="round"/><circle cx="12" cy="12" r="9"/></svg></span>
-              <div><p>One connected view</p><div className="nre-studio-sources"><span>Meta Ads</span><span>GA4</span><span>Search Console</span></div></div>
+              <div><p>One connected view</p><div className="nre-studio-sources"><span>Meta Ads</span><span>Facebook</span><span>Instagram</span></div></div>
             </div>
             <SlideMockup
               campaign={home.heroMockCampaign}

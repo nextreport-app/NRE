@@ -20,7 +20,7 @@ HASHES = {
     "target": "activate-release.py"
   },
   "hostinger-wait-ready.py": {
-    "sha256": "805e7e6f6a0f807a8fca27b18ecfe17b72a391f5530e26ce8ff3bce6d48a28b3",
+    "sha256": "055c90f9de50a29b4cbf65e2807d5aed33a448850608e25d8f3eba04e44ebe71",
     "target": "wait-ready.py"
   },
   "hostinger-github-deploy-request.py": {

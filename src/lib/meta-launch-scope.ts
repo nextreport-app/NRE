@@ -38,8 +38,7 @@ export function isWizardPlatformSwitchEnabled(): boolean {
 }
 
 export function isClientPlatformConnectionVisible(key: ClientPlatformConnectionKey): boolean {
-  // GA4 setup is available for the website dashboard; GA4 report generation remains gated.
-  return key === "meta" || key === "ga4";
+  return key === "meta";
 }
 
 export function isLaunchReportTypeEnabled(reportType: string): reportType is LaunchEnabledReportType {
@@ -68,8 +67,27 @@ export const META_LAUNCH_FOOTER_BLURB =
   "Automated Meta Ads reporting for digital agencies — client-ready decks in under two minutes.";
 
 /** Public site — do not call these “live” until launch scope expands. */
-export const LAUNCHING_SOON_PLATFORMS_LABEL = "Google Ads, TikTok Ads and GA4";
+export const LAUNCHING_SOON_PLATFORMS_LABEL = "Google and TikTok reporting";
 
-export const DEFERRED_PLATFORMS_SHORT = "";
+export const DEFERRED_PLATFORMS_SHORT = "Google and TikTok reporting — coming soon.";
 
-export const DEFERRED_LAUNCH_NOTICE = "";
+export const DEFERRED_LAUNCH_NOTICE = "Meta reporting is available now. Google and TikTok reporting are coming soon.";
+
+/** Drive export and Google sign-in remain available for Meta reports. */
+export function isReportingConnectionVisible(provider: string): boolean {
+  return provider === "meta" || provider === "google-drive";
+}
+
+/** Deferred reporting endpoints stay unavailable without deleting saved connections. */
+export function isDeferredReportingPath(path: string): boolean {
+  return /^\/api\/(?:ga4|gsc|google-ads|tiktok)(?:\/|$)/.test(path)
+    || /^\/api\/clients\/[^/]+\/(?:ga4-property|gsc-site|search-console|website-overview|website-report|performance-report)(?:\/|$)/.test(path)
+    || /^\/api\/clients\/[^/]+\/connections\/(?:ga4|gsc|google-ads|tiktok)(?:\/|$)/.test(path)
+    || /^\/api\/(?:website-overview|search-console-overview)(?:\/|$)/.test(path)
+    || /^\/api\/(?:overview|performance)\/(?:website|search)(?:\/|$)/.test(path);
+}
+
+/** Runtime availability check without narrowing the retained engine union. */
+export function isActiveReportPlatform(platform: string): boolean {
+  return platform === "META";
+}

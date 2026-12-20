@@ -1,3 +1,4 @@
+import { DEFERRED_LAUNCH_NOTICE, isActiveReportPlatform } from "@/lib/meta-launch-scope";
 import { needsMetaCustomConversionCatalog } from "@/lib/nre/meta-custom-conversion-labels";
 import { buildCsvMetricHeaderProfile } from "@/lib/nre/csv-metric-evidence";
 import { enforceWizardLimits } from "@/lib/usage-rate-limit";
@@ -55,6 +56,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
     const { parsed: mtdParsed, metaAdAccountId, metaCustomConversionResultTypes: sessionCustomMap } = resolved.data;
     const platform = mtdParsed.platform;
+    if (!isActiveReportPlatform(platform)) return NextResponse.json({ error: DEFERRED_LAUNCH_NOTICE, code: "REPORTING_COMING_SOON" }, { status: 503 });
     const selectedCampaigns = formData ? parseJsonFormField(formData, "selectedCampaigns", selectedCampaignsSchema) : undefined;
 
     let metaCustomConversionResultTypes = sessionCustomMap;

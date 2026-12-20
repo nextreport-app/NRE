@@ -38,7 +38,7 @@ const STORY_SECTIONS: { heading: string; paragraphs: string[] }[] = [
     heading: "From reporting to the daily account check",
     paragraphs: [
       "The Meta overview compares periods across connected client accounts, showing campaign-specific improvements and issues worth reviewing. Budget pacing flags projected over- and underspend against the approved monthly amount, excluding tax. These are observations from the data, not claims about what caused a change.",
-      "A separate GA4 dashboard simplifies website traffic across paid, organic, direct and referral channels. Scheduled Meta drafts and a central review inbox reduce recurring preparation work while keeping approval and sending in your hands. Compatible agency design uploads are in Beta.",
+      "Scheduled Meta drafts and a central review inbox reduce recurring preparation work while keeping approval and sending in your hands. Compatible agency design uploads are in Beta.",
     ],
   },
   {

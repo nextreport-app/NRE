@@ -1,3 +1,21 @@
+# Current production operations
+
+NextReport is live at https://nextreport.net on Hostinger. The application
+hosting and canonical-domain cutovers are complete. The original migration
+instructions below are retained for provenance and rebuilding infrastructure;
+they are not a list of outstanding cutover tasks.
+
+Use [automatic deployment/rollback](hostinger-autodeploy.md) and
+[backups/restore](hostinger-backups.md) for ongoing operations. Hostinger timers
+own scheduled application work. Keep the old Vercel application/cron disabled
+and the two replaced GitHub scheduler/monitoring workflows disabled. Retain
+private Vercel Blob storage and database access. Signed legacy `.in` callbacks
+remain intentionally supported.
+
+Fresh backup installers include both domains' Nginx configuration and origin
+certificates. Historical checksum-pinned cutover scripts retain their original
+input guards; do not rerun them as an upgrade routine.
+
 # Hostinger migration helpers
 
 `hostinger-prepare.sh` is an operator-run initial preparation script for the existing Ubuntu VPS. It is not an application deployment and does not run in CI automatically.
@@ -31,7 +49,7 @@ Before activation:
 - Verify environment flags/secrets, Nginx and app health; then reload systemd and activate reviewed timers individually. Enabling report scheduling also requires `REPORT_SCHEDULER_ENABLED=true` in the runtime environment and an app restart.
 - Verify `systemctl list-timers` and journal results after activation. Do not declare migration complete until scheduled runs, reminders and delivery behavior have been observed.
 
-Still required separately: database restore rehearsal, recurring encrypted off-server backups, a reproducible GitHub-to-VPS deployment/rollback process, and verification of the candidate Razorpay webhook secret. Vercel Blob remains an external dependency until deliberately migrated with URL/reference compatibility.
+Original cutover prerequisites (subsequently completed and audited): database restore rehearsal, recurring encrypted off-server backups, a reproducible GitHub-to-VPS deployment/rollback process, and verification of the Razorpay webhook secret. Vercel Blob remains an external dependency until deliberately migrated with URL/reference compatibility.
 
 ## Hostinger completion and handoff
 

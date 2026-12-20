@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { WizardGenerateSuccessPanel } from "../ui/wizard-generate-success-panel";
 import { wizardCopy } from "@/lib/wizard-i18n";
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/hooks/use-wizard-copy", () => ({ useWizardCopy: () => wizardCopy("en") }));
 const props = {
   clientName:"Example account",clientId:"client",reportId:"report",reportTitle:"Weekly Performance Report",reportType:"WEEKLY" as const,reportTypeLabel:"Weekly overview",wizardSharePlatformLabel:"Meta Ads",slideCount:7,dateRangeLabel:"06/11/2026 – 12/11/2026",downloadUrl:"https://example.invalid/report.pptx",shareToken:"abc123",publishedAt:null,generatedAt:"2026-11-13T06:00:00Z",clientCurrency:"INR",clientTimezone:"Asia/Kolkata",clientShareMessageCopied:false,shareLinkCopied:false,onCopyClientShareMessage:vi.fn(),onCopyShareLink:vi.fn(),persistGenerateSnapshot:vi.fn(),hasGoogleDriveConnected:false,driveView:"collapsed" as const,driveSaving:false,handleSaveButtonClick:vi.fn(),rememberedFolder:null,setDriveView:vi.fn(),copied:false,driveSaveUrl:null,handleCopyLink:vi.fn(),handleGenerateAnother:vi.fn(),

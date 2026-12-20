@@ -5,7 +5,7 @@ import {
   routineWizardSetup,
   matchingRoutineSchedule,
 } from "../workflow";
-it("offers enabled Meta and separate website workflows without exposing deferred ads engines", () => {
+it("offers Meta workflows without exposing deferred reporting engines", () => {
   expect(routineAvailable("META", "CREATIVE")).toBe(true);
   expect(routineWizardSetup("CREATIVE")).toEqual({
     reportType: "WEEKLY",
@@ -15,9 +15,8 @@ it("offers enabled Meta and separate website workflows without exposing deferred
   expect(routineAvailable("TIKTOK", "WEEKLY")).toBe(false);
   expect(routineAvailable("META", "QUARTER")).toBe(false);
   expect(routinePrepareHref("client", "GOOGLE", "WEEKLY")).toBeNull();
-  expect(routinePrepareHref("client", "GA4", "WEBSITE")).toBe(
-    "/performance/google-analytics?client=client",
-  );
+  expect(routinePrepareHref("client", "GA4", "WEBSITE")).toBeNull();
+  expect(routineAvailable("SEARCH_CONSOLE", "WEBSITE")).toBe(false);
 });
 it("keeps requested report layouts distinct from their preparation frequency", () => {
   const routine = { reportPlatform: "META", reportType: "WEEKLY" };

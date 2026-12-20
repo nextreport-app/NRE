@@ -20,7 +20,7 @@ import { META_LAUNCH_HERO_BADGE } from "@/lib/meta-launch-scope";
 export const metadata: Metadata = pageMetadata({
   title: "How It Works — Meta Ads Report Wizard",
   description:
-    "Connect Meta or upload a CSV for branded reports. Compare account performance, monitor budgets, view GA4 website traffic and schedule drafts for review.",
+    "Connect Meta or upload a CSV for branded reports. Compare account performance, monitor budgets and schedule drafts for review.",
   path: "/how-it-works",
 });
 
@@ -194,7 +194,7 @@ export default async function HowItWorksPage() {
             <p className="mt-4 text-lg leading-relaxed text-ink-secondary">
               Set up a client, connect Meta or upload a CSV, then review and
               share a branded report. Keep track of performance across
-              advertising, website traffic, search and social.
+              Meta advertising and Facebook/Instagram social activity.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link
@@ -341,7 +341,7 @@ export default async function HowItWorksPage() {
                 ],
                 [
                   "Website & search",
-                  "Connect GA4 and Search Console to understand visitor activity, search clicks and visibility.",
+                  "Google and TikTok reporting are coming soon. Meta reporting is available now.",
                 ],
                 [
                   "Social performance",

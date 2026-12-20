@@ -24,9 +24,9 @@ Also confirm:
 
 - **Google Drive API** is enabled (APIs & Services → Library → “Google Drive API”).
 - **Credentials** → your Web client → **Authorized redirect URIs** include:
-  - `https://nextreport.in/api/auth/callback/google` (login)
-  - `https://nextreport.in/api/google-drive/callback` (Drive connect)
-  - Same paths for `www.nextreport.in` if you use www, plus any Vercel preview URLs you test on.
+  - `https://nextreport.net/api/auth/callback/google` (login)
+  - `https://nextreport.net/api/google-drive/callback` (Drive connect)
+  - Same paths for `www.nextreport.net` if you use www, plus any Vercel preview URLs you test on.
 
 ## “Connected ✓” but Verify API access / List properties fails (401 or refresh error)
 
@@ -45,8 +45,8 @@ The UI can still show **Connected** while tokens in the database are **stale**. 
 
 Confirm redirect URIs on the **Ads/GA4 OAuth client** (not necessarily the Drive client):
 
-- `https://nextreport.in/api/google-ads/callback`
-- `https://nextreport.in/api/ga4/callback`
+- `https://nextreport.net/api/google-ads/callback`
+- `https://nextreport.net/api/ga4/callback`
 
 ## Already signed up with Google (founder / early accounts)
 
@@ -54,7 +54,7 @@ Confirm redirect URIs on the **Ads/GA4 OAuth client** (not necessarily the Drive
 
 **Recommended (no Google approval needed):**
 
-1. Go to **Forgot password** on [nextreport.in](https://nextreport.in/forgot-password).
+1. Go to **Forgot password** on [nextreport.net](https://nextreport.net/forgot-password).
 2. Enter the same Gmail you used for Google sign-up.
 3. Open the reset link and **set a password** (this updates your existing user — same clients, reports, and admin access).
 4. Log in with **email + password**.

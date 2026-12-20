@@ -123,3 +123,12 @@ it("keeps signed-in login returns on the public host without accepting an extern
   Object.defineProperty(req,"auth",{value:{user:{id:"owner"}}});
   expect(new URL(guard(req).headers.get("location")!).origin).toBe("https://nextreport.net");
 });
+
+it.each(['/api/ga4/connect','/api/gsc/connect','/api/google-ads/connect','/api/tiktok/connect','/api/website-overview','/api/search-console-overview','/api/clients/one/performance-report','/api/clients/one/website-report/analyze'])('gates deferred reporting without invoking an external provider: %s',async path=>{
+ const result=guard(request(path));
+ expect(result.status).toBe(503);
+ expect(await result.json()).toMatchObject({code:'REPORTING_COMING_SOON'});
+});
+it.each(['/api/meta/connect','/api/google-drive/connect','/api/auth/signin/google'])('preserves Meta and account/export endpoints: %s',path=>{
+ expect(guard(request(path)).status).not.toBe(503);
+});

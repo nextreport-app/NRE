@@ -91,11 +91,11 @@ describe("onboardingProgress", () => {
 });
 
 describe("hasAnyPlatformConnection", () => {
-  it("detects any connected ad platform", () => {
+  it("counts only Meta connections for the current launch", () => {
     expect(hasAnyPlatformConnection({})).toBe(false);
     expect(hasAnyPlatformConnection({ metaConnectedUserId: "123" })).toBe(true);
-    expect(hasAnyPlatformConnection({ googleAdsEnabled: true })).toBe(true);
-    expect(hasAnyPlatformConnection({ ga4RefreshToken: "token" })).toBe(true);
-    expect(hasAnyPlatformConnection({ tiktokAdsEnabled: true })).toBe(true);
+    expect(hasAnyPlatformConnection({ googleAdsEnabled: true })).toBe(false);
+    expect(hasAnyPlatformConnection({ ga4RefreshToken: "token" })).toBe(false);
+    expect(hasAnyPlatformConnection({ tiktokAdsEnabled: true })).toBe(false);
   });
 });

@@ -1,3 +1,8 @@
+> Historical Vercel hosting investigation. Application hosting and cron work
+> have moved to Hostinger. Private Vercel Blob storage remains in use.
+> The former root cron manifest is retired; current schedules are defined by
+> `scripts/deploy/hostinger-prepare-timers.py`.
+
 # Vercel Function Storage — runbook (project-nre)
 
 Use this when Vercel emails **“100% of Function Storage (10 GB)”** or the dashboard shows high **Function Storage** on the **Hobby / free** team.

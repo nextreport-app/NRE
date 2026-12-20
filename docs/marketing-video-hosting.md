@@ -54,6 +54,6 @@ See also `docs/youtube-tutorial-script.md` and `docs/meta-walkthrough-voiceover.
 
 - Ads Manager live campaign → Ads Reporting → Create report
 - Last 30 days → breakdown **Day** → select metrics → save view → Export CSV
-- nextreport.in → dashboard → client → Generate report → Import → wizard → generate → preview / share
+- nextreport.net → dashboard → client → Generate report → Import → wizard → generate → preview / share
 
 Record at **1920×1080**, browser zoom **100%**, hide bookmarks bar, blur sensitive account names if needed.

@@ -101,3 +101,21 @@ Operator confirmed Google OAuth branding/domain updates (including removal of th
 Operator reports remaining vendor account/notification addresses updated, except Cloudflare: changing the Cloudflare account email returns an error and is deferred. Keep the old Gmail accessible for that service and existing Google-owned assets. Razorpay's remaining merchant-review requirements are also deferred. Do not label either external item resolved without confirmation.
 
 `hostinger-net-final-audit.cjs` is a root-operated read-only closure check. It reports canonical/notification settings, preserved protected values, owner ID and relationship counts, public pages and path/query redirects, unsigned callback rejection, read-only quality-token authentication, operations helpers, timers and recent verified backups. It does not run a cron job, send mail, process an authentic provider event, change DNS, delete mail routing or alter a user record. Attention results require review; passing the script does not prove the external Cloudflare email change or Razorpay merchant review is complete.
+
+## Owner-confirmed external closure (December 20, 2026)
+
+The owner confirmed Cloudflare and Razorpay account login emails were updated
+to the new Gmail, Razorpay was completed, Google Business Profile and public
+links were updated, and hello@nextreport.net is the outgoing contact identity.
+The earlier deferred Cloudflare/Razorpay notes above record historical progress.
+The root read-only audit returned 40/40 passes, including original owner ID and
+client/report preservation, callbacks, canonical settings, timers and verified
+backups. Old .in incoming email routing was intentionally removed; web redirects
+and signed legacy machine callbacks remain. Existing Google-owned assets still
+require retaining access to the original Google account.
+
+The follow-up repository audit corrects latent .in redirect configuration,
+legacy hosting copy and header precedence, backup source/pin drift and current
+operator documentation. Historical evidence and rollback scripts intentionally
+retain old domains. Application hosting is on Hostinger; private Vercel Blob
+is still a storage dependency.

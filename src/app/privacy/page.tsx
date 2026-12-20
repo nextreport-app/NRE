@@ -58,9 +58,8 @@ export default async function PrivacyPage() {
               PowerPoint reports we generate from them.
             </li>
             <li>
-              <span className="text-white">Optional third-party API keys</span> —
-              if you choose to enable AI-written insights, the Anthropic and/or Gemini API
-              keys you provide, stored against your client workspace.
+              <span className="text-white">AI insight inputs</span> —
+              report metrics and text used to generate insights when you use AI features.
             </li>
           </ul>
         </section>
@@ -72,8 +71,8 @@ export default async function PrivacyPage() {
             <li>authenticate you and keep your account secure;</li>
             <li>generate the PowerPoint reports you request from your uploaded data;</li>
             <li>
-              call the AI provider(s) you&apos;ve configured, using your own API keys,
-              to write report insights on your behalf; and
+              call the AI providers configured for the Service to write report insights
+              when you use AI features; and
             </li>
             <li>maintain and improve the reliability of the service.</li>
           </ul>
@@ -193,15 +192,15 @@ export default async function PrivacyPage() {
           <ul className="mt-2 list-inside list-disc space-y-1.5">
             <li>
               <span className="text-white">Service providers (processors)</span> — companies that
-              host and operate NextReport on our behalf, including Vercel (application hosting),
+              host and operate NextReport on our behalf, including Hostinger (application hosting),
               Supabase (PostgreSQL database), and Vercel Blob (generated report file storage).
               They process data only under our instructions to provide the service.
             </li>
             <li>
-              <span className="text-white">AI providers (optional)</span> — if you enter your own
-              Anthropic and/or Google Gemini API keys, report text you choose to send for insights
-              is transmitted directly to those providers using your keys; we do not use Google
-              sign-in data for that purpose.
+              <span className="text-white">AI providers (optional)</span> — when you use AI features,
+              relevant report metrics and text are sent to the configured providers, which may
+              include Anthropic, Groq, and Google Gemini. We do not use Google sign-in data
+              for that purpose.
             </li>
             <li>
               <span className="text-white">Legal and safety</span> — when required by applicable
@@ -267,8 +266,8 @@ export default async function PrivacyPage() {
           <p>
             Account and workspace data is stored in a PostgreSQL database hosted by
             Supabase. Generated report files are stored using Vercel Blob storage,
-            accessible only to your authenticated account. The application itself is
-            hosted on Vercel.
+            accessible through authenticated accounts and active report-sharing links you enable. The application itself is
+            hosted on Hostinger.
           </p>
         </section>
 

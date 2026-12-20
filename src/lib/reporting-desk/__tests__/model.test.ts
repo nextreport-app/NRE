@@ -41,8 +41,8 @@ it("preserves legacy monthly scope and rejects mismatched source/type", () => {
   };
   expect(reminderSettingsSchema.parse(base).reportType).toBe("MONTHLY");
   expect(
-    reminderSettingsSchema.parse({ ...base, reportPlatform: "GA4" }).reportType,
-  ).toBe("WEBSITE");
+    reminderSettingsSchema.safeParse({ ...base, reportPlatform: "GA4" }).success,
+  ).toBe(false);
   expect(
     reminderSettingsSchema.safeParse({
       ...base,

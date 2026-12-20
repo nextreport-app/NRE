@@ -74,14 +74,5 @@ export function hasAnyPlatformConnection(flags: {
   tiktokRefreshToken?: string | null;
   tiktokAdsEnabled?: boolean;
 }): boolean {
-  return (
-    !!flags.metaConnectedUserId ||
-    !!flags.metaAdsEnabled ||
-    !!flags.googleAdsRefreshToken ||
-    !!flags.googleAdsEnabled ||
-    !!flags.ga4RefreshToken ||
-    !!flags.ga4Enabled ||
-    !!flags.tiktokRefreshToken ||
-    !!flags.tiktokAdsEnabled
-  );
+  return !!flags.metaConnectedUserId || !!flags.metaAdsEnabled;
 }

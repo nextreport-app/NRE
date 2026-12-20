@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFERRED_PLATFORMS_SHORT } from "@/lib/meta-launch-scope";
 import { BrandWordmark } from "@/components/brand-wordmark";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -47,6 +48,7 @@ export function SiteChromeFooter() {
                 <BrandWordmark className="h-7 w-auto text-ink" />
               </Link>
               <p className="mt-3 max-w-xs text-sm leading-relaxed text-ink-muted">{marketing.brandTagline}</p>
+              <p className="mt-2 text-xs text-ink-muted">{DEFERRED_PLATFORMS_SHORT}</p>
               <div className="nre-footer-contact">
                 <span className="sr-only">{footer.connect}: </span>
                 <a href={`mailto:${SUPPORT_EMAIL}`} className="text-sm text-ink-muted transition-colors hover:text-ink">{SUPPORT_EMAIL}<svg aria-hidden="true" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.4" className="ml-1 inline-block align-middle"><path d="M4 12 12 4M4 4h8v8"/></svg></a>

@@ -5,7 +5,7 @@ import hashlib
 import os
 from pathlib import Path
 
-RUNNER_SHA256 = '847c357c82a9e8175d8625fba958c5604910a6d53e0e6ad2c4101cbfb59b9e99'
+RUNNER_SHA256 = 'a7153de55aecb0e3290f0f1ef1054360383601911721555713a3e36b38522fcc'
 CALENDARS = {
     'scheduler': '*-*-* *:00/5:00 UTC',
     'monitoring': '*-*-* *:17:00 UTC',

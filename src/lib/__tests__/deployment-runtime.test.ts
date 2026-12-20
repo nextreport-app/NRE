@@ -24,3 +24,10 @@ it('preserves Vercel preview rejection and production compatibility',()=>{
  selfHosted();vi.stubEnv('VERCEL_GIT_COMMIT_SHA',sha);vi.stubEnv('VERCEL_ENV','preview');expect(currentDeployment()).toEqual({revision:sha,production:false});
  vi.stubEnv('VERCEL_ENV','production');expect(currentDeployment()).toEqual({revision:sha,production:true});
 });
+
+it('ignores stale Vercel identity in a verified Hostinger release and rejects explicit conflicts',()=>{
+ selfHosted();vi.spyOn(process,'cwd').mockReturnValue('/opt/nextreport/releases/'+sha);vi.mocked(readFileSync).mockReturnValue(sha);
+ vi.stubEnv('VERCEL_ENV','preview');vi.stubEnv('VERCEL_GIT_COMMIT_SHA','b'.repeat(40));
+ expect(currentDeployment()).toEqual({revision:sha,production:true});
+ vi.stubEnv('NEXTREPORT_DEPLOYMENT_SHA','b'.repeat(40));expect(currentDeployment()).toEqual({revision:null,production:false});
+});

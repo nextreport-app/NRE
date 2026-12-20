@@ -5,7 +5,8 @@ it("counts only scheduled clients as automated and broken connections as issues"
  expect(matchesClientFilter(base,"automation")).toBe(false);
  expect(matchesClientFilter({...base,nextScheduleAt:"2026-12-03T06:00Z"},"automation")).toBe(true);
  expect(matchesClientFilter({...base,ga4Connection:"not-linked"},"issues")).toBe(false);
- expect(matchesClientFilter({...base,gscConnection:"reconnect"},"issues")).toBe(true);
+ expect(matchesClientFilter({...base,gscConnection:"reconnect"},"issues")).toBe(false);
+ expect(matchesClientFilter({...base,metaConnection:"reconnect"},"issues")).toBe(true);
 });
 it("uses enabled reminders in their timezone and ignores paused reminders",()=>{
  const reminder={cadence:"WEEKLY",intervalDays:7,monthDay:1,time:"09:00",timezone:"America/Los_Angeles",nextDueAt:"2026-12-02T17:00:00Z",leadDays:2,enabled:true};

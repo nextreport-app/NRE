@@ -1,6 +1,6 @@
 # Launch social copy (LinkedIn, X, Meta groups)
 
-Use as-is or trim. Link: https://nextreport.in · Trial: https://nextreport.in/signup
+Use as-is or trim. Link: https://nextreport.net · Trial: https://nextreport.net/signup
 
 ---
 
@@ -26,7 +26,7 @@ What it is not:
 
 **Agency plan from ₹799 / $9 per month** — because small teams should not pay enterprise prices to skip busywork.
 
-**Free 7-day trial** (no card): https://nextreport.in/signup
+**Free 7-day trial** (no card): https://nextreport.net/signup
 
 If you manage Meta for clients and still rebuild the same PPT every Friday — I'd love your honest feedback.
 
@@ -42,7 +42,7 @@ NextReport: Ads Manager CSV → branded PPT / live link / Slides + AI insights i
 
 Built by a media buyer who was spending 2–3 hrs/day on manual reporting.
 
-Trial: https://nextreport.in/signup
+Trial: https://nextreport.net/signup
 
 ---
 
@@ -54,7 +54,7 @@ Trial: https://nextreport.in/signup
 
 3/ Upload your Ads Manager CSV → branded PowerPoint / browser link / Slides + AI summary. Often under 2 min. Meta live now. From ₹799 / $9/mo.
 
-4/ Free trial: https://nextreport.in/signup
+4/ Free trial: https://nextreport.net/signup
 
 ---
 
@@ -68,7 +68,7 @@ Hi everyone — I'm a Meta ads specialist and built **NextReport.in** for agenci
 
 Meta CSV reporting is **live**. Google/TikTok/GA4 coming soon.
 
-**7-day free trial:** https://nextreport.in/signup
+**7-day free trial:** https://nextreport.net/signup
 
 Happy to show a 5-min demo on a call — WhatsApp us from the site.
 
@@ -88,7 +88,7 @@ Not Supermetrics pricing. **From $9/mo.** White-label included.
 
 If you run Meta for clients and still rebuild decks by hand — try one real CSV on the free trial (no card):
 
-https://nextreport.in/signup
+https://nextreport.net/signup
 
 Honest feedback welcome. What would make you trust the numbers?
 
@@ -110,7 +110,7 @@ Export CSV → open PPT → replace every card → write summary → WhatsApp or
 
 Built by a Meta specialist who got tired of doing this manually for US clients from India.
 
-Try one account this week: https://nextreport.in/signup
+Try one account this week: https://nextreport.net/signup
 
 Questions? WhatsApp us from the site — happy to help with the correct export settings.
 
@@ -130,7 +130,7 @@ That’s not “nice to have” — it’s **billable capacity** (INR or USD) yo
 
 No new dashboard for clients. Same deliverable you send today, faster.
 
-From **₹799 / $9 per month**. Free trial: https://nextreport.in/signup
+From **₹799 / $9 per month**. Free trial: https://nextreport.net/signup
 
 If the numbers match your Ads Manager export for one week, it pays for itself in the first day.
 
@@ -170,6 +170,6 @@ It’s live with a free trial. I’m **not** claiming perfect parity with every 
 2. What would make you **trust** automated numbers vs Ads Manager?
 3. Is **$9/mo** insane, fair, or too cheap to trust?
 
-Link if allowed: https://nextreport.in/signup — happy to answer export/setup questions in comments without pitching.
+Link if allowed: https://nextreport.net/signup — happy to answer export/setup questions in comments without pitching.
 
-**Comment to pin (optional):** CSV export guide: https://nextreport.in/help/download
+**Comment to pin (optional):** CSV export guide: https://nextreport.net/help/download

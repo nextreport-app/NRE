@@ -11,6 +11,10 @@ ROOT=Path(__file__).resolve().parent.parent
 spec=importlib.util.spec_from_file_location('activate_net',ROOT/'hostinger-activate-net.py')
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 
+def historical_backup():
+    # Reconstruct the historical input; the cutover's original checksum remains immutable.
+    return (ROOT/'hostinger-backup.py').read_bytes().replace(b" Path('/etc/nginx/sites-available/nextreport-net'), Path('/etc/ssl/nextreport-net'),", b'')
+
 class ActivationTests(unittest.TestCase):
     def test_redirects_keep_path_query_and_explicit_machine_callbacks(self):
         net,old=m.site_configurations();net=net.decode();old=old.decode()
@@ -24,7 +28,8 @@ class ActivationTests(unittest.TestCase):
         self.assertNotIn('nextreport.in;',net)
 
     def test_backup_upgrade_is_byte_guarded_and_includes_both_domain_certificates(self):
-        original=(ROOT/'hostinger-backup.py').read_bytes();new=m.backup_upgrade(original)
+        original=historical_backup();new=m.backup_upgrade(original)
+        self.assertEqual(new,(ROOT/'hostinger-backup.py').read_bytes())
         for value in [b"Path('/etc/ssl/nextreport-net')",b"Path('/etc/ssl/nextreport')",b"Path('/etc/nginx/sites-available/nextreport-net')"]:self.assertIn(value,new)
         with self.assertRaises(m.CutoverError):m.backup_upgrade(original+b'\n#unreviewed')
 
@@ -43,7 +48,7 @@ class ActivationTests(unittest.TestCase):
         (release/'scripts/deploy').mkdir(parents=True)
         for source,(target,_) in m.OPERATIONS.items():
             (release/'scripts/deploy'/source).write_bytes((ROOT/source).read_bytes());(ops/target).write_text('old helper')
-        (ops/'backup.py').write_bytes((ROOT/'hostinger-backup.py').read_bytes())
+        (ops/'backup.py').write_bytes(historical_backup())
         override=base/'release.conf';override.write_text('old override')
         expected={'id':'owner-id','authVersion':2,'clients':1,'reports':4,'googleIdentities':1,'emailVerified':None}
         state={'status':'prepared-only','commit':m.COMMIT,'release':str(release),'originalEnvHash':m.digest(envfile.read_bytes()),'preparedEnvHash':m.digest(prepared.read_bytes()),'owner':expected}

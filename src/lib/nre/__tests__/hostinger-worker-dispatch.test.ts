@@ -27,3 +27,9 @@ it('falls back to generation in this process after a failed internal request',as
   expect(processReportGeneration).toHaveBeenCalledWith('report-one');
   expect(JSON.stringify(log.mock.calls)).not.toContain('private-error-body');log.mockRestore();
 });
+
+it('prefers the current canonical origin over a retired Vercel URL when loopback is unset',async()=>{
+ vi.stubEnv('NEXTREPORT_INTERNAL_URL',undefined);vi.stubEnv('VERCEL_URL','retired.vercel.app');
+ await dispatchReportGenerationJob('report-one');
+ expect(fetch).toHaveBeenCalledWith('https://nextreport.net/api/jobs/generate-report',expect.anything());
+});
