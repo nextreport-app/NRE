@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { FormNotice } from "@/components/form-notice";
 import { BOOK_DEMO_TEAM_SIZES } from "@/lib/validators/book-demo";
 
 type Status = "idle" | "loading" | "done" | "error";
@@ -50,9 +51,9 @@ export function BookDemoForm() {
 
   if (status === "done") {
     return (
-      <div className="rounded-lg border border-emerald-800 bg-emerald-950/30 p-5 text-sm text-emerald-300">
+      <FormNotice>
         Demo request sent! We&apos;ll reach out at {sentEmail} within one business day to schedule your walkthrough.
-      </div>
+      </FormNotice>
     );
   }
 
@@ -156,7 +157,7 @@ export function BookDemoForm() {
       </div>
 
       {status === "error" && (
-        <div className="rounded-md border border-red-900 bg-red-950/40 p-3 text-sm text-red-300">{ERROR_MESSAGE}</div>
+        <FormNotice tone="error">{ERROR_MESSAGE}</FormNotice>
       )}
 
       <button

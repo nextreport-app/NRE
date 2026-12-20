@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { FormNotice } from "@/components/form-notice";
 import { SUPPORT_TICKET_CATEGORIES } from "@/lib/validators/support-ticket";
 
 type Status = "idle" | "loading" | "done" | "error";
@@ -77,11 +78,11 @@ export function SupportTicketForm({
 
   if (status === "done") {
     return (
-      <div className="rounded-lg border border-emerald-800 bg-emerald-950/30 p-5 text-sm text-emerald-300">
+      <FormNotice>
         Support ticket submitted. We&apos;ll review your account details and get back to you at{" "}
-        <span className="font-medium text-emerald-200">{email}</span> as soon as possible — usually within one
+        <span className="font-medium">{email}</span> as soon as possible — usually within one
         business day.
-      </div>
+      </FormNotice>
     );
   }
 
@@ -245,7 +246,7 @@ export function SupportTicketForm({
       </div>
 
       {status === "error" && errorMessage && (
-        <div className="rounded-md border border-red-900 bg-red-950/40 p-3 text-sm text-red-300">{errorMessage}</div>
+        <FormNotice tone="error">{errorMessage}</FormNotice>
       )}
 
       <button

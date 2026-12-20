@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { FormNotice } from "@/components/form-notice";
 import { CONTACT_SUBJECTS, contactSchema } from "@/lib/validators/contact";
 
 type Status = "idle" | "loading" | "done" | "error";
@@ -83,9 +84,9 @@ export function ContactForm({
 
   if (status === "done") {
     return (
-      <div className="rounded-lg border border-emerald-800 bg-emerald-950/30 p-5 text-sm text-emerald-300">
+      <FormNotice>
         Message sent! We&apos;ll get back to you at {sentEmail} within one business day.
-      </div>
+      </FormNotice>
     );
   }
 
@@ -187,7 +188,7 @@ export function ContactForm({
       </div>
 
       {status === "error" && errorMessage && !whatsappError && (
-        <div className="rounded-md border border-red-900 bg-red-950/40 p-3 text-sm text-red-300">{errorMessage}</div>
+        <FormNotice tone="error">{errorMessage}</FormNotice>
       )}
 
       <button

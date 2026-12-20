@@ -76,6 +76,12 @@ describe("contactSchema", () => {
     }
   });
 
+  it.each([undefined, null, "", "   "])("keeps empty optional WhatsApp valid across JSON/client-server validation (%s)", (whatsapp) => {
+    const clientPayload = contactSchema.parse(validInput({ whatsapp }));
+    expect(clientPayload.whatsapp).toBeNull();
+    expect(contactSchema.parse(JSON.parse(JSON.stringify(clientPayload)))).toEqual(clientPayload);
+  });
+
   it("accepts omitted WhatsApp as null", () => {
     const parsed = contactSchema.parse(validInput({ whatsapp: "" }));
     expect(parsed.whatsapp).toBeNull();

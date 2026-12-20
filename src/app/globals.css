@@ -1967,3 +1967,17 @@ html[data-site-theme] .nre-colored-footer .nre-footer-bottom .nre-footer-social-
 
 /* Keep the approved black wordmark readable without recoloring it. */
 .nre-brand-wordmark-backed, html[data-site-theme="dark"] .nre-brand-wordmark { background:#fff; border-radius:4px; }
+
+/* Public and workspace forms share readable feedback in both site themes. */
+.nre-form-notice {
+  padding: 1.25rem;
+  border: 1px solid;
+  border-radius: .5rem;
+  font-size: .875rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.nre-form-notice--success { color: #065f46; background: #ecfdf5; border-color: #a7f3d0; }
+.nre-form-notice--error { color: #9f1239; background: #fff1f2; border-color: #fecdd3; }
+html[data-site-theme="dark"] .nre-form-notice--success { color: #a7f3d0; background: #0f3027; border-color: #276449; }
+html[data-site-theme="dark"] .nre-form-notice--error { color: #fecdd3; background: #3b1721; border-color: #85404f; }

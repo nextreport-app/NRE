@@ -33,9 +33,11 @@ export const whatsappNumberSchema = z
   .min(1, "Enter your WhatsApp number")
   .refine(isValidWhatsAppInput, COUNTRY_CODE_HINT);
 
-/** Contact/demo forms — omit or leave blank if the user has no WhatsApp. */
+/** Accept raw form input and already-normalized JSON on both sides of validation. */
 export const optionalWhatsappNumberSchema = z
   .string()
   .trim()
+  .nullish()
+  .transform((val) => val ?? "")
   .refine((val) => val === "" || isValidWhatsAppInput(val), COUNTRY_CODE_HINT)
   .transform((val) => (val === "" ? null : val));

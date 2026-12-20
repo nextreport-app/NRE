@@ -13,6 +13,14 @@ describe("supportTicketFieldsSchema", () => {
     expect(supportTicketFieldsSchema.safeParse(valid).success).toBe(true);
   });
 
+  it.each([undefined, null, "", "   "])("accepts an empty optional phone (%s)", (phone) => {
+    expect(supportTicketFieldsSchema.parse({ ...valid, phone }).phone).toBeUndefined();
+  });
+
+  it("still rejects non-text phone values", () => {
+    expect(supportTicketFieldsSchema.safeParse({ ...valid, phone: 123 }).success).toBe(false);
+  });
+
   it("rejects a short message", () => {
     expect(supportTicketFieldsSchema.safeParse({ ...valid, message: "too short" }).success).toBe(false);
   });

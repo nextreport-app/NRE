@@ -16,7 +16,7 @@ export const supportTicketFieldsSchema = z.object({
   phone: z
     .string()
     .trim()
-    .optional()
+    .nullish()
     .transform((v) => (v && v.length > 0 ? v : undefined)),
   category: z.enum(SUPPORT_TICKET_CATEGORIES, { message: "Choose an issue type" }),
   message: z.string().trim().min(10, "Describe the issue in at least 10 characters"),
