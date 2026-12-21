@@ -133,9 +133,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
       if (!response.ok)
         throw Error(result.error ?? "Could not submit this email.");
       if (result.accepted) {
-        setNotice(
-          "Email accepted for sending. Inbox delivery is not yet confirmed.",
-        );
+        setNotice("");
         setOpen(false);
         setIntent(null);
         router.refresh();

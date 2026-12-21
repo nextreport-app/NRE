@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 const m = vi.hoisted(() => ({ user: vi.fn() }));
+vi.mock("@/lib/visitor-geo", () => ({ getVisitorCountryCode: async () => "IN" }));
 vi.mock("@/lib/auth", () => ({
   auth: async () => ({ user: { id: "owner" } }),
 }));

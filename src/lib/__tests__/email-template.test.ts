@@ -128,3 +128,13 @@ describe("buildReportEmailText", () => {
     expect(text).toContain("Google Slides: https://docs.google.com/presentation/d/xyz");
   });
 });
+
+it("renders one report destination while preserving other client links and an attachment note",()=>{
+ const props=baseProps({platform:"META",shareLink:"https://nextreport.net/r/a/frozen-copy",driveLink:"https://docs.google.com/presentation/d/example",attachmentIncluded:true,message:"Hi Acme,\n\nView the live report here:\nhttps://nextreport.net/r/live-copy\n\nPlease review https://example.test/guide too."});
+ const html=buildReportEmailHtml(props),text=buildReportEmailText(props);
+ expect(html).not.toContain("/r/live-copy");expect(text).not.toContain("/r/live-copy");
+ expect(html.match(/href="https:\/\/nextreport.net\/r\/a\/frozen-copy"/g)).toHaveLength(1);
+ expect(html).toContain("https://example.test/guide");expect(html).toContain("Open Google Slides");
+ expect(html).toContain("PowerPoint attached to this email.");
+ expect(text.match(/https:\/\/nextreport.net\/r\/a\/frozen-copy/g)).toHaveLength(1);
+});

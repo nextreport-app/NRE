@@ -1,3 +1,5 @@
+import { getVisitorCountryCode } from "@/lib/visitor-geo";
+import { clientLocaleDefaults } from "@/lib/client-locale-defaults";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
@@ -39,13 +41,15 @@ export default async function NewClientPage({searchParams}: {searchParams: Promi
     return <UpgradePrompt clientLimit={status.clientLimit} userEmail={user.email} userName={user.name} />;
   }
 
+  const country = await getVisitorCountryCode();
+  const defaults = clientLocaleDefaults(country);
   return (
     <div className="nre-new-client mx-auto max-w-xl">
       <Link href="/clients" className="mb-4 inline-flex min-h-10 items-center text-sm font-semibold text-dash-accent hover:underline">← Back to Clients</Link>
       <h1 className="mb-3 text-[24px] font-bold text-dash-ink">New client</h1>
       <p className="mb-5 text-sm leading-relaxed text-dash-ink-secondary">{seo ? "Create a workspace for this client, then connect Google Search Console and choose its site. No report import is needed." : "Create a workspace for this client. It is not tied to a platform; you’ll choose an available report source next."}</p>
       <p className="nre-new-client-connections mb-5 rounded-lg border border-dash-border bg-dash-card px-4 py-3 text-xs text-dash-ink-secondary">Need to connect an account? <Link href="/account" target="_blank" rel="noopener noreferrer" className="font-medium text-dash-accent hover:underline">Manage connections in Account settings ↗</Link></p>
-      <ClientForm initial={{ template: user.defaultReportTemplate }} submitFullWidth createTask={seo ? "search-console" : "report"} showTemplatePicker={!seo} submitLabel={seo ? "Create client & choose site" : undefined} />
+      <ClientForm initial={{ template: user.defaultReportTemplate, currency: defaults.currency, timezone: defaults.timezone }} detectedCountry={country ?? undefined} submitFullWidth createTask={seo ? "search-console" : "report"} showTemplatePicker={!seo} submitLabel={seo ? "Create client & choose site" : undefined} />
     </div>
   );
 }

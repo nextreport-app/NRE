@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { clientLocaleDefaults } from "@/lib/client-locale-defaults";
 import { CLIENT_MONTHLY_BUDGET_HASH } from "@/lib/nre/client-settings-navigation";
 import { useRouter } from "next/navigation";
 import {
@@ -54,6 +55,7 @@ function formSnapshot(v: ClientFormValues): ClientFormValues {
 
 export function ClientForm({
   clientId,
+  detectedCountry,
   initial,
   hasLogo = false,
   submitLabel,
@@ -65,6 +67,7 @@ export function ClientForm({
   createTask = "report",
 }: {
   clientId?: string;
+  detectedCountry?: string;
   createTask?: "report" | "search-console";
   showTemplatePicker?:boolean;
   showBudgetField?:boolean;
@@ -95,6 +98,15 @@ export function ClientForm({
   const [createdClientId, setCreatedClientId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const appliedLocation = useRef(false);
+  useEffect(() => {
+    if (clientId || !detectedCountry || appliedLocation.current) return;
+    appliedLocation.current = true;
+    const detected = clientLocaleDefaults(detectedCountry, Intl.DateTimeFormat().resolvedOptions().timeZone);
+    setValues(current => current.timezone === initial?.timezone ? { ...current, timezone: detected.timezone } : current);
+    setBaseline(current => ({ ...current, timezone: detected.timezone }));
+  }, [clientId, detectedCountry, initial?.timezone]);
 
   useEffect(() => {
     if (!inline || typeof window === "undefined") return;
@@ -272,6 +284,7 @@ export function ClientForm({
             onChange={(e) => set("timezone", e.target.value)}
             className="w-full rounded-md border border-dash-border bg-dash-card px-3 py-2 text-sm text-dash-ink outline-none focus:border-dash-accent"
           >
+            {!TIMEZONE_GROUPS.some(group => group.zones.some(zone => zone.value === values.timezone)) && <option value={values.timezone}>{values.timezone}</option>}
             {TIMEZONE_GROUPS.map((group) => (
               <optgroup key={group.region} label={`${group.flag} ${group.region}`}>
                 {group.zones.map((tz) => (

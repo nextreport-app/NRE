@@ -44,7 +44,8 @@ export function ArchivedReportView({
     return (
       <p className="p-6">
         Browser preview is unavailable for this older report. Download the
-        preserved PowerPoint above.
+        PowerPoint for this report.
+        {shareToken && <a className="mt-3 block underline" href={`/api/r/${shareToken}/download`}>Download PPTX</a>}
       </p>
     );
   if (payload.kind === "performance")

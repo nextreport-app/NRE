@@ -247,11 +247,11 @@ export function WizardGenerateSuccessPanel({
               Download PPTX
             </ReportDownloadLink>
             {hasGoogleDriveConnected ? (driveSaveUrl && !driveSaving ? (
-              <a href={driveSaveUrl} target="_blank" rel="noopener noreferrer" className={`${secondaryExportClass} nre-report-access-action`}>
-                <GoogleDriveIcon monochrome />
+              <a href={driveSaveUrl} target="_blank" rel="noopener noreferrer" className={`${secondaryExportClass} nre-report-access-action nre-report-drive-secondary`}>
+                <GoogleDriveIcon />
                 Open in Drive
               </a>
-            ) : <button type="button" onClick={handleSaveButtonClick} disabled={driveSaving} aria-busy={driveSaving || undefined} className={`${secondaryExportClass} nre-report-access-action`}>
+            ) : <button type="button" onClick={handleSaveButtonClick} disabled={driveSaving} aria-busy={driveSaving || undefined} className={`${secondaryExportClass} nre-report-access-action nre-report-drive-secondary`}>
                 {driveSaving ? <OperationProgressRing progress={driveProgress} label="Saving report to Drive" /> : <GoogleDriveIcon monochrome />}
                 {driveSaving ? "Saving…" : "Save to Drive"}
               </button>

@@ -5,6 +5,7 @@ const m = vi.hoisted(() => ({
   user: vi.fn(),
   capacity: vi.fn(),
 }));
+vi.mock("@/lib/visitor-geo", () => ({ getVisitorCountryCode: vi.fn().mockResolvedValue("US") }));
 vi.mock("@/lib/auth", () => ({ auth: m.auth }));
 vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: m.user } } }));
 vi.mock("next/navigation", () => ({
@@ -23,12 +24,14 @@ vi.mock("../client-form", () => ({
     createTask,
     showTemplatePicker,
     submitLabel,
+    initial,
   }: {
     createTask: string;
     showTemplatePicker: boolean;
     submitLabel?: string;
+    initial: {currency:string;timezone:string};
   }) => (
-    <form data-task={createTask} data-template={String(showTemplatePicker)}>
+    <form data-currency={initial.currency} data-timezone={initial.timezone} data-task={createTask} data-template={String(showTemplatePicker)}>
       {submitLabel ?? "Create report client"}
     </form>
   ),
@@ -58,6 +61,8 @@ it("preserves normal report creation and ignores arbitrary destination strings",
     }),
   );
   expect(html).toContain('data-task="report"');
+  expect(html).toContain('data-currency="USD"');
+  expect(html).toContain('data-timezone="America/New_York"');
   expect(html).toContain('data-template="true"');
   expect(html).not.toContain("untrusted.test");
 });

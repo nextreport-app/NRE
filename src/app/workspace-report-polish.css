@@ -961,8 +961,10 @@ html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wiz
   transition:background-color .15s,border-color .15s,box-shadow .15s;
 }
 html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wizard .nre-wizard-generate-success .nre-success-next .nre-next-action-clients {
-  --next-action-fill:#0f766e;
-  --next-action-hover:#115e59;
+  background:var(--nre-dash-card);
+  border-color:var(--nre-dash-border);
+  color:var(--nre-dash-ink);
+  box-shadow:none;
 }
 html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wizard .nre-wizard-generate-success .nre-success-next .nre-next-action:hover {
   background:var(--next-action-hover,#1e40af);
@@ -1071,3 +1073,9 @@ html[data-site-area="workspace"][data-site-theme] .nre-app-shell button.nre-repo
 html[data-site-area="workspace"][data-site-theme] .nre-app-shell button.nre-report-email-primary:focus-visible {outline:2px solid #78a9ff;outline-offset:3px;}
 html[data-site-area="workspace"][data-site-theme] .nre-app-shell button.nre-report-email-primary:disabled {cursor:not-allowed;}
 @media(prefers-reduced-motion:reduce) {.nre-template-picker-toggle svg {transition:none;}}
+
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wizard .nre-wizard-generate-success .nre-success-next .nre-next-action-clients:hover {background:var(--nre-dash-bg);border-color:#8ca9d1;color:var(--nre-dash-ink);box-shadow:none;}
+
+/* Primary report actions stay blue; Drive access and workspace navigation are secondary. */
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wizard[data-wizard-step] .nre-wizard-generate-success .nre-report-access-action.nre-report-drive-secondary {background:var(--nre-dash-card);border-color:var(--nre-dash-border);color:var(--nre-dash-ink);}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wizard[data-wizard-step] .nre-wizard-generate-success .nre-report-access-action.nre-report-drive-secondary:hover {background:var(--nre-dash-bg);border-color:#8ca9d1;color:var(--nre-dash-ink);}

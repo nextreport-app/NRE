@@ -48,7 +48,9 @@ export function commentarySummary(ctx: AiContext): string {
     return `${who} recorded ${spend} during the reporting period. ${sentenceLabel(goal)} and ${ctx.costLabel.toLowerCase()} are unavailable.`;
   }
   const result = ctx.resultsNum === 0 ? `no ${goal}` : `${ctx.results} ${goal}`;
-  const cost = ctx.resultsNum === 0 || !available(ctx.cpr)
+  const cost = ctx.resultsNum === 0
+    ? `${sentenceLabel(ctx.costLabel)} cannot be calculated because no ${goal} were recorded.`
+    : !available(ctx.cpr)
     ? `${sentenceLabel(ctx.costLabel)} is unavailable.`
     : `${sentenceLabel(ctx.costLabel)} was ${ctx.cpr}.`;
   return `${who} recorded ${result} on ${spend} during the reporting period. ${cost}`;
@@ -79,7 +81,7 @@ export function commentaryActions(ctx: AiContext): CommentaryAction[] {
     {id:"review_purchase_value",text:"Review purchase value and attribution before assessing return on ad spend."},message,compare,
   ];
   if (/WEBSITE|LANDING PAGE/.test(label)) return [
-    {id:"review_website",text:"Verify the reported website result against your tracking data before changing spend."},message,compare,
+    {id:"review_website",text:ctx.resultsNum === 0 ? "Review landing-page visits and form submissions before testing one change to the page or offer." : "Verify the reported website result against your tracking data before changing spend."},message,compare,
   ];
   if (label === "LINK CLICKS") return [
     {id:"review_destination",text:"Review destination loading and landing-page-view data before testing one message change."},message,compare,
@@ -93,7 +95,7 @@ function commentaryObservation(ctx: AiContext, platform: Platform): string {
   if (noDelivery(ctx)) return `No spend or result activity was recorded for this ${entity(ctx)} in the supplied period totals.`;
   if (ctx.resultLabel !== "REACH" && !hasResultCount(ctx)) return `The supplied totals do not provide an available ${ctx.resultLabel.toLowerCase()} count.`;
   if (ctx.resultLabel !== "REACH" && ctx.resultsNum === 0) {
-    return `No ${ctx.resultLabel.toLowerCase()} were recorded${available(ctx.spend) ? ` on ${ctx.spend} spend` : ""}; ${ctx.costLabel.toLowerCase()} is unavailable.`;
+    return `No ${ctx.resultLabel.toLowerCase()} were recorded${available(ctx.spend) ? ` on ${ctx.spend} spend` : ""}; ${ctx.costLabel.toLowerCase()} cannot be calculated with zero ${ctx.resultLabel.toLowerCase()}.`;
   }
   const f = frequency(ctx);
   if (f && available(ctx.reach)) return `Average frequency was ${f} across ${reachPhrase(ctx)} reached.`;

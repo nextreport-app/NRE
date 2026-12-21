@@ -178,7 +178,7 @@ describe("campaign commentary contract",()=>{
     const data=makeReportData({campaignResultsNum:0});data.reportType=reportType;
     Object.assign(data.campaignSlides[0].ai,{results:"0",cpr:"—",resultsNum:0,hasResults:false,dateRange:"October 1 - October 31"});
     const copy=buildReportCommentary(data.campaignSlides[0].ai);
-    expect(copy.summary).toContain("no leads");expect(copy.summary).toContain("Cost per lead is unavailable");
+    expect(copy.summary).toContain("no leads");expect(copy.summary).toContain("Cost per lead cannot be calculated because no leads were recorded");
     expect(copy.summary+copy.insights).not.toMatch(/this week|at —|at N\/A|learning|paused|November/);
     expect(shouldSelectCommentaryAction(data.campaignSlides[0].ai)).toBe(false);
   });
@@ -331,4 +331,13 @@ it("keeps reach-based unit cost distinct from cost per thousand impressions",()=
  expect(copy.summary).toContain("Cost per 1k reach was $50.00");
  expect(copy.summary).not.toContain("$25.00");
  expect(copy.insights).toContain("2.0x");
+});
+
+it("explains zero website leads without implying missing cost data",()=>{
+ const copy=buildReportCommentary(context({resultLabel:"WEBSITE LEADS",costLabel:"COST PER WEBSITE LEAD",results:"0",resultsNum:0,cpr:"N/A",spend:"$135.80",spendNum:135.8}));
+ expect(copy.summary).toContain("no website leads on $135.80 spend");
+ expect(copy.summary).toContain("cannot be calculated because no website leads were recorded");
+ expect(copy.insights).toContain("cannot be calculated with zero website leads");
+ expect(copy.summary+copy.insights).not.toContain("unavailable");
+ expect(copy.insights).toContain("Review landing-page visits and form submissions");
 });

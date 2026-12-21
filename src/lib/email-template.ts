@@ -21,6 +21,7 @@ export interface ReportEmailProps {
   reportType: string;
   /** Saved report source, independent of its cadence. */
   platform?: string;
+  attachmentIncluded?: boolean;
   dateRange: string;
   /** Full https://nextreport.net/r/[shareToken] URL. */
   shareLink: string;
@@ -33,12 +34,12 @@ export interface ReportEmailProps {
   message?: string;
 }
 
-const BG = "#0d1b2e";
-const CARD_BG = "#111f35";
-const BORDER = "#1e3a5f";
-const ACCENT = "#f6ad55";
-const TEXT = "#ffffff";
-const TEXT_MUTED = "#94a3b8";
+const BG = "#f3f6fb";
+const CARD_BG = "#ffffff";
+const BORDER = "#dce4ef";
+const ACCENT = "#2265de";
+const TEXT = "#162d4d";
+const TEXT_MUTED = "#566881";
 
 export function buildReportEmailSubject({
   clientName,
@@ -75,6 +76,11 @@ function escapeHtmlMultiline(value: string): string {
   return escapeHtml(value).replace(/\n/g, "<br>");
 }
 
+/** Report navigation is rendered once as the main CTA, not repeated in the note. */
+function emailMessage(message: string): string {
+  return message.replace(/(?:^|\n)(?:View the live report here:[ \t]*\n)?https:\/\/nextreport\.net\/r\/(?:a\/)?[A-Za-z0-9_-]+\/?[ \t]*(?=\n|$)/gi, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
 export function buildReportEmailHtml(props: ReportEmailProps): string {
   const branding = props.reportBranding ?? buildReportBrandingSettings({ agencyName: props.agencyName });
   const header = emailBrandingHeader(branding);
@@ -87,46 +93,47 @@ export function buildReportEmailHtml(props: ReportEmailProps): string {
   const shareLink = escapeHtml(props.shareLink);
 
   const bodyParagraph = props.message
-    ? `<p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:${TEXT};">${escapeHtmlMultiline(props.message)}</p>`
+    ? `<p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:${TEXT};">${escapeHtmlMultiline(emailMessage(props.message))}</p>`
     : `<p style="margin:0 0 8px;font-size:15px;line-height:1.6;color:${TEXT};">Hi,</p>
     <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:${TEXT};">
       Please find your ${reportType} performance report for ${dateRange} below.
     </p>`;
 
   const driveRow = props.driveLink
-    ? `<p style="margin:16px 0 0;font-size:13px;">
-        <a href="${escapeHtml(props.driveLink)}" style="color:${TEXT_MUTED};text-decoration:underline;">Open Google Slides</a>
+    ? `<p style="margin:16px 0 0;font-size:13px;text-align:center;">
+        <a href="${escapeHtml(props.driveLink)}" style="color:${ACCENT};text-decoration:none;border:1px solid ${BORDER};border-radius:6px;display:inline-block;padding:10px 16px;">Open Google Slides</a>
       </p>`
     : "";
 
   return `<!doctype html>
 <html>
-  <body style="margin:0;padding:0;background-color:${BG};">
+  <body style="margin:0;padding:0;background-color:${BG};font-family:Arial,Helvetica,sans-serif;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:${BG};padding:32px 16px;">
       <tr>
         <td align="center">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;">
             <tr>
-              <td style="padding-bottom:28px;text-align:center;">
+              <td style="padding-bottom:20px;text-align:center;">
                 ${
                   header.showNextReportWordmark
-                    ? emailBrandWordmark(undefined, true)
-                    : `<span style="font-size:20px;font-weight:700;color:${TEXT};letter-spacing:-0.02em;">${escapeHtml(header.subtitle)}</span>`
+                    ? emailBrandWordmark(undefined, false)
+                    : branding.mode === "agency" ? `<span style="font-size:18px;font-weight:700;color:${TEXT};">${escapeHtml(header.subtitle)}</span>` : ""
                 }
-                <p style="margin:6px 0 0;font-size:13px;color:${TEXT_MUTED};">${header.showNextReportWordmark ? "Performance Report" : "Client performance report"}</p>
+                <p style="margin:6px 0 0;font-size:13px;color:${TEXT_MUTED};">${reportType} ${escapeHtml(reportEmailPlatformLabel(props.platform))} Report</p>
               </td>
             </tr>
             <tr>
-              <td style="padding:28px;background-color:${CARD_BG};border:1px solid ${BORDER};border-radius:8px;">
+              <td style="padding:28px;background-color:${CARD_BG};border:1px solid ${BORDER};border-radius:12px;">
                 ${bodyParagraph}
                 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;">
                   <tr>
                     <td style="border-radius:6px;background-color:${ACCENT};">
-                      <a href="${shareLink}" style="display:inline-block;padding:12px 28px;font-size:15px;font-weight:600;color:#0d1b2e;text-decoration:none;">View Report →</a>
+                      <a href="${shareLink}" style="display:inline-block;padding:12px 28px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;">View Report →</a>
                     </td>
                   </tr>
                 </table>
                 ${driveRow}
+                ${props.attachmentIncluded ? `<p style="margin:18px 0 0;text-align:center;font-size:12px;color:${TEXT_MUTED};">PowerPoint attached to this email.</p>` : ""}
               </td>
             </tr>
             <tr>
@@ -170,11 +177,12 @@ export function buildReportEmailHtml(props: ReportEmailProps): string {
 export function buildReportEmailText(props: ReportEmailProps): string {
   const branding = props.reportBranding ?? buildReportBrandingSettings({ agencyName: props.agencyName });
   const lines = [
-    props.message ?? `Hi,\n\nPlease find your ${props.reportType} performance report for ${props.dateRange} below.`,
+    (props.message ? emailMessage(props.message) : undefined) ?? `Hi,\n\nPlease find your ${props.reportType} performance report for ${props.dateRange} below.`,
     "",
     `View Report: ${props.shareLink}`,
   ];
   if (props.driveLink) lines.push(`Google Slides: ${props.driveLink}`);
+  if (props.attachmentIncluded) lines.push("PowerPoint attached to this email.");
   lines.push(
     "",
     `Client: ${props.clientName}`,
