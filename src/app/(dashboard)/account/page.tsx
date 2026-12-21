@@ -166,11 +166,14 @@ export default async function AccountSettingsPage({
           Password &amp; account access →
         </Link>
       </section>
+      {(params.ga4_connected || params.ga4_error || params.gsc_connected || params.gsc_error) && (
+        <p role="status" className="mb-4 text-sm text-dash-ink-secondary">Manage analytics and Search Console connections in the relevant client’s settings. <Link href="/clients" className="text-dash-accent underline">Open My Clients</Link></p>
+      )}
       <section id="appearance" className="scroll-mt-6"><SectionHeading>Appearance</SectionHeading><AccountAppearance/></section>
       <section id="client-connections" className="mb-10 scroll-mt-6">
         <SectionHeading>Connections for individual clients</SectionHeading>
         <p className="text-sm text-dash-ink-secondary">
-          Manage Meta accounts and Google Drive export folders in each client’s settings.
+          Manage Meta accounts, GA4 properties, Search Console sites and Google Drive export folders in each client’s settings.
         </p>
         <Link
           href="/clients"
@@ -253,7 +256,7 @@ export default async function AccountSettingsPage({
         />
       </section>
 
-      <p className="mb-10 text-sm text-dash-ink-secondary">Google and TikTok reporting — coming soon.</p>
+      <p className="mb-10 text-sm text-dash-ink-secondary">Google Ads and TikTok Ads reporting — coming soon.</p>
 
       <section id="automations" className="mb-10 scroll-mt-6">
         <SectionHeading>Report notifications &amp; automations</SectionHeading>

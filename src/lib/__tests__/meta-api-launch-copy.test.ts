@@ -19,7 +19,7 @@ describe("Meta API public launch claims", () => {
   });
   it("keeps ad reporting scoped to Meta and retains read-only permission scope", () => {
     expect(PRICING_FAQS[0].a).toContain("included in every plan");
-    expect(PRICING_FAQS.find(item => item.q.includes("Google and TikTok"))?.a).toContain("Google and TikTok reporting are coming soon.");
+    expect(PRICING_FAQS.find(item => item.q.includes("Google Ads and TikTok Ads"))?.a).toContain("Google Ads and TikTok Ads reporting are coming soon.");
     expect(PRICING_FAQS.map(item=>item.a).join(" ")).not.toMatch(/Meta.*launching soon/);
     expect(META_V1_PROMISE_BULLETS.join(" ")).not.toMatch(/Google Ads|TikTok/);
     expect(LAUNCHING_SOON_PLATFORMS_LABEL).not.toContain("Meta");

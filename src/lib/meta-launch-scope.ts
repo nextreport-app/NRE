@@ -38,7 +38,7 @@ export function isWizardPlatformSwitchEnabled(): boolean {
 }
 
 export function isClientPlatformConnectionVisible(key: ClientPlatformConnectionKey): boolean {
-  return key === "meta";
+  return key === "meta" || key === "ga4";
 }
 
 export function isLaunchReportTypeEnabled(reportType: string): reportType is LaunchEnabledReportType {
@@ -67,24 +67,23 @@ export const META_LAUNCH_FOOTER_BLURB =
   "Automated Meta Ads reporting for digital agencies — client-ready decks in under two minutes.";
 
 /** Public site — do not call these “live” until launch scope expands. */
-export const LAUNCHING_SOON_PLATFORMS_LABEL = "Google and TikTok reporting";
+export const LAUNCHING_SOON_PLATFORMS_LABEL = "Google Ads and TikTok Ads reporting";
 
-export const DEFERRED_PLATFORMS_SHORT = "Google and TikTok reporting — coming soon.";
+export const DEFERRED_PLATFORMS_SHORT = "Google Ads and TikTok Ads reporting — coming soon.";
 
-export const DEFERRED_LAUNCH_NOTICE = "Meta reporting is available now. Google and TikTok reporting are coming soon.";
+export const DEFERRED_LAUNCH_NOTICE = "Meta Ads reporting, GA4 and Search Console dashboards are available now. Google Ads and TikTok Ads reporting are coming soon.";
 
 /** Drive export and Google sign-in remain available for Meta reports. */
 export function isReportingConnectionVisible(provider: string): boolean {
-  return provider === "meta" || provider === "google-drive";
+  return ["meta", "google-drive", "ga4", "gsc"].includes(provider);
 }
 
 /** Deferred reporting endpoints stay unavailable without deleting saved connections. */
 export function isDeferredReportingPath(path: string): boolean {
-  return /^\/api\/(?:ga4|gsc|google-ads|tiktok)(?:\/|$)/.test(path)
-    || /^\/api\/clients\/[^/]+\/(?:ga4-property|gsc-site|search-console|website-overview|website-report|performance-report)(?:\/|$)/.test(path)
-    || /^\/api\/clients\/[^/]+\/connections\/(?:ga4|gsc|google-ads|tiktok)(?:\/|$)/.test(path)
-    || /^\/api\/(?:website-overview|search-console-overview)(?:\/|$)/.test(path)
-    || /^\/api\/(?:overview|performance)\/(?:website|search)(?:\/|$)/.test(path);
+  return /^\/api\/(?:google-ads|tiktok)(?:\/|$)/.test(path)
+    || /^\/api\/clients\/[^/]+\/connections\/(?:google-ads|tiktok)(?:\/|$)/.test(path)
+    // The separate legacy website-report wizard remains outside this dashboard restoration.
+    || /^\/api\/clients\/[^/]+\/website-report(?:\/|$)/.test(path);
 }
 
 /** Runtime availability check without narrowing the retained engine union. */

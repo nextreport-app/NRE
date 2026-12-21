@@ -9,8 +9,7 @@ import { getClientCapacityUsage } from "@/lib/client-capacity";
 import { getSubscriptionStatus } from "@/lib/subscription";
 
 export default async function NewClientPage({searchParams}: {searchParams: Promise<{task?: string}>}) {
-  await searchParams;
-  const seo = false;
+  const seo = (await searchParams).task === "search-console";
   const session = await auth();
   if (!session?.user) notFound();
 

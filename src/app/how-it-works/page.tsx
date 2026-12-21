@@ -350,6 +350,7 @@ export default async function HowItWorksPage() {
               <article className="nre-guide-card"><h3>Budget monitoring</h3><p>Track actual spending against an approved monthly budget and see projected over- or underspend. Enable monitoring and owner alerts; campaign and budget changes remain in Ads Manager.</p></article>
             </div>
           </section>
+          <section className="nre-guide-section"><p className="nre-guide-eyebrow">Website and organic search</p><h2>Understand traffic beyond your ads</h2><div className="nre-guide-grid mt-6"><article className="nre-guide-card"><h3>Google Analytics (GA4)</h3><p>Connect the client’s Google login, choose their GA4 property and compare website traffic, engagement and key events across periods.</p></article><article className="nre-guide-card"><h3>Google Search Console</h3><p>Choose the client’s verified site and review organic search clicks, impressions, queries and average position. These dashboards are independent of Google Ads.</p></article></div></section>
           <section id="social-stats" className="nre-guide-section scroll-mt-8">
             <p className="nre-guide-eyebrow">Facebook and Instagram</p>
             <h2>Understand the content behind the numbers</h2>
@@ -369,7 +370,7 @@ export default async function HowItWorksPage() {
             </ol>
             <p className="mt-4 text-sm leading-relaxed text-ink-secondary">An observed difference is not proof that your change caused it. Missing data, limited evidence or a missed capture window can produce an inconclusive review. Coach does not publish content or make final reviews automatically.</p>
           </section>
-          <p className="text-center text-sm text-ink-secondary">Meta reporting is available now. Google and TikTok reporting are coming soon.</p>
+          <p className="text-center text-sm text-ink-secondary">Meta reporting is available now. Google Ads and TikTok Ads reporting are coming soon.</p>
           <section className="nre-guide-section nre-guide-video">
             <div>
               <p className="nre-guide-eyebrow">Prefer a walkthrough?</p>

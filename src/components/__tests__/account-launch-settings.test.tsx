@@ -25,7 +25,7 @@ describe("Meta launch settings",()=>{
   expect(html).not.toContain("Choose Meta API sync or manual CSV upload in the report wizard.");
   expect(html).toContain(connected?"Meta connected":"Connect Meta Ads");
   expect(html).not.toContain("Other platform connections");
-  expect(html).toContain("Google and TikTok reporting — coming soon.");
+  expect(html).toContain("Google Ads and TikTok Ads reporting — coming soon.");
   expect(html).not.toMatch(/Connect Google Ads|Connect GA4|Connect TikTok Ads/);
   expect(html).toContain("Report notifications &amp; automations");
   for(const text of ["How to get a Slack webhook","Catch Hook","Run once","Save integrations"])expect(html).toContain(text);
@@ -37,9 +37,9 @@ describe("Meta launch settings",()=>{
   expect(html).not.toMatch(/<summary[^>]*>Other platform connections/);
     expect(html).not.toMatch(/<summary[^>]*>Report notifications/);
  });
- it("keeps only Meta client setup available",()=>{
+ it("keeps Meta and GA4 setup available without Google Ads or TikTok",()=>{
   const config={connected:false,detail:null,configured:true};
   const html=renderToStaticMarkup(<ClientPlatformConnections meta={config} googleAds={config} ga4={config} tiktok={config}/>);
-  expect(html).toContain("Meta Ads");expect(html).not.toMatch(/GA4|Google Ads|TikTok/);
+  expect(html).toContain("Meta Ads");expect(html).toContain("GA4");expect(html).not.toMatch(/Google Ads|TikTok/);
  });
 });

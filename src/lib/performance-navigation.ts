@@ -24,8 +24,8 @@ export const performanceDestinations = [
     description: "Search visibility and clicks",
   },
 ] as const;
-/** Only Meta-owned sources are exposed during this launch. */
-export const activePerformanceDestinations = performanceDestinations.filter(d => d.key === "meta" || d.key === "social");
+/** Website analytics and organic search are independent of the ad-platform rollout. */
+export const activePerformanceDestinations = performanceDestinations;
 export type PerformancePeriod =
   { days: 7 | 30 } | { days: "custom"; start: string; end: string };
 const validDate = (value: string) =>

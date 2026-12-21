@@ -126,11 +126,11 @@ it("keeps signed-in login returns on the public host without accepting an extern
   expect(new URL(guard(req).headers.get("location")!).origin).toBe("https://nextreport.net");
 });
 
-it.each(['/api/ga4/connect','/api/gsc/connect','/api/google-ads/connect','/api/tiktok/connect','/api/website-overview','/api/search-console-overview','/api/clients/one/performance-report','/api/clients/one/website-report/analyze'])('gates deferred reporting without invoking an external provider: %s',async path=>{
+it.each(['/api/google-ads/connect','/api/tiktok/connect','/api/clients/one/connections/google-ads','/api/clients/one/connections/tiktok','/api/clients/one/website-report/analyze'])('gates deferred reporting without invoking an external provider: %s',async path=>{
  const result=guard(request(path));
  expect(result.status).toBe(503);
  expect(await result.json()).toMatchObject({code:'REPORTING_COMING_SOON'});
 });
-it.each(['/api/meta/connect','/api/google-drive/connect','/api/auth/signin/google'])('preserves Meta and account/export endpoints: %s',path=>{
+it.each(['/api/meta/connect','/api/google-drive/connect','/api/auth/signin/google','/api/ga4/connect','/api/gsc/connect','/api/website-overview','/api/search-console-overview','/api/clients/one/performance-report','/api/clients/one/ga4-property','/api/clients/one/gsc-site','/api/clients/one/connections/ga4','/api/clients/one/connections/gsc','/api/performance/website','/api/performance/search'])('preserves Meta and account/export endpoints: %s',path=>{
  expect(guard(request(path)).status).not.toBe(503);
 });

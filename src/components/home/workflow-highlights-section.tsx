@@ -53,7 +53,7 @@ export function WorkflowHighlightsSection() {
           ))}
         </div>
         <p className="mx-auto mt-6 max-w-3xl text-center text-sm leading-relaxed text-ink-muted">
-          Meta reporting is available now. Google and TikTok reporting are coming soon.
+          Meta reporting, GA4 and Search Console dashboards are available now. Google Ads and TikTok Ads reporting are coming soon.
           Coach depends on available Meta metrics and permissions; it does not publish content automatically or prove that a change caused better results.
         </p>
       </div>

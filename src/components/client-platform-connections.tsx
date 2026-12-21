@@ -64,14 +64,14 @@ export function ClientPlatformConnections(props: ClientPlatformConnectionsProps)
   return (
     <div className="space-y-3">
       <p className="text-[15px] leading-relaxed text-dash-ink-secondary">
-        Manage your Meta Ads connection in Account settings.
+        Manage Meta Ads in Account settings. Manage GA4 properties and Search Console sites in each client’s settings.
       </p>
       <ul className="divide-y divide-dash-border rounded-lg border border-dash-border">
         {PLATFORMS.filter(({ key }) => isClientPlatformConnectionVisible(key)).map(({ key, name, hash, Icon }) => {
           const row = props[key];
           const restricted = key === "tiktok" && props.tiktokRegionRestricted === true;
           const actionLabel = row.connected ? "Manage" : "Connect";
-          const actionHref = `/account#${hash}`;
+          const actionHref = key === "ga4" ? "/clients" : `/account#${hash}`;
 
           return (
             <li key={key} className="flex items-center gap-3 px-3 py-3 sm:px-4">

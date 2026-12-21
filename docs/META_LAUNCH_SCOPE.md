@@ -6,7 +6,7 @@ Updated December 20, 2026.
 
 The wizard offers four report choices: Weekly overview, Monthly report (one month or several), Compare two periods, and Daily report (one day or a range). Internal DAILY/HISTORICAL modes remain for compatibility. Quarterly, YTD and Creative report creation remain deferred; existing report history and implementations are preserved.
 
-Google Ads, TikTok Ads and GA4 reporting remain **coming soon**, hidden from report-wizard platform selection. Their account connection settings are collapsed under “Other platform connections” for setup/testing and hidden from client setup and public marketing. Connecting them does not enable reporting. TikTok connection availability retains the existing India restriction; unknown location is not treated as India.
+Google Ads and TikTok Ads reporting remain **coming soon** and hidden from the ads report wizard and connection setup. GA4 and Search Console are independent analytics integrations: their dashboards, client-scoped Google connections and property/site selectors are available. Dashboard snapshot reports use their existing dedicated performance-report workflow. The separate legacy GA4 website-report wizard remains deferred. TikTok connection availability retains the existing India restriction; unknown location is not treated as India.
 
 ## Import behavior
 
@@ -28,13 +28,20 @@ Production deployment is separate from this code change. Keep existing Meta cred
 
 Meta Import also offers standalone **Breakdown** (Age, Location, Placement or Platform) and **Creative** reports through CSV or API. Each uses one explicit date range and one source; it skips the standard metric-card step. API sources are prepared automatically on Review. Creative CSV reports support metrics without images and optional image uploads by Ad ID; API reports use available images/video posters. The deferred legacy CREATIVE wizard is still disabled. The new choice is carried as owned `reportSelection` metadata through the standard generation job, and persisted with its correct report type/title. See [workflow and source contract](reporting/META_AUDIENCE_AND_CREATIVE_PLAN.md).
 
-## Meta-only public launch
+## Ads launch and restored analytics dashboards
 
-Only Meta reporting is available now, including Facebook/Instagram social data
-and Meta Ads. Google Ads, Analytics, Search Console and TikTok reporting are
-coming soon. They are absent from navigation, client connection controls,
-report routine source choices and pricing inclusions. Old dashboard/wizard
-URLs show an availability notice; deferred API routes are gated. Automatic
-login preparation fetches Meta data only. Existing grants and reports remain
-stored for a future rollout. Google sign-in and Google Drive/Slides export
-remain available for Meta reports.
+The ads report wizard, automatic ad-report routines and ad-platform connections
+remain Meta-only. Google Ads and TikTok Ads reporting stay deferred.
+
+GA4 Website Traffic and Google Search Console are available in Performance, with
+owner-scoped overview/refresh APIs, client connection/property/site settings,
+portfolio navigation and the existing dashboard snapshot report builder restored.
+Existing grants and stored snapshots are preserved; no migration or new credentials
+are introduced. Source-specific auth, subscription, rate-limit, freshness, ownership
+and account-binding checks still apply. Login preparation again includes linked
+website/search sources through the existing bounded preparation queue.
+
+Google sign-in and Google Drive/Slides exports remain independent. The standalone
+legacy website-report wizard is not part of this restoration; dashboard report
+links use `/clients/[id]/reports/performance/new`. No provider calls, live emails
+or report-generation jobs are invoked during development validation.

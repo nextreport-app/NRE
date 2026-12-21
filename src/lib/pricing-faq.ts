@@ -2,7 +2,7 @@
 export const PRICING_FAQS = [
   {
     q: "Which platforms are live today?",
-    a: "Meta Ads reporting is live through CSV upload or read-only Meta API sync, included in every plan. Generate weekly, monthly, compare, daily and age, placement, location or platform breakdown reports. Google and TikTok reporting are coming soon. Creative reporting remains Beta.",
+    a: "Meta Ads reporting is live through CSV upload or read-only Meta API sync, included in every plan. Generate weekly, monthly, compare, daily and age, placement, location or platform breakdown reports. Google Ads and TikTok Ads reporting are coming soon. Creative reporting remains Beta.",
   },
   {
     q: "Is there really no credit card required for the free trial?",
@@ -10,7 +10,7 @@ export const PRICING_FAQS = [
   },
   {
     q: "What's the difference between Freelancer, Agency and Agency Plus?",
-    a: "All three plans include unlimited report generation subject to fair use and generation concurrency safeguards, Meta CSV upload and API sync, white-label options, Reporting Desk and recurring routines, reviewed email delivery, Meta performance and budget monitoring, Facebook/Instagram Social Stats, Content Coach in Beta, scheduled drafts and Slack/Zapier webhooks. Freelancer supports up to 10 client workspaces, Agency up to 50, and Agency Plus up to 100. All three are available through self-service checkout. Priority email support is included on Agency and Agency Plus. Contact us for more than 100 clients.",
+    a: "All three plans include unlimited report generation subject to fair use and generation concurrency safeguards, Meta CSV upload and API sync, white-label options, Reporting Desk and recurring routines, reviewed email delivery, Meta performance and budget monitoring, GA4 and Search Console dashboards, Facebook/Instagram Social Stats, Content Coach in Beta, scheduled drafts and Slack/Zapier webhooks. Freelancer supports up to 10 client workspaces, Agency up to 50, and Agency Plus up to 100. All three are available through self-service checkout. Priority email support is included on Agency and Agency Plus. Contact us for more than 100 clients.",
   },
   {
     q: "Do you charge my card automatically each month?",
@@ -53,8 +53,8 @@ export const PRICING_FAQS = [
     a: "Compatible agency design upload is in Beta. Restyle the supplied Dark or Light starter, upload it, review a sample, approve it and assign it to a client. You can also submit an existing PowerPoint for staff-assisted conversion. It needs adaptation to the supported structure and a reviewed sample before use; automatic conversion of every layout is not supported.",
   },
   {
-    q: "Are Google and TikTok reporting available?",
-    a: "Meta reporting is available now. Google and TikTok reporting are coming soon. Google sign-in and Google Slides export remain available for your Meta reports.",
+    q: "Are Google Ads and TikTok Ads reporting available?",
+    a: "Meta Ads reporting and the GA4 and Search Console dashboards are available now. Google Ads and TikTok Ads reporting are coming soon. Google sign-in and Google Slides export remain available for your Meta reports.",
   },
   {
     q: "How does Reporting Desk help me keep client reports on time?",

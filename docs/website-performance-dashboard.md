@@ -1,3 +1,12 @@
+## Dashboard restoration
+
+Website Traffic (GA4) and Google Search Console are restored in Performance.
+Connect their Google logins and choose properties/sites in each client's settings;
+Account links back to those settings. Google Ads and TikTok advertising reporting
+remain deferred. Dashboard-based reports are available through their existing
+snapshot builder; the separate legacy website-report wizard remains outside this
+restoration. Existing grant/snapshot records are preserved without migration.
+
 # GA4 website performance dashboard (Beta)
 
 Overview → Website traffic (GA4), or Client Manage → Google Analytics property → View website performance. The website dashboard is separate from Meta ad performance; GA4 sees paid, organic, direct, referral and other website traffic according to its own channel attribution. GA4 reports and other ad platforms remain gated; marketing/pricing platform scope is unchanged.

@@ -19,21 +19,21 @@ import AccountPage from "@/app/(dashboard)/account/page";
 describe("Account connection scope layout", () => {
   it("keeps client analytics out of Account and automations visible at the bottom", async () => {
     const html = renderToStaticMarkup(await AccountPage({ searchParams: Promise.resolve({}) }));
-    expect(html).toContain("Manage Meta accounts and Google Drive export folders in each client");
+    expect(html).toContain("Manage Meta accounts, GA4 properties, Search Console sites and Google Drive export folders in each client");
     expect(html).not.toContain('id="google-analytics"');
     expect(html).not.toContain('id="search-console"');
     expect(html).not.toContain('id="account-billing"');
     expect(html).not.toContain("Existing shared analytics profiles");
     const start = html.indexOf('<section id="automations"');
-    expect(start).toBeGreaterThan(html.indexOf("Google and TikTok reporting"));
+    expect(start).toBeGreaterThan(html.indexOf("Google Ads and TikTok Ads reporting"));
     expect(html).not.toMatch(/<summary[^>]*>Other platform connections/);
     expect(html).not.toMatch(/<summary[^>]*>Report notifications/);
     expect(html).not.toContain("Advanced: customize a NextReport base");
     expect(html).toContain("Save integrations");
   });
-  it("keeps old analytics callback parameters from exposing deferred setup", async () => {
+  it("routes returning analytics connections to client settings", async () => {
     const html = renderToStaticMarkup(await AccountPage({ searchParams: Promise.resolve({ ga4_connected: "1", gsc_connected: "1" }) }));
-    expect(html).toContain("Google and TikTok reporting — coming soon.");
+    expect(html).toContain("Google Ads and TikTok Ads reporting — coming soon.");
     expect(html).toContain('href="/clients"');
     expect(html).not.toContain("Connect Search Console");
   });

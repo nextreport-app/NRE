@@ -33,23 +33,23 @@ describe("client card summary", () => {
     expect(html).toContain("No reports yet");
     expect(html).not.toContain("Next scheduled:");
     expect(html).toContain("Meta not linked");
-    expect(html).not.toContain("GA4");
+    expect(html).toContain("GA4 not linked");
   });
   it("loads owner-scoped completed reports and enabled schedules with bounded relation selections", async () => {
     const html = renderToStaticMarkup(await ClientsPage({ searchParams: Promise.resolve({}) }));
     expect(m.clients).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: "owner" }, select: expect.objectContaining({ reports: expect.objectContaining({ where: { status: "COMPLETE" }, take: 1 }), reportSchedules: expect.objectContaining({ where: { enabled: true }, orderBy: { nextRunAt: "asc" }, take: 1 }) }) }));
     expect(html).toContain("Meta connected");
-    expect(html).not.toContain("GA4");
-    expect(html).not.toContain("Search Console");
+    expect(html).toContain("GA4 reconnect");
+    expect(html).toContain("Search Console connected");
     expect(html).not.toContain("SECRET_GSC");
     expect(html).toContain("Nov 20, 2026");
     expect(html).toContain("Dec 1, 2026, 9:00 AM");
     expect(html).not.toContain("SECRET_META");
     expect(html).not.toContain("Previous-month totals optional");
   });
-  it.each(["connected", "reconnect", "not-linked"] as const)("hides deferred Search Console state %s without old card metadata", (gscConnection) => {
+  it.each(["connected", "reconnect", "not-linked"] as const)("shows Search Console %s without old card metadata", (gscConnection) => {
     const html = renderToStaticMarkup(<ClientList clients={[{ ...card, hasPreviousMonthData: true, previousMonthDataUpdatedAt: "2026-11-01T00:00:00Z", gscConnection }]} totalCount={1}/>);
-    expect(html).not.toContain("Search Console");
+    expect(html).toContain(`Search Console ${gscConnection === "not-linked" ? "not linked" : gscConnection}`);
     expect(html).toContain("Client settings");
     expect(html).not.toContain("Client tasks");
     expect(html).not.toContain("Previous-month data");
@@ -57,10 +57,10 @@ describe("client card summary", () => {
     expect(html).not.toContain("Pacific Time");
     expect(html).not.toContain("h-10 w-10");
   });
-  it("does not surface deferred Search Console authorization in the client card", async () => {
+  it("shows reconnect when the site is saved but Search Console authorization is absent", async () => {
     m.owner.mockResolvedValue({gscEnabled: false, gscRefreshToken: null});
     const html = renderToStaticMarkup(await ClientsPage({searchParams: Promise.resolve({})}));
-    expect(html).not.toContain("Search Console");
+    expect(html).toContain("Search Console reconnect");
   });
   it("does not query private clients when signed out", async () => {
     m.auth.mockResolvedValue(null);

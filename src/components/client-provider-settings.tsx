@@ -67,7 +67,7 @@ export function ClientProviderSettings({
     >
       <h2 className="flex items-center gap-3 text-lg font-semibold"><SettingsSectionIcon kind="connections"/>Connections for this client</h2>
       <p className="mt-2 text-sm text-dash-ink-secondary">
-        Choose this client’s Meta profile and ad account. Add a Google Drive connection when you need report exports.
+        Connect this client’s Meta Ads, Google Analytics or Search Console source, then choose the matching account, property or site. Google Drive remains separate for report exports.
       </p>
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         {connections.filter(c => isReportingConnectionVisible(c.provider) && (c.provider !== "tiktok" || !tiktokRegionRestricted)).sort((a, b) =>

@@ -1,4 +1,13 @@
 import type { Metadata } from "next";
-import { DeferredReportingNotice } from "@/components/deferred-reporting-notice";
-export const metadata: Metadata = { title: "Google reporting — coming soon | NextReport", robots: { index: false, follow: false } };
-export default function DeferredGoogleReportingPage() { return <DeferredReportingNotice />; }
+export const metadata: Metadata = { title: "Website Traffic (GA4) | NextReport", robots: { index: false, follow: false } };
+import { resolvePerformanceClient } from "@/lib/performance-client-route";
+import { WebsiteDashboard } from "@/components/website-dashboard";
+export default async function WebsitePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string,string|undefined>>;
+}) {
+  const params = await searchParams;
+  const client=await resolvePerformanceClient("/performance/google-analytics",params);
+  return <WebsiteDashboard initialClientId={client} />;
+}

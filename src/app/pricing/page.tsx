@@ -52,7 +52,7 @@ export default async function PricingPage() {
 
         <p className="mx-auto mt-4 max-w-2xl text-center text-sm leading-relaxed text-ink-secondary">
           Every paid plan includes branded Meta reports, Reporting Desk, scheduled drafts,
-          performance and budget monitoring, Facebook/Instagram Social Stats, and Content Coach in Beta.
+          performance and budget monitoring, GA4 and Search Console dashboards, Facebook/Instagram Social Stats, and Content Coach in Beta.
           Choose by client count, with the same core workflow on every plan.
         </p>
 
@@ -66,7 +66,7 @@ export default async function PricingPage() {
           Coach can draft ideas, save experiments and capture linked-post metrics during the review window.
           Owner email reminders are optional; publishing and final reviews stay in your hands.
           Social data depends on supported accounts, permissions and available Meta metrics.
-          Custom templates and creative reporting are in Beta. Google and TikTok reporting are coming soon.
+          Custom templates and creative reporting are in Beta. Google Ads and TikTok Ads reporting are coming soon.
         </p>
 
         <p className="mx-auto mt-10 max-w-xl text-center text-sm text-ink-muted">

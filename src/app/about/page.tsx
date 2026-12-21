@@ -52,7 +52,7 @@ const STORY_SECTIONS: { heading: string; paragraphs: string[] }[] = [
     heading: "Built for people who do the work",
     paragraphs: [
       "We are a small team combining product, engineering and agency workflow experience. We focus on trustworthy numbers, useful client deliverables and fewer repetitive steps, whether you work alone or manage a larger client roster.",
-      "Meta Ads reporting and Facebook/Instagram social tools are available now. Google and TikTok reporting are coming soon. Start with a free trial, or ask us to walk through the workflow with you.",
+      "Meta Ads reporting, GA4 and Search Console dashboards, and Facebook/Instagram social tools are available now. Google Ads and TikTok Ads reporting are coming soon. Start with a free trial, or ask us to walk through the workflow with you.",
     ],
   },
 ];
