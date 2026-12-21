@@ -13,6 +13,7 @@ class RepairTests(unittest.TestCase):
    self.assertTrue(m.target_is_incomplete(r,'a'*40,Path(d)/'live','',[]))
    (r/'.next').mkdir();(r/'.next/BUILD_ID').write_text('built')
    self.assertFalse(m.target_is_incomplete(r,'a'*40,Path(d)/'live','',[]))
+   self.assertFalse(m.target_is_incomplete(r,'a'*40,r,'a'*40,[str(r)]))
  def test_refuses_unrecognized_or_symlink_target(self):
   with tempfile.TemporaryDirectory() as d:
    root=Path(d);r=root/'target';r.mkdir()

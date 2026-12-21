@@ -17,9 +17,9 @@ NEW='e9a9c2afa6f4b0906e16fcee1b0a81df75a2511d840dc29289a29070a583e83a'
 def target_is_incomplete(release,commit,live,state,process_refs):
     if release.is_symlink():raise RuntimeError('Target release is a symlink; nothing moved.')
     if not release.exists():return False
+    if (release/'.next/BUILD_ID').is_file():return False
     if release.resolve()==live.resolve() or commit in state or any(str(release) in ref for ref in process_refs):
         raise RuntimeError('Target is active, recorded for rollback or referenced by a process; nothing moved.')
-    if (release/'.next/BUILD_ID').is_file():return False
     if not (release/'.git/HEAD').is_file() or (release/'.git/HEAD').read_text().strip()!=commit:
         raise RuntimeError('Incomplete release source is unrecognized; nothing moved.')
     return True
