@@ -7,6 +7,7 @@ export const DEFAULT_SITE_THEME: SiteThemeMode = "light";
 export const DEFAULT_WORKSPACE_THEME = DEFAULT_SITE_THEME;
 export const WORKSPACE_PATHS = [
   "/clients",
+  "/compass",
   "/performance",
   "/reports",
   "/account",

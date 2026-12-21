@@ -95,7 +95,7 @@ export default auth((req) => {
     pathname === "/api/social/meta/data-deletion";
 
   // Unknown document URLs must reach Next's genuine 404, not a login redirect.
-  const protectedPath = ["/clients", "/performance", "/overview", "/websites", "/reports", "/account", "/billing", "/support", "/admin", "/dashboard"].some(path => pathname === path || pathname.startsWith(`${path}/`)) || pathname.startsWith("/api/");
+  const protectedPath = ["/clients", "/compass", "/performance", "/overview", "/websites", "/reports", "/account", "/billing", "/support", "/admin", "/dashboard"].some(path => pathname === path || pathname.startsWith(`${path}/`)) || pathname.startsWith("/api/");
   if (!req.auth && !isPublic && protectedPath) {
     const loginUrl = new URL(pathname === "/admin" || pathname.startsWith("/admin/") ? "/admin/login" : "/login", oauthAppOrigin(req.url));
     loginUrl.searchParams.set("callbackUrl", pathname + req.nextUrl.search);

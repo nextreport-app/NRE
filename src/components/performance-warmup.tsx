@@ -1,4 +1,5 @@
 "use client";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   preparePerformanceDefaults,
@@ -19,13 +20,15 @@ export function PerformanceWarmup({
       window.removeEventListener("nextreport:connections-changed", changed);
   }, []);
   const cache = usePerformanceCache();
+  const pathname = usePathname();
   useEffect(() => {
+    if (pathname === "/compass" || pathname?.startsWith("/compass/")) return;
     void cache.once("dashboard-defaults", async () => {
       await Promise.allSettled([
         warmSocialPerformance(cache.owner, { days: 30 }),
         preparePerformanceDefaults(cache.owner, clients),
       ]);
     });
-  }, [clients, cache, revision]);
+  }, [clients, cache, revision, pathname]);
   return null;
 }

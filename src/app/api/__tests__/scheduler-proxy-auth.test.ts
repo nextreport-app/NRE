@@ -134,3 +134,5 @@ it.each(['/api/google-ads/connect','/api/tiktok/connect','/api/clients/one/conne
 it.each(['/api/meta/connect','/api/google-drive/connect','/api/auth/signin/google','/api/ga4/connect','/api/gsc/connect','/api/website-overview','/api/search-console-overview','/api/clients/one/performance-report','/api/clients/one/ga4-property','/api/clients/one/gsc-site','/api/clients/one/connections/ga4','/api/clients/one/connections/gsc','/api/performance/website','/api/performance/search'])('preserves Meta and account/export endpoints: %s',path=>{
  expect(guard(request(path)).status).not.toBe(503);
 });
+
+it("protects Compass and preserves its selected client on sign-in",()=>{const response=guard(request("/compass?client=one"));expect(response.status).toBe(307);const target=new URL(response.headers.get("location")!);expect(target.pathname).toBe("/login");expect(target.searchParams.get("callbackUrl")).toBe("/compass?client=one");});

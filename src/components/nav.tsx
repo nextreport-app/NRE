@@ -57,6 +57,7 @@ export function Nav({ admin = false }: { admin?: boolean }) {
               {link.label}
             </Link>
           ))}
+          <Link href="/compass" aria-current={active("/compass") ? "page" : undefined} className="nre-top-link">Compass</Link>
           <PerformanceMenu label={d.navOverview} userId={session?.user?.id} />
           <Link
             href="/reports"

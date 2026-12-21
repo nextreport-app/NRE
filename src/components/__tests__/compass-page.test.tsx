@@ -1,0 +1,11 @@
+import{beforeEach,expect,it,vi}from"vitest";
+import{renderToStaticMarkup}from"react-dom/server";
+const m=vi.hoisted(()=>({auth:vi.fn(),clients:vi.fn()}));
+vi.mock("@/lib/auth",()=>({auth:m.auth}));vi.mock("@/lib/prisma",()=>({prisma:{client:{findMany:m.clients}}}));
+vi.mock("next/navigation",()=>({redirect:(s:string)=>{throw Error(`REDIRECT:${s}`)},notFound:()=>{throw Error("NOT_FOUND")}}));
+vi.mock("../compass-workspace",()=>({CompassWorkspace:({initialClientId}:{initialClientId:string})=><div>Compass {initialClientId}</div>}));
+import Page from"@/app/(dashboard)/compass/page";
+beforeEach(()=>{vi.clearAllMocks();m.auth.mockResolvedValue({user:{id:"owner"}});m.clients.mockResolvedValue([{id:"one",accountName:"Owned business"}]);});
+it("loads only owned clients and keeps a valid requested context",async()=>{const html=renderToStaticMarkup(await Page({searchParams:Promise.resolve({client:"one"})}));expect(html).toContain("Compass one");expect(m.clients.mock.calls[0][0].where).toEqual({userId:"owner"});});
+it("rejects foreign client bookmarks rather than silently analysing another business",async()=>{await expect(Page({searchParams:Promise.resolve({client:"foreign"})})).rejects.toThrow("NOT_FOUND");});
+it("requires authentication before listing clients",async()=>{m.auth.mockResolvedValue(null);await expect(Page({searchParams:Promise.resolve({})})).rejects.toThrow("REDIRECT:/login");expect(m.clients).not.toHaveBeenCalled();});
