@@ -133,12 +133,11 @@ export async function processReportGeneration(reportId: string): Promise<void> {
     await progress(20); // Job and ownership validated: one of five completed stages.
     if (job.kind === "PREVIOUS_MONTH_SUMMARY") {
       const currencySymbol = job.summaryData.currencySymbol ?? CURRENCY_SYMBOLS[client.currency];
-      const [user, clientLogo] = await Promise.all([
+      const [user, clientLogo, templateBuffer] = await Promise.all([
         prisma.user.findUnique({ where: { id: job.userId }, select: USER_REPORT_BRANDING_SELECT }),
         loadLogoAsset(client.logoUrl),
+        loadReportTemplate(job.platform, renderVariant,job.userId,report.agencyTemplateId),
       ]);
-
-      const templateBuffer = await loadReportTemplate(job.platform, renderVariant,job.userId,report.agencyTemplateId);
       await progress(40);
       const pptxBuffer = await renderPptx({
         templateBuffer,
@@ -186,8 +185,7 @@ export async function processReportGeneration(reportId: string): Promise<void> {
     }
 
     if (job.kind === "COMPARISON") {
-      const [user, clientLogo] = await Promise.all([prisma.user.findUnique({ where: { id: job.userId }, select: USER_REPORT_BRANDING_SELECT }), loadLogoAsset(client.logoUrl)]);
-      const templateBuffer = await loadReportTemplate(job.platform, renderVariant,job.userId,report.agencyTemplateId);
+      const [user, clientLogo, templateBuffer] = await Promise.all([prisma.user.findUnique({ where: { id: job.userId }, select: USER_REPORT_BRANDING_SELECT }), loadLogoAsset(client.logoUrl), loadReportTemplate(job.platform, renderVariant,job.userId,report.agencyTemplateId)]);
       await progress(40);
       const pptxBuffer = await renderComparisonPptx({
         templateBuffer,
@@ -235,12 +233,11 @@ export async function processReportGeneration(reportId: string): Promise<void> {
     }
 
     if (job.kind === "HISTORICAL") {
-      const [user, clientLogo] = await Promise.all([
+      const [user, clientLogo, templateBuffer] = await Promise.all([
         prisma.user.findUnique({ where: { id: job.userId }, select: USER_REPORT_BRANDING_SELECT }),
         loadLogoAsset(client.logoUrl),
+        loadReportTemplate(job.platform === "TIKTOK" ? "TIKTOK" : "META",renderVariant,job.userId,report.agencyTemplateId),
       ]);
-
-      const templateBuffer = await loadReportTemplate(job.platform === "TIKTOK" ? "TIKTOK" : "META",renderVariant,job.userId,report.agencyTemplateId);
       const aiCopyMap = buildHistoricalAiCopyMap(job.historicalData.slides, job.historicalData.adSetSlides);
       await progress(40);
       const pptxBuffer = await renderHistoricalPptx({
@@ -297,12 +294,11 @@ export async function processReportGeneration(reportId: string): Promise<void> {
     }
 
     if (job.kind === "DAY_BREAKDOWN") {
-      const [user, clientLogo] = await Promise.all([
+      const [user, clientLogo, templateBuffer] = await Promise.all([
         prisma.user.findUnique({ where: { id: job.userId }, select: USER_REPORT_BRANDING_SELECT }),
         loadLogoAsset(client.logoUrl),
+        loadReportTemplate("META", renderVariant,job.userId,report.agencyTemplateId),
       ]);
-
-      const templateBuffer = await loadReportTemplate("META", renderVariant,job.userId,report.agencyTemplateId);
       await progress(40);
       const pptxBuffer = await renderDayBreakdownPptx({
         templateBuffer,

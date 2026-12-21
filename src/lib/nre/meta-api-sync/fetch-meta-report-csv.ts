@@ -66,16 +66,25 @@ export async function fetchMetaReportCsv(input: FetchMetaReportCsvInput): Promis
       ? { sinceIso: input.sinceIso, untilIso: input.untilIso }
       : computeLastNDaysIsoRange(input.now ?? new Date(), input.timezone, input.days ?? 30);
 
-  const insights = (
-    await fetchMetaAdAccountInsights({
+  // Independent reads of the same account/window can overlap. Keep this to two
+  // top-level requests; each fetch retains its own pagination/retry safeguards.
+  const [dailyInsights, campaignPeriodRows] = await Promise.all([
+    fetchMetaAdAccountInsights({
       accessToken: input.accessToken,
       adAccountId: input.adAccountId,
       sinceIso,
       untilIso,
       level: "adset",
       includeResultChannels: !input.requireDirectResultEvidence,
-    })
-  ).map(normalizeMetaInsightRow);
+    }),
+    fetchMetaAdAccountCampaignPeriodInsights({
+      accessToken: input.accessToken,
+      adAccountId: input.adAccountId,
+      sinceIso,
+      untilIso,
+    }),
+  ]);
+  const insights = dailyInsights.map(normalizeMetaInsightRow);
 
   let deduped = dedupeInsightsByAdSetDay(insights).filter(
     (r) => r.campaign_name && r.date_start,
@@ -176,12 +185,6 @@ export async function fetchMetaReportCsv(input: FetchMetaReportCsvInput): Promis
 
   diagnostics.mappedResultsSum = dataRows.reduce((sum, row) => sum + (Number(row[META_CSV_HEADERS.indexOf("Results")]) || 0), 0);
 
-  const campaignPeriodRows = await fetchMetaAdAccountCampaignPeriodInsights({
-    accessToken: input.accessToken,
-    adAccountId: input.adAccountId,
-    sinceIso,
-    untilIso,
-  });
   const campaignPeriodReachByName = campaignPeriodReachMapFromInsights(campaignPeriodRows.map(row => ({ ...row, campaign_name: row.campaign_id ? identities.campaignLabels.get(row.campaign_id) ?? row.campaign_name : row.campaign_name })));
   const campaignPeriodReachMaps = metaCampaignPeriodReachMapsFromFlatWindow(
     sinceIso,

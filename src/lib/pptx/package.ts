@@ -217,5 +217,7 @@ export async function assemblePptx(template: LoadedTemplate, slides: SlideToInse
   zip.file("ppt/presentation.xml", presentationXml);
 
   await pruneUnusedPptxMedia(zip);
-  return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
+  // Favor prompt report completion over marginally smaller ZIPs. Level 1 keeps
+  // standard PPTX compression while avoiding extra CPU work on image-heavy decks.
+  return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE", compressionOptions: { level: 1 } });
 }

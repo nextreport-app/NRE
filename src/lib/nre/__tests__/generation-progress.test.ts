@@ -12,7 +12,23 @@ vi.mock("@/lib/pptx/render",()=>({renderPptx:m.render,renderComparisonPptx:vi.fn
 vi.mock("@/lib/storage",()=>({saveReportFile:m.save,readLogoFile:vi.fn()}));
 vi.mock("@/lib/report-notifications",()=>({notifyReportGeneratedForUser:vi.fn().mockResolvedValue(undefined)}));
 import {processReportGeneration} from "../report-generation-job";
+import {prisma} from "@/lib/prisma";
 beforeEach(()=>{vi.clearAllMocks();m.claim.mockResolvedValue(true);m.update.mockResolvedValue({count:1});m.template.mockResolvedValue(Buffer.from("template"));m.render.mockResolvedValue(Buffer.from("pptx"));m.save.mockResolvedValue("stored");m.find.mockResolvedValue({id:"report",clientId:"client",status:"GENERATING",requiresApproval:true,client:{id:"client",userId:"owner",currency:"USD",timezone:"UTC",template:"DARK"},jobPayload:JSON.stringify({version:1,kind:"STANDARD",userId:"owner",clientId:"client",platform:"META",reportData:{reportType:"WEEKLY",campaignSlides:[],adSetSlides:[],cover:{},currencySymbol:"$"}})});});
 it("records milestones only after each real backend stage",async()=>{m.render.mockImplementation(async()=>{expect(m.update.mock.calls.map(c=>c[0].data.generationProgress)).toEqual([20,40]);return Buffer.from("pptx");});m.save.mockImplementation(async()=>{expect(m.update.mock.calls.map(c=>c[0].data.generationProgress)).toEqual([20,40,60]);return "stored";});await processReportGeneration("report");expect(m.update.mock.calls.map(c=>c[0].data.generationProgress)).toEqual([20,40,60,80]);expect(m.complete).toHaveBeenCalledOnce();expect(m.fail).not.toHaveBeenCalled();});
 it("does not advance past a failed render or mark a failed job complete",async()=>{m.render.mockRejectedValue(new Error("renderer failed"));await processReportGeneration("report");expect(m.update.mock.calls.map(c=>c[0].data.generationProgress)).toEqual([20,40]);expect(m.save).not.toHaveBeenCalled();expect(m.complete).not.toHaveBeenCalled();expect(m.fail).toHaveBeenCalledWith("report","renderer failed");});
 it("does not publish progress when another worker owns the job",async()=>{m.claim.mockResolvedValue(false);await processReportGeneration("report");expect(m.update).not.toHaveBeenCalled();expect(m.render).not.toHaveBeenCalled();});
+
+it("starts summary template loading before branding completes and still waits before rendering", async () => {
+  const report = await m.find();
+  const standard = JSON.parse(report.jobPayload);
+  m.find.mockResolvedValue({ ...report, jobPayload: JSON.stringify({ ...standard, kind: "PREVIOUS_MONTH_SUMMARY", summaryData: standard.reportData, shareToken: "saved-share" }) });
+  let releaseBranding!: (value: object) => void;
+  vi.mocked(prisma.user.findUnique).mockImplementationOnce(() => new Promise(resolve => { releaseBranding = resolve as typeof releaseBranding; }) as never);
+  const job = processReportGeneration("report");
+  await vi.waitFor(() => expect(m.template).toHaveBeenCalledOnce());
+  expect(m.render).not.toHaveBeenCalled();
+  releaseBranding({});
+  await job;
+  expect(m.render).toHaveBeenCalledOnce();
+  expect(m.fail).not.toHaveBeenCalled();
+});
