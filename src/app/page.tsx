@@ -19,6 +19,7 @@ const MetaWalkthroughPromoSection = dynamic(
     ),
   },
 );
+import { WorkflowHighlightsSection } from "@/components/home/workflow-highlights-section";
 import { FeaturesSection } from "@/components/home/features-section";
 import { ReportPreviewSection } from "@/components/home/report-preview-section";
 import { SampleReportSection } from "@/components/home/sample-report-section";
@@ -29,7 +30,7 @@ import { TryNextReportCtaSection } from "@/components/home/try-next-report-cta-s
 export const metadata = pageMetadata({
   title: "Meta Ads Reporting & Budget Alerts",
   description:
-    "Branded Meta Ads reports from API sync or CSV, campaign performance comparisons, budget pacing alerts, scheduled drafts. 7-day free trial.",
+    "Branded Meta Ads reports, recurring reporting tasks, performance dashboards and Facebook/Instagram Content Coach. Start a 7-day free trial.",
   path: "/",
   keywords: [
     "meta ads weekly report template automation",
@@ -55,11 +56,12 @@ export default async function Home() {
         <HowItWorksSection />
         <section aria-label="Platform connections" className="border-y border-navy-border bg-navy-panel/30 px-6 py-6">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
-            <div><h2 className="text-base font-semibold text-ink">Meta Ads reporting</h2><p className="mt-1 text-sm text-ink-secondary">Sync your Meta ad account or upload an Ads Manager CSV.</p></div>
-            <Link href="/account" className="text-sm font-semibold text-accent hover:underline">Manage connections →</Link>
+            <div><h2 className="text-base font-semibold text-ink">Built around Meta Ads, Facebook and Instagram</h2><p className="mt-1 text-sm text-ink-secondary">Connect Meta Ads or upload a CSV for reports. Connect managed Facebook Pages and linked Instagram professional accounts for Social Stats and Coach.</p></div>
+            <Link href="/how-it-works#data-sources" className="text-sm font-semibold text-accent hover:underline">See how connections work →</Link>
           </div>
         </section>
         <FeaturesSection />
+        <WorkflowHighlightsSection />
         <ReportPreviewSection />
         <TestimonialsSection />
         <LeadCaptureSection />

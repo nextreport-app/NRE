@@ -12,49 +12,55 @@ import { AboutStoryDivider } from "@/components/about/about-story-divider";
 export const metadata: Metadata = pageMetadata({
   title: "About — Built for Agency Reporting",
   description:
-    "NextReport is a small team building Meta Ads reporting automation for agencies — branded decks from Meta API sync or CSV uploads in minutes.",
+    "Meet NextReport: branded Meta reports, recurring reporting workflows, performance dashboards and Content Coach for agencies and freelancers.",
   path: "/about",
 });
 
 const STORY_SECTIONS: { heading: string; paragraphs: string[] }[] = [
   {
-    heading: "The problem agencies kept repeating",
+    heading: "Good client work deserves a clearer reporting workflow",
     paragraphs: [
-      "Performance teams running multiple Meta ad accounts know the weekly ritual: export day-wise CSVs, open the agency template, update card after card, rewrite summaries, fix formatting, and send before the client meeting.",
-      "A single client report often takes 20–30 minutes. Multiply that across a roster and reporting becomes hours of low-leverage work every week — work that rarely changes strategy but always has to look perfect.",
-      "Dashboards help internally, but most clients still expect the same branded PowerPoint or Slides deck their account manager has always delivered. We built NextReport for that deliverable — not another login for the client.",
+      "Running client accounts means more than making a deck. There are results to check, reporting dates to remember, updates to send and new ideas to try. When those jobs live in separate places, small tasks become a lot of chasing.",
+      "We started with a familiar agency problem: rebuilding the same branded Meta Ads report every week. NextReport turns a read-only Meta connection or an Ads Manager CSV into a report you can check, edit and share.",
+      "Today, that report sits inside a broader workflow for agencies and freelancers: organise client reporting, understand performance between updates, and learn from your Facebook and Instagram content.",
     ],
   },
   {
-    heading: "Why NextReport exists",
+    heading: "From the first import to the next reporting date",
     paragraphs: [
-      "We looked for tooling that matched how agencies actually ship work: the export you already pull from Ads Manager, a compatible agency design, and a finished deck in minutes — not a generic dashboard.",
       PRODUCT_DIFFERENTIATOR_LINE,
-      "NextReport reads Meta Ads Manager CSV exports, detects campaign objectives, selects the right metrics, and generates PowerPoint, a live browser link, or Google Slides with AI-written insights — often in under two minutes.",
-      "Meta Ads reporting is live with CSV upload and read-only API sync, using the same report workflow and calculation engine.",
+      "Choose weekly, monthly, comparison, daily, audience breakdown or creative reporting. Review the numbers and AI-written commentary, add your branding, then share PowerPoint, Google Slides or a browser link. Creative reporting and custom templates remain in Beta.",
+      "Reporting Desk shows what is overdue, due today and coming up. Give each client the routines they need, prepare drafts ahead of time, and review before sending. Saved recipients make repeat delivery easier, while preserved report copies keep a reviewed version available within your retention period.",
     ],
   },
   {
-    heading: "From reporting to the daily account check",
+    heading: "Know what to look at between reports",
     paragraphs: [
-      "The Meta overview compares periods across connected client accounts, showing campaign-specific improvements and issues worth reviewing. Budget pacing flags projected over- and underspend against the approved monthly amount, excluding tax. These are observations from the data, not claims about what caused a change.",
-      "Scheduled Meta drafts and a central review inbox reduce recurring preparation work while keeping approval and sending in your hands. Compatible agency design uploads are in Beta.",
+      "The Meta Ads dashboard helps you compare campaign results and costs. Performance signals highlight changes worth checking, and budget monitoring flags projected over- or underspend against the monthly budget you approve. You make campaign changes in Ads Manager; NextReport does not make them for you.",
+      "Social Stats brings supported Facebook Page and Instagram professional-account metrics into view. Explore posts, reels and available Stories, organise content by theme, and see what the available evidence can tell you.",
     ],
   },
   {
-    heading: "How we work",
+    heading: "Turn a content idea into something you can learn from",
     paragraphs: [
-      "We are a lean team — product, engineering, and agency workflow experience — not a venture-sized suite. Most of our time goes into trustworthy numbers and slides that match real agency templates: regression tests on anonymized exports, reconciliation checks in the wizard, and fixes where Meta exports are ambiguous.",
-      "We are opening the product more broadly with a free trial and direct support on email and WhatsApp when you need a human.",
-      "If your agency still rebuilds the same Meta deck every week — in any market — NextReport is built for that workflow.",
+      "Content Coach, currently in Beta, helps you choose one change to test and draft a hook, caption, content steps and call to action. Save the plan and its baseline, publish on Meta, then link the actual post to your experiment.",
+      "Coach attempts to capture that post’s metrics during a comparable-age review window and preserves the measurement for later. In-app reminders and optional owner emails help bring you back to the review. You record what changed and confirm the final outcome.",
+      "Missing metrics stay missing. Limited evidence can mean an inconclusive result, and an observed improvement does not prove the change caused it. We would rather show those limits clearly than offer false certainty.",
+    ],
+  },
+  {
+    heading: "Built for people who do the work",
+    paragraphs: [
+      "We are a small team combining product, engineering and agency workflow experience. We focus on trustworthy numbers, useful client deliverables and fewer repetitive steps, whether you work alone or manage a larger client roster.",
+      "Meta Ads reporting and Facebook/Instagram social tools are available now. Google and TikTok reporting are coming soon. Start with a free trial, or ask us to walk through the workflow with you.",
     ],
   },
 ];
 
 const STATS = [
-  "Under 2 minutes per report",
-  "Meta Ads — API sync + CSV upload live",
-  "White-label client decks",
+  "Meta Ads reporting + Facebook/Instagram Social Stats",
+  "Recurring reporting and reviewed delivery",
+  "Content Coach · Beta",
 ];
 
 export default async function AboutPage() {

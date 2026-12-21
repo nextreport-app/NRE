@@ -14,7 +14,7 @@ export const SPECIALIST_TIME_SAVINGS_LINE =
   "Every automated report saves about 15–25 minutes of specialist time. At typical agency billing rates, that adds up to meaningful capacity each month — not just a shorter Friday.";
 
 export const PRODUCT_ELEVATOR_PITCH =
-  "NextReport brings branded Meta reports, account performance comparisons, budget pacing and scheduled drafts into one agency workflow. Review the numbers and summaries, then share PowerPoint, Slides or a browser link.";
+  "NextReport helps agencies and freelancers create branded Meta reports, organise reporting dates, monitor performance and learn from Facebook and Instagram content with Content Coach. Review your work, then share PowerPoint, Slides or a browser link.";
 
 export const PRODUCT_DIFFERENTIATOR_LINE =
   "Connect Meta Ads or upload the export you already pull from Ads Manager; get the deck you would have built by hand — with AI summary — in minutes.";
@@ -39,6 +39,6 @@ export const WHATSAPP_COMMUNITY_LINE =
 export const ABOUT_OPERATIONS_PROOF = {
   headline: "Built with agency operators in the loop",
   body:
-    "We are a small product team focused on one job: turn Meta Ads Manager exports into client-ready decks without rebuilding slides by hand. Every release is checked against real anonymized exports and automated regression tests so spend, results, and cost-per-result stay aligned with Ads Manager.",
-  stats: ["Typical generate under 2 minutes", "CSV reconciliation in the wizard", "White-label decks, not client logins"],
+    "We build around the jobs agencies repeat: prepare a clear report, send it on time, check performance and decide what to try next. We use automated checks and anonymized reporting examples to verify calculations, while keeping review and publishing decisions with the account owner.",
+  stats: ["Read-only Meta access", "Reviewed reports and saved evidence", "Support from a small product team"],
 } as const;

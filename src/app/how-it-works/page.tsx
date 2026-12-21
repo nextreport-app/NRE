@@ -18,9 +18,9 @@ import { MARKETING_TRY_CTA_HEADLINE } from "@/lib/product-positioning";
 import { META_LAUNCH_HERO_BADGE } from "@/lib/meta-launch-scope";
 
 export const metadata: Metadata = pageMetadata({
-  title: "How It Works — Meta Ads Report Wizard",
+  title: "How It Works — Reporting, Dashboards & Content Coach",
   description:
-    "Connect Meta or upload a CSV for branded reports. Compare account performance, monitor budgets and schedule drafts for review.",
+    "Create branded Meta reports, organise recurring reporting, monitor performance and try Content Coach for Facebook and Instagram content.",
   path: "/how-it-works",
 });
 
@@ -44,7 +44,7 @@ const REPORT_TYPES = [
   {
     title: "Monthly",
     icon: "reportMonthly",
-    body: "Performance for your selected calendar month.",
+    body: "Performance for one selected month or a month-by-month view across several months.",
   },
   {
     title: "Compare",
@@ -64,7 +64,7 @@ const REPORT_TYPES = [
   {
     title: "Creative · Beta",
     icon: "reportCreative",
-    body: "Creative performance reporting is in Beta while we refine the workflow.",
+    body: "Compare ad-level performance with available images or video posters. CSV imports can use optional images supplied by Ad ID.",
   },
 ];
 
@@ -113,7 +113,7 @@ const OUTPUTS = [
   {
     icon: "contact",
     title: "Share via WhatsApp or Email",
-    description: "One click from the generate screen after the deck is ready.",
+    description: "Review recipients, add a note and send by email with an optional PowerPoint attachment, or open WhatsApp to share the link yourself.",
   },
 ] as const;
 
@@ -330,35 +330,46 @@ export default async function HowItWorksPage() {
               ))}
             </div>
           </section>
-          <section className="nre-guide-section">
-            <p className="nre-guide-eyebrow">Between reports</p>
-            <h2>Keep an eye on the whole picture</h2>
+          <section id="reporting-desk" className="nre-guide-section scroll-mt-8">
+            <p className="nre-guide-eyebrow">Keep the next send in sight</p>
+            <h2>Give every client a clear reporting routine</h2>
             <div className="nre-guide-grid mt-6">
               {[
-                [
-                  "Ads & budgets",
-                  "Compare campaign results and costs. Fetch Meta budgets and track monthly spending with optional email alerts.",
-                ],
-                [
-                  "Website & search",
-                  "Google and TikTok reporting are coming soon. Meta reporting is available now.",
-                ],
-                [
-                  "Social performance",
-                  "See Facebook Page and Instagram content performance, engagement and available audience metrics.",
-                ],
-                [
-                  "Reporting on a schedule",
-                  "Prepare recurring Meta report drafts. Review and approve each draft before sending it to clients.",
-                ],
-              ].map(([title, body]) => (
-                <article className="nre-guide-card" key={title}>
-                  <h3>{title}</h3>
-                  <p>{body}</p>
-                </article>
-              ))}
+                ["See what is due", "Reporting Desk groups overdue, due-today and upcoming work. Set weekly, fortnightly, monthly or custom routines, with separate routines when a client needs different updates."],
+                ["Prepare drafts ahead of time", "Use a connected Meta account to schedule drafts and link the matching automation to a reporting routine. Review the exact report in your inbox before approving and sending."],
+                ["Make repeat sends easier", "Save client To/CC/BCC recipients, a default note and an attachment preference. Review them before each send. Opening WhatsApp or copying a link does not mark a task complete."],
+                ["Keep the version you reviewed", "Preserve a report copy within your retention period. A confirmed in-app send or an explicit external-send confirmation advances the right routine; eligible manual mistakes can be undone."],
+              ].map(([title, body]) => <article className="nre-guide-card" key={title}><h3>{title}</h3><p>{body}</p></article>)}
             </div>
           </section>
+          <section className="nre-guide-section">
+            <p className="nre-guide-eyebrow">Between client updates</p>
+            <h2>Spot the changes worth a closer look</h2>
+            <div className="nre-guide-grid mt-6">
+              <article className="nre-guide-card"><h3>Meta Ads performance</h3><p>Compare campaign results and costs across reporting periods. Review the evidence behind performance signals, record a change and come back to its follow-up window.</p></article>
+              <article className="nre-guide-card"><h3>Budget monitoring</h3><p>Track actual spending against an approved monthly budget and see projected over- or underspend. Enable monitoring and owner alerts; campaign and budget changes remain in Ads Manager.</p></article>
+            </div>
+          </section>
+          <section id="social-stats" className="nre-guide-section scroll-mt-8">
+            <p className="nre-guide-eyebrow">Facebook and Instagram</p>
+            <h2>Understand the content behind the numbers</h2>
+            <p className="mt-3 text-sm leading-relaxed text-ink-secondary">Connect a managed Facebook Page and its linked Instagram professional account. Social Stats shows supported activity metrics and comparisons, while Content explorer lets you browse posts, reels and available Stories. Add themes to organise the content you want to learn from.</p>
+            <p className="mt-3 text-sm leading-relaxed text-ink-secondary">Availability depends on Meta permissions, account type and metric support. Personal accounts and historical Stories are not supported. Missing measurements are shown as unavailable.</p>
+          </section>
+          <section id="content-coach" className="nre-guide-section scroll-mt-8">
+            <p className="nre-guide-eyebrow">Content Coach · Beta</p>
+            <h2>Plan one change. Publish. Learn from the result.</h2>
+            <ol className="mt-6 space-y-3">
+              {[
+                ["Start with enough evidence", "Load comparable content in Social Stats. Coach looks for a useful pattern and explains when there is not enough evidence to recommend a test."],
+                ["Save a focused plan", "Choose a goal, add your business context and confirm one change. Optional AI help drafts a hook, caption, content steps and call to action. The saved experiment keeps its comparison baseline."],
+                ["Publish and link your post", "Publish on Facebook or Instagram yourself, then link that new post in Coach. Automatic capture is scheduled for its comparable-age review window; you can pause it if needed."],
+                ["Review what was recorded", "Coach attempts to save the measurement and shows in-app reminders. Optional owner emails can remind you when the window opens and when a measurement is ready or missed. Add your learning and confirm the final review."],
+              ].map(([title, body], index) => <li className="nre-guide-card" key={title}><h3>{index + 1}. {title}</h3><p>{body}</p></li>)}
+            </ol>
+            <p className="mt-4 text-sm leading-relaxed text-ink-secondary">An observed difference is not proof that your change caused it. Missing data, limited evidence or a missed capture window can produce an inconclusive review. Coach does not publish content or make final reviews automatically.</p>
+          </section>
+          <p className="text-center text-sm text-ink-secondary">Meta reporting is available now. Google and TikTok reporting are coming soon.</p>
           <section className="nre-guide-section nre-guide-video">
             <div>
               <p className="nre-guide-eyebrow">Prefer a walkthrough?</p>

@@ -28,7 +28,7 @@ export default async function ContactPage() {
           <MarketingPageIcon name="contact" />
           <h1 className="text-3xl font-semibold text-white">Get in Touch</h1>
           <p className="mt-4 text-sm leading-relaxed text-ink-secondary">
-            Have a question, feedback, or need help with your NextReport account? We will respond
+            Need help with a report, a reporting routine, your dashboards or Content Coach? We will respond
             within one business day. Want a live product walkthrough?{" "}
             <Link href="/book-demo" className="text-accent-orange underline underline-offset-4 hover:decoration-2">
               Book a demo

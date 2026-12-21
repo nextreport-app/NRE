@@ -12,15 +12,16 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata: Metadata = pageMetadata({
   title: "Book a Demo",
   description:
-    "Schedule a live NextReport walkthrough — see Meta Ads reporting in under 2 minutes. We reply within one business day.",
+    "See NextReport reporting, recurring client routines, dashboards and Content Coach in a live walkthrough tailored to your agency or freelance workflow.",
   path: "/book-demo",
 });
 
 const DEMO_POINTS = [
-  "Live walkthrough of the 4-step report wizard",
-  "CSV workflow and report types for your agency",
-  "Branded .pptx, live link, Google Slides, and Google Drive export",
-  "Agency plan limits, client setup, and billing Q&A",
+  "Create a branded Meta Ads report from API sync or a CSV",
+  "Organise client deadlines, prepare drafts and review before sending",
+  "Explore Meta Ads performance, budget monitoring and Social Stats",
+  "See Content Coach in Beta: draft ideas, save tests, capture metrics and review learning",
+  "Discuss branding, templates, client capacity and the right plan for you",
 ];
 
 export default async function BookDemoPage() {
@@ -40,7 +41,7 @@ export default async function BookDemoPage() {
             <p className="mt-4 text-sm leading-relaxed text-ink-secondary">
               Tell us about your agency and what you report on. We&apos;ll schedule a live walkthrough — typically{" "}
               <span className="font-medium text-white">20–30 minutes</span> — and reply within one business day. No
-              high-pressure sales; we focus on your CSV workflow and report types.
+              high-pressure sales; we focus on your reporting routine, performance checks and content workflow.
             </p>
           </div>
 

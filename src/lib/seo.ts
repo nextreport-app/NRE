@@ -127,7 +127,7 @@ export const ROOT_METADATA: Metadata = {
     template: `%s — ${SITE_NAME}`,
   },
   description:
-    "Branded Meta Ads reports, performance comparisons, budget pacing alerts, scheduled drafts. Start a 7-day free trial.",
+    "Branded Meta Ads reports, recurring reporting routines, performance dashboards and Facebook/Instagram Content Coach. Start a 7-day free trial.",
   keywords: [...DEFAULT_KEYWORDS],
   authors: [{ name: SITE_NAME, url: SITE_URL }],
   creator: SITE_NAME,
@@ -144,7 +144,7 @@ export const ROOT_METADATA: Metadata = {
     locale: "en_IN",
     title: `Automated Meta Ads Reports in 2 Minutes — ${SITE_NAME}`,
     description:
-      "Branded Meta Ads reports, performance comparisons, budget pacing alerts, scheduled drafts. Start a 7-day free trial.",
+      "Branded Meta Ads reports, recurring reporting routines, performance dashboards and Facebook/Instagram Content Coach. Start a 7-day free trial.",
     images: ogImages(),
   },
   twitter: {
@@ -241,7 +241,7 @@ export const HOME_JSON_LD = {
         },
       ],
       description:
-        "Connect Meta Ads for API sync or upload an Ads Manager CSV to generate client-ready PowerPoint reports, live browser links and Google Slides with AI insights.",
+        "Create branded Meta Ads reports, organise recurring client reporting, monitor performance and use Content Coach for Facebook and Instagram. Share PowerPoint, Google Slides or browser links after review.",
       featureList: [
         "Meta Ads CSV import (live)",
         "Meta Marketing API sync (live)",
@@ -254,6 +254,12 @@ export const HOME_JSON_LD = {
         "Meta Ads reporting with read-only API sync or CSV",
         "Scheduled Meta drafts with review, approval and explicit send",
         "Compatible agency design upload (Beta)",
+        "Reporting Desk with recurring client routines",
+        "Reviewed email delivery and saved client recipients",
+        "Preserved report copies within the retention policy",
+        "Facebook Page and Instagram professional-account Social Stats",
+        "Content Coach with saved experiments (Beta)",
+        "Automatic linked-post metric capture and optional owner reminders",
       ],
     },
   ],

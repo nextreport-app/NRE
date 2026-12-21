@@ -10,7 +10,7 @@ export const PRICING_FAQS = [
   },
   {
     q: "What's the difference between Freelancer, Agency and Agency Plus?",
-    a: "All three plans include unlimited report generation subject to fair use and generation concurrency safeguards, Meta CSV upload and API sync, white-label options, Meta performance comparisons and budget warnings, scheduled Meta drafts with a review inbox, Slack/Zapier webhooks, and client sharing tools. Freelancer supports up to 10 client workspaces, Agency up to 50, and Agency Plus up to 100. All three are available through self-service checkout. Priority email support is included on Agency and Agency Plus. Contact us for more than 100 clients.",
+    a: "All three plans include unlimited report generation subject to fair use and generation concurrency safeguards, Meta CSV upload and API sync, white-label options, Reporting Desk and recurring routines, reviewed email delivery, Meta performance and budget monitoring, Facebook/Instagram Social Stats, Content Coach in Beta, scheduled drafts and Slack/Zapier webhooks. Freelancer supports up to 10 client workspaces, Agency up to 50, and Agency Plus up to 100. All three are available through self-service checkout. Priority email support is included on Agency and Agency Plus. Contact us for more than 100 clients.",
   },
   {
     q: "Do you charge my card automatically each month?",
@@ -46,15 +46,31 @@ export const PRICING_FAQS = [
   },
   {
     q: "Do budget warnings stop my campaigns from overspending?",
-    a: "No. Monitoring compares Meta spend with the monthly budget you enter, excluding tax, and flags projected over- or underspend. Refresh due accounts or use the daily background checks, and opt in to warning emails. This is not a real-time spend cap: make any campaign or budget changes in Ads Manager.",
+    a: "No. Monitoring compares Meta spend with the monthly budget you enter, excluding tax, and flags projected over- or underspend. Review the latest check time, enable background monitoring and choose your warning-email preferences. This is not a real-time spend cap: make any campaign or budget changes in Ads Manager.",
   },
   {
     q: "Can I use my agency’s existing PowerPoint template?",
-    a: "Compatible agency design upload is in Beta. Restyle the supplied Dark or Light starter, upload it, review a sample, approve it and assign it to a client. Arbitrary decks may need adaptation to the supported structure; automatic conversion of every existing PowerPoint layout is not supported.",
+    a: "Compatible agency design upload is in Beta. Restyle the supplied Dark or Light starter, upload it, review a sample, approve it and assign it to a client. You can also submit an existing PowerPoint for staff-assisted conversion. It needs adaptation to the supported structure and a reviewed sample before use; automatic conversion of every layout is not supported.",
   },
   {
     q: "Are Google and TikTok reporting available?",
     a: "Meta reporting is available now. Google and TikTok reporting are coming soon. Google sign-in and Google Slides export remain available for your Meta reports.",
+  },
+  {
+    q: "How does Reporting Desk help me keep client reports on time?",
+    a: "See overdue, due-today and upcoming reports in one list. Set weekly, fortnightly, monthly or custom routines, with different routines for the same client when needed. A confirmed send advances the matching routine. If you sent outside NextReport, record it explicitly; eligible manual completions can be undone. Copying a link or downloading a file does not mark a report sent.",
+  },
+  {
+    q: "What can I see in Facebook and Instagram Social Stats?",
+    a: "Connect managed Facebook Pages and linked Instagram professional accounts to compare supported activity metrics and explore posts, reels and available Stories. Add themes to organise content. Data depends on account eligibility, Meta permissions and available metrics; personal accounts and historical Stories are not supported.",
+  },
+  {
+    q: "What does Content Coach do, and is it automatic?",
+    a: "Content Coach is in Beta. It uses comparable content to suggest a focused test and can help draft a hook, caption, content steps and call to action. Save the plan, publish on Meta yourself and link the post. Coach attempts metric capture during the review window, preserves a suitable measurement and shows in-app reminders. Owner email reminders are optional and off by default. You confirm the final review. Missing evidence can mean an inconclusive result; observed differences are not proof of cause or guaranteed growth.",
+  },
+  {
+    q: "Are preserved report copies stored forever?",
+    a: "No. A preserved copy keeps the reviewed report version so later edits do not change it. Copies expire under the selected retention policy and plan limits, and owners can disable their share links. Download files you need to keep longer. Email acceptance is shown separately from confirmed inbox delivery; open tracking is not included.",
   },
   {
     q: "Is my data secure?",

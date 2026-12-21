@@ -25,7 +25,13 @@ export function PricingComparisonTable() {
     [copy.metaReporting, ...Array(3).fill(copy.included)],
     ["Meta performance overview & budget warnings", ...Array(3).fill(copy.included)],
     ["Google and TikTok reporting", ...Array(3).fill("Coming soon")],
+    ["Reporting Desk & recurring client routines", ...Array(3).fill(copy.included)],
     ["Scheduled Meta drafts & review inbox", ...Array(3).fill(copy.included)],
+    ["Client email delivery & saved recipients", ...Array(3).fill(copy.included)],
+    ["Preserved report copies", ...Array(3).fill("Within your retention period")],
+    ["Facebook & Instagram Social Stats", ...Array(3).fill(copy.included)],
+    ["Content Coach: drafts & saved experiments", ...Array(3).fill("Included · Beta")],
+    ["Coach metric capture & optional owner reminders", ...Array(3).fill("Included · Beta")],
     ["Compatible agency template upload", ...Array(3).fill("Beta")],
     [copy.whiteLabel, ...Array(3).fill(copy.included)],
     [

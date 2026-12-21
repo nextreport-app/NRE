@@ -15,7 +15,7 @@ import { PRICING_FAQS } from "@/lib/pricing-faq";
 export const metadata: Metadata = pageMetadata({
   title: "Pricing — Agency Reporting Software",
   description:
-    "Meta Ads reports, performance comparisons, budget warnings, scheduled drafts. Freelancer: $5/₹399 for 10 clients, Agency: $12/₹999 for 50, Agency Plus: $20/₹1,699 for 100. 7-day free trial.",
+    "Plans for Meta Ads reporting, recurring reporting routines, dashboards and Content Coach. Choose 10, 50 or 100 client workspaces. 7-day free trial.",
   path: "/pricing",
 });
 
@@ -51,9 +51,9 @@ export default async function PricingPage() {
         </p>
 
         <p className="mx-auto mt-4 max-w-2xl text-center text-sm leading-relaxed text-ink-secondary">
-          Every paid plan includes Meta reports, performance comparisons, budget alerts and scheduled drafts. Google and TikTok reporting are coming soon.
-          Choose by client count. Review every draft before sending.
-          Custom templates and creative reporting are in Beta.
+          Every paid plan includes branded Meta reports, Reporting Desk, scheduled drafts,
+          performance and budget monitoring, Facebook/Instagram Social Stats, and Content Coach in Beta.
+          Choose by client count, with the same core workflow on every plan.
         </p>
 
         <PricingCurrencyBanner />
@@ -61,6 +61,13 @@ export default async function PricingPage() {
         <CurrencyPricing loggedIn={loggedIn} userEmail={session?.user?.email} userName={session?.user?.name} />
 
         <PricingComparisonTable />
+
+        <p className="mx-auto mt-5 max-w-3xl text-center text-sm leading-relaxed text-ink-secondary">
+          Coach can draft ideas, save experiments and capture linked-post metrics during the review window.
+          Owner email reminders are optional; publishing and final reviews stay in your hands.
+          Social data depends on supported accounts, permissions and available Meta metrics.
+          Custom templates and creative reporting are in Beta. Google and TikTok reporting are coming soon.
+        </p>
 
         <p className="mx-auto mt-10 max-w-xl text-center text-sm text-ink-muted">
           Running a larger agency?{" "}
