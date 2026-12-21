@@ -12,7 +12,7 @@ import urllib.request
 
 HASHES = {
   "hostinger-stage-release.py": {
-    "sha256": "48213061c9ba149ebe18249695e430a3450a3f370f557a5108855a2a8c02e2d8",
+    "sha256": "e9a9c2afa6f4b0906e16fcee1b0a81df75a2511d840dc29289a29070a583e83a",
     "target": "stage-release.py"
   },
   "hostinger-activate-release.py": {

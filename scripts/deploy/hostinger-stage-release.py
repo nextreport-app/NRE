@@ -17,7 +17,7 @@ def commands(release, commit):
         ('Download code', ['git', 'clone', '--no-checkout', REPOSITORY, str(release)]),
         ('Select tested commit', ['git', '-C', str(release), 'checkout', '--detach', commit]),
         ('Install locked dependencies', ['/opt/nextreport/node/bin/npm', '--prefix', str(release), 'ci', '--no-audit', '--no-fund']),
-        ('Check database migration status without applying changes', [NODE, str(release / 'node_modules/prisma/build/index.js'), 'migrate', 'status']),
+        ('Check database migration status without applying changes', [NODE, str(release / 'scripts/deploy/hostinger-migration-status.cjs')]),
         ('Build without migrations', [NODE, str(release / 'node_modules/next/dist/bin/next'), 'build', '--webpack']),
     ]
 
