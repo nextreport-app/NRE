@@ -1,5 +1,4 @@
 "use client";
-import { formatClientCalendarDate } from "@/lib/client-date-format";
 
 import { computeWeeklyRangeOptions } from "@/lib/nre/date-range";
 import { csvReportingCalendar } from "@/lib/nre/csv-reporting-calendar";
@@ -22,11 +21,15 @@ export function WeeklyPeriodControls() {
     ? { startIso: selection.customStart ?? "", endIso: selection.customEnd ?? "" }
     : options.last7;
 
+  const selectedDays = Math.round((Date.parse(`${range.endIso}T00:00:00Z`) - Date.parse(`${range.startIso}T00:00:00Z`)) / 86_400_000) + 1;
+  const periodLabel = Number.isFinite(selectedDays) && selectedDays > 0
+    ? `Last ${selectedDays} ${selectedDays === 1 ? "Day" : "Days"}`
+    : "Choose reporting dates";
 
   return <section aria-label="Weekly report period" className="space-y-3 rounded-lg border border-dash-border bg-dash-card p-4">
     <div className="rounded-md text-sm font-semibold text-dash-ink">
       <span className="min-w-0">Weekly report period
-      <span aria-live="polite" className="mt-1 block font-normal text-dash-ink-secondary">Report dates: {range.startIso ? w.clientCurrency ? formatClientCalendarDate(range.startIso, w.clientCurrency) : range.startIso : 'Choose start'} – {range.endIso ? w.clientCurrency ? formatClientCalendarDate(range.endIso, w.clientCurrency) : range.endIso : 'Choose end'}</span>
+      <span aria-live="polite" className="mt-1 block font-normal text-dash-ink-secondary">{periodLabel}</span>
       </span>
     </div>
     <DateRangePicker label="Reporting date range" timezone={w.clientTimezone} value={range}

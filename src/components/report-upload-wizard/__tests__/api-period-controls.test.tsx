@@ -6,7 +6,7 @@ import { WizardReportSetupPanel } from "../ui/wizard-report-setup-panel";
 vi.mock("@/components/site-theme-provider", () => ({ useSiteTheme: () => ({ locale: "en" }) }));
 const { state } = vi.hoisted(() => ({ state: { reportType: "WEEKLY", step: 1, dataSourceMode: "api", clientTimezone: "UTC", dateMode: "last7", customStart: "2026-10-01", customEnd: "2026-10-31", dateBounds: { minIso: "2026-08-01", maxIso: "2026-08-31" } } }));
 vi.mock("../wizard-context", () => ({ useWizardContext: () => state }));
-beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date("2026-11-05T12:00:00Z")); state.reportType = "WEEKLY"; state.dateMode = "last7"; state.dataSourceMode = "api"; });
+beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date("2026-11-05T12:00:00Z")); state.reportType = "WEEKLY"; state.dateMode = "last7"; state.dataSourceMode = "api"; state.customStart = "2026-10-01"; state.customEnd = "2026-10-31"; });
 afterEach(() => vi.useRealTimers());
 describe("shared report controls for API imports", () => {
  it("shows the selected weekly preset and current account dates, ignoring stale CSV bounds", () => {
@@ -15,13 +15,23 @@ describe("shared report controls for API imports", () => {
   expect(html).toContain('<section aria-label="Weekly report period"');
   expect(html).not.toContain("<details");expect(html).not.toContain("<summary");expect(html).toContain('aria-haspopup="dialog"');
   expect(header).toContain("Weekly report period");
-  expect(header).toContain("2026-10-29");
-  expect(header).toContain("2026-11-04");
+  expect(header).toContain("Last 7 Days");
+  expect(header).not.toContain("Report dates:");
   expect(html).toContain('aria-label="Reporting date range"');
   expect(html).toContain('aria-expanded="false"');
   expect(html).toContain("29 Oct 2026 – 4 Nov 2026");
-  expect(html).toContain("2026-10-29"); expect(html).toContain("2026-11-04");
   expect(html).not.toContain("2026-08-31"); expect(html).not.toContain("Start date");
+ });
+ it.each([
+  ["2026-10-31", "2026-10-31", "Last 1 Day"],
+  ["2026-10-01", "2026-10-14", "Last 14 Days"],
+  ["2025-12-20", "2026-01-02", "Last 14 Days"],
+  ["2024-02-28", "2024-03-01", "Last 3 Days"],
+ ])("counts the selected calendar days inclusively: %s to %s", (start, end, label) => {
+  state.dateMode = "custom"; state.customStart = start; state.customEnd = end;
+  const html = renderToStaticMarkup(<WeeklyPeriodControls />);
+  expect(html).toContain(label);
+  expect(html).not.toContain("Report dates:");
  });
  it("uses the same day-by-day controls without CSV download instructions", () => {
   state.reportType = "DAY_BREAKDOWN"; state.dateMode = "custom";
@@ -41,7 +51,8 @@ describe("shared report controls for API imports", () => {
   state.dateMode = mode;
   const html = renderToStaticMarkup(<WeeklyPeriodControls />);
   expect(html).toContain('aria-label="Reporting date range"'); expect(html).toContain('aria-haspopup="dialog"');
-  expect(html).toContain("2026-10-22");
+  expect(html).toContain("22 Oct 2026");
+  expect(html).toContain(mode === "prev7" ? "Last 7 Days" : "Last 14 Days");
  });
  it.each(["csv", "api"] as const)("shows one report selector and only the selected report details for %s", source => {
   const html = renderToStaticMarkup(<WizardReportSetupPanel source={source} reportType="WEEKLY" reportTypeLabel="Weekly overview" platform="META" clientTimezone="UTC" onReportTypeChange={() => {}} />);
