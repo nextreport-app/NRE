@@ -1,15 +1,36 @@
-# NextReport — Layered Cut Paper identity (gradient concept 02)
+# NextReport — refined donut identity
 
-The approved mark is concept **02 Layered Cut Paper**: a solid blue report silhouette with a chamfered top-right corner and two rounded slots open to the right edge. The upright silhouette has a 46:56 width-to-height ratio matching the selected concept. The two slots are explicitly white so they remain bright on dark browser tabs and backgrounds. This is the original Cut Paper concept, without an N monogram.
+The approved wordmark uses the original uploaded letter outlines, with a circular
+blue/orange donut replacing the lowercase **o** in NextReport. Preserve the font
+outlines and capitalization; the donut is part of the word, not a separate symbol
+beside an additional o.
 
-- Icon gradient: azure `#17b4ff` → blue `#0874f9` → indigo `#2525b8`, with a lighter blue corner facet; wordmark lettering remains navy `#0b285a` on light surfaces and white on dark surfaces.
-- Shared vector geometry and unchanged wordmark outlines live in `src/lib/brand-artwork.json`.
-- `BrandWordmark` renders the same geometry in website headers, footers and shared report branding.
-- SVG and transparent PNG wordmarks include normal and inverse palettes; emails use these exported assets.
-- Legacy logo URLs, SVG/PNG favicons, Apple touch icons and both 16/32/48px ICO copies use the same symbol.
+The refinement uses three equal ring segments with equal radial gaps at 12, 4
+and 8 o'clock. The upper-right segment is orange `#eb5638`; the remaining two are
+blue `#1769d2`. Lettering stays black `#000000`. The old tiny orange segment and
+incidental edge outlines are removed. The standalone icon has a transparent
+centre and square canvas with safe margins.
 
-Run `node scripts/regenerate-brand-icons.mjs` to regenerate all exports. Metadata uses `?v=layered-cut-paper` icon URLs to refresh browser caches. Preserve the lockup aspect ratio and the existing Inter ExtraBold wordmark outlines; the font license is in `Inter-OFL.txt`.
+The wordmark donut has a 128-unit visible diameter, a slightly stronger ring,
+and optical overshoot around the lowercase height. The original r/t outlines
+are shifted left by six viewBox units to balance the p–donut–r spacing. All
+other letter outlines and positions remain unchanged.
+
+Canonical vector sources are `public/brand/nextreport-wordmark.svg` and
+`public/brand/nextreport-icon.svg`. Run `node scripts/regenerate-brand-icons.mjs`
+to update the shared `src/lib/brand-artwork.json`, website/email PNGs, favicon
+PNGs and both ICO copies. The historical `inverse` exports preserve black
+lettering with a white backing, matching the website's dark-theme treatment.
+Favicons use the `donut-refined-v2` metadata query to refresh browser caches.
+
+Run `node scripts/export-social-brand-pack.mjs [OUTPUT_DIRECTORY]` to prepare
+profile images, covers and transparent masters. Default output is outside the
+repository under `/workspace/exports/nextreport-refined/social-upload-pack`.
+Profile crops keep the icon inside a circular safe area. Covers keep the
+wordmark away from likely lower-left avatar overlap; actual cropping differs by
+device, so inspect each platform's upload preview. Instagram has no dedicated
+profile-cover upload. LinkedIn company/personal and Reddit profile/community
+formats are provided separately. Export sizes are recommended canvases rather
+than assertions of current mandatory platform specifications.
 
 Customer-uploaded agency/client logos remain separate from the NextReport identity.
-
-The lockup uses optical alignment against the capital letter height rather than centering on descenders. `lockup.iconX` removes the standalone icon’s horizontal safe area, `iconY` raises the mark, and `textOffset` sets a consistent visible gap. Standalone icons keep their centered square canvas and safe area. Change this shared geometry and regenerate exports together; do not offset individual website headers with CSS.

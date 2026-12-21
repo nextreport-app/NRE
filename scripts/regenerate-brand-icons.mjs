@@ -1,4 +1,4 @@
-/** Rasterize the approved SVG wordmark and donut without changing their colors. */
+/** Rasterize the approved SVG wordmark and refined three-segment donut. */
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve, join, dirname } from "node:path";

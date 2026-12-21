@@ -165,12 +165,12 @@ export const ROOT_METADATA: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/brand/nextreport-icon.svg?v=donut-20261218", type: "image/svg+xml" },
-      { url: "/brand/nextreport-icon-32.png?v=donut-20261218", sizes: "32x32", type: "image/png" },
-      { url: "/favicon.ico?v=donut-20261218", sizes: "any" },
+      { url: "/brand/nextreport-icon.svg?v=donut-refined-v2", type: "image/svg+xml" },
+      { url: "/brand/nextreport-icon-32.png?v=donut-refined-v2", sizes: "32x32", type: "image/png" },
+      { url: "/favicon.ico?v=donut-refined-v2", sizes: "any" },
     ],
-    shortcut: "/brand/nextreport-icon-32.png?v=donut-20261218",
-    apple: "/brand/nextreport-icon-180.png?v=donut-20261218",
+    shortcut: "/brand/nextreport-icon-32.png?v=donut-refined-v2",
+    apple: "/brand/nextreport-icon-180.png?v=donut-refined-v2",
   },
 };
 
