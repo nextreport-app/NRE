@@ -1,3 +1,4 @@
+vi.mock("@/lib/social/coach-capture", () => ({ coachNotifications: vi.fn().mockResolvedValue([]) }));
 import { beforeEach, expect, it, vi } from "vitest";
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({

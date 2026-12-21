@@ -61,6 +61,7 @@ export const coachPublicationSchema = z
   .strict();
 export type CoachPublication = z.infer<typeof coachPublicationSchema>;
 export interface CoachExperiment {
+  automation?: { captureEnabled: boolean; emailEnabled: boolean; dueAt: string; state: string; capturedAt: string | null; errorCode: string | null; updatedAt: string } | null;
   id: string;
   version: number;
   status: "planned" | "running" | "completed" | "stopped";

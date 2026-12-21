@@ -48,7 +48,7 @@ both observations have comparable maturation. Record decisions and uncertainty,
 not automatic causal lift. Ownership, revision conflicts, deletion and expiry must
 be tested. Do not reuse CRM outcome fields for social interactions.
 
-Next add automated age-window capture/reminders, deeper account goals/constraints, feedback on impractical recommendations,
+Automated age-window capture and reminders are implemented in [the follow-up](content-coach-automation.md). Future extensions include deeper account goals/constraints, feedback on impractical recommendations,
 website activation/purchase instrumentation, and explicit attribution. Ads and
 organic data need distinct interpretation. Do not promise virality or profit.
 

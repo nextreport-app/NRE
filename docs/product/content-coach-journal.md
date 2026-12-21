@@ -91,3 +91,10 @@ that used for journal scope. A re-link between those reads returns a conflict
 instead of placing an old-account baseline in the new account's journal.
 Automatic publishing, background follow-up collection/reminders and controlled
 causal/ROI measurement remain outside this beta.
+
+## Automatic follow-up
+
+See [capture and reminders](content-coach-automation.md). Linked tests now support
+durable automatic age-window capture, notification-bell reminders and opt-in
+owner email reminders. Final review stays explicit; older descriptions of a
+manual-only capture workflow above describe the initial release.

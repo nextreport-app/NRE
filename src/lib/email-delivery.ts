@@ -1,3 +1,4 @@
+import { coachEmailIntent } from "./social/coach-reminders";
 import {ArchivePreparationError,prepareArchiveFile,archiveAccepted,publishArchiveForDelivery} from "./report-archives/service";
 import {recordScheduledDelivery,type RoutineDeliveryEvidence} from "./reporting-automation/service";
 import {reportApprovalDigest} from "./report-schedules/approval";
@@ -19,7 +20,13 @@ const PROVIDER_IDEMPOTENCY_WINDOW_MS = 23 * 60 * 60_000;
 
 export async function queueEmail(input: { key: string; kind: string; userId?: string; payload: QueuedEmail }) {
   // Never mutate a queued payload: provider retries with the same key require identical content.
-  await prisma.emailDelivery.upsert({ where: { key: input.key }, create: { key: input.key, kind: input.kind, userId: input.userId, payloadJson: JSON.stringify(input.payload) }, update: {} });
+  try {
+    await prisma.emailDelivery.upsert({ where: { key: input.key }, create: { key: input.key, kind: input.kind, userId: input.userId, payloadJson: JSON.stringify(input.payload) }, update: {} });
+  } catch (error) {
+    // Prisma can emulate an empty-update upsert. A simultaneous insert of this
+    // primary key already established the same immutable intent.
+    if (!error || typeof error !== "object" || !("code" in error) || error.code !== "P2002") throw error;
+  }
   return input.key;
 }
 
@@ -100,6 +107,14 @@ export async function deliverQueuedEmail(key: string, now = new Date()): Promise
     const candidate=row.archiveId?await prisma.reportArchive.findFirst({where:{id:row.archiveId,publicToken:archivePayload.archiveToken,client:{userId:row.userId??""},revokedAt:null}}):null;
     const archive=candidate&&(candidate.expiresAt>now||(row.archivePreparedAt??row.createdAt).getTime()+candidate.retentionDays*86400000>now.getTime())?candidate:null;
     if(!archive){const uncertain=row.status === "SENDING";await prisma.emailDelivery.updateMany({where:{key,status:row.status},data:{status:uncertain?"REVIEW":"CANCELLED",leaseUntil:null,lastError:"The preserved report link is no longer available. Review before preparing another email."}});return uncertain?{accepted:false,error:"Verify the earlier delivery before preparing another email."}:{accepted:false,cancelled:true};}
+  }
+  if (row.kind === "COACH_REMINDER") {
+    const intent = await coachEmailIntent(row.key.split(":")[1] ?? "", now);
+    const payload = JSON.parse(row.payloadJson) as QueuedEmail;
+    if (!intent || intent.key !== row.key || intent.userId !== row.userId || payload.to.length !== 1 || payload.to[0] !== intent.to) {
+      await prisma.emailDelivery.updateMany({ where: { key, status: row.status }, data: { status: "CANCELLED", leaseUntil: null } });
+      return { accepted: false, cancelled: true };
+    }
   }
   if (!process.env.RESEND_API_KEY?.trim()) return { accepted: false, error: "Email sending is not configured." };
   // lastAttemptAt is also the claim identity; a stale sender cannot overwrite a newer claim.

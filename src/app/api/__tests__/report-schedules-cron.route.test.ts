@@ -1,3 +1,5 @@
+vi.mock("@/lib/social/coach-capture", () => ({ runCoachCaptures: vi.fn().mockResolvedValue({processed:0,captured:0}) }));
+vi.mock("@/lib/social/coach-mailer", () => ({ queueCoachReminders: vi.fn().mockResolvedValue({checked:0,queued:0}) }));
 vi.mock("@/lib/email-delivery", () => ({
   retryPendingEmails: vi
     .fn()

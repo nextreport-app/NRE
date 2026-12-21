@@ -1,3 +1,5 @@
+import { runCoachCaptures } from "@/lib/social/coach-capture";
+import { queueCoachReminders } from "@/lib/social/coach-mailer";
 import { reportSchedulerSecret } from "@/lib/report-schedules/secret";
 import { retryPendingEmails } from "@/lib/email-delivery";
 import { NextResponse } from "next/server";
@@ -56,6 +58,10 @@ export async function GET(req: Request) {
       Date.now() - started < 50000
         ? await retryPendingEmails(10)
         : { checked: 0, accepted: 0, failed: 0, skipped: true };
+    let coachCaptures: { processed: number; captured: number } | { unavailable: true };
+    let coachReminders: { checked: number; queued: number } | { unavailable: true };
+    try { coachCaptures = await runCoachCaptures(); } catch { console.error("[coach:capture] Queue unavailable; retry on next tick."); coachCaptures = { unavailable: true }; }
+    try { coachReminders = await queueCoachReminders(); } catch { console.error("[coach:reminders] Queue unavailable; retry on next tick."); coachReminders = { unavailable: true }; }
     await prisma.reportSchedulerState.upsert({
       where: { id: "main" },
       create: { id: "main", checkedAt: new Date() },
@@ -63,6 +69,9 @@ export async function GET(req: Request) {
     });
     return NextResponse.json({
       ok: true,
+      coachCaptures,
+      coachReminders,
+      failures: Number("unavailable" in coachCaptures) + Number("unavailable" in coachReminders),
       emailRetries,
       enqueued,
       processed,

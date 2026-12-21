@@ -205,6 +205,10 @@ function SocialDashboardContent({
         try {
           saved = JSON.parse(localStorage.getItem(preferenceKey) ?? "{}");
         } catch {}
+        const requested = new URLSearchParams(window.location.search);
+        if (available.some(p => p.id === requested.get("property"))) {
+          saved = { ...saved, propertyId: requested.get("property")!, platform: requested.get("platform") ?? "facebook" };
+        }
         const initialPage =
           available.find((p) => p.id === saved.propertyId) ?? available[0];
         setAppliedScope((current) =>

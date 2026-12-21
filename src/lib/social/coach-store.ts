@@ -6,7 +6,7 @@ import {
   coachPublicationSchema,
   type CoachExperiment,
 } from "./coach-journal";
-import type { PerformanceExperiment } from "@/generated/prisma/client";
+import type { CoachCapture, PerformanceExperiment } from "@/generated/prisma/client";
 import type { SocialPlatform, SocialContent } from "./model";
 import { ownedSocialProperty, socialVersion } from "./service";
 export async function coachScope(
@@ -30,7 +30,7 @@ export async function coachScope(
     sourceKey: `coach:${platform}:${platform === "instagram" ? property.instagramId : property.pageId}`,
   };
 }
-export function coachRecord(row: PerformanceExperiment): CoachExperiment {
+export function coachRecord(row: PerformanceExperiment & { capture?: CoachCapture | null }): CoachExperiment {
   const plan = coachPlanSchema.parse(JSON.parse(row.planJson)),
     publication = row.outcomeJson
       ? coachPublicationSchema.parse(JSON.parse(row.outcomeJson))
@@ -38,6 +38,7 @@ export function coachRecord(row: PerformanceExperiment): CoachExperiment {
   if (!["planned", "running", "completed", "stopped"].includes(row.status))
     throw new ServiceError("This experiment cannot be read.", 409);
   return {
+    automation: row.capture ? { captureEnabled: row.capture.captureEnabled, emailEnabled: row.capture.emailEnabled, dueAt: row.capture.dueAt.toISOString(), state: row.capture.state, capturedAt: (() => { try { return JSON.parse(row.capture!.capturedJson ?? "null")?.observedAt ?? null; } catch { return null; } })(), errorCode: row.capture.errorCode, updatedAt: row.capture.updatedAt.toISOString() } : null,
     id: row.id,
     version: row.version,
     status: row.status as CoachExperiment["status"],

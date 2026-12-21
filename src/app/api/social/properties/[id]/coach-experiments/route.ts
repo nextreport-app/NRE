@@ -1,3 +1,4 @@
+import { capturedPost, ensureCoachCapture } from "@/lib/social/coach-capture";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -42,6 +43,8 @@ const create = z
   })
   .strict();
 const patch = z.discriminatedUnion("action", [
+  z.object({ id: z.string().uuid(), version: z.number().int().positive(), platform: coachPlatform,
+    action: z.literal("automation"), captureEnabled: z.boolean(), emailEnabled: z.boolean() }).strict(),
   z
     .object({
       id: z.string().uuid(),
@@ -113,6 +116,7 @@ export async function GET(req: Request, { params }: Context) {
       throw new ServiceError("Invalid history cursor.", 404);
     const rows = await prisma.performanceExperiment.findMany({
       where: scope,
+      include: { capture: true },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: 26,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
@@ -167,6 +171,7 @@ export async function POST(req: Request, { params }: Context) {
       .digest("hex");
     const existing = await prisma.performanceExperiment.findFirst({
       where: { ...scope, id: data.id },
+      include: { capture: true },
     });
     if (existing) {
       const saved = coachRecord(existing);
@@ -207,6 +212,7 @@ export async function POST(req: Request, { params }: Context) {
     });
     const row = await prisma.performanceExperiment.findFirst({
       where: { ...scope, id: data.id },
+      include: { capture: true },
     });
     if (!row || coachRecord(row).plan.requestKey !== requestKey)
       throw new ServiceError(
@@ -239,6 +245,7 @@ export async function PATCH(req: Request, { params }: Context) {
         propertyId,
         session.user.id,
         data.platform,
+        data.action !== "publish",
       ),
       scope = await coachScope(propertyId, session.user.id, data.platform, property);
     const limited = await enforceRateLimit(
@@ -250,6 +257,7 @@ export async function PATCH(req: Request, { params }: Context) {
     if (limited) return limited;
     const row = await prisma.performanceExperiment.findFirst({
       where: { ...scope, id: data.id },
+      include: { capture: true },
     });
     if (!row) throw new ServiceError("Experiment not found", 404);
     const saved = coachRecord(row);
@@ -266,7 +274,9 @@ export async function PATCH(req: Request, { params }: Context) {
     let status: CoachExperiment["status"] = saved.status;
     let publication = saved.publication,
       notes = saved.notes;
-    if (data.action === "stop") {
+    if (data.action === "automation") {
+      if (saved.status !== "running" || !publication) throw new ServiceError("Link a published post first.", 409);
+    } else if (data.action === "stop") {
       status = "stopped";
       notes = data.notes;
     } else if (data.action === "publish") {
@@ -309,7 +319,7 @@ export async function PATCH(req: Request, { params }: Context) {
       const review = assessCoachExperiment(
         saved.plan,
         publication,
-        post ?? null,
+        capturedPost(saved, row.capture?.capturedJson ?? null) ?? post ?? null,
       );
       if (review.kind === "waiting") throw new ServiceError(review.reason, 409);
       publication = { ...publication, review } as CoachPublication;
@@ -340,10 +350,20 @@ export async function PATCH(req: Request, { params }: Context) {
         "The source or experiment changed. Reload the journal.",
         409,
       );
+    if (status === "running") {
+      await ensureCoachCapture(row.id, { ...saved, status, publication });
+      if (data.action === "automation") {
+        const preferences = await prisma.coachCapture.updateMany({ where: { experimentId: row.id, experiment: { version: row.version + 1, status: "running", ...scope } },
+          data: { captureEnabled: data.captureEnabled, emailEnabled: data.emailEnabled, nextAttemptAt: new Date(), reminderAt: new Date(), leaseUntil: null, claimId: null } });
+        if (preferences.count !== 1) throw new ServiceError("The experiment changed before preferences were saved. Reload the journal.", 409);
+      }
+    }
+    const capture = await prisma.coachCapture.findUnique({ where: { experimentId: row.id } });
     return NextResponse.json(
       {
         experiment: coachRecord({
           ...row,
+          capture,
           status,
           outcomeJson: publication ? JSON.stringify(publication) : null,
           notes,

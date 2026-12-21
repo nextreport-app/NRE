@@ -24,6 +24,7 @@ export async function ownedSocialProperty(
   id: string,
   userId: string,
   platform: SocialPlatform,
+  allowExpired = false,
 ) {
   const property = await prisma.socialProperty.findFirst({
     where: { id, connection: { userId } },
@@ -41,7 +42,7 @@ export async function ownedSocialProperty(
       "An active verified account is required to refresh social insights.",
       403,
     );
-  if (property.connection.tokenExpiresAt.getTime() <= Date.now())
+  if (!allowExpired && property.connection.tokenExpiresAt.getTime() <= Date.now())
     throw new SocialGraphError("expired");
   return property;
 }

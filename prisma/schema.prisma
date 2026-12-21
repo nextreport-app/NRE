@@ -1009,7 +1009,26 @@ model SocialAudienceObservation {
 }
 
 // Immutable plans after launch; aggregates only, no individual lead records.
+model CoachCapture {
+ experimentId String @id
+ experiment PerformanceExperiment @relation(fields:[experimentId],references:[id],onDelete:Cascade)
+ captureEnabled Boolean @default(true)
+ emailEnabled Boolean @default(false)
+ dueAt DateTime
+ nextAttemptAt DateTime
+ reminderAt DateTime @default(now())
+ state String @default("waiting")
+ attempts Int @default(0)
+ leaseUntil DateTime?
+ claimId String?
+ capturedJson String? @db.Text
+ errorCode String?
+ updatedAt DateTime @updatedAt
+ @@index([nextAttemptAt, leaseUntil])
+}
+
 model PerformanceExperiment {
+ capture CoachCapture?
  id String @id
  userId String
  user User @relation(fields:[userId],references:[id],onDelete:Cascade)

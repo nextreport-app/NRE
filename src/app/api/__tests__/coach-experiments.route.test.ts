@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 const db = vi.hoisted(() => ({
   socialProperty: { findFirst: vi.fn() },
+  coachCapture: { createMany: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn() },
   socialContentObservation: { findMany: vi.fn() },
   performanceExperiment: {
     findFirst: vi.fn(),
@@ -73,6 +74,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-20T12:00:00Z"));
+  db.coachCapture.updateMany.mockResolvedValue({count:1});
   rows.clear();
   observations.clear();
   referencePosts.forEach((p) => observations.set(p.id, structuredClone(p)));
@@ -306,4 +308,23 @@ it("does not bind an old-source plan to a newly linked Instagram account",async(
   const response=await POST(req(),context);
   expect(response.status).toBe(409);
   expect(db.performanceExperiment.createMany).not.toHaveBeenCalled();
+});
+
+it("reviews durable capture after dashboard observations were replaced", async () => {
+  await POST(req(),context);
+  const row=rows.get(id)!;
+  rows.set(id,{...row,status:"running",outcomeJson:JSON.stringify({schemaVersion:1,post:coachPlan.reference,promotion:"unpromoted",review:null})});
+  const {freezeCoachObservation}=await import("@/lib/social/coach-journal");
+  const publication={schemaVersion:1,post:freezeCoachObservation(publishedPost),promotion:"unpromoted",review:null};
+  rows.set(id,{...rows.get(id)!,outcomeJson:JSON.stringify(publication),capture:{captureEnabled:true,emailEnabled:false,state:"captured",dueAt:new Date("2026-12-26T11:00:00Z"),updatedAt:new Date(),errorCode:null,capturedJson:JSON.stringify(freezeCoachObservation(publishedPost))}});
+  vi.setSystemTime(new Date("2026-12-29")); observations.clear();
+  const result=await PATCH(req({id,version:1,platform:"instagram",action:"review",notes:"Changed opening and kept the format"},"PATCH"),context);
+  expect(result.status).toBe(200);
+  expect((await result.json()).experiment.publication.review).toMatchObject({kind:"higher",value:4});
+});
+it("updates only this running experiment's capture and email preferences", async () => {
+  await POST(req(),context); rows.set(id,{...rows.get(id)!,status:"running",outcomeJson:JSON.stringify({schemaVersion:1,post:coachPlan.reference,promotion:"unpromoted",review:null})});
+  const result=await PATCH(req({id,version:1,platform:"instagram",action:"automation",captureEnabled:false,emailEnabled:true},"PATCH"),context);
+  expect(result.status).toBe(200);
+  expect(db.coachCapture.updateMany).toHaveBeenCalledWith(expect.objectContaining({where:expect.objectContaining({experimentId:id,experiment:expect.objectContaining({userId:"owner",version:2})}),data:expect.objectContaining({captureEnabled:false,emailEnabled:true})}));
 });

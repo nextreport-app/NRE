@@ -272,7 +272,7 @@ export function CoachJournal({
         </button>
       </div>
       {!!inReviewWindow && <p role="status" className="mt-3 text-sm font-semibold text-dash-accent">
-        {inReviewWindow} {inReviewWindow === 1 ? "published test is" : "published tests are"} in the review capture window. Update Social Stats and load the linked post before the window closes.
+        {inReviewWindow} {inReviewWindow === 1 ? "published test is" : "published tests are"} in the review capture window. Check the saved measurement status below. Reload the journal to see updates.
         {next ? " These counts cover loaded experiments; load older entries to see more." : ""}
       </p>}
       {busy && (
@@ -335,6 +335,8 @@ function JournalCard({
   onSaved: () => void;
   onUseContext: (business: string, goal: ContentGoal) => void;
 }) {
+  const [autoCapture, setAutoCapture] = useState(row.automation?.captureEnabled ?? true),
+    [emailReminders, setEmailReminders] = useState(row.automation?.emailEnabled ?? false);
   const [postId, setPostId] = useState(""),
     [promotion, setPromotion] = useState("unknown"),
     [notes, setNotes] = useState(""),
@@ -362,8 +364,10 @@ function JournalCard({
         ...(value as object),
       });
       onSaved();
+      return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save.");
+      return false;
     } finally {
       setBusy(false);
     }
@@ -509,9 +513,23 @@ function JournalCard({
             <strong>{reviewWindow?.state === "open" ? "Review capture window open." : reviewWindow?.state === "passed" ? "Review capture window has passed." : `Review from ${date(reviewWindow!.due)}.`}</strong>{" "}
             {reviewWindow?.state === "passed"
               ? "If a comparable-age observation was recorded, you can still review it. Later lifetime totals alone are inconclusive."
-              : `Update Social Stats and load the linked post between ${date(reviewWindow!.due)} and ${date(reviewWindow!.closes)} to capture comparable-age evidence.`}
-            {" "}There is no background collection or automatic reminder yet.
+              : `Capture is due between ${date(reviewWindow!.due)} and ${date(reviewWindow!.closes)}. You can also update Social Stats manually.`}
+            {" "}Coach checks linked posts automatically during this window. Availability depends on Meta permissions and your active connection.
           </p>
+          <div className="rounded-xl border border-dash-border p-3 text-sm space-y-3">
+            <p role="status">{row.automation?.capturedAt ? `Measurement saved ${date(row.automation.capturedAt)}. It remains available even after later updates.`
+              : row.automation?.state === "blocked" ? "Capture needs attention. Check your connection, account access and Meta permissions. Coach retries while the window is open."
+              : row.automation?.state === "missed" ? "No comparable-age measurement was saved. The review may be inconclusive."
+              : row.automation?.captureEnabled === false ? "Automatic capture paused. You can collect data manually."
+              : "Automatic capture is scheduled. You do not need to keep this page open."}</p>
+            <label className="flex items-start gap-2"><input type="checkbox" disabled={busy} checked={autoCapture}
+              onChange={e => { const value = e.target.checked; setAutoCapture(value); void action({ action: "automation", captureEnabled: value, emailEnabled: emailReminders }).then(ok => { if (!ok) setAutoCapture(!value); }); }} />
+              Automatically capture this linked post during the review window</label>
+            <label className="flex items-start gap-2"><input type="checkbox" disabled={busy} checked={emailReminders}
+              onChange={e => { const value = e.target.checked; setEmailReminders(value); void action({ action: "automation", captureEnabled: autoCapture, emailEnabled: value }).then(ok => { if (!ok) setEmailReminders(!value); }); }} />
+              Email me when the review window opens and when the measurement is ready or missed</label>
+            <p className="text-xs text-dash-ink-secondary">Reminders also appear in your notification bell. Email goes to your verified account address, never to clients. Stopping or reviewing the experiment ends reminders.</p>
+          </div>
           <p className="text-xs text-dash-ink-secondary">
             The review uses recorded metrics, not self-entered performance
             numbers. It may use a retained earlier observation if it matches the

@@ -1,3 +1,4 @@
+import { coachNotifications } from "@/lib/social/coach-capture";
 import { investigationReminders } from "@/lib/investigations/reminders";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
@@ -45,7 +46,7 @@ export async function GET(request: Request) {
           },
         },
       });
-    const [clients, warningRuns, actionRuns, reportCount, investigations] = await Promise.all([
+    const [clients, warningRuns, actionRuns, reportCount, investigations, coach] = await Promise.all([
       prisma.client.findMany({
         where: {
           userId: session.user.id,
@@ -80,6 +81,7 @@ export async function GET(request: Request) {
         where: { userId: session.user.id, client: {userId: session.user.id}, status: "observing" },
         select: { id: true, sourceKey: true, baselineJson: true, client: {select: {id: true, accountName: true, metaAdAccountId: true}} },
       }),
+      coachNotifications(session.user.id, new Date()),
     ]);
     const now = new Date(),
       rows = clients.map((c) => overviewRow(c, now)),
@@ -89,11 +91,12 @@ export async function GET(request: Request) {
       {
         items: sortNotifications([
           ...alerts,
+          ...coach,
           ...reminders,
           ...warningRuns.map(reportNotification),
           ...actionRuns.map(reportNotification),
         ]).slice(0, limit),
-        total: alerts.length + reportCount + reminders.length,
+        total: alerts.length + reportCount + reminders.length + coach.length,
         staleAccounts: rows.filter((r) => r.unavailable).length,
         asOf: now.toISOString(),
       },

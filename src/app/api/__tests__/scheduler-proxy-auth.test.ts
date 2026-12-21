@@ -1,3 +1,5 @@
+vi.mock("@/lib/social/coach-capture", () => ({ runCoachCaptures: vi.fn().mockResolvedValue({processed:0,captured:0}) }));
+vi.mock("@/lib/social/coach-mailer", () => ({ queueCoachReminders: vi.fn().mockResolvedValue({checked:0,queued:0}) }));
 import { beforeEach, afterEach, describe, it, expect, vi } from "vitest";
 import { NextRequest } from "next/server";
 vi.mock("next-auth", () => ({
