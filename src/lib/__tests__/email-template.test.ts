@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildReportEmailHtml, buildReportEmailSubject, buildReportEmailText, type ReportEmailProps } from "../email-template";
+import { buildReportEmailDefaultMessage, buildReportEmailHtml, buildReportEmailSubject, buildReportEmailText, type ReportEmailProps } from "../email-template";
 
 function baseProps(overrides: Partial<ReportEmailProps> = {}): ReportEmailProps {
   return {
@@ -15,6 +15,21 @@ function baseProps(overrides: Partial<ReportEmailProps> = {}): ReportEmailProps 
 describe("buildReportEmailSubject", () => {
   it("matches the spec's [ClientName] — [ReportType] Report — [DateRange] format", () => {
     expect(buildReportEmailSubject(baseProps())).toBe("Acme Co — Weekly Report — July 18 - July 24");
+  });
+});
+
+describe("platform-aware email defaults", () => {
+  it.each([["META", "Meta Ads"], ["GA4", "Google Analytics"], ["SEARCH_CONSOLE", "Google Search Console"]])("names the saved source %s in the subject and message", (platform, label) => {
+    const props = baseProps({ platform });
+    expect(buildReportEmailSubject(props)).toBe(`Acme Co — Weekly ${label} Report — July 18 - July 24`);
+    const message = buildReportEmailDefaultMessage(props);
+    expect(message).toBe(`Hi Acme Co,\n\nYour Weekly Performance Report (${label}) for July 18 - July 24 is ready to review.\n\nView the live report here:\nhttps://nextreport.net/r/abc123xyz789\n\nPlease take a look when you have a moment and share any questions.`);
+    expect(buildReportEmailHtml({ ...props, message })).toContain("Hi Acme Co,<br><br>");
+  });
+  it("rebuilds the greeting, period and link for each report", () => {
+    const fresh = buildReportEmailDefaultMessage(baseProps({ clientName: "New client", dateRange: "August 1 - August 7", shareLink: "https://nextreport.net/r/new-report", platform: "META" }));
+    expect(fresh).toContain("Hi New client,"); expect(fresh).toContain("August 1 - August 7"); expect(fresh).toContain("/r/new-report");
+    expect(fresh).not.toContain("Acme Co"); expect(fresh).not.toContain("abc123xyz789");
   });
 });
 

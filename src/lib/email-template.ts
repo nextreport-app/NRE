@@ -19,6 +19,8 @@ export interface ReportEmailProps {
   clientName: string;
   /** Human label, already resolved by the caller — "Weekly" / "Monthly" / "Comparison", not the raw ReportType enum value. */
   reportType: string;
+  /** Saved report source, independent of its cadence. */
+  platform?: string;
   dateRange: string;
   /** Full https://nextreport.net/r/[shareToken] URL. */
   shareLink: string;
@@ -27,12 +29,7 @@ export interface ReportEmailProps {
   senderName: string;
   agencyName?: string;
   reportBranding?: ReportBrandingSettings;
-  /**
-   * The sender's optional note from the send-email modal. Its placeholder
-   * text ("Hi, please find your weekly performance report attached...")
-   * mirrors the default greeting below, so when present it replaces that
-   * default paragraph rather than being silently dropped.
-   */
+  /** Sender-editable note from the review form; replaces the default greeting. */
   message?: string;
 }
 
@@ -47,8 +44,21 @@ export function buildReportEmailSubject({
   clientName,
   reportType,
   dateRange,
-}: Pick<ReportEmailProps, "clientName" | "reportType" | "dateRange">): string {
-  return `${clientName} — ${reportType} Report — ${dateRange}`.replace(/[\r\n]+/g," ").slice(0,160);
+  platform,
+}: Pick<ReportEmailProps, "clientName" | "reportType" | "dateRange" | "platform">): string {
+  const source = reportEmailPlatformLabel(platform);
+  return `${clientName} — ${reportType} ${source ? `${source} ` : ""}Report — ${dateRange}`.replace(/[\r\n]+/g," ").slice(0,160);
+}
+
+function reportEmailPlatformLabel(platform?: string): string {
+  return ({ META: "Meta Ads", GOOGLE: "Google Ads", TIKTOK: "TikTok Ads", GA4: "Google Analytics", SEARCH_CONSOLE: "Google Search Console" } as Record<string, string>)[platform ?? ""] ?? "";
+}
+
+/** Fresh, editable copy for this saved report, never reused from an earlier report. */
+export function buildReportEmailDefaultMessage({ clientName, reportType, dateRange, platform, shareLink }: Pick<ReportEmailProps, "clientName" | "reportType" | "dateRange" | "platform" | "shareLink">): string {
+  const source = reportEmailPlatformLabel(platform);
+  const title = /performance|analytics|breakdown/i.test(reportType) ? `${reportType} Report` : `${reportType} Performance Report`;
+  return `Hi ${clientName},\n\nYour ${title}${source ? ` (${source})` : ""} for ${dateRange} is ready to review.\n\nView the live report here:\n${shareLink}\n\nPlease take a look when you have a moment and share any questions.`;
 }
 
 function escapeHtml(value: string): string {

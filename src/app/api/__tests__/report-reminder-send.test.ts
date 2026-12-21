@@ -70,7 +70,7 @@ it("preserves service ownership and reviewed-version errors", async () => {
 it("returns only public email setup fields from its owner-only preview", async () => {
   m.preview.mockResolvedValue({
     report: {
-      clientId:"client",platform:"META",reportType:"WEEKLY",
+      clientId:"client",platform:"META",reportType:"WEEKLY",shareToken:"report-share-token",
       client: { accountName: "Business" },
       filePath: "private/file",
       emailsSent: 0,
@@ -91,6 +91,12 @@ it("returns only public email setup fields from its owner-only preview", async (
   const text = await response.text();
   expect(text).not.toContain("DO_NOT_EXPOSE");
   expect(text).not.toContain("private/file");
+  const preview = JSON.parse(text);
+  expect(preview.subject).toBe("Business — Weekly Meta Ads Report — December");
+  expect(preview.defaultMessage).toContain("Hi Business,");
+  expect(preview.defaultMessage).toContain("Weekly Performance Report (Meta Ads) for December");
+  expect(preview.defaultMessage).toContain("https://nextreport.net/r/report-share-token");
+  expect(m.send).not.toHaveBeenCalled();
 });
 it("passes only owner-scoped cancellation requests to the service", async () => {
   m.cancel.mockResolvedValue({ cancelled: true });

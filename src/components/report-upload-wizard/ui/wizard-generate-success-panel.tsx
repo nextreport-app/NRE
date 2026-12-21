@@ -378,7 +378,7 @@ export function WizardGenerateSuccessPanel({
         <section aria-labelledby="success-drive-heading" className="space-y-2">
           {hasGoogleDriveConnected ? (
             <>
-              <h3 id="success-drive-heading" className={sectionTitleClass}>Google Drive</h3>
+              <h3 id="success-drive-heading" className={`${sectionTitleClass} flex items-center gap-2`}><GoogleDriveIcon />Google Drive</h3>
               {showDriveCollapsed ? (
                 <>
                   {rememberedFolder ? (

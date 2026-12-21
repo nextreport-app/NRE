@@ -88,6 +88,7 @@ it("queues immutable branded content with agency replies and bound report versio
     payload = JSON.parse(event.payloadJson);
   expect(event.key).toBe(`report-manual:report:${requestId}`);
   expect(payload.replyTo).toBe(user.email);
+  expect(payload.subject).toContain("Weekly Meta Ads Report");
   expect(payload.reportContext).toMatchObject({
     clientId: "client",
     reportId: "report",

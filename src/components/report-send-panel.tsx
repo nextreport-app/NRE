@@ -24,6 +24,7 @@ type Preview = {
   verified: boolean;
   clientName: string;
   subject: string;
+  defaultMessage?: string;
   hasAttachment: boolean;
   acceptedCount: number;
   pending: null | { status: string; requestId: string; settings: Settings };
@@ -75,7 +76,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
       setCc((saved?.cc ?? p.recipients.cc).join(", "));
       setBcc((saved?.bcc ?? p.recipients.bcc).join(", "));
       setSubject(saved?.subject ?? p.subject);
-      setMessage(saved?.message ?? p.deliveryDefaults?.message ?? "");
+      setMessage(saved?.message ?? (p.deliveryDefaults?.message || p.defaultMessage || ""));
       setAttach(
         saved?.attachPptx ??
           (p.hasAttachment && (p.deliveryDefaults?.attachPptx ?? true)),
@@ -406,7 +407,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                 />
               </label>
               <label className="block text-sm font-medium">
-                Personal message · optional
+                Message to client · editable
                 <textarea
                   maxLength={2000}
                   value={message}
@@ -415,7 +416,8 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                     setReviewed(false);
                   }}
                   disabled={frozen}
-                  className={`${field} min-h-24`}
+                  rows={10}
+                  className={`${field} min-h-56 leading-relaxed`}
                 />
               </label>
               <label className="flex items-center gap-2 text-sm">

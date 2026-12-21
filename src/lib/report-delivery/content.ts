@@ -9,6 +9,7 @@ import {
 export function reportEmailCopy(
   report: {
     reportType: string;
+    platform?: string;
     summaryJson: string | null;
     weekStart: string | null;
     weekEnd: string | null;
@@ -36,6 +37,7 @@ export function reportEmailCopy(
   } catch {}
   const content = {
     clientName,
+    platform: report.platform,
     ...summary,
     shareLink: `https://nextreport.net/r/${report.shareToken}`,
     driveLink: report.slidesUrl ?? undefined,

@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { matchesReportingRoutine } from "@/lib/report-reminders/completion-matching";
 import { oauthAppOrigin } from "@/lib/app-base-url";
-import { buildReportEmailSubject } from "@/lib/email-template";
+import { buildReportEmailDefaultMessage, buildReportEmailSubject } from "@/lib/email-template";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { apiErrorResponse } from "@/lib/api-error";
@@ -14,7 +14,7 @@ import {
 import { enforceRateLimit } from "@/lib/usage-rate-limit";
 export const maxDuration = 300;
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const session = await auth();
@@ -56,12 +56,19 @@ export async function GET(
         recipients,
         clientId: report.clientId,
         deliveryDefaults,
+        defaultMessage: report.shareToken ? buildReportEmailDefaultMessage({
+          clientName: report.client.accountName,
+          platform: report.platform,
+          ...summary,
+          shareLink: `${oauthAppOrigin(request.url)}/r/${report.shareToken}`,
+        }) : "",
         pending,
         replyTo: user.email,
         verified: !!user.emailVerified,
         clientName: report.client.accountName,
         subject: buildReportEmailSubject({
           clientName: report.client.accountName,
+          platform: report.platform,
           ...summary,
         }),
         hasAttachment: !!report.filePath,
