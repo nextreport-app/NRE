@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import {
   assessCoachExperiment,
   coachReviewDue,
+  coachReviewWindow,
   coachPlanSchema,
   freezeCoachObservation,
 } from "../coach-journal";
@@ -183,4 +184,13 @@ it("supports goal-specific positive, lower and similar observations without inve
   expect(assessCoachExperiment(coachPlan, publication, null, now).kind).toBe(
     "waiting",
   );
+});
+
+it("separates waiting, the capture window and later review of retained observations",()=>{
+  const due=Date.parse(coachReviewDue(coachPlan,publication));
+  expect(coachReviewWindow(coachPlan,publication,due-1).state).toBe("scheduled");
+  expect(coachReviewWindow(coachPlan,publication,due).state).toBe("open");
+  expect(coachReviewWindow(coachPlan,publication,due+86400000).state).toBe("open");
+  expect(coachReviewWindow(coachPlan,publication,due+86400001)).toMatchObject({state:"passed",closes:"2026-12-27T11:00:00.000Z"});
+  expect(assessCoachExperiment(coachPlan,publication,publishedPost,due+86400001).kind).toBe("higher");
 });

@@ -127,7 +127,7 @@ export function ReportingTaskActions({
       {notice && (
         <p role="status" className="max-w-xs text-xs text-dash-ink-secondary">
           {notice}{" "}
-          <Link className="underline" href="/reports?tab=todo&view=completed">
+          <Link className="underline" href={`/reports?${new URLSearchParams({ tab: "todo", view: "completed", client: clientId })}`}>
             Recent activity
           </Link>
         </p>

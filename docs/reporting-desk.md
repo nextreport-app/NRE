@@ -22,3 +22,15 @@ The additive `20261218090000_reporting_desk` migration must be applied **before*
 Rollback to the prior app revision leaves the additive table/columns in place. Do not drop the history table or reverse schema changes as part of an app rollback.
 
 The Hostinger database may contain the historical manual migration record `20260808150000_add_report_emails_sent`, absent from Git history. The helper preserves that entry and accepts it only if `Report.emailsSent` is integer, non-null, default zero, and the later canonical `20261027131000_report_email_count_guard` migration is already applied with the exact repository checksum. This does not run or resolve the old migration, rewrite its ledger entry, or permit other unknown migrations.
+
+## Final workflow review
+
+Search retains the selected client and task-status view. Counts describe the
+searched client/routine scope, and opening a ready report preserves that queue
+in its return link. Manual-send activity links return to the same client.
+Unknown status filters safely fall back to All routines.
+
+The ready-report query matches both legacy DAILY and DAY_BREAKDOWN records to
+either daily routine representation, consistently with send-completion matching.
+Completion, undo, email idempotency, approval and ownership safeguards remain in
+place. These fixes require no schema migration and do not enable outgoing jobs.

@@ -24,6 +24,7 @@ import { automationHref } from "@/lib/report-schedules/navigation";
 import { notFound } from "next/navigation";
 const button =
   "inline-flex min-h-10 items-center justify-center rounded border border-dash-border px-3 py-2 text-sm font-semibold";
+const primaryRoutineName = "Main reporting routine";
 const titles = {
   overdue: "Overdue",
   today: "Today",
@@ -58,7 +59,7 @@ export async function ReportingDesk({
       ...c,
       taskId: `primary:${c.id}`,
       routineId: undefined as string | undefined,
-      routineName: "Main reporting routine",
+      routineName: primaryRoutineName,
       reportReminder: c.reportReminder,
     },
     ...c.reportingRoutines.map((r) => ({
@@ -73,24 +74,19 @@ export async function ReportingDesk({
     tasks.map((c) => [c.taskId, taskBucket(c.reportReminder, now)]),
   );
   const bucketFor = (c: (typeof tasks)[number]) => buckets.get(c.taskId)!;
-  const counts = Object.fromEntries(
-    DESK_BUCKETS.map((bucket) => [
-      bucket,
-      tasks.filter((c) => bucketFor(c) === bucket).length,
-    ]),
+  const q = typeof search.q === "string" ? search.q.trim().slice(0, 100) : "";
+  const requestedView = search.view ?? "all";
+  const view = ["all", "completed", ...DESK_BUCKETS].includes(requestedView)
+    ? requestedView : "all";
+  const scopedTasks = tasks.filter((c) =>
+    (!search.client || c.id === search.client) &&
+    (!q || `${c.accountName} ${c.routineName}`.toLowerCase().includes(q.toLowerCase())),
   );
-  const q = (search.q ?? "").trim().slice(0, 100),
-    view = search.view ?? "all";
-  const filtered = tasks
-    .filter(
-      (c) =>
-        (!search.client || c.id === search.client) &&
-        (!q ||
-          `${c.accountName} ${c.routineName}`
-            .toLowerCase()
-            .includes(q.toLowerCase())) &&
-        (view === "all" || view === "completed" || bucketFor(c) === view),
-    )
+  const counts = Object.fromEntries(DESK_BUCKETS.map((bucket) => [
+    bucket, scopedTasks.filter((c) => bucketFor(c) === bucket).length,
+  ]));
+  const filtered = scopedTasks
+    .filter((c) => view === "all" || view === "completed" || bucketFor(c) === view)
     .sort(
       (a, b) =>
         DESK_BUCKETS.indexOf(bucketFor(a)) -
@@ -125,7 +121,7 @@ export async function ReportingDesk({
         where: {
           reminder: { client: { userId } },
           ...(search.client ? { clientId: search.client } : {}),
-          ...(q
+          ...(q && !primaryRoutineName.toLowerCase().includes(q.toLowerCase())
             ? {
                 reminder: {
                   client: {
@@ -215,7 +211,7 @@ export async function ReportingDesk({
       SELECT r.id, r."requiresApproval" FROM "Report" r
       WHERE r."clientId" = c.id AND r.status = 'COMPLETE'
         AND r.platform::text = routine."reportPlatform"
-        AND (r."reportType"::text = routine."reportType" OR (routine."reportType" = 'DAILY' AND r."reportType"::text = 'DAY_BREAKDOWN'))
+        AND (r."reportType"::text = routine."reportType" OR (routine."reportType" IN ('DAILY', 'DAY_BREAKDOWN') AND r."reportType"::text IN ('DAILY', 'DAY_BREAKDOWN')))
         AND (routine."lastCompletedAt" IS NULL OR r."createdAt" > routine."lastCompletedAt")
         AND r."emailsSent" = 0
         AND (routine."scheduleId" IS NULL OR EXISTS(SELECT 1 FROM "ScheduledReportRun" run WHERE run.id = r."scheduleRunId" AND run."scheduleId" = routine."scheduleId"))
@@ -229,7 +225,7 @@ export async function ReportingDesk({
     ...primaryHistory.map((e) => ({
       ...e,
       routineId: undefined as string | undefined,
-      routineName: "Main reporting routine",
+      routineName: primaryRoutineName,
     })),
     ...extraHistory.map((e) => ({
       ...e,
@@ -250,6 +246,7 @@ export async function ReportingDesk({
     });
     return `/reports?${p}`;
   };
+  const returnHref = href({ view, ...(page > 1 ? { page: String(page) } : {}) });
   return (
     <main className="nre-reports-page nre-reporting-desk mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
       <ReportAreaNavigation current="todo" />
@@ -262,6 +259,8 @@ export async function ReportingDesk({
       </div>
       <form className="mb-5 flex flex-wrap gap-2" role="search">
         <input type="hidden" name="tab" value="todo" />
+        <input type="hidden" name="view" value={view} />
+        {search.client && <input type="hidden" name="client" value={search.client} />}
         <label className="sr-only" htmlFor="desk-search">
           Search clients
         </label>
@@ -284,7 +283,7 @@ export async function ReportingDesk({
         className="mb-6 flex flex-wrap gap-2"
       >
         {[
-          ["all", `All routines (${tasks.length})`],
+          ["all", `All routines (${scopedTasks.length})`],
           ...DESK_BUCKETS.map((b) => [b, `${titles[b]} (${counts[b]})`]),
           ["completed", "Recent activity"],
         ].map(([key, label]) => (
@@ -416,11 +415,7 @@ export async function ReportingDesk({
                                     ready
                                       ? ready.requiresApproval
                                         ? draftHref
-                                        : ["GA4", "SEARCH_CONSOLE"].includes(
-                                              r.reportPlatform,
-                                            )
-                                          ? `/clients/${client.id}/reports/${ready.id}/view?back=${encodeURIComponent("/reports?tab=todo")}`
-                                          : `/clients/${client.id}/reports/${ready.id}/view?back=${encodeURIComponent("/reports?tab=todo")}`
+                                        : `/clients/${client.id}/reports/${ready.id}/view?back=${encodeURIComponent(returnHref)}`
                                       : automatic
                                         ? draftHref
                                         : prepareHref

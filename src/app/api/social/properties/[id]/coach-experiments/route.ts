@@ -149,7 +149,7 @@ export async function POST(req: Request, { params }: Context) {
         session.user.id,
         data.platform,
       ),
-      scope = await coachScope(propertyId, session.user.id, data.platform);
+      scope = await coachScope(propertyId, session.user.id, data.platform, property);
     const limited = await enforceRateLimit(
       "coach-write",
       session.user.id,
@@ -240,7 +240,7 @@ export async function PATCH(req: Request, { params }: Context) {
         session.user.id,
         data.platform,
       ),
-      scope = await coachScope(propertyId, session.user.id, data.platform);
+      scope = await coachScope(propertyId, session.user.id, data.platform, property);
     const limited = await enforceRateLimit(
       "coach-write",
       session.user.id,

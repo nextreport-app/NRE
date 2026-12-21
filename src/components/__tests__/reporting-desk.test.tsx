@@ -17,6 +17,7 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
   notFound: () => {
     throw Error("NOT_FOUND");
   },
@@ -162,4 +163,20 @@ it("groups each named routine independently and keeps its preparation target and
   expect(m.extraHistory.mock.calls[0][0].where.routine.client).toEqual({
     userId: "owner",
   });
+});
+
+it("keeps searches within the selected client and status and scopes filter counts", async () => {
+  const html = renderToStaticMarkup(await ReportingDesk({userId:"owner",search:{client:"client",view:"overdue",q:"Test"}}));
+  expect(html).toContain('name="client" value="client"');
+  expect(html).toContain('name="view" value="overdue"');
+  expect(html).toContain('All routines (1)');
+  expect(html).toContain('Set up a routine (0)');
+  expect(html).not.toContain('No routine</h3>');
+  const returnUrl = new URLSearchParams({tab:"todo",q:"Test",client:"client",view:"overdue"}).toString();
+  expect(html).toContain(`back=${encodeURIComponent(`/reports?${returnUrl}`)}`);
+});
+it("recovers an unknown status filter to the full queue", async () => {
+  const html = renderToStaticMarkup(await ReportingDesk({userId:"owner",search:{view:"obsolete-filter"}}));
+  expect(html).toContain('name="view" value="all"');
+  expect(html).toContain('Test business');
 });

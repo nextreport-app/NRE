@@ -113,6 +113,17 @@ export function coachReviewDue(
       coachAge(plan.reference) * 3600000,
   ).toISOString();
 }
+/** Time to collect evidence, not a claim that a result is already measurable. */
+export function coachReviewWindow(plan: CoachPlan, publication: CoachPublication, now = Date.now()) {
+  const due = coachReviewDue(plan, publication);
+  const closes = new Date(Date.parse(due) + 86400000).toISOString();
+  return {
+    due, closes,
+    state: now < Date.parse(due) ? "scheduled" as const
+      : now <= Date.parse(closes) ? "open" as const : "passed" as const,
+  };
+}
+
 export function assessCoachExperiment(
   plan: CoachPlan,
   publication: CoachPublication,

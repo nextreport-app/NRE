@@ -299,3 +299,11 @@ it("permits only one concurrent state transition and enforces write limits", asy
     ).status,
   ).toBe(429);
 });
+
+it("does not bind an old-source plan to a newly linked Instagram account",async()=>{
+  vi.mocked(ownedSocialProperty).mockResolvedValue({...property} as never);
+  property = {...property, instagramId:"789"};
+  const response=await POST(req(),context);
+  expect(response.status).toBe(409);
+  expect(db.performanceExperiment.createMany).not.toHaveBeenCalled();
+});

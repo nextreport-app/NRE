@@ -68,3 +68,26 @@ separate future work.
 - Browser fixtures use real components and synthetic/mocked server data. Test save,
   refresh restore, draft/context recovery, publication, wait gate, final review,
   frozen-baseline behavior and account isolation on mobile/desktop and both themes.
+
+## Final workflow review
+
+The journal stays available when viewing organic/paid activity or Stories;
+evidence screening still requires All activity and non-story content. Loaded
+published experiments inside their 24-hour capture window are highlighted and
+shown first. Review controls stay disabled before the baseline age is reached.
+The opening/closing times use the device's local timezone; crossing the window
+still permits a review from a valid retained observation, without treating later
+lifetime counters as evidence of improvement.
+
+Ordinary content updates preserve the typed business description and content
+goal. Changing the observed reference invalidates its unsaved AI draft. Explicitly
+saved plans retain their frozen draft and baseline. These in-page fields are not
+browser-refresh autosave. Page/platform changes and refreshed connection
+revisions reset the view rather than reusing another source's journal/context.
+The Social Stats header links directly to Content Coach.
+
+Coach writes compare the Page/Instagram binding used for access/evidence with
+that used for journal scope. A re-link between those reads returns a conflict
+instead of placing an old-account baseline in the new account's journal.
+Automatic publishing, background follow-up collection/reminders and controlled
+causal/ROI measurement remain outside this beta.

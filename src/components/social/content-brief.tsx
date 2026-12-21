@@ -19,6 +19,8 @@ export function SocialContentBrief({
   partial,
   platform,
   loading = false,
+  journalItems = items,
+  evidenceAvailable = true,
 }: {
   items: SocialContent[];
   propertyId: string;
@@ -26,6 +28,8 @@ export function SocialContentBrief({
   partial: boolean;
   platform: SocialPlatform;
   loading?: boolean;
+  journalItems?: SocialContent[];
+  evidenceAvailable?: boolean;
 }) {
   const [savedBusiness, setSavedBusiness] = useState("");
   const [goal, setGoal] = useState<ContentGoal>("engagement");
@@ -34,7 +38,7 @@ export function SocialContentBrief({
     const timer = setInterval(() => setClock(Date.now()), 60000);
     return () => clearInterval(timer);
   }, []);
-  const brief = buildContentBrief(items, goal, clock);
+  const brief = buildContentBrief(evidenceAvailable ? items : [], goal, clock);
   return (
     <section
       className="nre-content-brief mb-5 rounded-2xl border border-dash-border bg-dash-card p-4 sm:p-6"
@@ -51,7 +55,8 @@ export function SocialContentBrief({
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-dash-ink-secondary">
             Find a stronger recorded result, inspect its evidence, then plan one
-            thing to try next.
+            thing to try next. Save your experiment to keep its plan and draft
+            when you refresh content.
           </p>
         </div>
         <label className="w-full text-sm font-medium sm:w-auto">
@@ -81,7 +86,12 @@ export function SocialContentBrief({
         lifetime totals and may combine paid and organic activity. Promotion
         spend and audience exposure are not controlled.
       </p>
-      {loading ? (
+      {!evidenceAvailable ? (
+        <p role="status" className="mt-4 text-sm text-dash-ink-secondary">
+          Choose All activity and a post format other than Stories to compare content evidence.
+          Your saved experiments remain available below.
+        </p>
+      ) : loading ? (
         <p role="status" className="mt-4 text-sm">
           Loading content evidence…
         </p>
@@ -89,14 +99,14 @@ export function SocialContentBrief({
         <ContentFindingPanel
           key={JSON.stringify([
             propertyId,
-            savedBusiness,
             goal,
             brief.finding.post.id,
             brief.finding.post.observedAt,
             brief.finding.value,
             brief.finding.baseline,
           ])}
-          initialBusiness={savedBusiness}
+          business={savedBusiness}
+          onBusinessChange={setSavedBusiness}
           finding={brief.finding}
           goal={goal}
           propertyId={propertyId}
@@ -122,7 +132,8 @@ export function SocialContentBrief({
         key={`${propertyId}:${platform}`}
         propertyId={propertyId}
         platform={platform}
-        items={items}
+        items={journalItems}
+        now={clock}
         onUseContext={(business, goal) => {
           setSavedBusiness(business);
           setGoal(goal);
@@ -132,7 +143,8 @@ export function SocialContentBrief({
   );
 }
 function ContentFindingPanel({
-  initialBusiness,
+  business,
+  onBusinessChange,
   finding,
   goal,
   propertyId,
@@ -140,7 +152,8 @@ function ContentFindingPanel({
   next,
   measure,
 }: {
-  initialBusiness: string;
+  business: string;
+  onBusinessChange: (value: string) => void;
   finding: ContentFinding;
   goal: ContentGoal;
   propertyId: string;
@@ -148,17 +161,17 @@ function ContentFindingPanel({
   next: string;
   measure: string;
 }) {
-  const [business, setBusiness] = useState(initialBusiness);
-  const [plan, setPlan] = useState<ContentPlan | null>(null),
+  const [draftResult, setDraftResult] = useState<{ business: string; plan: ContentPlan } | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
+  const plan = draftResult?.business === business ? draftResult.plan : null;
   const metric = CONTENT_GOALS[goal].metric;
   async function draft() {
     setBusy(true);
     setError("");
     setNotice("");
-    setPlan(null);
+    setDraftResult(null);
     try {
       const response = await fetch(
         `/api/social/properties/${encodeURIComponent(propertyId)}/content-plan`,
@@ -180,7 +193,7 @@ function ContentFindingPanel({
       const parsed = contentPlanSchema.safeParse(data.plan);
       if (!parsed.success)
         throw Error("The draft could not be read. Try again.");
-      setPlan(parsed.data);
+      setDraftResult({ business, plan: parsed.data });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not prepare a draft.");
     } finally {
@@ -329,8 +342,8 @@ function ContentFindingPanel({
               disabled={busy}
               value={business}
               onChange={(e) => {
-                setBusiness(e.target.value);
-                setPlan(null);
+                onBusinessChange(e.target.value);
+                setDraftResult(null);
               }}
               placeholder="For example: reporting software for small agencies. I can record a short screen demonstration."
             />
@@ -385,8 +398,8 @@ function ContentFindingPanel({
           contentIds={contentIds}
           business={business}
           onBusinessChange={(value) => {
-            setBusiness(value);
-            setPlan(null);
+            onBusinessChange(value);
+            setDraftResult(null);
           }}
           draft={plan}
         />

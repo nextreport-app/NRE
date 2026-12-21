@@ -1,4 +1,5 @@
 /** Explicit disposable localhost database only; never connects to a production database. */
+import { isValidElement, type ReactNode } from "react";
 import { randomUUID } from "node:crypto";
 import { beforeAll, beforeEach, afterAll, describe, it, expect } from "vitest";
 import { prisma } from "../../prisma";
@@ -155,4 +156,20 @@ describe.skipIf(!url)("Reporting Desk on real PostgreSQL", () => {
     });
     expect(await ReportingDesk({ userId: owner, search: {} })).toBeTruthy();
   });
+  it.each([['DAY_BREAKDOWN','DAILY'],['DAILY','DAY_BREAKDOWN']] as const)("offers a matching daily report for routine %s and stored type %s", async(routineType,reportType)=>{
+    await prisma.reportReminder.update({where:{clientId},data:{reportType:routineType}});
+    const report=await prisma.report.create({data:{clientId,status:"COMPLETE",platform:"META",reportType,requiresApproval:false}});
+    const tree=await ReportingDesk({userId:owner,search:{}});
+    const hrefs:string[]=[];
+    const visit=(node:ReactNode):void=>{
+      if(Array.isArray(node)){node.forEach(visit);return;}
+      if(!isValidElement(node))return;
+      const props=node.props as {href?:unknown;children?:ReactNode};
+      if(typeof props.href==="string")hrefs.push(props.href);
+      visit(props.children);
+    };
+    visit(tree);
+    expect(hrefs.some(href=>href.includes(`/reports/${report.id}/view`))).toBe(true);
+  });
+
 });

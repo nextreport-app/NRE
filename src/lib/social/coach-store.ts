@@ -13,6 +13,7 @@ export async function coachScope(
   propertyId: string,
   userId: string,
   platform: SocialPlatform,
+  expected?: { id: string; pageId: string; instagramId: string | null },
 ) {
   const property = await prisma.socialProperty.findFirst({
     where: { id: propertyId, connection: { userId } },
@@ -20,6 +21,8 @@ export async function coachScope(
   });
   if (!property || (platform === "instagram" && !property.instagramId))
     throw new ServiceError("Page not found", 404);
+  if (expected && (property.id !== expected.id || property.pageId !== expected.pageId || property.instagramId !== expected.instagramId))
+    throw new ServiceError("This social connection changed. Reload the dashboard.", 409);
   return {
     userId,
     propertyId: property.id,

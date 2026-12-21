@@ -41,6 +41,7 @@ interface Property {
   category: string | null;
   instagramUsername: string | null;
   hasInstagram: boolean;
+  sourceRevision?: string;
 }
 interface Connection {
   id: string;
@@ -310,6 +311,7 @@ function SocialDashboardContent({
   return (
     <div className="nre-social-page nre-performance-page mx-auto w-full min-w-0 space-y-6 text-dash-ink">
       <PerformancePageHeader view="social" />
+      {appliedScope && <a href="#social-content-brief" className={socialButton}>Open Content Coach</a>}
       {connectionError && (
         <p
           role="alert"
@@ -545,7 +547,7 @@ function SocialDashboardContent({
           )}
           {appliedScope && (
             <SocialView
-              key={`${appliedScope.propertyId}:${appliedScope.platform}:${JSON.stringify(period)}`}
+              key={`${appliedScope.propertyId}:${appliedScope.platform}:${appliedPage?.sourceRevision ?? ""}:${JSON.stringify(period)}`}
               propertyId={appliedScope.propertyId}
               platform={appliedScope.platform}
               period={period}

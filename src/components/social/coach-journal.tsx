@@ -6,7 +6,7 @@ import {
   type ContentGoal,
 } from "@/lib/social/content-brief";
 import {
-  coachReviewDue,
+  coachReviewWindow,
   coachValue,
   type CoachExperiment,
   type CoachPublication,
@@ -183,7 +183,9 @@ export function CoachJournal({
   platform,
   items,
   onUseContext,
+  now,
 }: {
+  now: number;
   propertyId: string;
   platform: SocialPlatform;
   items: SocialContent[];
@@ -241,6 +243,12 @@ export function CoachJournal({
       current.value++;
     };
   }, [load, revision]);
+  const inReviewWindow = rows.filter((row) => row.status === "running" && row.publication &&
+    coachReviewWindow(row.plan, row.publication, now).state === "open").length;
+  const priority = (row: CoachExperiment) => row.status === "running" && row.publication
+    ? ({ open: 0, passed: 1, scheduled: 2 })[coachReviewWindow(row.plan, row.publication, now).state]
+    : row.status === "planned" ? 3 : 4;
+  const orderedRows = [...rows].sort((a, b) => priority(a) - priority(b) || Date.parse(b.createdAt) - Date.parse(a.createdAt));
   return (
     <section
       className="mt-6 rounded-2xl border border-dash-border p-4 sm:p-5"
@@ -251,7 +259,7 @@ export function CoachJournal({
           <h3 className="text-lg font-bold">Your experiment journal</h3>
           <p className="mt-1 text-sm text-dash-ink-secondary">
             Plan → publish → review. Saved privately to this account, beyond the
-            current date filter.
+            current date filter. Review times use your local time zone.
           </p>
         </div>
         <button
@@ -263,6 +271,10 @@ export function CoachJournal({
           Reload journal
         </button>
       </div>
+      {!!inReviewWindow && <p role="status" className="mt-3 text-sm font-semibold text-dash-accent">
+        {inReviewWindow} {inReviewWindow === 1 ? "published test is" : "published tests are"} in the review capture window. Update Social Stats and load the linked post before the window closes.
+        {next ? " These counts cover loaded experiments; load older entries to see more." : ""}
+      </p>}
       {busy && (
         <p role="status" className="mt-3 text-sm">
           Loading saved experiments…
@@ -280,13 +292,14 @@ export function CoachJournal({
         </p>
       )}
       <div className="mt-4 space-y-4">
-        {rows.map((row) => (
+        {orderedRows.map((row) => (
           <JournalCard
             key={`${row.id}:${row.version}`}
             row={row}
             items={items}
             propertyId={propertyId}
             platform={platform}
+            now={now}
             onSaved={() => setRevision((v) => v + 1)}
             onUseContext={onUseContext}
           />
@@ -310,9 +323,11 @@ function JournalCard({
   items,
   propertyId,
   platform,
+  now,
   onSaved,
   onUseContext,
 }: {
+  now: number;
   row: CoachExperiment;
   items: SocialContent[];
   propertyId: string;
@@ -333,8 +348,8 @@ function JournalCard({
       Date.parse(item.publishedAt) >= Date.parse(row.createdAt) &&
       ![row.plan.reference, ...row.plan.peers].some((p) => p.id === item.id),
   );
-  const due = row.publication
-    ? coachReviewDue(row.plan, row.publication)
+  const reviewWindow = row.publication
+    ? coachReviewWindow(row.plan, row.publication, now)
     : null;
   async function action(value: unknown) {
     setBusy(true);
@@ -487,13 +502,15 @@ function JournalCard({
           </button>
         </div>
       )}
-      {row.status === "running" && (
+      {row.status === "running" && !reviewWindow && <p role="alert" className="mt-4 text-sm text-dash-error">The linked post details could not be read. Reload the journal before reviewing.</p>}
+      {row.status === "running" && reviewWindow && (
         <div className="mt-4 space-y-3">
           <p className="text-sm">
-            <strong>Review from {date(due!)}.</strong> Update Social Stats
-            around this time to capture a comparable-age observation. The review
-            window lasts 24 hours. There is no background collection or
-            automatic reminder yet.
+            <strong>{reviewWindow?.state === "open" ? "Review capture window open." : reviewWindow?.state === "passed" ? "Review capture window has passed." : `Review from ${date(reviewWindow!.due)}.`}</strong>{" "}
+            {reviewWindow?.state === "passed"
+              ? "If a comparable-age observation was recorded, you can still review it. Later lifetime totals alone are inconclusive."
+              : `Update Social Stats and load the linked post between ${date(reviewWindow!.due)} and ${date(reviewWindow!.closes)} to capture comparable-age evidence.`}
+            {" "}There is no background collection or automatic reminder yet.
           </p>
           <p className="text-xs text-dash-ink-secondary">
             The review uses recorded metrics, not self-entered performance
@@ -519,7 +536,7 @@ function JournalCard({
           <button
             type="button"
             className={socialPrimary}
-            disabled={busy || notes.trim().length < 10}
+            disabled={busy || notes.trim().length < 10 || reviewWindow?.state === "scheduled"}
             onClick={() => void action({ action: "review", notes })}
           >
             Save review from recorded metrics

@@ -65,6 +65,7 @@ describe("social API ownership and inputs", () => {
         id: "connection",
         displayName: "Business owner",
         tokenExpiresAt: new Date("2099-01-01"),
+        updatedAt: new Date("2026-12-20T12:00:00Z"),
         accessToken: "secret",
         externalUserId: "123",
         properties: [
@@ -74,6 +75,7 @@ describe("social API ownership and inputs", () => {
             category: null,
             instagramUsername: "cafe",
             instagramId: "456",
+            updatedAt: new Date("2026-12-20T11:00:00Z"),
             pageToken: "secret-page",
           },
         ],
@@ -83,6 +85,7 @@ describe("social API ownership and inputs", () => {
       body = await response.text();
     expect(body).not.toContain("secret");
     expect(body).not.toContain("456");
+    expect(JSON.parse(body).connections[0].properties[0].sourceRevision).toBe("2026-12-20T11:00:00.000Z:2026-12-20T12:00:00.000Z");
     expect(response.headers.get("cache-control")).toContain("no-store");
     expect(prisma.socialConnection.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { userId: "owner" } }),

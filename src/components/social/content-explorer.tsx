@@ -197,17 +197,17 @@ export function SocialContentExplorer({
   });
   return (
     <div id="social-content">
-      {mode === "all" && format !== "stories" && (
         <SocialContentBrief
-          key={JSON.stringify([dataKey, format])}
+          key={`${propertyId}:${query.platform}`}
           propertyId={propertyId}
           platform={query.platform}
           items={shown.slice(0, 100)}
+          journalItems={scopedItems}
+          evidenceAvailable={mode === "all" && format !== "stories"}
           hasMore={!!next && shown.length < 100}
           partial={partial}
           loading={loadedKey !== dataKey && !error}
         />
-      )}
       <section
         className="nre-social-section rounded-2xl border border-dash-border bg-dash-card p-4 sm:p-5"
         aria-label="Social content explorer"

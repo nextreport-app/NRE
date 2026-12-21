@@ -17,6 +17,7 @@ export async function GET() {
         id: true,
         displayName: true,
         tokenExpiresAt: true,
+        updatedAt: true,
         properties: {
           select: {
             id: true,
@@ -24,6 +25,7 @@ export async function GET() {
             category: true,
             instagramUsername: true,
             instagramId: true,
+            updatedAt: true,
           },
         },
       },
@@ -41,6 +43,7 @@ export async function GET() {
             category: property.category,
             instagramUsername: property.instagramUsername,
             hasInstagram: !!property.instagramId,
+            sourceRevision: `${property.updatedAt.toISOString()}:${connection.updatedAt.toISOString()}`,
           })),
         })),
       },
