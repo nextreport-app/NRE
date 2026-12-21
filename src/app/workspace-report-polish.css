@@ -971,9 +971,13 @@ html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wiz
   box-shadow:0 3px 8px #123d7924;
 }
 
-/* Compact, consistent actions throughout the dashboard and report wizard. */
+/* Keep dashboard/calendar corners compact; wizard actions retain their original rounding. */
+html[data-site-area="workspace"] .nre-app-shell :is(.nre-performance-page,.nre-report-wizard [id$="-calendar"]) :is(button,a,summary):is([class*="inline-flex"],[class*="px-"][class*="py-"],[class*="nre-report-action"],[class*="nre-next-action"],[class*="nre-dashboard-report-cta"]):not([aria-pressed]):not([aria-haspopup]):not([data-date]):not([role="tab"]) {
+  border-radius:4px!important;
+}
+/* Preserve existing action sizing independently of corner shape. */
 html[data-site-area="workspace"] .nre-app-shell :is(.nre-performance-page,.nre-report-wizard) :is(button,a,summary):is([class*="inline-flex"],[class*="px-"][class*="py-"],[class*="nre-report-action"],[class*="nre-next-action"],[class*="nre-dashboard-report-cta"]):not([aria-pressed]):not([aria-haspopup]):not([data-date]):not([role="tab"]) {
-  border-radius:4px!important;min-height:36px!important;padding:7px 14px!important;font-size:14px!important;line-height:20px!important;box-shadow:none!important;
+  min-height:36px!important;padding:7px 14px!important;font-size:14px!important;line-height:20px!important;box-shadow:none!important;
 }
 .nre-cta {display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:7px 14px;border-radius:4px;border:1px solid transparent;font-size:14px;font-weight:600;line-height:20px;cursor:pointer;}
 .nre-cta:disabled {opacity:.55;cursor:not-allowed;}
