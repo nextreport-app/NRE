@@ -26,7 +26,7 @@ export function WeeklyPeriodControls() {
     ? `Last ${selectedDays} ${selectedDays === 1 ? "Day" : "Days"}`
     : "Choose reporting dates";
 
-  return <section aria-label="Weekly report period" className="space-y-3 rounded-lg border border-dash-border bg-dash-card p-4">
+  return <section aria-label="Weekly report period" className="nre-weekly-period-panel space-y-3 rounded-lg border border-dash-border bg-dash-card p-4">
     <div className="rounded-md text-sm font-semibold text-dash-ink">
       <span className="min-w-0">Weekly report period
       <span aria-live="polite" className="mt-1 block font-normal text-dash-ink-secondary">{periodLabel}</span>

@@ -1041,35 +1041,33 @@ html[data-site-theme="dark"] .nre-range-note,html[data-site-theme="dark"] .nre-r
 .nre-range-mobile-next {display:none;}
 @media(max-width:700px){.nre-range-mobile-next {display:block;}}
 
-/* Report design selection: a compact slide preview and an accessible disclosure. */
-.nre-template-picker {box-shadow:0 2px 8px #14396905;}
-.nre-template-picker-summary {display:flex;align-items:center;gap:14px;min-height:90px;padding:18px 20px;cursor:pointer;list-style:none;border-radius:inherit;}
+/* Quiet, compact report-template disclosure. */
+.nre-template-picker {box-shadow:none;}
+.nre-template-picker-summary {display:flex;align-items:center;gap:12px;min-height:48px;padding:12px 14px;cursor:pointer;list-style:none;border-radius:inherit;}
 .nre-template-picker-summary::-webkit-details-marker {display:none;}
 .nre-template-picker-summary:hover {background:var(--nre-dash-bg);}
-.nre-template-picker-summary:focus-visible {outline:3px solid var(--nre-dash-accent,#1267df);outline-offset:3px;}
-.nre-template-picker-heading {display:flex;flex:1;flex-direction:column;gap:4px;min-width:0;}
-.nre-template-picker-title {font-size:15px;font-weight:650;color:var(--nre-dash-ink);}
-.nre-template-picker-caption {font-size:12px;line-height:18px;color:var(--nre-dash-ink-secondary);}
-.nre-template-picker-selection {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;max-width:45%;min-width:0;}
-.nre-template-picker-selected {font-size:14px;font-weight:600;overflow-wrap:anywhere;color:var(--nre-dash-ink);}
-.nre-template-picker-badge {border:1px solid #397df024;border-radius:999px;padding:3px 8px;background:#397df010;color:var(--nre-dash-accent,#1267df);font-size:11px;font-weight:600;line-height:16px;}
-.nre-template-picker-toggle {display:flex;align-items:center;justify-content:center;width:30px;height:30px;flex-shrink:0;border:1px solid var(--nre-dash-border);border-radius:50%;color:var(--nre-dash-ink-secondary);}
-.nre-template-picker-toggle svg {transition:transform .15s;}
+.nre-template-picker-summary:focus-visible {outline:2px solid var(--nre-dash-accent,#1267df);outline-offset:3px;}
+.nre-template-picker-title {flex:1;min-width:0;font-size:13px;font-weight:600;color:var(--nre-dash-ink);}
+.nre-template-picker-selection {display:flex;align-items:center;gap:6px;max-width:55%;min-width:0;}
+.nre-template-picker-selected {font-size:12px;font-weight:500;overflow-wrap:anywhere;color:var(--nre-dash-ink-secondary);}
+.nre-template-picker-toggle {display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--nre-dash-ink-secondary);}
+.nre-template-picker-toggle svg {width:15px;height:15px;transition:transform .15s;}
 .nre-template-picker[open] .nre-template-picker-toggle svg {transform:rotate(180deg);}
-.nre-template-picker-body {border-top:1px solid var(--nre-dash-border);padding:16px 20px 18px;}
-.nre-template-miniature {position:relative;display:flex;flex-direction:column;gap:4px;width:64px;height:44px;flex-shrink:0;overflow:hidden;border:1px solid #8296b14d;border-radius:6px;padding:8px;background:#0d1b2b;box-shadow:0 2px 4px #1439690c;}
-.nre-template-miniature-heading {width:55%;height:3px;border-radius:2px;background:#e6efff;}
-.nre-template-miniature-line {width:38%;height:2px;border-radius:2px;background:#8296b1;}
-.nre-template-miniature-chart {display:flex;align-items:flex-end;justify-content:flex-end;gap:3px;position:absolute;bottom:7px;right:8px;height:18px;}
-.nre-template-miniature-chart i {width:5px;border-radius:1px;background:#5a9bff;height:40%;}
-.nre-template-miniature-chart i:nth-child(2) {height:65%;}.nre-template-miniature-chart i:nth-child(3) {height:50%;}.nre-template-miniature-chart i:nth-child(4) {height:100%;}
-.nre-template-miniature-light {background:#f7f3eb;}.nre-template-miniature-light .nre-template-miniature-heading {background:#20334b;}
-.nre-template-miniature-custom {background:#eaf1ff;}.nre-template-miniature-custom .nre-template-miniature-heading {background:#2865c7;}
-@media(max-width:540px) {
- .nre-template-picker-summary {display:grid;grid-template-columns:52px minmax(0,1fr) 28px;column-gap:12px;row-gap:8px;padding:16px;}
- .nre-template-miniature {width:52px;height:40px;grid-row:1 / 3;}
- .nre-template-picker-selection {grid-column:2;justify-content:flex-start;max-width:none;}
- .nre-template-picker-toggle {grid-column:3;grid-row:1 / 3;width:28px;height:28px;}
- .nre-template-picker-body {padding:14px 16px 16px;}
-}
+.nre-template-picker-body {border-top:1px solid var(--nre-dash-border);padding:12px 14px;}
+.nre-template-picker-options {display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+.nre-template-option {display:flex;align-items:center;gap:7px;min-height:36px;padding:7px 10px;border:1px solid var(--nre-dash-border);border-radius:8px;cursor:pointer;}
+.nre-template-option[data-selected="true"] {border-color:#7299d8;background:#5287df09;}
+.nre-template-option:focus-within {outline:2px solid var(--nre-dash-accent,#1267df);outline-offset:2px;}
+.nre-template-option input {width:13px;height:13px;accent-color:#2265de;}
+.nre-template-swatch {width:13px;height:13px;border:1px solid #8296b14d;border-radius:3px;flex-shrink:0;}
+.nre-template-option-label {display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:12px;font-weight:500;}
+.nre-template-recommendation {font-size:10px;font-weight:400;color:var(--nre-dash-ink-secondary);}
+.nre-template-manage-link {display:inline-flex;align-items:center;margin-top:10px;min-height:28px;font-size:12px;font-weight:500;color:var(--nre-dash-accent);text-underline-offset:3px;}
+.nre-template-manage-link:hover {text-decoration:underline;}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-weekly-period-panel {background:#eff5ff;border-color:#c6d8f2;}
+html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-weekly-period-panel {background:#17273c;border-color:#334d70;}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell button.nre-report-email-primary {border-radius:9px;cursor:pointer;}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell button.nre-report-email-primary:hover:not(:disabled) {background:#1754bb;color:#fff;border-color:#1754bb;filter:none;}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell button.nre-report-email-primary:focus-visible {outline:2px solid #78a9ff;outline-offset:3px;}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell button.nre-report-email-primary:disabled {cursor:not-allowed;}
 @media(prefers-reduced-motion:reduce) {.nre-template-picker-toggle svg {transition:none;}}

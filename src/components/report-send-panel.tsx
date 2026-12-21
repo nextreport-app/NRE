@@ -32,7 +32,8 @@ type Preview = {
 const field =
   "mt-1 min-h-10 w-full rounded border border-dash-border bg-dash-bg px-3 py-2 text-sm text-dash-ink disabled:opacity-60";
 const button =
-  "inline-flex min-h-10 items-center justify-center rounded border border-dash-border px-3 py-2 text-sm font-semibold disabled:opacity-50";
+  "inline-flex min-h-10 items-center justify-center rounded-lg border border-dash-border px-3 py-2 text-sm font-semibold disabled:opacity-50";
+const primaryButton = "nre-report-action-primary nre-report-email-primary disabled:opacity-50";
 const addresses = (text: string) =>
   text
     .split(/[;,\n]/)
@@ -194,7 +195,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
           </div>
           <button
             type="button"
-            className={`${button} bg-blue-600 text-[#fff]`}
+            className={primaryButton}
             onClick={() => void load()}
           >
             Review &amp; send
@@ -442,7 +443,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                 I reviewed this report and checked the recipients.
               </label>
               <button
-                className={`${button} bg-blue-600 text-[#fff]`}
+                className={primaryButton}
                 disabled={
                   busy ||
                   !reviewed ||
