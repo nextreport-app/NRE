@@ -45,18 +45,60 @@ POST `/api/compass` verifies authentication, active verified subscription, same
 configured origin when supplied, a streamed 6 KB request ceiling, strict input,
 client ownership and a durable twenty-request/minute owner limit. Unrecognised
 language requests also have a thirty/day limit. Responses are private/no-store.
-No campaign changes, report generation credits, customer deliveries or database
-migrations are invoked by Compass.
+The interactive Compass endpoint invokes no campaign changes, report generation
+credits or customer deliveries.
 
 ## Deliberate beta boundaries
 
 Conversation history lives only in the mounted page session. Durable business
 memory currently comes from the existing decision journal. Social, CRM outcomes,
 manual CSV/report-file interrogation, revenue/profit forecasting, arbitrary date
-ranges and scheduled noon/email delivery are not included. The sidebar states
-these limits. Scheduling, additional sources and persistent conversations need
-separate preference/retention design and explicit delivery opt-in; the same
-normalised evidence and deterministic answer engine can support those later.
+ranges are not included. Daily email delivery is now an optional owner-only feature;
+chat persistence and further data sources remain future work.
+
+## Daily delivery
+
+Each client can opt in to one daily briefing to the owner's current verified account
+email. Choose 7/30 completed days, an IANA timezone and a local delivery time
+(default noon in the client's timezone). No external recipient field exists.
+The schedule is off for existing accounts and saving never sends an immediate test.
+Pause is available even when access has expired. Saving rotates the intent token.
+The additive `20261222120000_compass_daily_delivery` migration must be applied before
+activation, using `scripts/deploy/hostinger-apply-compass-daily.py` after a verified
+backup. No existing client/report data is rewritten.
+
+The existing five-minute private report-scheduler tick checks Compass after its
+existing work when less than 90 seconds have elapsed. It handles at most one due
+client per tick, with an atomic ten-minute lease; backlog counts are exposed in the
+tick result. Under load delivery can be later than the selected minute. No changes
+to system timers, runner credentials or provider scopes are required. Scheduler
+activation remains controlled by `REPORT_SCHEDULER_ENABLED`.
+
+Eligible non-current GA4/Search Console data is refreshed using the existing leased
+services. Meta is refreshed only when its enabled monitor already uses the selected
+7/30-day range; custom ranges are never changed. Failed, disconnected, partial or
+stale sources remain labelled and cannot support numerical conclusions. These
+background refreshes use provider APIs, without creating reports or calling AI.
+Existing separately opted-in Meta monitor alerts retain their current behaviour.
+
+Email intent uses the existing durable outbox and provider idempotency key, stable
+per client/local date. Repeated ticks cannot prepare multiple copies for that date.
+After downtime, only today's briefing is prepared, followed by the next future local
+occurrence; missed days are not replayed. DST folds use the first occurrence and gaps
+use the first valid later minute. Schedule changes revoke older queued intent;
+a cancelled copy is not replaced on the same local date. Provider-ambiguous sends
+are never automatically replaced with a new key.
+
+Every attempt rechecks ownership, opt-in token, verified account, active access,
+current recipient, local date, six-hour intent age and the source-evidence fingerprint.
+Changed source bindings/data cancel an unsent copy; uncertain prior sends require
+provider-log review. Pausing cannot retract an email already accepted by the provider.
+The email shows evidence, source dates/freshness, next checks and limits, with a
+private Compass link and pause link. No public report token or attachment is created.
+Provider acceptance is shown separately from confirmed inbox delivery. Existing
+outbox retention clears accepted message bodies and cancelled Compass bodies after
+30 days while keeping dedupe
+records. Chat history is still session-only.
 
 This release changes no provider scopes, credentials, Meta app-review settings,
 report calculations, delivery defaults or public homepage hero content.

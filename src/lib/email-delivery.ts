@@ -1,3 +1,4 @@
+import { compassEmailAllowed,type CompassMailContext } from "./compass/schedule-intent";
 import { coachEmailIntent } from "./social/coach-reminders";
 import {ArchivePreparationError,prepareArchiveFile,archiveAccepted,publishArchiveForDelivery} from "./report-archives/service";
 import {recordScheduledDelivery,type RoutineDeliveryEvidence} from "./reporting-automation/service";
@@ -13,7 +14,7 @@ import { readReportFile } from "./storage";
 import { FROM_ADDRESS, getResendClient } from "./email";
 import { getSubscriptionStatus } from "./subscription";
 import { isPerformanceFresh, readPerformanceSnapshot } from "./performance-monitor/facts";
-export interface QueuedEmail { archiveToken?:string;routineDelivery?:RoutineDeliveryEvidence|null; to: string[]; cc?:string[];bcc?:string[];replyTo?:string;subject: string; text: string; html: string; templateSource?: string;reportContext?:{reportId:string;clientId:string;digest:string;attachPptx:boolean;message?:string;routineId?:string;routineCycleToken?:string} }
+export interface QueuedEmail { compassContext?:CompassMailContext; archiveToken?:string;routineDelivery?:RoutineDeliveryEvidence|null; to: string[]; cc?:string[];bcc?:string[];replyTo?:string;subject: string; text: string; html: string; templateSource?: string;reportContext?:{reportId:string;clientId:string;digest:string;attachPptx:boolean;message?:string;routineId?:string;routineCycleToken?:string} }
 export interface EmailDeliveryResult { accepted: boolean; alreadyAccepted?: boolean; busy?: boolean; cancelled?: boolean; error?: string }
 const LEASE_MS = 5 * 60_000;
 const PROVIDER_IDEMPOTENCY_WINDOW_MS = 23 * 60 * 60_000;
@@ -116,6 +117,14 @@ export async function deliverQueuedEmail(key: string, now = new Date()): Promise
       return { accepted: false, cancelled: true };
     }
   }
+  if (row.kind === "COMPASS_DAILY") {
+    const payload = JSON.parse(row.payloadJson) as QueuedEmail;
+    if (!await compassEmailAllowed(row.key,row.userId,payload.to,payload.compassContext,now)) {
+      const uncertain=row.status === "SENDING";
+      await prisma.emailDelivery.updateMany({where:{key,status:row.status},data:{status:uncertain?"REVIEW":"CANCELLED",leaseUntil:null}});
+      return uncertain?{accepted:false,error:"Compass delivery needs provider-log review."}:{accepted:false,cancelled:true};
+    }
+  }
   if (!process.env.RESEND_API_KEY?.trim()) return { accepted: false, error: "Email sending is not configured." };
   // lastAttemptAt is also the claim identity; a stale sender cannot overwrite a newer claim.
   const claimTime = new Date(now.getTime());
@@ -125,7 +134,8 @@ export async function deliverQueuedEmail(key: string, now = new Date()): Promise
   let providerAttempted=false;
   try {
     const payload = JSON.parse(row.payloadJson) as QueuedEmail;
-    const {templateSource,reportContext,archiveToken,routineDelivery,...message}=payload;
+    const {templateSource,reportContext,archiveToken,routineDelivery,compassContext:_compassContext,...message}=payload;
+    void _compassContext; // Internal intent metadata must never reach the email provider.
     const archivedBytes=archiveToken && row.archiveId ? await prepareArchiveFile(row.archiveId,now) : undefined;
     let attachments;
     if(row.kind === "REPORT_MANUAL" && reportContext?.attachPptx){

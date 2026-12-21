@@ -1,0 +1,13 @@
+import {beforeEach,afterEach,expect,it,vi}from"vitest";
+const m=vi.hoisted(()=>({read:vi.fn(),update:vi.fn(),send:vi.fn(),allowed:vi.fn(),transaction:vi.fn()}));
+vi.mock("../../prisma",()=>({prisma:{emailDelivery:{findUnique:m.read,updateMany:m.update},$transaction:m.transaction}}));
+vi.mock("../../email",()=>({FROM_ADDRESS:"hello@test.com",getResendClient:()=>({emails:{send:m.send}})}));
+vi.mock("../schedule-intent",()=>({compassEmailAllowed:m.allowed}));
+import{deliverQueuedEmail}from"../../email-delivery";
+const now=new Date("2026-12-21T12:00Z"),key="compass:client:2026-12-21";
+const payload={to:["owner@test.com"],subject:"Daily briefing",text:"Evidence",html:"<p>Evidence</p>",compassContext:{clientId:"client",cycleToken:"cycle",day:"2026-12-21",preparedAt:now.toISOString(),evidenceDigest:"digest"}};
+beforeEach(()=>{vi.clearAllMocks();vi.stubEnv("RESEND_API_KEY","TEST_ONLY");m.read.mockResolvedValue({key,kind:"COMPASS_DAILY",userId:"owner",status:"PENDING",createdAt:now,payloadJson:JSON.stringify(payload)});m.allowed.mockResolvedValue(true);m.update.mockResolvedValue({count:1});m.send.mockResolvedValue({data:{id:"provider"}});m.transaction.mockImplementation(fn=>fn({emailDelivery:{updateMany:m.update}}));});
+afterEach(()=>vi.unstubAllEnvs());
+it("revalidates before provider calls and never sends internal schedule metadata",async()=>{expect((await deliverQueuedEmail(key,now)).accepted).toBe(true);expect(m.allowed).toHaveBeenCalledWith(key,"owner",payload.to,payload.compassContext,now);const [message,options]=m.send.mock.calls[0];expect(message).not.toHaveProperty("compassContext");expect(options).toEqual({idempotencyKey:key});});
+it("cancels revoked unsent intent and flags ambiguous intent for review",async()=>{m.allowed.mockResolvedValue(false);expect((await deliverQueuedEmail(key,now)).cancelled).toBe(true);expect(m.send).not.toHaveBeenCalled();m.read.mockResolvedValue({key,kind:"COMPASS_DAILY",userId:"owner",status:"SENDING",createdAt:now,payloadJson:JSON.stringify(payload),leaseUntil:new Date(now.getTime()-1),lastAttemptAt:now});expect((await deliverQueuedEmail(key,now)).error).toContain("review");expect(m.update).toHaveBeenLastCalledWith(expect.objectContaining({data:expect.objectContaining({status:"REVIEW"})}));});
+it("does not resubmit accepted mail and respects worker leases",async()=>{m.read.mockResolvedValue({status:"ACCEPTED"});expect((await deliverQueuedEmail(key,now)).alreadyAccepted).toBe(true);expect(m.send).not.toHaveBeenCalled();m.read.mockResolvedValue({status:"SENDING",leaseUntil:new Date(now.getTime()+60000)});expect((await deliverQueuedEmail(key,now)).busy).toBe(true);expect(m.send).not.toHaveBeenCalled();});

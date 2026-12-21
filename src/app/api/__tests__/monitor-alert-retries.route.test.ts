@@ -20,6 +20,7 @@ it("retries monitoring, reminder, template and owner payment emails with a bound
   );
   expect(r.status).toBe(200);
   expect(m.retry).toHaveBeenCalledWith(30, [
+    "COMPASS_DAILY",
     "REPORT_MANUAL",
     "PERFORMANCE_ALERT",
     "BUDGET_ALERT",

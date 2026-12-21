@@ -314,6 +314,7 @@ model Client {
   automationWebhookUrl String? @db.Text
   lastReportSentAt DateTime?
   reportReminder ReportReminder?
+  compassSchedule CompassSchedule?
   reportingRoutines ReportingRoutine[]
   deliveryProfile ClientReportDeliveryProfile?
   reportArchives ReportArchive[]
@@ -1190,4 +1191,21 @@ model ReportRoutineAutomation {
   schedule ReportSchedule @relation(fields:[scheduleId,clientId],references:[id,clientId],onDelete:Cascade)
   version String
   updatedAt DateTime @updatedAt
+}
+
+// Owner-only, opt-in daily intelligence delivery. Existing accounts stay off.
+model CompassSchedule {
+  clientId String @id
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  enabled Boolean @default(false)
+  days Int @default(7)
+  time String @default("12:00")
+  timezone String
+  cycleToken String
+  nextDueAt DateTime
+  leaseUntil DateTime?
+  lastRunAt DateTime?
+  lastOutcome String?
+  updatedAt DateTime @updatedAt
+  @@index([enabled, nextDueAt])
 }

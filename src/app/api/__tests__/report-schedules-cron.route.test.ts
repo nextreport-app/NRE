@@ -1,3 +1,4 @@
+vi.mock("@/lib/compass/schedules",()=>({runCompassSchedules:vi.fn().mockResolvedValue({checked:0,failed:0,accepted:0,remaining:0})}));
 vi.mock("@/lib/social/coach-capture", () => ({ runCoachCaptures: vi.fn().mockResolvedValue({processed:0,captured:0}) }));
 vi.mock("@/lib/social/coach-mailer", () => ({ queueCoachReminders: vi.fn().mockResolvedValue({checked:0,queued:0}) }));
 vi.mock("@/lib/email-delivery", () => ({
@@ -5,6 +6,7 @@ vi.mock("@/lib/email-delivery", () => ({
     .fn()
     .mockResolvedValue({ checked: 0, accepted: 0, failed: 0 }),
 }));
+import { runCompassSchedules } from "@/lib/compass/schedules";
 import { retryPendingEmails } from "@/lib/email-delivery";
 import { beforeEach, afterEach, describe, it, expect, vi } from "vitest";
 vi.mock("@/lib/prisma", () => ({
@@ -41,11 +43,13 @@ describe("private scheduler tick", () => {
     vi.stubEnv("CRON_SECRET", "test-secret");
     expect((await GET(request("wrong"))).status).toBe(401);
     expect(prisma.reportSchedulerState.upsert).not.toHaveBeenCalled();
+    expect(runCompassSchedules).not.toHaveBeenCalled();
   });
   it("does not advertise a heartbeat when disabled", async () => {
     vi.stubEnv("REPORT_SCHEDULER_ENABLED", "false");
     expect((await GET(request())).status).toBe(503);
     expect(prisma.reportSchedulerState.upsert).not.toHaveBeenCalled();
+    expect(runCompassSchedules).not.toHaveBeenCalled();
   });
   it("updates health and resumes draft preparation separately from explicit sends", async () => {
     vi.mocked(prisma.scheduledReportRun.findMany).mockResolvedValue([
@@ -91,4 +95,9 @@ it("supports activation with a dedicated key even when the global key is unavail
   vi.stubEnv("CRON_SECRET", "");
   vi.stubEnv("REPORT_SCHEDULER_CRON_SECRET", "scheduler-only-key");
   expect((await GET(request("scheduler-only-key"))).status).toBe(200);
+});
+
+it("runs opted-in Compass work and exposes its failures without suppressing existing scheduler work",async()=>{
+ vi.mocked(runCompassSchedules).mockResolvedValueOnce({checked:1,accepted:0,failed:1,remaining:3});
+ const response=await GET(request());const body=await response.json();expect(body.compass.checked).toBe(1);expect(body.failures).toBe(1);expect(body.remaining).toBe(3);expect(prisma.reportSchedulerState.upsert).toHaveBeenCalled();
 });

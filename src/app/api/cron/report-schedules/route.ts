@@ -1,3 +1,4 @@
+import { runCompassSchedules } from "@/lib/compass/schedules";
 import { runCoachCaptures } from "@/lib/social/coach-capture";
 import { queueCoachReminders } from "@/lib/social/coach-mailer";
 import { reportSchedulerSecret } from "@/lib/report-schedules/secret";
@@ -62,6 +63,9 @@ export async function GET(req: Request) {
     let coachReminders: { checked: number; queued: number } | { unavailable: true };
     try { coachCaptures = await runCoachCaptures(); } catch { console.error("[coach:capture] Queue unavailable; retry on next tick."); coachCaptures = { unavailable: true }; }
     try { coachReminders = await queueCoachReminders(); } catch { console.error("[coach:reminders] Queue unavailable; retry on next tick."); coachReminders = { unavailable: true }; }
+    let compass: Awaited<ReturnType<typeof runCompassSchedules>> | { unavailable: true } | { skipped: true };
+    try { compass = Date.now()-started<90000 ? await runCompassSchedules() : {skipped:true}; }
+    catch { console.error("[compass:daily] Queue unavailable; retry on next tick."); compass={unavailable:true}; }
     await prisma.reportSchedulerState.upsert({
       where: { id: "main" },
       create: { id: "main", checkedAt: new Date() },
@@ -69,13 +73,14 @@ export async function GET(req: Request) {
     });
     return NextResponse.json({
       ok: true,
+      compass,
       coachCaptures,
       coachReminders,
-      failures: Number("unavailable" in coachCaptures) + Number("unavailable" in coachReminders),
+      failures: Number("unavailable" in coachCaptures) + Number("unavailable" in coachReminders) + Number("unavailable" in compass) + ("failed" in compass ? compass.failed : 0),
       emailRetries,
       enqueued,
       processed,
-      remaining: pending.length - processed,
+      remaining: pending.length - processed + ("remaining" in compass ? compass.remaining : 0),
     });
   } catch (error) {
     return apiErrorResponse(error, "cron:report-schedules");
