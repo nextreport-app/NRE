@@ -45,7 +45,7 @@ const EN: MarketingCopy = {
   heroHeadlineAccent: "client reports in minutes.",
   heroHeadlineAfter: " Automate the next one.",
   heroSubtext:
-    "Meta Ads performance at a glance. Create branded reports and schedule drafts for review before sending.",
+    "Turn Meta Ads data into clear, branded client reports. Track performance and have your next report ready for review automatically.",
   heroStartTrial: "Start free trial",
   heroGoDashboard: "Go to Dashboard",
   heroRequestDemo: "Request a demo",
