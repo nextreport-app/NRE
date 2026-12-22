@@ -64,8 +64,17 @@ it("explains shared Drive inheritance and labels overriding connections explicit
  expect(shared).toContain("Shared Drive");
  expect(shared).toContain("No separate client connection is needed");
  expect(shared).toContain("Use a different Drive for this client");
+ expect(shared).toContain("Disconnect shared Drive");
  const overridden=renderToStaticMarkup(<ClientProviderSettings clientId="client" sharedDriveAvailable connections={[{provider:"google-drive",scoped:true,connected:false,label:null,configured:true}]}/>);
  expect(overridden).toContain("Use shared Google Drive");
  expect(overridden).toContain("Reconnect client Drive");
  expect(overridden).toContain("takes precedence over the shared Drive");
+});
+
+it("offers client Drive disconnection without exposing the shared disconnect action",()=>{
+ const html=renderToStaticMarkup(<ClientProviderSettings clientId="client" sharedDriveAvailable connections={[{provider:"google-drive",scoped:true,connected:true,label:"client@example.test",configured:true}]}/>);
+ expect(html).toContain("Disconnect client Drive");
+ expect(html).not.toContain("Disconnect shared Drive");
+ const disconnected=renderToStaticMarkup(<ClientProviderSettings clientId="client" connections={[{provider:"google-drive",scoped:false,connected:false,label:null,configured:true}]}/>);
+ expect(disconnected).not.toContain("Disconnect shared Drive");
 });

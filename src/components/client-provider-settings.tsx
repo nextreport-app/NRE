@@ -43,6 +43,7 @@ export function ClientProviderSettings({
     [busy, setBusy] = useState(""),
     [error, setError] = useState("");
   async function handleResetConnection(provider: ClientProvider) {
+    if (provider === "google-drive" && !window.confirm(sharedDriveAvailable ? "Remove this client’s separate Drive connection and switch back to the shared Drive? Existing files stay in Drive." : "Disconnect this client’s Drive? Existing files stay in Drive.")) return;
     setBusy(provider);
     setError("");
     try {
@@ -59,6 +60,20 @@ export function ClientProviderSettings({
     } finally {
       setBusy("");
     }
+  }
+  async function disconnectSharedDrive() {
+    if (!window.confirm("Disconnect shared Google Drive from NextReport? All clients using this shared connection will stop saving new reports to Drive. Existing files stay in Drive.")) return;
+    setBusy("google-drive");
+    setError("");
+    try {
+      const res = await fetch("/api/google-drive/disconnect", {method:"POST"});
+      const data = await res.json();
+      if (!res.ok) throw Error(data.error ?? "Could not disconnect Google Drive.");
+      announceConnectionChange();
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not disconnect Google Drive.");
+    } finally { setBusy(""); }
   }
   return (
     <section
@@ -89,9 +104,10 @@ export function ClientProviderSettings({
             {c.provider !== "meta" && <div className="mt-4 flex flex-wrap gap-2">
               {c.configured && <a href={`/api/${c.provider}/connect?clientId=${encodeURIComponent(clientId)}`} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-dash-border px-3 py-2 text-xs font-semibold hover:border-dash-accent focus-visible:outline-2 focus-visible:outline-dash-accent" target="_blank" rel="noopener noreferrer" title="Opens in a new tab">{c.provider === "google-drive" ? (c.scoped ? c.connected ? "Choose a different client Drive" : "Reconnect client Drive" : "Use a different Drive for this client") : c.connected ? "Choose different login" : "Connect for this client"}</a>}
               {c.provider === "google-drive" && !c.scoped && !c.connected && c.configured && <a href="/api/google-drive/connect" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg border border-dash-accent px-3 py-2 text-xs font-semibold text-dash-accent">Connect shared Google Drive</a>}
-              {c.scoped && <button type="button" disabled={!!busy} onClick={() => void handleResetConnection(c.provider)} className="min-h-11 rounded-lg border border-dash-border px-3 text-xs hover:border-dash-accent disabled:opacity-50">{busy === c.provider ? "Updating…" : clientGoogleProvider ? "Disconnect login" : c.provider === "google-drive" ? sharedDriveAvailable ? "Use shared Google Drive" : "Remove client Drive override" : "Use default profile"}</button>}
+              {c.provider === "google-drive" && c.connected && !c.scoped && <button type="button" disabled={!!busy} onClick={() => void disconnectSharedDrive()} className="min-h-11 rounded-lg border border-dash-border px-3 text-xs hover:border-dash-accent disabled:opacity-50">{busy === "google-drive" ? "Disconnecting…" : "Disconnect shared Drive"}</button>}
+              {c.scoped && <button type="button" disabled={!!busy} onClick={() => void handleResetConnection(c.provider)} className="min-h-11 rounded-lg border border-dash-border px-3 text-xs hover:border-dash-accent disabled:opacity-50">{busy === c.provider ? "Updating…" : clientGoogleProvider ? "Disconnect login" : c.provider === "google-drive" ? c.connected ? "Disconnect client Drive" : sharedDriveAvailable ? "Use shared Google Drive" : "Remove client Drive override" : "Use default profile"}</button>}
             </div>}
-            {c.provider === "meta" && c.configured && <div className="mt-4 border-t border-dash-border pt-4"><MetaProfileSelect clientId={clientId} onChanged={() => router.refresh()}/></div>}
+            {c.provider === "meta" && c.configured && <div className="mt-4 border-t border-dash-border pt-4"><MetaProfileSelect showDisconnect clientId={clientId} onChanged={() => router.refresh()}/></div>}
             {c.provider === "ga4" && ga4Property}
             {c.provider === "gsc" && gscSite}
           </article>;

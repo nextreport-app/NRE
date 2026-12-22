@@ -15,12 +15,14 @@ type Profile = {
 export function MetaProfileSelect({
   clientId,
   disabled = false,
+  showDisconnect = false,
   onReady,
   onChanging,
   onChanged,
 }: {
   clientId: string;
   disabled?: boolean;
+  showDisconnect?: boolean;
   onReady?: (profile: MetaProfileChoice) => void;
   onChanging?: () => void;
   onChanged?: (profile: MetaProfileChoice) => void;
@@ -105,6 +107,32 @@ export function MetaProfileSelect({
       setBusy(false);
     }
   }
+  async function disconnect() {
+    const profile = profiles.find(p => p.id === selected);
+    if (!profile?.connected) return;
+    const clientOnly = selected === "client";
+    if (!window.confirm(clientOnly
+      ? "Remove this client’s separate Facebook connection and return to the default profile? Saved reports are kept."
+      : `Disconnect ${profile.name} from NextReport? Sync and automated reports will stop for every client using this Facebook profile. Saved reports are kept.`)) return;
+    changing.current = true;
+    requestSequence.current++;
+    setBusy(true);
+    setError("");
+    callbacks.current.onChanging?.();
+    try {
+      const res = await fetch(clientOnly ? `/api/clients/${encodeURIComponent(clientId)}/connections/meta` : "/api/meta/profiles", {
+        method:"DELETE",
+        ...(!clientOnly ? {headers:{"Content-Type":"application/json"},body:JSON.stringify({profileId:selected})} : {}),
+      });
+      const data = await res.json();
+      if (!res.ok) throw Error(data.error ?? "Could not disconnect Facebook profile.");
+      announceConnectionChange();
+      await load();
+    } catch(e) {
+      setError(e instanceof Error ? e.message : "Could not disconnect Facebook profile.");
+      await load().catch(() => {});
+    } finally { changing.current = false; setBusy(false); }
+  }
   return (
     <div className="mb-4 space-y-2">
       <label className="block text-sm font-semibold">
@@ -140,6 +168,7 @@ export function MetaProfileSelect({
       >
         Add Facebook profile ↗
       </a>
+      {showDisconnect && <button type="button" disabled={disabled || busy || !profiles.some(p => p.id === selected && p.connected)} onClick={() => void disconnect()} className="inline-flex min-h-11 items-center rounded-lg border border-dash-border px-3 py-2 text-xs font-semibold hover:border-dash-accent disabled:opacity-50">{busy ? "Updating…" : "Disconnect Facebook profile"}</button>}
       {error && (
         <div>
           <p role="alert" className="text-sm text-dash-error">
