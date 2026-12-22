@@ -1,115 +1,12 @@
-import Link from "next/link";
-import type { ReportType } from "@/generated/prisma/client";
-import { ReportLibraryActions } from "./report-library-actions";
-import { formatReportGeneratedAt } from "@/lib/report-list-shared";
-import { defaultReportDisplayName } from "@/lib/nre/report-display-name";
-
-type LibraryReport = {
-  id: string;
-  displayName: string | null;
-  reportType: ReportType;
-  createdAt: Date;
-  weekStart: string | null;
-  weekEnd: string | null;
-  requiresApproval: boolean;
-  approvedAt: Date | null;
-  filePath: string | null;
-  shareToken: string | null;
-  slidesUrl: string | null;
-  platform?: string;
-  client: { id: string; accountName: string; timezone: string };
-};
-
-export function ReportLibraryGroups({
-  reports,
-  back,
-}: {
-  reports: LibraryReport[];
-  back: string;
-}) {
-  const groups = new Map<
-    string,
-    { client: LibraryReport["client"]; reports: LibraryReport[] }
-  >();
-  for (const report of reports) {
-    const group = groups.get(report.client.id) ?? {
-      client: report.client,
-      reports: [],
-    };
-    group.reports.push(report);
-    groups.set(report.client.id, group);
-  }
-  return (
-    <div className="nre-report-groups">
-      {[...groups.values()].map(({ client, reports: rows }) => (
-        <section
-          key={client.id}
-          className="nre-report-client-group"
-          aria-labelledby={`reports-${client.id}`}
-        >
-          <header className="nre-report-group-heading">
-            <div>
-              <h2 id={`reports-${client.id}`}>{client.accountName}</h2>
-              <p>
-                {rows.length} report{rows.length === 1 ? "" : "s"} on this page
-                · newest first
-              </p>
-            </div>
-            <Link className="text-sm font-semibold text-dash-accent hover:underline" href={`/reports?tab=library&client=${encodeURIComponent(client.id)}`}>All client reports →</Link>
-          </header>
-          <div className="nre-report-group-rows">
-            {rows.map((report) => {
-              const pending = report.requiresApproval && !report.approvedAt;
-              return (
-                <article key={report.id} className="nre-report-library-card">
-                  <div className="min-w-0">
-                    <span className="nre-report-type-label">
-                      {report.reportType === "WEBSITE"
-                        ? report.platform === "SEARCH_CONSOLE"
-                          ? "Search Performance"
-                          : "Website Analytics"
-                        : report.reportType.replaceAll("_", " ").toLowerCase()}
-                    </span>
-                    <h3 className="mt-1 break-words text-base font-semibold">
-                      {!pending && report.shareToken ? <a href={`/r/${encodeURIComponent(report.shareToken)}`} target="_blank" rel="noopener noreferrer" className="nre-report-title-link">{report.displayName ?? defaultReportDisplayName(report.reportType,report.weekStart,report.weekEnd)}</a> : <>{report.displayName ?? defaultReportDisplayName(report.reportType,report.weekStart,report.weekEnd)}</>}
-                    </h3>
-                    <p className="mt-2 text-xs text-dash-ink-secondary">
-                      <time
-                        dateTime={report.createdAt.toISOString()}
-                        title={client.timezone}
-                      >
-                        Generated{" "}
-                        {formatReportGeneratedAt(
-                          report.createdAt.toISOString(),
-                          client.timezone,
-                        )}
-                      </time>{" "}
-                      ·{" "}
-                      <span className="nre-report-status">
-                        {pending ? "Awaiting approval" : "Ready"}
-                      </span>
-                    </p>
-                  </div>
-                  <ReportLibraryActions
-                    clientId={client.id}
-                    reportId={report.id}
-                    shareToken={pending ? null : report.shareToken}
-                    pending={pending}
-                    scheduled={report.requiresApproval}
-                    hasFile={!!report.filePath}
-                    back={back}
-                    slidesUrl={report.slidesUrl}
-                    editable={
-                      report.reportType !== "WEBSITE" &&
-                      report.reportType !== "COMPARISON"
-                    }
-                  />
-                </article>
-              );
-            })}
-          </div>
-        </section>
-      ))}
-    </div>
-  );
+import {ReportLibraryRow} from "./report-library-row";
+import {ReportClientHistory} from "./report-client-history";
+import {libraryReportDto,type StoredLibraryReport,type LibraryFilters} from "@/lib/report-library/model";
+export function ReportLibraryGroups({reports,back,counts={},filters={}}:{reports:StoredLibraryReport[];back:string;counts?:Record<string,number>;filters?:LibraryFilters}){
+ const groups=new Map<string,StoredLibraryReport[]>();
+ for(const report of reports){const rows=groups.get(report.client.id)??[];rows.push(report);groups.set(report.client.id,rows)}
+ return <div className="nre-report-groups">{[...groups.entries()].map(([id,rows])=>{
+  rows.sort((a,b)=>b.createdAt.getTime()-a.createdAt.getTime()||b.id.localeCompare(a.id));
+  const latest=libraryReportDto(rows[0]),total=counts[id]??rows.length;
+  return <section key={id} className="nre-report-client-group" aria-labelledby={`reports-${id}`}><header className="nre-report-group-heading"><div><h2 id={`reports-${id}`}>{latest.client.accountName}</h2><p>{total} report{total===1?"":"s"} · latest first</p></div></header><div className="nre-report-group-rows"><ReportLibraryRow report={latest} back={back}/><ReportClientHistory key={`${id}:${latest.id}:${JSON.stringify(filters)}`} clientId={id} latest={{id:latest.id,createdAt:latest.createdAt}} count={Math.max(0,total-1)} filters={filters} back={back}/></div></section>;
+ })}</div>;
 }

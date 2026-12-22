@@ -17,7 +17,9 @@ it("opens the published report for reading and keeps editing explicit", () => {
   expect(html).toContain('aria-label="Manage report"');
   expect(html).toContain('aria-label="Copy report link"');
   expect(html).toContain("Edit browser report");
-  expect(html).toContain("Open report");
+  expect(html).not.toContain("Open report");
+  expect(html).toContain("View report");
+  expect(html).toContain("nre-report-split-action");
 });
 it("keeps private drafts on an authenticated preview path without public sharing", () => {
   const html = renderToStaticMarkup(

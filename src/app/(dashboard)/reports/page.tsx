@@ -1,3 +1,4 @@
+import { LIBRARY_REPORT_SELECT } from "@/lib/report-library/model";
 import { REPORT_COPY_MANAGEMENT_ENABLED } from "@/lib/report-archives/features";
 import {ReportArchives} from "@/components/report-archives";
 import { ReportingDesk } from "@/components/reporting-desk";
@@ -123,37 +124,22 @@ export default async function ReportsPage({
         }
       : {}),
   };
-  const total = !library ? 0 : await prisma.report.count({ where });
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const requested =
-    typeof sp.page === "string" && /^\d+$/.test(sp.page)
-      ? Math.min(10000, Math.max(1, Number(sp.page)))
-      : 1;
-  const page = Math.min(requested, pages);
-  const reports = !library
-    ? []
-    : await prisma.report.findMany({
-        where,
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        skip: (page - 1) * PAGE_SIZE,
-        take: PAGE_SIZE,
-        select: {
-          id: true,
-          status: true,
-          displayName: true,
-          reportType: true,
-          createdAt: true,
-          weekStart: true,
-          weekEnd: true,
-          requiresApproval: true,
-          approvedAt: true,
-          filePath: true,
-          shareToken: true,
-          slidesUrl: true,
-          platform: true,
-          client: { select: { id: true, accountName: true, timezone: true } },
-        },
-      });
+  // Page by client, so a prolific client cannot push everyone else's latest report off the page.
+  const grouped = !library ? [] : await prisma.report.groupBy({
+    by:["clientId"],where,_count:{_all:true},_max:{createdAt:true},
+    orderBy:[{_max:{createdAt:"desc"}},{clientId:"asc"}],
+  });
+  const total=grouped.reduce((sum,group)=>sum+group._count._all,0);
+  const pages=Math.max(1,Math.ceil(grouped.length/PAGE_SIZE));
+  const requested=typeof sp.page === "string" && /^\d+$/.test(sp.page)?Math.min(10000,Math.max(1,Number(sp.page))):1;
+  const page=Math.min(requested,pages);
+  const visibleClients=grouped.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE);
+  const latestRows=!visibleClients.length?[]:await prisma.client.findMany({
+    where:{userId:session.user.id,id:{in:visibleClients.map(c=>c.clientId)}},
+    select:{id:true,reports:{where,orderBy:[{createdAt:"desc"},{id:"desc"}],take:1,select:LIBRARY_REPORT_SELECT}},
+  });
+  const reports=visibleClients.flatMap(c=>latestRows.find(row=>row.id===c.clientId)?.reports??[]);
+  const reportCounts=Object.fromEntries(visibleClients.map(c=>[c.clientId,c._count._all]));
   const pageHref = (n: number) => {
     const params = new URLSearchParams({
       tab: "library",
@@ -354,7 +340,7 @@ export default async function ReportsPage({
               </h2>
               <p className="mt-1 text-sm text-dash-ink-secondary">
                 {total
-                  ? `Showing ${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, total)} of ${total} reports`
+                  ? `${total} report${total===1?"":"s"} across ${grouped.length} client${grouped.length===1?"":"s"}`
                   : "0 reports"}{" "}
                 · {from || to ? "selected dates" : "all dates"} · grouped by
                 client
@@ -363,7 +349,7 @@ export default async function ReportsPage({
             <div className="text-xs text-dash-ink-secondary">
               {pages > 1 && (
                 <nav
-                  aria-label="Browse report pages"
+                  aria-label="Browse client pages"
                   className="mt-2 flex flex-wrap items-center gap-3"
                 >
                   {page > 1 && (
@@ -371,7 +357,7 @@ export default async function ReportsPage({
                       href={pageHref(page - 1)}
                       className="font-semibold text-dash-accent"
                     >
-                      ← Newer reports
+                      ← Previous clients
                     </Link>
                   )}
                   <span>
@@ -382,7 +368,7 @@ export default async function ReportsPage({
                       href={pageHref(page + 1)}
                       className="font-semibold text-dash-accent"
                     >
-                      Older reports →
+                      More clients →
                     </Link>
                   )}
                 </nav>
@@ -390,7 +376,7 @@ export default async function ReportsPage({
             </div>
           </div>
           {reports.length ? (
-            <ReportLibraryGroups reports={reports} back={returnHref} />
+            <ReportLibraryGroups reports={reports} back={returnHref} counts={reportCounts} filters={{q:q||undefined,type,from:from?sp.from:undefined,to:to?sp.to:undefined}} />
           ) : (
             <div className="rounded-xl border border-dash-border bg-dash-card p-6 text-sm">
               <p>

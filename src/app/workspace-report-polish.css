@@ -1118,3 +1118,18 @@ html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell :is(.nre
 
 .nre-report-library-search > label:has(input[name="q"]) {flex:1 1 240px;min-width:min(240px,100%);}
 .nre-report-title-link:focus-visible {outline:2px solid var(--nre-dash-accent);outline-offset:3px;}
+
+/* A single split action: read on the left, copy on the right. */
+.nre-report-split-action{display:inline-flex;align-items:stretch;min-height:44px;border-radius:10px;overflow:hidden;border:1px solid #2265de;background:#2265de;flex-shrink:0;}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-split-action :is(.nre-report-split-view,.nre-report-split-copy){display:inline-flex;align-items:center;justify-content:center;background:#2265de;color:#fff;font-size:13px;font-weight:600;min-height:44px;text-decoration:none;}
+.nre-report-split-view{padding:10px 14px;}.nre-report-split-copy{min-width:44px;padding:10px;border:0;border-left:1px solid #ffffff55;cursor:pointer;}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-split-action :is(a,button):hover{background:#1754bb;color:#fff;}
+.nre-report-split-action :is(a,button):focus-visible{outline:2px solid #fff;outline-offset:-4px;}
+.nre-client-report-history{border-top:1px solid var(--nre-dash-border);}
+.nre-client-report-history>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;min-height:44px;cursor:pointer;font-size:13px;font-weight:600;color:var(--nre-dash-accent);list-style:none;}
+.nre-client-report-history>summary::-webkit-details-marker{display:none;}.nre-client-report-history>summary>span{transition:transform .15s;}.nre-client-report-history[open]>summary>span{transform:rotate(180deg);}
+.nre-client-report-history>summary:focus-visible{outline:2px solid var(--nre-dash-accent);outline-offset:-3px;}
+.nre-client-report-history-body{border-top:1px solid var(--nre-dash-border);}
+.nre-client-report-history-body .nre-report-library-card{border-radius:0;}
+@media(max-width:480px){.nre-report-library-actions .nre-report-split-action{grid-column:1 / -1;}.nre-report-split-view{flex:1;}.nre-report-split-copy{min-width:48px;}}
+@media(prefers-reduced-motion:reduce){.nre-client-report-history>summary>span{transition:none;}}
