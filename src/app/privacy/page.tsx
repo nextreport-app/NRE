@@ -87,7 +87,7 @@ export default async function PrivacyPage() {
             With your permission, we read managed Page and linked Instagram
             professional-account metadata, captions, public content links and
             thumbnails, available insights, current follower totals and
-            aggregate audience breakdowns. For Facebook connections, we also request optional email access to identify the connected profile. We use only the email Meta provides; declining email access does not prevent Page insights or ad reporting. Social connections are separate
+            aggregate audience breakdowns. Social connections are separate
             from Meta Ads. We store encrypted access grants, private cached
             insights, observed follower/content counts and theme labels you
             assign to help you compare performance. We do not retrieve private

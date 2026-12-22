@@ -154,7 +154,7 @@ export function MetaProfileSelect({
               value={profile.id}
               disabled={!profile.connected}
             >
-              {profile.name}{!profile.name.includes("@") && profile.facebookId ? ` · ID ${profile.facebookId}` : ""}
+              {profile.name}
               {profile.isDefault ? " · default" : ""}
               {profile.connected ? "" : " · reconnect needed"}
             </option>

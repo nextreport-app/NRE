@@ -5,12 +5,10 @@ import {
   isEncryptedMetaToken,
 } from "../meta-token-storage";
 import { ServiceError } from "../service-error";
-import { discoverTargetPages } from "./page-discovery";
-import { facebookIdentityLabel } from "../facebook-identity";
-import { socialApp, socialGraph, SocialGraphError, text } from "./graph";
+import { discoverTargetPages, createPageAccessCheck } from "./page-discovery";
+import { socialApp, socialGraph, text } from "./graph";
 export const SOCIAL_STATE_COOKIE = "nre_social_oauth";
 export const SOCIAL_SCOPES = [
-  "email", // Optional profile identity; Page access does not depend on this grant.
   "pages_show_list",
   "pages_read_engagement",
   "read_insights",
@@ -103,12 +101,7 @@ export async function completeSocialOAuth(code: string, redirectUri: string) {
 
 /** Read the current grant; shared by OAuth and an explicit owner-requested refresh. */
 export async function readSocialGrant(token: string) {
-  let profile;
-  try { profile = await socialGraph("me", {fields:"id,name,email"},token); }
-  catch(error) {
-    if (!(error instanceof SocialGraphError && ["permission","unsupported"].includes(error.kind))) throw error;
-    profile = await socialGraph("me", {fields:"id,name"},token);
-  }
+  const profile = await socialGraph("me", {fields:"id,name"},token);
   const permission = await socialGraph("me/permissions", {}, token);
   if (typeof profile.id !== "string" || !/^\d+$/.test(profile.id))
     throw new ServiceError("Meta could not confirm this profile.", 502);
@@ -188,7 +181,8 @@ export async function readSocialGrant(token: string) {
     after = paging.cursors.after;
     visited.add(after);
   } while (after);
-  if (!pages.length) pages.push(...await discoverTargetPages(token, profile.id));
+  const pageAccessCheck=createPageAccessCheck(scopes,pages.length);
+  if (!pages.length) pages.push(...await discoverTargetPages(token, profile.id, scopes, pageAccessCheck));
   const { forEachConcurrent } = await import("../for-each-concurrent");
   if (
     scopes.includes("instagram_basic") &&
@@ -213,8 +207,8 @@ export async function readSocialGrant(token: string) {
     });
   return {
     externalUserId: profile.id,
-    name: facebookIdentityLabel(profile),
-    token, scopes, pages,
+    name: text(profile.name,300) || "Facebook profile",
+    token, scopes, pages, pageAccessCheck,
   };
 }
 

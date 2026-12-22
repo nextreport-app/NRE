@@ -10,10 +10,10 @@ import { buildMetaConnectUrl, META_ADS_SCOPES } from "@/lib/meta-api";
 afterEach(() => vi.unstubAllEnvs());
 it("requests lead scopes only through the optional lead connection", () => {
   vi.stubEnv("META_APP_ID", "app");
-  expect(META_ADS_SCOPES).toEqual(["ads_read", "email"]);
+  expect(META_ADS_SCOPES).toEqual(["ads_read"]);
   const regular = new URL(buildMetaConnectUrl("https://test/cb", "s")),
     leads = new URL(buildMetaConnectUrl("https://test/cb", "s", true));
-  expect(regular.searchParams.get("scope")).toBe("ads_read,email");
+  expect(regular.searchParams.get("scope")).toBe("ads_read");
   expect(leads.searchParams.get("scope")).toContain("leads_retrieval");
   expect(leads.searchParams.get("auth_type")).toBe("rerequest");
   expect(leads.searchParams.get("scope")).toContain("ads_management");

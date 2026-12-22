@@ -46,7 +46,6 @@ describe("social grant boundaries", () => {
     expect(url.searchParams.get("client_id")).toBe("social-app");
     expect(url.searchParams.get("scope")).not.toContain("ads_read");
     expect(url.searchParams.get("scope")).toContain("read_insights");
-    expect(url.searchParams.get("scope")).toContain("email");
   });
   it("validates signed deletion only against this social app", () => {
     const payload = Buffer.from(

@@ -62,7 +62,7 @@ const connectionErrors: Record<string, string> = {
   cancelled:
     "The Meta connection was cancelled. You can try again whenever you are ready.",
   missing_code: "Meta did not complete the connection. Please try again.",
-  no_pages: "Meta connected your profile but returned no accessible Pages. Reconnect, choose Edit access and select the Pages you manage. Ad-account access is separate from Page access.",
+  no_pages: "Facebook returned no Page assets for this connection. Open Edit Page access, select NextReport Social in Facebook’s Business integrations, enable the relevant Pages, then use Refresh Pages.",
   connection_failed:
     "The social connection could not complete. Check your Page permissions and try again.",
 };
@@ -130,7 +130,9 @@ function SocialDashboardContent({
     [revision, setRevision] = useState(0),
     [removing, setRemoving] = useState(""),
     [refreshingPages, setRefreshingPages] = useState(""),
-    [connectionNotice, setConnectionNotice] = useState("");
+    [connectionNotice, setConnectionNotice] = useState(""),
+    [connectionCheck,setConnectionCheck] = useState<Record<string,unknown>|null>(null),
+    [checkCopied,setCheckCopied] = useState(false);
   usePerformancePeriodContext(
     period.start && period.end
       ? { days: "custom", start: period.start, end: period.end }
@@ -288,12 +290,14 @@ function SocialDashboardContent({
   const earliestDate = shiftDay(latestDate, -88);
   async function refreshPages(connection: Connection) {
     setRefreshingPages(connection.id);
+    setConnectionCheck(null);
+    setCheckCopied(false);
     setConnectionNotice("");
     setError("");
     try {
       const response=await fetch("/api/social/connections/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({connectionId:connection.id}),signal:AbortSignal.timeout(90000)});
       const data=await response.json();
-      if (!response.ok) throw Error(data.error ?? "Page access could not refresh.");
+      if (!response.ok) {setConnectionCheck(data.check??null);throw Error(data.error ?? "Page access could not refresh.");}
       setConnectionNotice(`${data.pages} Pages found. Choose a Page to view its insights.`);
       refreshConnections();
     } catch(error) { setError(error instanceof Error ? error.message : "Page access could not refresh."); }
@@ -362,6 +366,8 @@ function SocialDashboardContent({
           className="rounded-xl border border-dash-border bg-dash-card p-4 text-sm text-red-500"
         >
           {error}{" "}
+          {connectionCheck && <button type="button" className="mx-2 min-h-10 text-sm font-semibold underline" onClick={() => {void navigator.clipboard.writeText(JSON.stringify(connectionCheck,null,2)).then(()=>setCheckCopied(true)).catch(()=>setCheckCopied(false));}}>{checkCopied ? "Connection check copied" : "Copy connection check"}</button>}
+
           <button
             type="button"
             className={socialButton}
@@ -441,8 +447,7 @@ function SocialDashboardContent({
           </p>
           {properties.connections.length > 0 && (
             <p className="mt-3 text-sm text-dash-ink-secondary">
-              Meta did not return any Pages for this connection. Reconnect and
-              select a Page you manage.
+              No Pages were returned. Open Edit Page access below, review NextReport Social’s Page permissions in Facebook, then use Refresh Pages.
             </p>
           )}
         </section>
@@ -601,11 +606,10 @@ function SocialDashboardContent({
                 <p className="text-sm font-medium">
                   {connection.name} · {connection.properties.length ? `${connection.properties.length} Pages` : "No Page access"}
                   {connection.expired ? " · Reconnect needed" : ""}
-                  {connection.facebookId && !connection.name.includes("@") && <span className="mt-1 block text-xs text-dash-ink-secondary">Facebook ID: {connection.facebookId} · Meta has not shared an email address.</span>}
                 </p>
                 <div className="flex flex-wrap gap-2">
                 <button type="button" className={socialButton} disabled={!!refreshingPages || !!removing} onClick={() => void refreshPages(connection)}>{refreshingPages === connection.id ? "Checking Pages…" : "Refresh Pages"}</button>
-                <Link href="/api/social/meta/connect" target="_blank" rel="noopener noreferrer" onClick={beginConnection} className={socialButton}>Edit Page access ↗</Link>
+                <Link href="https://www.facebook.com/settings?tab=business_tools" target="_blank" rel="noopener noreferrer" className={socialButton}>Edit Page access ↗</Link>
                 <button
                   type="button"
                   className={socialButton}
