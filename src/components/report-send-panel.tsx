@@ -187,8 +187,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
           <div>
             <h2 className="font-semibold">Send to client</h2>
             <p className="mt-1 text-sm text-dash-ink-secondary">
-              Review this report, then email its browser link and optional
-              PowerPoint.
+              Email the report link and optional PowerPoint.
             </p>
           </div>
           <button
@@ -224,9 +223,9 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
               }}
             >
               <p className="text-sm text-dash-ink-secondary">
-                Replies go to{" "}
+                Replies to{" "}
                 <strong className="break-all">{preview.replyTo}</strong>. Up to
-                five recipients total. Separate addresses with commas.
+                5 recipients, separated by commas.
               </p>
               {(!!preview.routines?.length || !!routineId) && (
                 <label className="block text-sm font-medium">
@@ -281,8 +280,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                   >
                     PowerPoint
                   </a>{" "}
-                  before attaching it. Browser-only edits do not change that
-                  file.
+                  before sending; browser edits are not included.
                 </p>
               )}
               {preview.acceptedCount > 0 && (
@@ -302,8 +300,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
               {intent && (
                 <div className="space-y-2">
                   <p className="text-sm text-dash-ink-secondary">
-                    A send is already prepared. These settings stay fixed while
-                    it is retried.
+                    This queued email keeps its saved settings.
                   </p>
                   <button
                     type="button"
@@ -333,20 +330,13 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
               )}
               {preview.clientId && (
                 <div className="space-y-1 text-xs text-dash-ink-secondary">
-                  <p>
-                    {intent
-                      ? "This prepared email keeps its original recipients and message."
-                      : preview.deliveryDefaults?.source === "CLIENT_PROFILE"
-                        ? "Client email defaults loaded. Review the recipients before sending."
-                        : "Recipients may be suggested from a recent send or matching automation. Review before sending."}
-                  </p>
                   <Link
                     href={`/clients/${encodeURIComponent(preview.clientId)}#report-delivery`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex min-h-10 items-center underline"
                   >
-                    Manage saved client recipients ↗
+                    Recipient defaults ↗
                   </Link>
                 </div>
               )}
@@ -365,7 +355,9 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                   className={field}
                 />
               </label>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <details open={!!cc || !!bcc || undefined} className="nre-email-copy-fields">
+                <summary className="cursor-pointer text-sm font-medium">CC / BCC · optional</summary>
+                <div className="mt-3 grid gap-4 sm:grid-cols-2">
                 <label className="block text-sm">
                   CC
                   <input
@@ -390,7 +382,8 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                     className={field}
                   />
                 </label>
-              </div>
+                </div>
+              </details>
               <label className="block text-sm font-medium">
                 Subject
                 <input

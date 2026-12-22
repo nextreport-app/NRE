@@ -961,8 +961,8 @@ html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wiz
   transition:background-color .15s,border-color .15s,box-shadow .15s;
 }
 html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wizard .nre-wizard-generate-success .nre-success-next .nre-next-action-clients {
-  background:#5b45c5;
-  border-color:#5b45c5;
+  background:#173b70;
+  border-color:#173b70;
   color:#fff;
   box-shadow:none;
 }
@@ -1074,7 +1074,7 @@ html[data-site-area="workspace"][data-site-theme] .nre-app-shell button.nre-repo
 html[data-site-area="workspace"][data-site-theme] .nre-app-shell button.nre-report-email-primary:disabled {cursor:not-allowed;}
 @media(prefers-reduced-motion:reduce) {.nre-template-picker-toggle svg {transition:none;}}
 
-html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wizard .nre-wizard-generate-success .nre-success-next .nre-next-action-clients:hover {background:#4934ad;border-color:#4934ad;color:#fff;box-shadow:none;}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wizard .nre-wizard-generate-success .nre-success-next .nre-next-action-clients:hover {background:#102d59;border-color:#102d59;color:#fff;box-shadow:none;}
 
 /* Filled Drive actions match the report action palette. */
 html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wizard[data-wizard-step] .nre-wizard-generate-success .nre-report-access-action.nre-report-drive-secondary {background:#2265de;border-color:#2265de;color:#fff;}

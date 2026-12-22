@@ -49,16 +49,14 @@ export function PreserveReportAction({
           className={button}
           onClick={() => setConfirm(true)}
         >
-          Preserve a reviewed copy
+          Save reviewed copy
         </button>
       )}
       {confirm && (
         <div className="space-y-3">
           <p className="text-sm">
-            Preserve the saved browser report and PowerPoint for your account’s
-            report-retention period. Browser-only edits may differ from the
-            saved PowerPoint; review that file first. This does not send an
-            email or complete a reporting task.
+            Keep a fixed browser report and PowerPoint for your retention period.
+            No email is sent.
           </p>
           <div className="flex flex-wrap gap-2">
             <button
@@ -67,7 +65,7 @@ export function PreserveReportAction({
               disabled={busy}
               onClick={() => void preserve()}
             >
-              {busy ? "Preserving…" : "Preserve this version"}
+              {busy ? "Saving…" : "Save this copy"}
             </button>
             <button
               type="button"
@@ -83,7 +81,7 @@ export function PreserveReportAction({
       {result && (
         <p role="status" className="text-sm">
           <Link className="underline" href={`/reports/archives/${result.id}`}>
-            View preserved copy
+            View saved copy
           </Link>{" "}
           · available until {result.expiresAt.slice(0, 10)} UTC.
         </p>
