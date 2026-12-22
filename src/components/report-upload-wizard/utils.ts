@@ -125,6 +125,17 @@ export function buildClientReportMailtoShareUrl(input: ClientReportShareMessageI
   return `mailto:?subject=${subject}&body=${body}`;
 }
 
+/** Opens a Gmail compose window; the user still chooses recipients and sends it. */
+export function buildClientReportGmailShareUrl(input: ClientReportShareMessageInput): string {
+  const title = (input.reportTitle?.trim() || input.reportTypeLabel).trim();
+  const params = new URLSearchParams({
+    view: "cm", fs: "1",
+    su: `${input.clientName} — ${input.platformLabel} — ${title}`,
+    body: buildClientReportShareMessage(input),
+  });
+  return `https://mail.google.com/mail/?${params.toString()}`;
+}
+
 export function buildShareReportUrl(shareToken: string): string {
   return `nextreport.net/r/${shareToken}`;
 }

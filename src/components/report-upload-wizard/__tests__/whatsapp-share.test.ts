@@ -5,6 +5,7 @@ import {
   buildClientReportSlackShareUrl,
   buildClientReportTeamsShareUrl,
   buildClientReportWhatsAppShareUrl,
+  buildClientReportGmailShareUrl,
 } from "../utils";
 
 describe("buildClientReportWhatsAppShareUrl", () => {
@@ -84,4 +85,12 @@ describe("report link deployment scope", () => {
   it("preserves HTTP for local review links", () => {
     expect(buildShareReportAbsoluteUrl("local-token", "http://localhost:3002")).toBe("http://localhost:3002/r/local-token");
   });
+});
+
+it("opens an encoded Gmail draft with platform, subject and the same client message",()=>{
+  const input={clientName:"Acme & Co + Café",reportTypeLabel:"Weekly",reportTitle:"Weekly performance",platformLabel:"Meta Ads",dateRangeLabel:"Dec 14 – Dec 20",reportUrl:"https://nextreport.net/r/example?x=1&y=2"};
+  const url=new URL(buildClientReportGmailShareUrl(input));
+  expect(url.origin).toBe("https://mail.google.com");expect(url.pathname).toBe("/mail/");
+  expect(url.searchParams.get("view")).toBe("cm");expect(url.searchParams.get("su")).toBe("Acme & Co + Café — Meta Ads — Weekly performance");
+  expect(url.searchParams.get("body")).toBe(buildClientReportShareMessage(input));expect(url.searchParams.has("to")).toBe(false);
 });

@@ -24,7 +24,7 @@ import {
 import { useWizardCopy } from "@/hooks/use-wizard-copy";
 import type { DriveView } from "../types";
 import {
-  buildClientReportMailtoShareUrl,
+  buildClientReportGmailShareUrl,
   buildClientReportSlackShareUrl,
   buildClientReportTeamsShareUrl,
   buildClientReportWhatsAppShareUrl,
@@ -300,19 +300,6 @@ export function WizardGenerateSuccessPanel({
               </a>
             </div>
             <div className="flex flex-wrap gap-2">
-              <a
-                href={buildClientReportWhatsAppShareUrl(shareInput)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`${chipClass} nre-share-whatsapp`}
-              >
-                <WhatsAppBrandIcon />
-                WhatsApp
-              </a>
-              <a href={buildClientReportMailtoShareUrl(shareInput)} className={`${chipClass} nre-share-email`}>
-                <MailIcon />
-                Open email app
-              </a>
               <button
                 type="button"
                 onClick={() => void onCopyClientShareMessage()}
@@ -334,6 +321,12 @@ export function WizardGenerateSuccessPanel({
               </summary>
               <div className="border-t border-dash-border px-4 py-3">
                 <div className="flex flex-wrap gap-2">
+                  <a href={buildClientReportWhatsAppShareUrl(shareInput)} target="_blank" rel="noopener noreferrer" className={`${chipClass} nre-share-whatsapp`}>
+                    <WhatsAppBrandIcon />WhatsApp
+                  </a>
+                  <a href={buildClientReportGmailShareUrl(shareInput)} target="_blank" rel="noopener noreferrer" title="Open a Gmail draft with the report link" className={`${chipClass} nre-share-email`}>
+                    <MailIcon />Open Gmail
+                  </a>
                   <a
                     href={buildClientReportSlackShareUrl(shareInput)}
                     target="_blank"
@@ -373,7 +366,6 @@ export function WizardGenerateSuccessPanel({
           </section>
         )}
 
-        {reportId && reportUrl && <ReportSendPanel key={reportId} reportId={reportId}/>}
         {/* Section D — save and organize */}
         <section aria-labelledby="success-drive-heading" className="space-y-2">
           {hasGoogleDriveConnected ? (
@@ -417,6 +409,8 @@ export function WizardGenerateSuccessPanel({
             </div>
           )}
         </section>
+
+        {reportId && reportUrl && <ReportSendPanel key={reportId} reportId={reportId}/>}
 
         {/* Section E — continue working */}
         <section

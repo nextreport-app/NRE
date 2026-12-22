@@ -98,3 +98,13 @@ it("connects an absent shared Drive without creating a client override", () => {
  expect(html).toContain('href="/api/google-drive/connect"');
  expect(html).not.toContain('/api/google-drive/connect?clientId=');
 });
+
+it("keeps Copy message prominent, hides optional sharing and places email after Drive",()=>{
+ const html=renderToStaticMarkup(<WizardGenerateSuccessPanel {...props} hasGoogleDriveConnected/>);
+ const more=html.indexOf('More sharing options'),copy=html.indexOf('nre-share-copy');
+ expect(copy).toBeLessThan(more);
+ for(const channel of ['nre-share-whatsapp','nre-share-email','nre-share-slack','nre-share-telegram','nre-share-teams'])expect(html.indexOf(channel)).toBeGreaterThan(more);
+ expect(html).toContain('Open Gmail');expect(html).toContain('https://mail.google.com/mail/?');expect(html).not.toContain('Open email app');expect(html).not.toContain('mailto:');
+ expect(html.indexOf('aria-label="Report email"')).toBeGreaterThan(html.lastIndexOf('id="success-drive-heading"'));
+ expect(html.indexOf('aria-label="Report email"')).toBeLessThan(html.indexOf('success-continue-heading'));
+});
