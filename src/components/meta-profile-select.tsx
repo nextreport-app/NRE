@@ -134,7 +134,7 @@ export function MetaProfileSelect({
     } finally { changing.current = false; setBusy(false); }
   }
   return (
-    <div className="mb-4 space-y-2">
+    <div className={showDisconnect ? "nre-client-meta-profile" : "mb-4 space-y-2"}>
       <label className="block text-sm font-semibold">
         Facebook profile
         <select
@@ -160,15 +160,18 @@ export function MetaProfileSelect({
           ))}
         </select>
       </label>
+      <div className={showDisconnect ? "nre-client-meta-actions" : "contents"}>
       <a
+        aria-label="Add Facebook profile"
         href="/api/meta/connect"
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-10 items-center text-xs font-semibold text-dash-accent underline"
+        className={showDisconnect ? "nre-client-meta-add" : "inline-flex min-h-10 items-center text-xs font-semibold text-dash-accent underline"}
       >
-        Add Facebook profile ↗
+        {showDisconnect ? "Add profile ↗" : "Add Facebook profile ↗"}
       </a>
-      {showDisconnect && <button type="button" disabled={disabled || busy || !profiles.some(p => p.id === selected && p.connected)} onClick={() => void disconnect()} className="inline-flex min-h-11 items-center rounded-lg border border-dash-border px-3 py-2 text-xs font-semibold hover:border-dash-accent disabled:opacity-50">{busy ? "Updating…" : "Disconnect Facebook profile"}</button>}
+      {showDisconnect && <button aria-label="Disconnect Facebook profile" type="button" disabled={disabled || busy || !profiles.some(p => p.id === selected && p.connected)} onClick={() => void disconnect()} className="nre-client-meta-disconnect">{busy ? "Updating…" : "Disconnect"}</button>}
+      </div>
       {error && (
         <div>
           <p role="alert" className="text-sm text-dash-error">

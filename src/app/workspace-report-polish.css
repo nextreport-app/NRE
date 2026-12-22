@@ -1150,3 +1150,18 @@ html[data-site-theme="dark"] .nre-maintenance-create {background:#172a43;border-
 .nre-automation-offer-link:hover {color:#123e92;}
 .nre-automation-offer-link:focus-visible {outline:2px solid #7ba4ed;outline-offset:3px;border-radius:4px;}
 html[data-site-theme="dark"] .nre-automation-offer-link {color:#9ec5ff;}
+
+/* Client Facebook connection: one full-width card and a compact control row. */
+.nre-client-meta-profile {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:16px;}
+.nre-client-meta-actions {display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+.nre-client-meta-add,.nre-client-meta-disconnect {display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border:1px solid var(--nre-dash-border);border-radius:10px;font-size:13px;font-weight:600;white-space:nowrap;}
+.nre-client-meta-add {background:#eaf1ff;color:#1754bb;text-decoration:none;}
+.nre-client-meta-disconnect {background:transparent;color:var(--nre-dash-ink);cursor:pointer;}
+.nre-client-meta-add:hover {background:#dfeaff;border-color:#7ba4ed;}
+.nre-client-meta-disconnect:hover:not(:disabled) {color:#a32332;border-color:#d69aa2;background:#fff3f4;}
+.nre-client-meta-disconnect:disabled {opacity:.5;cursor:not-allowed;}
+.nre-client-meta-profile :is(a,button):focus-visible {outline:2px solid #7ba4ed;outline-offset:3px;}
+.nre-client-meta-profile > div:last-child:not(.nre-client-meta-actions) {grid-column:1/-1;}
+html[data-site-theme="dark"] .nre-client-meta-add {background:#203c62;color:#b5d1ff;}
+html[data-site-theme="dark"] .nre-client-meta-disconnect:hover:not(:disabled) {background:#432b37;color:#ffc3cb;border-color:#9c6671;}
+@media(max-width:760px){.nre-client-meta-profile {grid-template-columns:minmax(0,1fr);gap:12px;}.nre-client-meta-actions {justify-content:flex-start;}}
