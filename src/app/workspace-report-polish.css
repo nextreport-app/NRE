@@ -1099,3 +1099,22 @@ html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wiz
 html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-email-panel {background:#eef4ff;border-color:#c6d7f2;}
 html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-report-email-panel {background:#17283f;border-color:#385474;}
 .nre-email-copy-fields summary{color:var(--nre-dash-ink-secondary);font-size:13px;}
+
+/* Launch Reports: compact navigation, one library and quiet section backgrounds. */
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-reports-page > .nre-report-area-nav {display:flex;flex-wrap:nowrap;width:fit-content;max-width:100%;gap:4px;padding:4px;margin-bottom:18px;border:1px solid var(--nre-dash-border);border-radius:12px;background:var(--nre-dash-card);overflow-x:auto;}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-reports-page > .nre-report-area-nav > a {flex:0 0 auto;gap:8px;min-height:42px;padding:8px 12px;border-radius:8px;white-space:nowrap;}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-area-nav small {display:none;}
+.nre-report-area-nav svg {width:18px;height:18px;}
+.nre-reports-page.nre-reporting-desk {padding-top:20px;}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell :is(.nre-reporting-task,.nre-report-group-rows .nre-report-library-card) {background:#f1f6ff;border-color:#ceddf2;}
+html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell :is(.nre-reporting-task,.nre-report-group-rows .nre-report-library-card) {background:#17283e;border-color:#36516f;}
+.nre-report-library-search select[name="client"] {max-width:240px;}
+.nre-report-title-link {color:inherit;text-decoration:underline;text-decoration-color:#8ba9d055;text-underline-offset:3px;}
+.nre-report-title-link:hover {color:var(--nre-dash-accent);}
+.nre-report-link-action {max-width:230px;min-width:0;}
+.nre-report-link-action > span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.nre-report-link-action > svg {flex-shrink:0;}
+@media(max-width:480px){.nre-report-library-actions .nre-report-link-action{grid-column:1 / -1;width:100%;max-width:none;}.nre-report-library-search label{max-width:100%;}.nre-report-library-search select[name="client"]{max-width:100%;}}
+
+.nre-report-library-search > label:has(input[name="q"]) {flex:1 1 240px;min-width:min(240px,100%);}
+.nre-report-title-link:focus-visible {outline:2px solid var(--nre-dash-accent);outline-offset:3px;}

@@ -1,5 +1,6 @@
 import { beforeEach, it, expect, vi } from "vitest";
 const m = vi.hoisted(() => ({
+  manualCopies: true,
   auth: vi.fn(),
   preserve: vi.fn(),
   owned: vi.fn(),
@@ -10,6 +11,7 @@ const m = vi.hoisted(() => ({
   rate: vi.fn(),
   sharing: vi.fn(),
 }));
+vi.mock("@/lib/report-archives/features",()=>({get REPORT_COPY_MANAGEMENT_ENABLED(){return m.manualCopies;}}));
 vi.mock("@/lib/auth", () => ({ auth: m.auth }));
 vi.mock("@/lib/prisma", () => ({
   prisma: { reportArchive: { updateMany: m.sharing } },
@@ -48,6 +50,7 @@ const req = (body: unknown = {}, origin?: string) =>
   });
 beforeEach(() => {
   vi.clearAllMocks();
+  m.manualCopies=true;
   m.auth.mockResolvedValue({ user: { id: "owner" } });
   m.rate.mockResolvedValue(null);
   m.preserve.mockResolvedValue({
@@ -140,4 +143,10 @@ it("shared-link revocation and restoration remain owner scoped", async () => {
   expect(m.sharing.mock.calls[0][0].data.revokedAt).toBeInstanceOf(Date);
   m.sharing.mockResolvedValue({ count: 0 });
   expect((await sharing(req({ shared: true }), params)).status).toBe(404);
+});
+
+it("disables new manual copies while leaving existing snapshot read routes intact",async()=>{
+ m.manualCopies=false;
+ expect((await preserve(req({expectedDigest:"a".repeat(64)}),params)).status).toBe(404);
+ expect(m.preserve).not.toHaveBeenCalled();
 });

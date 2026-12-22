@@ -30,7 +30,7 @@ const STORY_SECTIONS: { heading: string; paragraphs: string[] }[] = [
     paragraphs: [
       PRODUCT_DIFFERENTIATOR_LINE,
       "Choose weekly, monthly, comparison, daily, audience breakdown or creative reporting. Review the numbers and AI-written commentary, add your branding, then share PowerPoint, Google Slides or a browser link. Creative reporting and custom templates remain in Beta.",
-      "Reporting Desk shows what is overdue, due today and coming up. Give each client the routines they need, prepare drafts ahead of time, and review before sending. Saved recipients make repeat delivery easier, while preserved report copies keep a reviewed version available within your retention period.",
+      "Reporting Desk shows what is overdue, due today and coming up. Give each client the routines they need, prepare drafts ahead of time, and review before sending. Saved recipients make repeat delivery easier, and the report library keeps your completed reports together.",
     ],
   },
   {

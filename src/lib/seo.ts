@@ -256,7 +256,6 @@ export const HOME_JSON_LD = {
         "Compatible agency design upload (Beta)",
         "Reporting Desk with recurring client routines",
         "Reviewed email delivery and saved client recipients",
-        "Preserved report copies within the retention policy",
         "Facebook Page and Instagram professional-account Social Stats",
         "Content Coach with saved experiments (Beta)",
         "Compass evidence-backed performance briefings (Beta)",

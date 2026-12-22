@@ -1,3 +1,4 @@
+import { REPORT_COPY_MANAGEMENT_ENABLED } from "@/lib/report-archives/features";
 import Link from "next/link";
 export function ReportAreaNavigation({
   current,
@@ -18,7 +19,7 @@ export function ReportAreaNavigation({
           key: "history",
           href: "/reports?tab=library",
           label: "Report library",
-          description: "Completed reports",
+          description: "All completed reports",
           path: "M4 5h16v15H4z M8 2v6 M16 2v6 M8 12h8 M8 16h5",
         },
         {
@@ -29,6 +30,7 @@ export function ReportAreaNavigation({
           path: "M4 5h16v15H4z M8 2v6 M16 2v6 M8 12h3v3H8z",
         },
       ]
+        .filter(item => item.key !== "archives" || REPORT_COPY_MANAGEMENT_ENABLED)
         .sort(
           (a, b) =>
             ["todo", "history", "archives"].indexOf(a.key) -

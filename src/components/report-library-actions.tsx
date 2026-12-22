@@ -53,6 +53,11 @@ export function ReportLibraryActions({
       : reportPreviewHref(clientId, reportId, back);
   return (
     <div className="nre-report-library-actions">
+      {!pending && shareToken ? <button
+        type="button" className="nre-report-action-primary nre-report-link-action"
+        aria-label={copied?"Report link copied":"Copy report link"} title="Copy report link" aria-live="polite"
+        onClick={async()=>{try{await navigator.clipboard.writeText(buildShareReportAbsoluteUrl(shareToken));setCopied(true);setError(false);}catch{setError(true);}}}
+      ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg><span>{copied?"Link copied ✓":buildShareReportAbsoluteUrl(shareToken).replace(/^https?:\/\//,"")}</span></button> : (
       <a
         className="nre-report-action-primary"
         href={primary}
@@ -74,6 +79,7 @@ export function ReportLibraryActions({
           </svg>
         )}
       </a>
+      )}
       {!pending && <Link className="nre-report-action-secondary" href={scheduled?`/reports?tab=scheduled&client=${encodeURIComponent(clientId)}`:reportPreviewHref(clientId,reportId,back)}>Review &amp; send</Link>}
       {!pending && hasFile && (
         <a
@@ -83,30 +89,12 @@ export function ReportLibraryActions({
           Download PPTX
         </a>
       )}
-      {!pending && shareToken && (
-        <button
-          className="nre-report-copy-link"
-          type="button"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(
-                buildShareReportAbsoluteUrl(shareToken),
-              );
-              setCopied(true);
-              setError(false);
-            } catch {
-              setError(true);
-            }
-          }}
-        >
-          {copied ? "Link copied" : "Copy link"}
-        </button>
-      )}
       <details ref={menuRef} className="nre-report-menu">
         <summary aria-label="Manage report">
           Manage <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
         </summary>
         <div>
+          {!pending && <a href={primary} target="_blank" rel="noopener noreferrer">Open report ↗</a>}
           {editable && (
             <Link
               href={`/clients/${clientId}/reports/${reportId}/copy?from=${pending ? "scheduled" : "reports"}&back=${encodeURIComponent(back)}`}
@@ -127,7 +115,7 @@ export function ReportLibraryActions({
           )}
         </div>
       </details>
-      {error && <span role="status">Could not copy the link.</span>}
+      {error && <span role="status">Could not copy. Open the report from Manage to copy its address.</span>}
     </div>
   );
 }

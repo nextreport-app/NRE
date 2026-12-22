@@ -73,10 +73,6 @@ export const PRICING_FAQS = [
     a: "Content Coach is in Beta. It uses comparable content to suggest a focused test and can help draft a hook, caption, content steps and call to action. Save the plan, publish on Meta yourself and link the post. Coach attempts metric capture during the review window, preserves a suitable measurement and shows in-app reminders. Owner email reminders are optional and off by default. You confirm the final review. Missing evidence can mean an inconclusive result; observed differences are not proof of cause or guaranteed growth.",
   },
   {
-    q: "Are preserved report copies stored forever?",
-    a: "No. A preserved copy keeps the reviewed report version so later edits do not change it. Copies expire under the selected retention policy and plan limits, and owners can disable their share links. Download files you need to keep longer. Email acceptance is shown separately from confirmed inbox delivery; open tracking is not included.",
-  },
-  {
     q: "Is my data secure?",
     a: "Reports and uploads are stored on encrypted infrastructure. We do not sell client data. See our Privacy Policy for retention and deletion.",
   },

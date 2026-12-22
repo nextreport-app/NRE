@@ -107,7 +107,7 @@ export async function deliverQueuedEmail(key: string, now = new Date()): Promise
   if(archivePayload.archiveToken){
     const candidate=row.archiveId?await prisma.reportArchive.findFirst({where:{id:row.archiveId,publicToken:archivePayload.archiveToken,client:{userId:row.userId??""},revokedAt:null}}):null;
     const archive=candidate&&(candidate.expiresAt>now||(row.archivePreparedAt??row.createdAt).getTime()+candidate.retentionDays*86400000>now.getTime())?candidate:null;
-    if(!archive){const uncertain=row.status === "SENDING";await prisma.emailDelivery.updateMany({where:{key,status:row.status},data:{status:uncertain?"REVIEW":"CANCELLED",leaseUntil:null,lastError:"The preserved report link is no longer available. Review before preparing another email."}});return uncertain?{accepted:false,error:"Verify the earlier delivery before preparing another email."}:{accepted:false,cancelled:true};}
+    if(!archive){const uncertain=row.status === "SENDING";await prisma.emailDelivery.updateMany({where:{key,status:row.status},data:{status:uncertain?"REVIEW":"CANCELLED",leaseUntil:null,lastError:"The saved report link is no longer available. Review before preparing another email."}});return uncertain?{accepted:false,error:"Verify the earlier delivery before preparing another email."}:{accepted:false,cancelled:true};}
   }
   if (row.kind === "COACH_REMINDER") {
     const intent = await coachEmailIntent(row.key.split(":")[1] ?? "", now);

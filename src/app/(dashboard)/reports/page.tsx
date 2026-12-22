@@ -1,3 +1,4 @@
+import { REPORT_COPY_MANAGEMENT_ENABLED } from "@/lib/report-archives/features";
 import {ReportArchives} from "@/components/report-archives";
 import { ReportingDesk } from "@/components/reporting-desk";
 import { ClientDateInput } from "@/components/client-date-input";
@@ -33,7 +34,13 @@ export default async function ReportsPage({
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
   const sp = await searchParams;
-  if(sp.tab === "archives")return <ReportArchives userId={session.user.id} search={sp}/>;
+  if(sp.tab === "archives") {
+    if (REPORT_COPY_MANAGEMENT_ENABLED) return <ReportArchives userId={session.user.id} search={sp}/>;
+    const query=new URLSearchParams({tab:"library"});
+    if(sp.client)query.set("client",sp.client);
+    if(sp.q)query.set("q",sp.q);
+    redirect(`/reports?${query}`);
+  }
   const legacyLibrary = !sp.tab && [sp.client,sp.q,sp.type,sp.from,sp.to,sp.page,sp.resumeReport].some(Boolean);
   if ((!sp.tab && !legacyLibrary && !sp.task) || sp.tab === "todo") return <ReportingDesk userId={session.user.id} search={sp}/>;
   const scheduled = sp.tab === "scheduled";
@@ -42,7 +49,7 @@ export default async function ReportsPage({
   const library = !scheduled && !automation && !choosing;
   const selectedClient = typeof sp.client === "string" ? sp.client : "";
   const clients =
-    automation || choosing || selectedClient
+    automation || choosing || selectedClient || library
       ? await prisma.client.findMany({
           where: { userId: session.user.id },
           orderBy: { accountName: "asc" },
@@ -170,9 +177,14 @@ export default async function ReportsPage({
     "inline-flex min-h-11 items-center justify-center rounded-xl border border-dash-border px-4 py-2 text-sm font-medium hover:bg-dash-card focus-visible:outline-2 focus-visible:outline-dash-accent";
   return (
     <div className="nre-reports-page mx-auto max-w-5xl text-dash-ink">
+      <ReportAreaNavigation
+        current={
+          automation ? "automation" : scheduled ? "scheduled" : "history"
+        }
+      />
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">{automation ? "Automate reporting" : "Reports"}</h1>
+          <h1 className="text-2xl font-bold">{automation ? "Automate reporting" : scheduled ? "Review drafts" : choosing ? "New report" : "Report library"}</h1>
           <p className="mt-2 text-sm text-dash-ink-secondary">
             {choosing
               ? "Create a report for one client."
@@ -180,15 +192,10 @@ export default async function ReportsPage({
                 ? "Set when recurring reports are prepared. You review each report before sending."
                 : scheduled
                   ? "Review reports prepared by your schedules and send them when ready."
-                  : "Find, open and share completed reports for every client."}
+                  : "All completed reports, grouped by client."}
           </p>
         </div>
       </div>
-      <ReportAreaNavigation
-        current={
-          automation ? "automation" : scheduled ? "scheduled" : "history"
-        }
-      />
       {sp.resumeReport &&
         selectedClient &&
         /^[a-z0-9-]+$/i.test(sp.resumeReport) && (
@@ -199,7 +206,7 @@ export default async function ReportsPage({
             ← Back to your report
           </Link>
         )}
-      {selectedClient && (
+      {selectedClient && !library && (
         <div className="mb-5 flex flex-wrap items-center gap-3">
           <strong>{activeClient?.accountName}</strong>
           <Link
@@ -268,16 +275,12 @@ export default async function ReportsPage({
             method="get"
           >
             <input type="hidden" name="tab" value="library"/>
-            {selectedClient && (
-              <input type="hidden" name="client" value={selectedClient} />
-            )}
-            {sp.resumeReport && (
-              <input
-                type="hidden"
-                name="resumeReport"
-                value={sp.resumeReport}
-              />
-            )}
+            <label className="text-xs">Client
+              <select name="client" defaultValue={selectedClient} className="block min-h-11 max-w-full rounded-xl border border-dash-border bg-dash-bg px-3 text-sm">
+                <option value="">All clients</option>
+                {clients.map(client=><option key={client.id} value={client.id}>{client.accountName}</option>)}
+              </select>
+            </label>
             <label className="min-w-0 flex-1">
               <span className="sr-only">Search reports or clients</span>
               <input

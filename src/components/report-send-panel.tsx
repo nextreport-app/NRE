@@ -1,4 +1,5 @@
 "use client";
+import { REPORT_COPY_MANAGEMENT_ENABLED } from "@/lib/report-archives/features";
 import { PreserveReportAction } from "./report-archive-actions";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -290,7 +291,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                   again creates another email.
                 </p>
               )}
-              {!intent && (
+              {REPORT_COPY_MANAGEMENT_ENABLED && !intent && (
                 <PreserveReportAction
                   key={preview.digest}
                   reportId={reportId}

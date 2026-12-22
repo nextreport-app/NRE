@@ -65,7 +65,7 @@ export async function ensureArchiveRow(
   const protectedUntil = new Date(now.getTime() + DAY);
   if (existing?.revokedAt)
     throw new ServiceError(
-      "This preserved version’s shared link is disabled. Restore it from Preserved copies before emailing this version again.",
+      "This saved report link was disabled. Contact support before emailing this version again.",
       409,
     );
   if (existing)

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReportType } from "@/generated/prisma/client";
 import { ReportLibraryActions } from "./report-library-actions";
 import { formatReportGeneratedAt } from "@/lib/report-list-shared";
@@ -54,6 +55,7 @@ export function ReportLibraryGroups({
                 · newest first
               </p>
             </div>
+            <Link className="text-sm font-semibold text-dash-accent hover:underline" href={`/reports?tab=library&client=${encodeURIComponent(client.id)}`}>All client reports →</Link>
           </header>
           <div className="nre-report-group-rows">
             {rows.map((report) => {
@@ -69,12 +71,7 @@ export function ReportLibraryGroups({
                         : report.reportType.replaceAll("_", " ").toLowerCase()}
                     </span>
                     <h3 className="mt-1 break-words text-base font-semibold">
-                      {report.displayName ??
-                        defaultReportDisplayName(
-                          report.reportType,
-                          report.weekStart,
-                          report.weekEnd,
-                        )}
+                      {!pending && report.shareToken ? <a href={`/r/${encodeURIComponent(report.shareToken)}`} target="_blank" rel="noopener noreferrer" className="nre-report-title-link">{report.displayName ?? defaultReportDisplayName(report.reportType,report.weekStart,report.weekEnd)}</a> : <>{report.displayName ?? defaultReportDisplayName(report.reportType,report.weekStart,report.weekEnd)}</>}
                     </h3>
                     <p className="mt-2 text-xs text-dash-ink-secondary">
                       <time

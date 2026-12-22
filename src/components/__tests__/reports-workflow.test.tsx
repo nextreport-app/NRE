@@ -101,7 +101,7 @@ describe("Reports workflow and client navigation", () => {
     expect(html).toContain("Showing 21–21 of 21 reports");
     expect(html).toContain("Report library");
     expect(html).toContain(
-      "Find, open and share completed reports for every client.",
+      "All completed reports, grouped by client.",
     );
     expect(html).toContain("Generated");
     expect(html).toContain('href="/r/browser-token"');
@@ -133,7 +133,7 @@ describe("Reports workflow and client navigation", () => {
     );
     expect(html).toContain("Other client");
     expect(html).toContain('id="reports-other-client"');
-    expect(html).not.toContain("All client reports");
+    expect(html).toContain("All client reports");
     expect(html).not.toContain("Report formats &amp; design");
     expect(html).not.toContain("Deleted and expired reports");
     expect(html).not.toContain('href="/reports?task=create"');
@@ -278,4 +278,10 @@ it("distinguishes paused schedules from clients without a schedule", async () =>
 it("labels analytics and search exports distinctly without offering an ads editor",async()=>{
  m.reports.mockResolvedValue([{...record,reportType:"WEBSITE",platform:"GA4"},{...record,id:"search",reportType:"WEBSITE",platform:"SEARCH_CONSOLE"}]);
  const html=await renderPage({tab:"library"});expect(html).toContain("Website Analytics");expect(html).toContain("Search Performance");expect(html).not.toContain("Edit browser report");expect(html).toContain("Download PPTX");
+});
+
+it("keeps copy management out of navigation and redirects old archive entry points",async()=>{
+ const html=await renderPage({tab:"library"});
+ expect(html).not.toContain("Preserved copies");expect(html).toContain('name="client"');expect(html).toContain("All client reports");
+ await expect(renderPage({tab:"archives",client:"client"})).rejects.toThrow("REDIRECT:/reports?tab=library&client=client");
 });

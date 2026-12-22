@@ -345,7 +345,7 @@ export async function ReportingDesk({
                     return (
                       <article
                         key={client.taskId}
-                        className="rounded-xl border border-dash-border bg-dash-card p-4 sm:p-5"
+                        className="nre-reporting-task rounded-xl border border-dash-border bg-dash-card p-4 sm:p-5"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-4">
                           <div className="min-w-0">

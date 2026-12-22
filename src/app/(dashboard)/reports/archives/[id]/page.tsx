@@ -17,8 +17,8 @@ export default async function PreservedReportPage({
   return (
     <>
       <div className="mx-auto max-w-6xl space-y-3 px-4 py-5">
-        <Link href="/reports?tab=archives" className="underline">
-          ← Preserved copies
+        <Link href="/reports?tab=library" className="underline">
+          ← Report library
         </Link>
         <h1 className="text-xl font-bold">
           {a.clientName} · {a.displayName ?? a.periodLabel}

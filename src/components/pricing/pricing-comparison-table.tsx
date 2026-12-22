@@ -28,7 +28,6 @@ export function PricingComparisonTable() {
     ["Reporting Desk & recurring client routines", ...Array(3).fill(copy.included)],
     ["Scheduled Meta drafts & review inbox", ...Array(3).fill(copy.included)],
     ["Client email delivery & saved recipients", ...Array(3).fill(copy.included)],
-    ["Preserved report copies", ...Array(3).fill("Within your retention period")],
     ["Compass: evidence-backed performance answers", ...Array(3).fill("Included · Beta")],
     ["Daily Compass email briefings", ...Array(3).fill("Optional · owner only")],
     ["GA4 & Search Console dashboards", ...Array(3).fill(copy.included)],

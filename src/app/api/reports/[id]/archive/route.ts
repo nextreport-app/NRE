@@ -1,3 +1,4 @@
+import { REPORT_COPY_MANAGEMENT_ENABLED } from "@/lib/report-archives/features";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
@@ -16,6 +17,7 @@ export async function POST(
   const origin = request.headers.get("origin");
   if (origin && origin !== oauthAppOrigin(request.url))
     return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+  if (!REPORT_COPY_MANAGEMENT_ENABLED) return NextResponse.json({error:"Manual report copies are not available."},{status:404});
   try {
     const body = z
       .object({ expectedDigest: z.string().regex(/^[a-f0-9]{64}$/) })

@@ -166,7 +166,7 @@ export const HOME_EN: HomeCopy = {
           "Meta Ads — API sync + CSV upload (live)",
           "AI-written campaign summaries & insights",
           "Reporting Desk & recurring client routines",
-          "Email delivery, saved recipients & preserved copies",
+          "Email delivery & saved recipients",
           "Social Stats for Facebook & Instagram",
           "Content Coach (Beta): drafts, tests, capture & reminders",
           "Compass (Beta) & optional daily owner briefings",
