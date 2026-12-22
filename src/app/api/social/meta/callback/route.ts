@@ -69,7 +69,7 @@ export async function GET(req: NextRequest) {
         },
       });
       await saveSocialPages(tx, connection.id, grant.pages);
-    });
+    }, {maxWait:10000, timeout:60000});
     return finish("social_connected=1");
   } catch {
     return finish("social_error=connection_failed");

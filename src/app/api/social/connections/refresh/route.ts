@@ -28,7 +28,7 @@ export async function POST(req: Request) {
       const changed=await tx.socialConnection.updateMany({where:{id:connection.id,userId,accessToken:connection.accessToken,updatedAt:connection.updatedAt},data:{displayName:grant.name,scopes:JSON.stringify(grant.scopes)}});
       if (!changed.count) throw new ServiceError("This connection changed on another device. Refresh and retry.",409);
       await saveSocialPages(tx,connection.id,grant.pages);
-    });
+    },{maxWait:10000,timeout:60000});
     return NextResponse.json({ok:true,pages:grant.pages.length},{headers:{"Cache-Control":"private, no-store"}});
   } catch(error) { return apiErrorResponse(error,"social:refresh-pages"); }
 }
