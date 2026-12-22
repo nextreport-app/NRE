@@ -1,7 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useWizardContext } from "../wizard-context";
+import { hasReportAutomation } from "@/lib/report-schedules/offer";
 import { localDate } from "@/lib/report-schedules/calendar";
 import { WizardDatePicker } from "./wizard-date-picker";
 const dayCount = (p: { startIso: string; endIso: string } | null) =>
@@ -61,6 +62,17 @@ export function WizardScheduleReport({
     );
   const [reviewed, setReviewed] = useState(false),
     [waitingForService, setWaitingForService] = useState(false);
+  const offerKey = `${w.clientId}:${w.reportType}`;
+  const [offer, setOffer] = useState<{key:string; status:"available" | "existing" | "error"} | null>(null);
+  useEffect(() => {
+    if (!afterGeneration) return;
+    const controller = new AbortController();
+    void fetch(`/api/clients/${encodeURIComponent(w.clientId)}/report-schedules`, {cache:"no-store", signal:controller.signal})
+      .then(async r => {if (!r.ok) throw Error(); return r.json();})
+      .then(data => {if (!controller.signal.aborted) setOffer({key:`${w.clientId}:${w.reportType}`,status:hasReportAutomation(w.reportType, data.schedules) ? "existing" : "available"});})
+      .catch(() => {if (!controller.signal.aborted) setOffer({key:`${w.clientId}:${w.reportType}`,status:"error"});});
+    return () => controller.abort();
+  }, [afterGeneration, w.clientId, w.reportType]);
   const supported = [
     "WEEKLY",
     "MONTHLY",
@@ -71,39 +83,39 @@ export function WizardScheduleReport({
     ? w.automationReportConfiguration
     : w.schedulingConfiguration();
   if (w.platform !== "META") return null;
+  if (afterGeneration && !supported) return null;
+  if (afterGeneration && !saved && (offer?.key !== offerKey || offer.status !== "available")) return null;
   if (afterGeneration && w.dataSourceMode !== "api")
     return (
-      <section className="nre-automation-offer">
+      <section className="nre-automation-offer nre-automation-offer-compact">
         <div>
-          <h2>Want to automate future reports?</h2>
+          <h2>Want to automate this report next time?</h2>
           <p>
-            CSV uploads cannot refresh automatically. Set up this client’s
-            report with Meta Ads API data.
+            Connect Meta Ads to refresh data automatically.
           </p>
         </div>
         <Link
-          href={`/clients/${w.clientId}/reports/new?automate=WEEKLY`}
-          className="nre-report-action-primary"
+          href={`/clients/${w.clientId}/reports/new?automate=${w.reportType === "MONTHLY" ? "MONTHLY" : "WEEKLY"}&reportType=${w.reportType}`}
+          className="nre-automation-offer-link"
         >
-          Set up with Meta Ads API →
+          Automate now →
         </Link>
       </section>
     );
   if (!open)
     return (
-      <section className="nre-automation-offer">
+      <section className="nre-automation-offer nre-automation-offer-compact">
         <div>
-          <h2>Send this report regularly?</h2>
+          <h2>Want to automate this report next time?</h2>
           <p>
-            Reuse this report’s campaigns, objectives, metrics and design with
-            fresh Meta Ads data.
+            Reuse these settings with fresh Meta Ads data.
           </p>
         </div>
         <button
-          className="nre-report-action-primary"
+          className="nre-automation-offer-link"
           onClick={() => setOpen(true)}
         >
-          Automate this report →
+          Automate now →
         </button>
       </section>
     );
@@ -366,7 +378,7 @@ export function WizardScheduleReport({
             busy || !reviewed || !supported || !configurationReady || w.dataSourceMode !== "api"
           }
         >
-          {busy ? "Saving schedule…" : "Schedule report"}
+          {busy ? "Saving schedule…" : "Automate now"}
         </button>
         {afterGeneration && (
           <button

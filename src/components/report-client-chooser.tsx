@@ -11,6 +11,7 @@ export function ReportClientChooser({
     accountName: string;
     activeSchedules: number;
     totalSchedules?: number;
+    hasReports?: boolean;
   }[];
   automation?: boolean;
 }) {
@@ -28,7 +29,7 @@ export function ReportClientChooser({
       </h2>
       <p className="mt-2 text-sm text-dash-ink-secondary">
         {automation
-          ? "Choose a client, review the report settings in the wizard, then choose when to prepare it."
+          ? "Generate your first report, then automate it. Manage existing schedules here."
           : "Select the client for your new report."}
       </p>
       {automation && (
@@ -85,7 +86,7 @@ export function ReportClientChooser({
                     ? `${c.activeSchedules} active schedule${c.activeSchedules === 1 ? "" : "s"}`
                     : c.totalSchedules
                       ? `${c.totalSchedules} paused schedule${c.totalSchedules === 1 ? "" : "s"}`
-                      : "Not scheduled"}
+                      : c.hasReports === false ? "Create your first report to get started" : "Not scheduled"}
                 </p>
               )}
             </div>
@@ -93,14 +94,14 @@ export function ReportClientChooser({
               className="nre-report-action-secondary"
               href={
                 automation
-                  ? automationHref(c.id,c.accountName)
+                  ? c.hasReports === false && !(c.totalSchedules ?? c.activeSchedules) ? `/clients/${c.id}/reports/new` : automationHref(c.id,c.accountName)
                   : `/clients/${c.id}/reports/new`
               }
             >
               {automation
                 ? (c.totalSchedules ?? c.activeSchedules)
                   ? "Manage schedules"
-                  : "Set up schedule"
+                  : c.hasReports === false ? "Create first report" : "Automate report"
                 : "Create report"}{" "}
               →
             </Link>

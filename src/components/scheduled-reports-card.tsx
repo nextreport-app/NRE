@@ -40,9 +40,11 @@ const button =
 export function ScheduledReportsCard({
   clientId,
   clientName = "this client",
+  hasCompletedReport = true,
 }: {
   clientId: string;
   clientName?: string;
+  hasCompletedReport?: boolean;
 }) {
   const [view, setView] = useState<View | null>(null),
     [busy, setBusy] = useState(false),
@@ -128,16 +130,14 @@ export function ScheduledReportsCard({
             Choose the report. Set the time. Done.
           </h2>
           <p className="mt-2 text-sm">
-            Use the same report wizard to choose the report type, campaigns,
-            objectives, metrics and design. API data refreshes automatically;
-            CSV uploads are not used for schedules.
+            Choose your report, connect Meta Ads, select campaigns and metrics, then set the repeat timing. Review each prepared report before sending.
           </p>
         </div>
         <Link
-          href={`/clients/${clientId}/reports/new?automate=WEEKLY`}
+          href={hasCompletedReport || view?.schedules.length ? `/clients/${clientId}/reports/new?automate=WEEKLY` : `/clients/${clientId}/reports/new`}
           className="nre-report-action-primary"
         >
-          Set up automated report →
+          {hasCompletedReport || view?.schedules.length ? "Set up automated report →" : "Create first report →"}
         </Link>
       </div>
       {!view && !error && <p role="status">Loading your schedules…</p>}

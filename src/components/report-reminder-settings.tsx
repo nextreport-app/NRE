@@ -124,7 +124,7 @@ export function ReportReminderSettings({
         ? "The next task is due one calendar month after sending; shorter months use their last day."
         : monthly
           ? `Remind me on day ${monthDay} of every month. Shorter months use their last day.`
-          : `The next task is due ${intervalDays} days after the report is sent. Calendar-month routines follow the calendar instead.`;
+          : `The next task is due ${intervalDays} days after the report is sent. Calendar-month tasks follow the calendar instead.`;
   async function action(body: unknown, message: string) {
     if (busy) return;
     setBusy(true);
@@ -188,7 +188,7 @@ export function ReportReminderSettings({
                 enabled: namedRoutine ? enabled : true,
               },
             },
-            "Reporting routine saved. You’ll see it in To send.",
+            "Maintenance task saved. You’ll see it in Report Desk.",
           );
         }}
       >
@@ -198,20 +198,20 @@ export function ReportReminderSettings({
           </span>
           <div className="min-w-0">
             <p className="nre-reminder-eyebrow mb-1 text-[10px] font-semibold uppercase tracking-[.16em]">
-              Your reporting routine
+              Your maintenance task
             </p>
             <h2 className="text-lg font-semibold">
-              {namedRoutine ? namedRoutine.id ? "Edit this reporting routine" : "Add a reporting routine" : "Set this client’s reporting routine"}
+              {namedRoutine ? namedRoutine.id ? "Edit this maintenance task" : "Add a maintenance task" : "Set this client’s maintenance task"}
             </h2>
             <p className="mt-1 text-sm text-dash-ink-secondary">
-              {namedRoutine ? "Choose a name, report and due date. Other routines keep their settings." : "Choose what to send and when. Prepare reports manually or use the automation settings for this client."}
+              {namedRoutine ? "Choose a name, report and due date. Other tasks keep their settings." : "Choose the report and when it is next due."}
             </p>
           </div>
         </div>
         {namedRoutine && (
           <div className="space-y-3">
             <label className="block text-sm font-medium">
-              Routine name
+              Task name
               <input
                 required
                 maxLength={80}
@@ -227,12 +227,10 @@ export function ReportReminderSettings({
                 checked={enabled}
                 onChange={(e) => setEnabled(e.target.checked)}
               />
-              Routine active
+              Task active
             </label>
             <p className="text-xs text-dash-ink-secondary">
-              This task has its own due date. Mark it as sent, or select it when
-              emailing a matching saved report. Automatic draft schedules remain
-              in Automation settings.
+              Mark it as sent after delivery to move it to its next due date.
             </p>
           </div>
         )}
@@ -279,7 +277,7 @@ export function ReportReminderSettings({
                   value={reportType}
                   disabled={!routineAvailable(reportPlatform, reportType)}
                 >
-                  {reportType} · saved routine
+                  {reportType} · saved task
                 </option>
               )}
               {routineTypes(reportPlatform).map((type) => (
@@ -436,7 +434,7 @@ export function ReportReminderSettings({
               Also remind me by email
             </label>
             <p className="text-xs text-dash-ink-secondary">
-              Shown in To send. Optional emails go to you, never to the client.
+              Shown in Report Desk. Optional emails go to you, never to the client.
             </p>
           </>
         )}
@@ -479,7 +477,7 @@ export function ReportReminderSettings({
           </div>
           <p className="mt-3 text-xs text-dash-ink-secondary">
             {namedRoutine
-              ? "Additional routines are tracked in To send; their email notifications are not enabled."
+              ? "Additional tasks appear in Report Desk."
               : "Emails arrive around the selected time. You may also get an advance email if selected above, and one follow-up if overdue."}
           </p>
         </details>
@@ -490,8 +488,8 @@ export function ReportReminderSettings({
           {busy
             ? "Saving…"
             : !namedRoutine && initial && !initial.enabled
-              ? "Save & activate routine"
-              : "Save routine"}
+              ? "Save & activate task"
+              : "Save maintenance task"}
         </button>
       </form>
       {initial && !namedRoutine && (

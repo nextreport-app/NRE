@@ -602,6 +602,7 @@ it("passes frozen campaign objectives, metrics and ad sets to both report genera
 });
 
 it("saves a reviewed API setup while service is offline, but rejects CSV and rebound sources",async()=>{
+  mocks.db.reportSchedule.findUnique.mockResolvedValue(null);
   mocks.db.client.findFirst.mockResolvedValue(client);
   mocks.source.mockResolvedValue({platform:"META",metaAdAccountId:"account",rows:[{campaign_name:"Campaign"}]});
   const config={...settings,anchorDate:"2099-01-02",intervalDays:3,reportDays:7,reportType:"WEEKLY",campaignNames:["Campaign"],wizardOptions};
@@ -636,3 +637,11 @@ it("edits the same schedule when cadence changes and refuses another existing ca
  mocks.db.reportSchedule.findUnique.mockImplementation(async({where})=>where.id?{id:"previous",clientId:"client"}:{id:"other",clientId:"client"});
  await expect(saveWizardSchedule("client","owner",config,"session","previous")).rejects.toMatchObject({status:409});
 });
+
+ it("does not silently replace an existing schedule from a fresh automation offer", async()=>{
+  mocks.db.client.findFirst.mockResolvedValue(client);
+  mocks.source.mockResolvedValue({platform:"META",metaAdAccountId:"account",rows:[{campaign_name:"Campaign"}]});
+  const config={...settings,anchorDate:"2099-01-02",intervalDays:7,reportDays:7,reportType:"WEEKLY",campaignNames:["Campaign"],wizardOptions};
+  await expect(saveWizardSchedule("client","owner",config,"session")).rejects.toMatchObject({status:409});
+  expect(mocks.db.reportSchedule.upsert).not.toHaveBeenCalled();
+ });

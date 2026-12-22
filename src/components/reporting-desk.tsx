@@ -1,6 +1,5 @@
 import { automationMatches } from "@/lib/reporting-automation/model";
-import { ClientDeliveryProfileEditor } from "./client-delivery-profile-editor";
-import { AddReportingRoutine } from "./add-reporting-routine";
+import { AddMaintenanceTask } from "./add-maintenance-task";
 import {
   matchingRoutineSchedules,
   routinePrepareHref,
@@ -24,13 +23,14 @@ import { automationHref } from "@/lib/report-schedules/navigation";
 import { notFound } from "next/navigation";
 const button =
   "inline-flex min-h-10 items-center justify-center rounded border border-dash-border px-3 py-2 text-sm font-semibold";
-const primaryRoutineName = "Main reporting routine";
+const primaryRoutineName = "Report maintenance";
 const titles = {
   overdue: "Overdue",
   today: "Today",
-  upcoming: "Upcoming",
+  tomorrow: "Tomorrow",
+  upcoming: "Later",
   paused: "Paused",
-  unconfigured: "Set up a routine",
+  unconfigured: "Not configured",
 };
 export async function ReportingDesk({
   userId,
@@ -86,7 +86,7 @@ export async function ReportingDesk({
     bucket, scopedTasks.filter((c) => bucketFor(c) === bucket).length,
   ]));
   const filtered = scopedTasks
-    .filter((c) => view === "all" || view === "completed" || bucketFor(c) === view)
+    .filter((c) => bucketFor(c) !== "unconfigured" && (view === "all" ? bucketFor(c) !== "paused" : view === "completed" || bucketFor(c) === view))
     .sort(
       (a, b) =>
         DESK_BUCKETS.indexOf(bucketFor(a)) -
@@ -251,12 +251,12 @@ export async function ReportingDesk({
     <main className="nre-reports-page nre-reporting-desk mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
       <ReportAreaNavigation current="todo" />
       <div className="mb-6">
-        <h1 className="text-2xl font-bold">To send</h1>
+        <h1 className="text-2xl font-bold">Report Desk</h1>
         <p className="mt-2 text-sm text-dash-ink-secondary">
-          Every client’s next report, in one place. Send it, tick it off, and
-          the next date is ready.
+          See what’s due. Generate and send the report, then mark it as sent to move the task to its next date.
         </p>
       </div>
+      <AddMaintenanceTask clients={clients.map(c => ({id:c.id, name:c.accountName, timezone:c.timezone ?? "UTC", initial:c.reportReminder ? reminderView(c.reportReminder) : null, lastSentAt:c.lastReportSentAt?.toISOString() ?? null}))} now={now.toISOString()} />
       <form className="mb-5 flex flex-wrap gap-2" role="search">
         <input type="hidden" name="tab" value="todo" />
         <input type="hidden" name="view" value={view} />
@@ -268,7 +268,7 @@ export async function ReportingDesk({
           id="desk-search"
           name="q"
           defaultValue={q}
-          placeholder="Search clients or routines"
+          placeholder="Search clients or tasks"
           className="min-h-10 min-w-0 flex-1 rounded border border-dash-border bg-dash-card px-3"
         />
         <button className={button}>Search</button>
@@ -283,9 +283,9 @@ export async function ReportingDesk({
         className="mb-6 flex flex-wrap gap-2"
       >
         {[
-          ["all", `All routines (${scopedTasks.length})`],
-          ...DESK_BUCKETS.map((b) => [b, `${titles[b]} (${counts[b]})`]),
-          ["completed", "Recent activity"],
+          ["all", `All tasks (${scopedTasks.filter(c => c.reportReminder?.enabled).length})`],
+          ...DESK_BUCKETS.filter(b => b !== "unconfigured").map((b) => [b, `${titles[b]} (${counts[b]})`]),
+          ["completed", "Completed"],
         ].map(([key, label]) => (
           <Link
             key={key}
@@ -353,7 +353,7 @@ export async function ReportingDesk({
                               {client.accountName}
                             </h3>
                             <p className="mt-1 font-medium text-dash-ink-secondary">
-                              {client.routineName}
+                              {client.routineId ? client.routineName : "Report maintenance"}
                             </p>
                             {r ? (
                               <>
@@ -395,8 +395,8 @@ export async function ReportingDesk({
                                         : ready
                                           ? "Report ready to review"
                                           : candidates.length
-                                            ? "Matching automation available · link it in Manage routine"
-                                            : "Manual preparation"}
+                                            ? "Automation available"
+                                            : "Generate when due"}
                                 </p>
                               </>
                             ) : (
@@ -431,8 +431,8 @@ export async function ReportingDesk({
                                     : automatic
                                       ? "Review drafts"
                                       : prepareHref
-                                        ? "Prepare report"
-                                        : "Review routine"}
+                                        ? "Generate report"
+                                        : "Manage task"}
                                 </Link>
                                 <ReportingTaskActions
                                   clientId={client.id}
@@ -466,22 +466,12 @@ export async function ReportingDesk({
                             client.lastReportSentAt?.toISOString() ?? null
                           }
                           now={now.toISOString()}
-                          initiallyOpen={search.client === client.id}
+                          initiallyOpen={false}
                           automationUrl={automationHref(
                             client.id,
                             client.accountName,
                           )}
                         />
-                        {!client.routineId && (
-                          <ClientDeliveryProfileEditor clientId={client.id} />
-                        )}
-                        {!client.routineId && (
-                          <AddReportingRoutine
-                            clientId={client.id}
-                            timezone={client.timezone ?? "UTC"}
-                            now={now.toISOString()}
-                          />
-                        )}
                       </article>
                     );
                   })}
@@ -492,8 +482,8 @@ export async function ReportingDesk({
           {!visible.length && (
             <p className="rounded-xl border border-dash-border p-6">
               {clients.length
-                ? "No clients match this view."
-                : "Add a client to set up your first reporting routine."}{" "}
+                ? "No maintenance tasks in this view. Add a task to track a client’s next report."
+                : "Add a client to set up your first maintenance task."}{" "}
               <Link className="underline" href="/clients">
                 My Clients
               </Link>
@@ -525,12 +515,11 @@ export async function ReportingDesk({
       {view === "completed" && (
         <section>
           <h2 className="mb-3 text-lg font-semibold">
-            Recent reporting activity
+            Completed tasks
           </h2>
           <p className="mb-4 text-sm text-dash-ink-secondary">
             Latest 30 completions. Manual marks can be undone for 24 hours,
-            until the routine changes. Email acceptance records a send; it does
-            not guarantee inbox delivery.
+            unless the task has changed.
           </p>
           <div className="space-y-3">
             {history.map((event) => (

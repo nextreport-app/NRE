@@ -82,7 +82,7 @@ export function ReportingTaskActions({
           className={button}
           onClick={() => setConfirm(true)}
         >
-          Mark as sent
+          ✓ Mark as sent
         </button>
       ) : (
         <div className="max-w-md space-y-3 rounded-lg border border-dash-border bg-dash-bg p-4">
@@ -90,8 +90,7 @@ export function ReportingTaskActions({
             Have you sent this report to the client?
           </p>
           <p className="text-xs text-dash-ink-secondary">
-            This records an external send and advances the reporting task. It
-            does not send an email.
+            Records a report you already sent and sets the next due date.
           </p>
           <label className="block text-sm">
             Actual sent date
@@ -128,7 +127,7 @@ export function ReportingTaskActions({
         <p role="status" className="max-w-xs text-xs text-dash-ink-secondary">
           {notice}{" "}
           <Link className="underline" href={`/reports?${new URLSearchParams({ tab: "todo", view: "completed", client: clientId })}`}>
-            Recent activity
+            Completed tasks
           </Link>
         </p>
       )}

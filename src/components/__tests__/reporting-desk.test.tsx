@@ -88,7 +88,8 @@ it("shows grouped client tasks with a matching ready report and separate library
   expect(html).toContain("Yesterday · Overdue");
   expect(html).toContain("Review report");
   expect(html).toContain("ready-report/view");
-  expect(html).toContain("Set up a routine");
+  expect(html).toContain("Add maintenance task");
+  expect(html).not.toContain("No routine</h3>");
   expect(html).toContain("tab=library");
   expect(m.clients).toHaveBeenCalledWith(
     expect.objectContaining({ where: { userId: "owner" } }),
@@ -158,8 +159,8 @@ it("groups each named routine independently and keeps its preparation target and
   );
   expect(html).toContain("Monthly business review");
   expect(html).toContain("routineId=monthly");
-  expect(html).toContain("All routines (2)");
-  expect(html).not.toContain("Main reporting routine</p>");
+  expect(html).toContain("All tasks (2)");
+  expect(html).not.toContain("Report maintenance</p>");
   expect(m.extraHistory.mock.calls[0][0].where.routine.client).toEqual({
     userId: "owner",
   });
@@ -169,8 +170,8 @@ it("keeps searches within the selected client and status and scopes filter count
   const html = renderToStaticMarkup(await ReportingDesk({userId:"owner",search:{client:"client",view:"overdue",q:"Test"}}));
   expect(html).toContain('name="client" value="client"');
   expect(html).toContain('name="view" value="overdue"');
-  expect(html).toContain('All routines (1)');
-  expect(html).toContain('Set up a routine (0)');
+  expect(html).toContain('All tasks (1)');
+  expect(html).not.toContain('Not configured (0)');
   expect(html).not.toContain('No routine</h3>');
   const returnUrl = new URLSearchParams({tab:"todo",q:"Test",client:"client",view:"overdue"}).toString();
   expect(html).toContain(`back=${encodeURIComponent(`/reports?${returnUrl}`)}`);
@@ -179,4 +180,19 @@ it("recovers an unknown status filter to the full queue", async () => {
   const html = renderToStaticMarkup(await ReportingDesk({userId:"owner",search:{view:"obsolete-filter"}}));
   expect(html).toContain('name="view" value="all"');
   expect(html).toContain('Test business');
+});
+it("separates tomorrow from later tasks in each task timezone", async () => {
+  const tomorrow = new Date(); tomorrow.setUTCDate(tomorrow.getUTCDate()+1);
+  m.clients.mockResolvedValue([{id:"tomorrow",accountName:"Tomorrow client",timezone:"UTC",lastReportSentAt:null,routineAutomationLinks:[],reportingRoutines:[],reportReminder:{...routine,nextDueAt:tomorrow}}]);
+  const html=renderToStaticMarkup(await ReportingDesk({userId:"owner",search:{view:"tomorrow"}}));
+  expect(html).toContain("Tomorrow client");
+  expect(html).toContain("Tomorrow (1)");
+  expect(html).toContain("Later (0)");
+});
+it("does not list unconfigured or paused tasks in the active queue", async () => {
+ m.clients.mockResolvedValue([{id:"paused",accountName:"Paused client",timezone:"UTC",lastReportSentAt:null,routineAutomationLinks:[],reportingRoutines:[],reportReminder:{...routine,enabled:false}}]);
+ const html=renderToStaticMarkup(await ReportingDesk({userId:"owner",search:{}}));
+ expect(html).not.toContain("Paused client</h3>");
+ expect(html).toContain("No maintenance tasks in this view");
+ expect(html).toContain("Paused (1)");
 });

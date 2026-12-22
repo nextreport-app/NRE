@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ReportAreaNavigation } from "@/components/report-area-navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { notFound, redirect } from "next/navigation";
@@ -20,22 +21,23 @@ export default async function AutomationPage({
   if (!id) notFound();
   const client = await prisma.client.findFirst({
     where: { id, userId: session.user.id },
-    select: { id: true, accountName: true },
+    select: { id: true, accountName: true, reports:{where:{status:"COMPLETE",platform:"META"},take:1,select:{id:true}} },
   });
   if (!client) notFound();
   if (clientName !== client.accountName)
     redirect(automationHref(client.id, client.accountName));
   return (
-    <div className="nre-automation-page mx-auto max-w-4xl space-y-6">
+    <div className="nre-reports-page nre-automation-page mx-auto max-w-4xl space-y-6">
+      <ReportAreaNavigation current="automation" />
       <Link
-        href="/clients"
+        href="/reports?tab=automation"
         className="inline-flex min-h-11 items-center text-sm font-semibold text-dash-accent"
       >
-        ← My clients
+        ← All automations
       </Link>
       <header className="nre-automation-hero">
         <p className="text-xs font-semibold uppercase tracking-widest">
-          Automate reporting
+          Automate reports
         </p>
         <h1 className="mt-2 text-3xl font-bold">{client.accountName}</h1>
         <p className="mt-3">
@@ -46,6 +48,7 @@ export default async function AutomationPage({
       <ScheduledReportsCard
         clientId={client.id}
         clientName={client.accountName}
+        hasCompletedReport={!!client.reports?.length}
       />
     </div>
   );

@@ -33,7 +33,7 @@ export default async function NewReportPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ resumeReport?: string; automate?: string; routine?:string; routineId?:string }>;
+  searchParams: Promise<{ resumeReport?: string; automate?: string; reportType?: string; routine?:string; routineId?:string }>;
 }) {
   const { id: token } = await params;
   const session = await auth();
@@ -79,7 +79,7 @@ export default async function NewReportPage({
   const { resumeReport, automate } = query;
   const automationCadence =
     automate === "WEEKLY" || automate === "MONTHLY" ? automate : undefined;
-  const savedAutomation = automationCadence
+  let savedAutomation = automationCadence
     ? await prisma.reportSchedule.findUnique({
         where: {
           clientId_cadence: { clientId: id, cadence: automationCadence },
@@ -94,6 +94,11 @@ export default async function NewReportPage({
       : null;
   } catch {
     /* Review a fresh setup if an old config is invalid. */
+  }
+
+  if (query.reportType && automationSettings && (automationSettings.reportType ?? automationSettings.cadence) !== query.reportType) {
+    savedAutomation = null;
+    automationSettings = null;
   }
 
   if (resumeReport) {
@@ -156,7 +161,7 @@ export default async function NewReportPage({
       >
         <ReportUploadWizard
           key={`${client.id}:${automationCadence ?? (query.routine === "1" ? `routine:${query.routineId??"main"}` : "report")}`}
-          initialReportingTask={taskSetup}
+          initialReportingTask={taskSetup ?? (automationCadence && query.reportType && ["WEEKLY", "MONTHLY", "DAY_BREAKDOWN", "COMPARISON"].includes(query.reportType) ? routineWizardSetup(query.reportType) : null)}
           automationCadence={automationCadence}
           automationScheduleId={savedAutomation?.id}
           automationSettings={automationSettings}

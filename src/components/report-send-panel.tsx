@@ -230,7 +230,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
               </p>
               {(!!preview.routines?.length || !!routineId) && (
                 <label className="block text-sm font-medium">
-                  Complete reporting routine
+                  Complete maintenance task
                   <select
                     className={field}
                     disabled={frozen}
@@ -241,12 +241,12 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                     }}
                   >
                     <option value="">
-                      Main routine (if source and format match)
+                      Main task (matching report)
                     </option>
                     {routineId &&
                       !preview.routines?.some((r) => r.id === routineId) && (
                         <option value={routineId}>
-                          Previously selected routine (changed or paused)
+                          Previously selected task (changed or paused)
                         </option>
                       )}
                     {(preview.routines ?? []).map((r) => (
@@ -256,8 +256,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                     ))}
                   </select>
                   <span className="mt-1 block text-xs font-normal text-dash-ink-secondary">
-                    An accepted email completes only the selected routine. Other
-                    routines keep their due dates.
+                    Sending completes this task. Other tasks keep their due dates.
                   </span>
                 </label>
               )}

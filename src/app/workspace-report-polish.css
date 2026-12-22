@@ -1133,3 +1133,20 @@ html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-spl
 .nre-client-report-history-body .nre-report-library-card{border-radius:0;}
 @media(max-width:480px){.nre-report-library-actions .nre-report-split-action{grid-column:1 / -1;}.nre-report-split-view{flex:1;}.nre-report-split-copy{min-width:48px;}}
 @media(prefers-reduced-motion:reduce){.nre-client-report-history>summary>span{transition:none;}}
+
+/* Keep the reporting desk focused on due work, with setup out of the task list. */
+html[data-site-area="workspace"][data-site-theme] .nre-maintenance-create {background:#edf3ff;border-color:#c5d7fa;}
+html[data-site-theme="dark"] .nre-maintenance-create {background:#172a43;border-color:#37547a;}
+.nre-maintenance-create .nre-reminder-heading {padding-top:16px;padding-bottom:16px;}
+.nre-maintenance-create .nre-reminder-alarm {display:none;}
+@media(max-width:480px){
+ html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-reports-page > .nre-report-area-nav {width:100%;gap:2px;}
+ html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-reports-page > .nre-report-area-nav > a {flex:1 0 auto;justify-content:center;padding:8px 7px;font-size:12px;gap:4px;}
+ .nre-reports-page .nre-report-area-nav svg {display:none;}
+}
+.nre-automation-offer.nre-automation-offer-compact {padding:12px 16px;gap:12px;border-left-width:1px;border-radius:12px;font-size:14px;}
+.nre-automation-offer-compact p {font-size:12px;}
+.nre-automation-offer-link {display:inline-flex;align-items:center;min-height:44px;border:0;background:transparent;color:#1d5ed7;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
+.nre-automation-offer-link:hover {color:#123e92;}
+.nre-automation-offer-link:focus-visible {outline:2px solid #7ba4ed;outline-offset:3px;border-radius:4px;}
+html[data-site-theme="dark"] .nre-automation-offer-link {color:#9ec5ff;}

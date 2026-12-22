@@ -2,6 +2,7 @@ import { reminderStatus, type ReminderTiming } from "../report-reminders/model";
 export const DESK_BUCKETS = [
   "overdue",
   "today",
+  "tomorrow",
   "upcoming",
   "paused",
   "unconfigured",
@@ -12,14 +13,14 @@ export function taskBucket(
   now = new Date(),
 ): DeskBucket {
   if (!r) return "unconfigured";
-  const state = reminderStatus(r, now).state;
+  const { state, days } = reminderStatus(r, now);
   return state === "paused"
     ? "paused"
     : state === "overdue"
       ? "overdue"
       : state === "today"
         ? "today"
-        : "upcoming";
+        : days === 1 ? "tomorrow" : "upcoming";
 }
 export function taskDueLabel(r: ReminderTiming, now = new Date()) {
   const { days } = reminderStatus(r, now);

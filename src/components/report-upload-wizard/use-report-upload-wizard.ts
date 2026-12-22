@@ -464,7 +464,7 @@ export function useReportUploadWizard({
   // only. Comparison (A1) hides both the weekly picker AND the MTD Period
   // card, showing its own Period A/B preset picker instead — see
   // fetchPreview/handleGenerate, which branch on this value.
-  const [reportType, setReportType] = useState<ReportTypeValue>(automationSettings?.reportType ?? automationCadence ?? requestedReportingTask?.reportType ?? "WEEKLY");
+  const [reportType, setReportType] = useState<ReportTypeValue>(requestedReportingTask?.reportType ?? automationSettings?.reportType ?? automationCadence ?? "WEEKLY");
   const [reportSelection,setReportSelection]=useState<MetaReportSelection|null>(requestedReportingTask?.reportSelection ?? null);
   const [reportContentPrepared,setReportContentPrepared]=useState(false);
   function buildUploadFormData(file:File|null,extra:Record<string,unknown>={},id?:string|null){return baseBuildUploadFormData(file,{...extra,reportDesign:platform === "META" ? reportTemplate.selection ?? undefined : undefined,reportSelection:reportSelection??undefined},id);}

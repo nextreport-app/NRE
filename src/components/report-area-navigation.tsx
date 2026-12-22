@@ -8,6 +8,7 @@ export function ReportAreaNavigation({
   return (
     <nav aria-label="Report area" className="nre-report-area-nav mb-6">
       {[
+        {key: "automation", href: "/reports?tab=automation", label: "Automate reports", description: "Schedules and drafts", path: "M12 3v4 M12 17v4 M3 12h4 M17 12h4 M7 7l-3-3 M17 17l3 3 M7 17l-3 3 M17 7l3-3 M8 8h8v8H8z"},
         {
           key: "archives",
           href: "/reports?tab=archives",
@@ -25,7 +26,7 @@ export function ReportAreaNavigation({
         {
           key: "todo",
           href: "/reports",
-          label: "To send",
+          label: "Report Desk",
           description: "Today, overdue and upcoming",
           path: "M4 5h16v15H4z M8 2v6 M16 2v6 M8 12h3v3H8z",
         },
@@ -33,16 +34,16 @@ export function ReportAreaNavigation({
         .filter(item => item.key !== "archives" || REPORT_COPY_MANAGEMENT_ENABLED)
         .sort(
           (a, b) =>
-            ["todo", "history", "archives"].indexOf(a.key) -
-            ["todo", "history", "archives"].indexOf(b.key),
+            ["todo", "history", "automation", "archives"].indexOf(a.key) -
+            ["todo", "history", "automation", "archives"].indexOf(b.key),
         )
         .map((item) => (
           <Link
             key={item.key}
             href={item.href}
             aria-current={
-              (["scheduled", "automation"].includes(current)
-                ? "todo"
+              (current === "scheduled"
+                ? "automation"
                 : current) === item.key
                 ? "page"
                 : undefined

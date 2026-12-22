@@ -66,6 +66,7 @@ export async function saveReportSchedule(
   allowPendingService = false,
   expectedAccountId?: string,
   replacesScheduleId?: string,
+  createOnly = false,
 ) {
   const settings = scheduleSettingsSchema.parse(input);
   const client = await prisma.client.findUnique({
@@ -136,6 +137,10 @@ export async function saveReportSchedule(
           nextRunAt,
         },
       });
+    }
+    if (createOnly) {
+      const existing = await tx.reportSchedule.findUnique({where:{clientId_cadence:{clientId,cadence:settings.cadence}}});
+      if (existing) throw new ServiceError("A schedule already exists for this frequency. Manage the existing automation before replacing it.",409);
     }
     return tx.reportSchedule.upsert({
       where: { clientId_cadence: { clientId, cadence: settings.cadence } },
@@ -289,6 +294,7 @@ export async function saveWizardSchedule(
     true,
     source.metaAdAccountId,
     replacesScheduleId,
+    !replacesScheduleId,
   );
 }
 export async function createManualDraft(scheduleId: string, userId: string) {

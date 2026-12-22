@@ -21,7 +21,7 @@ export function AddReportingRoutine({
         aria-controls={id}
         onClick={() => setOpen(!open)}
       >
-        {open ? "Close new routine" : "+ Add another routine"}
+        {open ? "Close new task" : "+ Add maintenance task"}
       </button>
       <div id={id}>
         {open && (

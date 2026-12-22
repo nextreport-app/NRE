@@ -76,7 +76,7 @@ export function ReportingAutomationLink({
       setNotice(
         selected
           ? "Automation linked. Drafts still need review and an explicit send."
-          : "Automation unlinked. The routine keeps its sending dates.",
+          : "Automation unlinked. The task keeps its due dates.",
       );
       router.refresh();
     } catch (e) {
@@ -100,10 +100,10 @@ export function ReportingAutomationLink({
       <div id={id}>
         {open && (
           <section className="mt-3 space-y-3 rounded-lg border border-dash-border p-4">
-            <h3 className="font-semibold">Automatic drafts for this routine</h3>
+            <h3 className="font-semibold">Automatic drafts for this task</h3>
             <p className="text-sm text-dash-ink-secondary">
               Link one of this client’s matching automations. It prepares drafts
-              on its own schedule; this routine keeps its sending dates. Each
+              on its own schedule; this task keeps its due dates. Each
               draft still needs review and approval.
             </p>
             {busy && !data && <p role="status">Loading…</p>}
@@ -138,7 +138,7 @@ export function ReportingAutomationLink({
                   <p className="text-sm text-dash-ink-secondary">
                     {data.source === "META"
                       ? "No matching automation yet. Set one up for this report format in Automation settings."
-                      : "Automatic draft preparation is currently available for Meta Ads routines."}
+                      : "Automatic draft preparation is currently available for Meta Ads tasks."}
                   </p>
                 )}
                 <div className="flex flex-wrap gap-2">

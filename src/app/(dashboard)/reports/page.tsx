@@ -59,7 +59,7 @@ export default async function ReportsPage({
             accountName: true,
             reportSchedules: { select: { enabled: true } },
             _count: {
-              select: { reportSchedules: true },
+              select: { reportSchedules: true, reports: {where:{status:"COMPLETE",platform:"META"}} },
             },
           },
         })
@@ -170,7 +170,7 @@ export default async function ReportsPage({
       />
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">{automation ? "Automate reporting" : scheduled ? "Review drafts" : choosing ? "New report" : "Report library"}</h1>
+          <h1 className="text-2xl font-bold">{automation ? "Automate reports" : scheduled ? "Review drafts" : choosing ? "New report" : "Report library"}</h1>
           <p className="mt-2 text-sm text-dash-ink-secondary">
             {choosing
               ? "Create a report for one client."
@@ -218,6 +218,7 @@ export default async function ReportsPage({
                 c.reportSchedules?.filter((s) => s.enabled).length ??
                 c._count.reportSchedules,
               totalSchedules: c._count.reportSchedules,
+              hasReports: (c._count.reports ?? 0) > 0,
             }))}
           />
         </>
@@ -237,6 +238,7 @@ export default async function ReportsPage({
                 c.reportSchedules?.filter((s) => s.enabled).length ??
                 c._count.reportSchedules,
               totalSchedules: c._count.reportSchedules,
+              hasReports: (c._count.reports ?? 0) > 0,
             }))}
           />
         )
