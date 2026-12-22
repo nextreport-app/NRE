@@ -15,12 +15,12 @@ beforeEach(() => {
   vi.stubEnv("META_LEADS_ENABLED", "false");
 });
 afterEach(() => vi.unstubAllEnvs());
-it("keeps ordinary reporting consent limited to ads_read", async () => {
+it("keeps ordinary reporting consent read-only with optional profile email", async () => {
   const res = await GET(
     new NextRequest("https://test/api/meta/connect?clientId=c"),
   );
   expect(new URL(res.headers.get("Location")!).searchParams.get("scope")).toBe(
-    "ads_read",
+    "ads_read,email",
   );
   expect(m.bind).toHaveBeenCalledTimes(1);
 });
