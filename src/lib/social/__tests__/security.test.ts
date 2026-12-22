@@ -122,3 +122,16 @@ describe("safe read-only Graph requests", () => {
     expect(safeSocialUrl("https://facebook.com/post", "image")).toBeNull();
   });
 });
+
+it("requests business access only through the explicit business flow and binds that purpose to OAuth state",()=>{
+ vi.stubEnv("SOCIAL_META_LOGIN_CONFIG_ID","normal-config");
+ vi.stubEnv("SOCIAL_META_BUSINESS_LOGIN_CONFIG_ID","business-config");
+ const normal=socialOAuthStart("owner","https://app.test/callback");
+ expect(new URL(normal.url).searchParams.get("scope")).not.toContain("business_management");
+ expect(new URL(normal.url).searchParams.get("config_id")).toBe("normal-config");
+ const business=socialOAuthStart("owner","https://app.test/callback",true),url=new URL(business.url);
+ expect(url.searchParams.get("scope")).toContain("business_management");
+ expect(url.searchParams.get("scope")).not.toContain("ads_management");
+ expect(url.searchParams.get("config_id")).toBe("business-config");
+ expect(verifySocialState(business.cookie,url.searchParams.get("state"),"owner")).toEqual({businessAccess:true});
+});

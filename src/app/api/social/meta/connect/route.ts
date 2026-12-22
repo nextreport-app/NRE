@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
         "/api/social/meta/callback",
         oauthAppOrigin(req.url),
       ).toString(),
-      flow = socialOAuthStart(session.user.id, redirectUri),
+      flow = socialOAuthStart(session.user.id, redirectUri, req.nextUrl.searchParams.get("business") === "1"),
       response = NextResponse.redirect(flow.url);
     response.cookies.set(SOCIAL_STATE_COOKIE, flow.cookie, {
       httpOnly: true,

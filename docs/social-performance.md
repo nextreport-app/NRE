@@ -31,3 +31,26 @@ All private endpoints require a signed-in user, with owned-property resolution o
 Overview snapshots are cached for one hour; content metric observations for 30 minutes. Refresh bypasses caches subject to per-user rate limits and provider limits. Snapshots/observations older than 90 days are pruned on overview refresh (not a background retention job); connection metadata and user theme labels remain until disconnect/deletion. Refreshing reconnects invalidates cache versions. No live data is sent to AI providers.
 
 **Manage social connections → Disconnect** removes that connection, its Pages, snapshots, observations and themes by database cascade; it does not disconnect Meta Ads or revoke the entire app grant at Meta. Removing this separate app in Meta invokes the signed deauthorization/deletion endpoint to remove associated local social connections. Account deletion cascades social data. Database backup retention follows the site's general deletion policy.
+
+### Business Portfolio Page connections
+
+The normal connection retains the approved Page/Instagram scope set. The explicit
+`/api/social/meta/connect?business=1` flow additionally requests `business_management`
+to discover business-owned/client Pages. It performs read-only API calls.
+
+Meta must allow this permission in the selected Facebook Login for Business
+configuration. Approval of the six basic Social permissions alone does not provide
+business access. Obtain the required Advanced Access for public/non-role users;
+Standard Access is limited to the app roles/test context permitted by Meta.
+
+A separate configuration can be supplied using
+`SOCIAL_META_BUSINESS_LOGIN_CONFIG_ID`, leaving `SOCIAL_META_LOGIN_CONFIG_ID` in
+place for the normal connection. If unset, business login uses the existing
+configuration, which must allow the added permission. No app secret, user token or
+Page token should be pasted into the browser or shared in support messages.
+
+The encrypted OAuth state records the requested connection purpose. A business
+callback without `business_management` is rejected without changing saved assets,
+even when Meta silently reduces the configuration's scopes. The connection check
+compares actual token permissions rather than relying on Business Integration UI
+toggles, which can show a broader saved authorization than the issued token.

@@ -15,22 +15,23 @@ export const SOCIAL_SCOPES = [
   "instagram_basic",
   "instagram_manage_insights",
 ] as const;
-export function socialOAuthStart(userId: string, redirectUri: string) {
+export const SOCIAL_BUSINESS_SCOPES = [...SOCIAL_SCOPES, "business_management"] as const;
+export function socialOAuthStart(userId: string, redirectUri: string, businessAccess = false) {
   const { id } = socialApp(),
     state = randomBytes(24).toString("hex");
   const url = new URL("https://www.facebook.com/v26.0/dialog/oauth");
   url.searchParams.set("client_id", id);
   url.searchParams.set("redirect_uri", redirectUri);
   url.searchParams.set("response_type", "code");
-  url.searchParams.set("scope", SOCIAL_SCOPES.join(","));
+  url.searchParams.set("scope", (businessAccess ? SOCIAL_BUSINESS_SCOPES : SOCIAL_SCOPES).join(","));
   url.searchParams.set("state", state);
   url.searchParams.set("auth_type", "rerequest");
-  const config = process.env.SOCIAL_META_LOGIN_CONFIG_ID?.trim();
+  const config = (businessAccess ? process.env.SOCIAL_META_BUSINESS_LOGIN_CONFIG_ID?.trim() : undefined) || process.env.SOCIAL_META_LOGIN_CONFIG_ID?.trim();
   if (config) url.searchParams.set("config_id", config);
   return {
     url: url.toString(),
     cookie: encryptMetaToken(
-      JSON.stringify({ userId, state, issuedAt: Date.now() }),
+      JSON.stringify({ userId, state, issuedAt: Date.now(), businessAccess }),
     ),
   };
 }
@@ -54,6 +55,7 @@ export function verifySocialState(
       Date.now() < value.issuedAt
     )
       throw Error();
+    return {businessAccess:value.businessAccess === true};
   } catch {
     throw new ServiceError(
       "This connection attempt expired. Please connect again.",

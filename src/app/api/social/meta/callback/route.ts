@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
     return response;
   };
   try {
-    verifySocialState(
+    const connectionPurpose = verifySocialState(
       req.cookies.get(SOCIAL_STATE_COOKIE)?.value,
       req.nextUrl.searchParams.get("state"),
       session.user.id,
@@ -43,6 +43,7 @@ export async function GET(req: NextRequest) {
         oauthAppOrigin(req.url),
       ).toString(),
       grant = await completeSocialOAuth(code, redirectUri);
+    if (connectionPurpose?.businessAccess && !grant.scopes.includes("business_management")) return finish("social_error=business_access_required");
     if (!grant.pages.length) return finish("social_error=no_pages");
     await prisma.$transaction(async (tx) => {
       const connection = await tx.socialConnection.upsert({

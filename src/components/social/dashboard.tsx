@@ -62,6 +62,7 @@ const connectionErrors: Record<string, string> = {
   cancelled:
     "The Meta connection was cancelled. You can try again whenever you are ready.",
   missing_code: "Meta did not complete the connection. Please try again.",
+  business_access_required:"Facebook did not grant Business Portfolio access. Allow business_management in the Facebook dialog. If it is not offered, the Meta app’s login configuration must include it and have the required permission access level.",
   no_pages: "Facebook returned no Page assets for this connection. Open Edit Page access, select NextReport Social in Facebook’s Business integrations, enable the relevant Pages, then use Refresh Pages.",
   connection_failed:
     "The social connection could not complete. Check your Page permissions and try again.",
@@ -423,6 +424,7 @@ function SocialDashboardContent({
             ))}
           </ol>
           {properties.configured ? (
+            <div className="flex flex-wrap items-center gap-2">
             <a
               className={socialPrimary}
               href="/api/social/meta/connect"
@@ -432,6 +434,8 @@ function SocialDashboardContent({
             >
               Connect Facebook & Instagram
             </a>
+            <a className={socialButton} href="/api/social/meta/connect?business=1" target="_blank" rel="noopener noreferrer" onClick={beginConnection}>Connect business Pages</a>
+            </div>
           ) : (
             <p className="text-sm text-dash-ink-secondary">
               Social connections are being set up.{" "}
@@ -447,7 +451,7 @@ function SocialDashboardContent({
           </p>
           {properties.connections.length > 0 && (
             <p className="mt-3 text-sm text-dash-ink-secondary">
-              No Pages were returned. Open Edit Page access below, review NextReport Social’s Page permissions in Facebook, then use Refresh Pages.
+              For Pages owned by or shared through a Business Portfolio, use Connect business Pages.
             </p>
           )}
         </section>
@@ -608,6 +612,7 @@ function SocialDashboardContent({
                   {connection.expired ? " · Reconnect needed" : ""}
                 </p>
                 <div className="flex flex-wrap gap-2">
+                {!connection.properties.length && <a href="/api/social/meta/connect?business=1" target="_blank" rel="noopener noreferrer" onClick={beginConnection} className={socialButton}>Connect business Pages</a>}
                 <button type="button" className={socialButton} disabled={!!refreshingPages || !!removing} onClick={() => void refreshPages(connection)}>{refreshingPages === connection.id ? "Checking Pages…" : "Refresh Pages"}</button>
                 <Link href="https://www.facebook.com/settings?tab=business_tools" target="_blank" rel="noopener noreferrer" className={socialButton}>Edit Page access ↗</Link>
                 <button

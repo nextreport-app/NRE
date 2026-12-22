@@ -87,7 +87,7 @@ export default async function PrivacyPage() {
             With your permission, we read managed Page and linked Instagram
             professional-account metadata, captions, public content links and
             thumbnails, available insights, current follower totals and
-            aggregate audience breakdowns. Social connections are separate
+            aggregate audience breakdowns. Connecting business Pages additionally requests business_management to discover Pages owned by or shared through your business portfolios. NextReport uses this connection for read-only reporting and does not change your business assets. Social connections are separate
             from Meta Ads. We store encrypted access grants, private cached
             insights, observed follower/content counts and theme labels you
             assign to help you compare performance. We do not retrieve private

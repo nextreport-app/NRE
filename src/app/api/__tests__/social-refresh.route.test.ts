@@ -18,7 +18,7 @@ it("scopes refresh to the signed-in owner and never returns tokens",async()=>{
  expect(m.update.mock.calls[0][0].where).toMatchObject({userId:"owner",accessToken:"stored-encrypted-token"});expect(m.save).toHaveBeenCalledOnce();
 });
 it("does not mutate or erase saved Pages when discovery returns zero or a different user",async()=>{
- m.read.mockResolvedValueOnce({externalUserId:"123",pages:[]});expect((await POST(req())).status).toBe(422);expect(m.transaction).not.toHaveBeenCalled();
+ m.read.mockResolvedValueOnce({externalUserId:"123",scopes:["pages_show_list","pages_read_engagement"],pages:[]});expect((await POST(req())).status).toBe(422);expect(m.transaction).not.toHaveBeenCalled();
  m.read.mockResolvedValueOnce({externalUserId:"other",pages:[{id:"456"}]});expect((await POST(req())).status).toBe(409);expect(m.transaction).not.toHaveBeenCalled();
 });
 it("refuses stale writes after another device reconnects or disconnects",async()=>{
