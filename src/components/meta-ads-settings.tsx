@@ -7,6 +7,7 @@ type Profile = {
   name: string;
   connected: boolean;
   isDefault: boolean;
+  facebookId?: string;
 };
 type Account = { id: string; name: string; accountId?: string };
 export function MetaAdsSettings({
@@ -132,6 +133,7 @@ export function MetaAdsSettings({
                   <h3 className="break-words text-base font-semibold text-dash-ink">
                     {profile.name}
                   </h3>
+                  {profile.facebookId && !profile.name.includes("@") && <p className="mt-1 text-xs text-dash-ink-secondary">Facebook ID: {profile.facebookId} · Email not shared by Meta</p>}
                   <div className="mt-1.5 flex flex-wrap items-center gap-2">
                     <span
                       className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${profile.connected ? "nre-account-live border-emerald-500/25 text-emerald-400" : "border-dash-border text-dash-ink-secondary"}`}

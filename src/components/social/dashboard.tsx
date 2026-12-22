@@ -47,6 +47,7 @@ interface Connection {
   id: string;
   name: string;
   expired: boolean;
+  facebookId?: string;
   properties: Property[];
 }
 interface Properties {
@@ -61,6 +62,7 @@ const connectionErrors: Record<string, string> = {
   cancelled:
     "The Meta connection was cancelled. You can try again whenever you are ready.",
   missing_code: "Meta did not complete the connection. Please try again.",
+  no_pages: "Meta connected your profile but returned no accessible Pages. Reconnect, choose Edit access and select the Pages you manage. Ad-account access is separate from Page access.",
   connection_failed:
     "The social connection could not complete. Check your Page permissions and try again.",
 };
@@ -126,7 +128,9 @@ function SocialDashboardContent({
     [end, setEnd] = useState(savedView?.end ?? ""),
     [custom, setCustom] = useState(false),
     [revision, setRevision] = useState(0),
-    [removing, setRemoving] = useState("");
+    [removing, setRemoving] = useState(""),
+    [refreshingPages, setRefreshingPages] = useState(""),
+    [connectionNotice, setConnectionNotice] = useState("");
   usePerformancePeriodContext(
     period.start && period.end
       ? { days: "custom", start: period.start, end: period.end }
@@ -282,6 +286,19 @@ function SocialDashboardContent({
   const appliedPage = all.find((p) => p.id === appliedScope?.propertyId);
   const latestDate = socialRange({ days: 7 }).current.end;
   const earliestDate = shiftDay(latestDate, -88);
+  async function refreshPages(connection: Connection) {
+    setRefreshingPages(connection.id);
+    setConnectionNotice("");
+    setError("");
+    try {
+      const response=await fetch("/api/social/connections/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({connectionId:connection.id}),signal:AbortSignal.timeout(90000)});
+      const data=await response.json();
+      if (!response.ok) throw Error(data.error ?? "Page access could not refresh.");
+      setConnectionNotice(`${data.pages} Pages found. Choose a Page to view its insights.`);
+      refreshConnections();
+    } catch(error) { setError(error instanceof Error ? error.message : "Page access could not refresh."); }
+    finally {setRefreshingPages("");}
+  }
   async function disconnect(connection: Connection) {
     if (
       !window.confirm(
@@ -333,6 +350,7 @@ function SocialDashboardContent({
           Social connection saved. Choose a Page below to explore its insights.
         </p>
       )}
+      {connectionNotice && <p role="status" className="text-sm">{connectionNotice}</p>}
       {loading && (
         <p role="status" className="text-sm">
           Loading your social pages…
@@ -581,9 +599,13 @@ function SocialDashboardContent({
                 className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dash-border p-3"
               >
                 <p className="text-sm font-medium">
-                  {connection.name} · {connection.properties.length} Pages
+                  {connection.name} · {connection.properties.length ? `${connection.properties.length} Pages` : "No Page access"}
                   {connection.expired ? " · Reconnect needed" : ""}
+                  {connection.facebookId && !connection.name.includes("@") && <span className="mt-1 block text-xs text-dash-ink-secondary">Facebook ID: {connection.facebookId} · Meta has not shared an email address.</span>}
                 </p>
+                <div className="flex flex-wrap gap-2">
+                <button type="button" className={socialButton} disabled={!!refreshingPages || !!removing} onClick={() => void refreshPages(connection)}>{refreshingPages === connection.id ? "Checking Pages…" : "Refresh Pages"}</button>
+                <Link href="/api/social/meta/connect" target="_blank" rel="noopener noreferrer" onClick={beginConnection} className={socialButton}>Edit Page access ↗</Link>
                 <button
                   type="button"
                   className={socialButton}
@@ -592,6 +614,7 @@ function SocialDashboardContent({
                 >
                   {removing === connection.id ? "Disconnecting…" : "Disconnect"}
                 </button>
+                </div>
               </div>
             ))}
           </div>

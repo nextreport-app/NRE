@@ -26,7 +26,7 @@ afterEach(() => {
 
 describe("META_ADS_SCOPES", () => {
   it("requests read-only ads scopes, not ads_management", () => {
-    expect(META_ADS_SCOPES).toEqual(["ads_read"]);
+    expect(META_ADS_SCOPES).toEqual(["ads_read", "email"]);
     expect(META_ADS_SCOPES).not.toContain("ads_management");
   });
 });
@@ -50,7 +50,7 @@ describe("buildMetaConnectUrl", () => {
     expect(url.hostname).toBe("www.facebook.com");
     expect(url.searchParams.get("client_id")).toBe("app-123");
     expect(url.searchParams.get("redirect_uri")).toBe("https://nextreport.net/api/meta/callback");
-    expect(url.searchParams.get("scope")).toBe("ads_read");
+    expect(url.searchParams.get("scope")).toBe("ads_read,email");
     expect(url.searchParams.get("state")).toBe("state-abc");
   });
 });

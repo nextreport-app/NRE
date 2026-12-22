@@ -11,6 +11,7 @@ type Profile = {
   name: string;
   connected: boolean;
   isDefault: boolean;
+  facebookId?: string;
 };
 export function MetaProfileSelect({
   clientId,
@@ -153,7 +154,7 @@ export function MetaProfileSelect({
               value={profile.id}
               disabled={!profile.connected}
             >
-              {profile.name}
+              {profile.name}{!profile.name.includes("@") && profile.facebookId ? ` · ID ${profile.facebookId}` : ""}
               {profile.isDefault ? " · default" : ""}
               {profile.connected ? "" : " · reconnect needed"}
             </option>

@@ -15,7 +15,7 @@ export async function readPerformanceSession<T>(
   const version = (versions.get(key) ?? 0) + 1;
   versions.set(key, version);
   const request = (async () => {
-    const response = await fetch(url, { cache: "no-store" });
+    const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(45000) });
     const data = await response.json();
     if (!response.ok) throw Error(data.error ?? "Performance could not load.");
     if (owner && versions.get(key) === version) {

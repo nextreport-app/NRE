@@ -22,11 +22,14 @@ export function PerformanceWarmup({
   const cache = usePerformanceCache();
   const pathname = usePathname();
   useEffect(() => {
-    if (pathname === "/compass" || pathname?.startsWith("/compass/")) return;
-    void cache.once("dashboard-defaults", async () => {
+    // Warm only the active dashboard and client, never every account at sign-in.
+    if (!pathname?.startsWith("/performance/")) return;
+    const selectedId = new URLSearchParams(window.location.search).get("client");
+    const selected = clients.find(c => c.id === selectedId) ?? clients[0];
+    void cache.once(`dashboard-defaults:${pathname}:${selected?.id ?? "none"}`, async () => {
       await Promise.allSettled([
-        warmSocialPerformance(cache.owner, { days: 30 }),
-        preparePerformanceDefaults(cache.owner, clients),
+        ...(pathname === "/performance/social" ? [warmSocialPerformance(cache.owner, { days: 30 })] : []),
+        ...(pathname !== "/performance/social" && selected ? [preparePerformanceDefaults(cache.owner, [selected])] : []),
       ]);
     });
   }, [clients, cache, revision, pathname]);

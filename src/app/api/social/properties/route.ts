@@ -16,6 +16,7 @@ export async function GET() {
       select: {
         id: true,
         displayName: true,
+        externalUserId: true,
         tokenExpiresAt: true,
         updatedAt: true,
         properties: {
@@ -36,6 +37,7 @@ export async function GET() {
         connections: connections.map((connection) => ({
           id: connection.id,
           name: connection.displayName,
+          facebookId: connection.externalUserId,
           expired: connection.tokenExpiresAt.getTime() <= Date.now(),
           properties: connection.properties.map((property) => ({
             id: property.id,

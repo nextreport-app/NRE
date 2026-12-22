@@ -46,6 +46,7 @@ export function useSocialConnectionRefresh(
     const storage = (event: StorageEvent) => {
       if (event.key === key) receive(event.newValue);
     };
+    let lastFocusCheck = Date.now();
     const focus = () => {
       try {
         const token = localStorage.getItem(key);
@@ -55,7 +56,8 @@ export function useSocialConnectionRefresh(
         }
       } catch {}
       // Read-only recovery if cross-tab storage/channel messaging was blocked.
-      if (pendingUntil.current > Date.now()) {
+      if (pendingUntil.current > Date.now() || Date.now() - lastFocusCheck >= 30000) {
+        lastFocusCheck = Date.now();
         pendingUntil.current = 0;
         onRefresh();
       }

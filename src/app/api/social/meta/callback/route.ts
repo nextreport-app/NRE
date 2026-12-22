@@ -1,3 +1,4 @@
+import { saveSocialPages } from "@/lib/social/save-pages";
 import { oauthAppOrigin } from "@/lib/app-base-url";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
@@ -42,6 +43,7 @@ export async function GET(req: NextRequest) {
         oauthAppOrigin(req.url),
       ).toString(),
       grant = await completeSocialOAuth(code, redirectUri);
+    if (!grant.pages.length) return finish("social_error=no_pages");
     await prisma.$transaction(async (tx) => {
       const connection = await tx.socialConnection.upsert({
         where: {
@@ -65,37 +67,7 @@ export async function GET(req: NextRequest) {
           scopes: JSON.stringify(grant.scopes),
         },
       });
-      for (const page of grant.pages)
-        await tx.socialProperty.upsert({
-          where: {
-            connectionId_pageId: {
-              connectionId: connection.id,
-              pageId: page.id,
-            },
-          },
-          create: {
-            connectionId: connection.id,
-            pageId: page.id,
-            name: page.name,
-            category: page.category,
-            pageToken: encryptMetaToken(page.token),
-            instagramId: page.instagramId,
-            instagramUsername: page.instagramUsername,
-          },
-          update: {
-            name: page.name,
-            category: page.category,
-            pageToken: encryptMetaToken(page.token),
-            instagramId: page.instagramId,
-            instagramUsername: page.instagramUsername,
-          },
-        });
-      await tx.socialProperty.deleteMany({
-        where: {
-          connectionId: connection.id,
-          pageId: { notIn: grant.pages.map((page) => page.id) },
-        },
-      });
+      await saveSocialPages(tx, connection.id, grant.pages);
     });
     return finish("social_connected=1");
   } catch {

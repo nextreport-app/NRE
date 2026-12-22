@@ -37,10 +37,12 @@ export async function GET(req: Request) {
       name: string;
       connected: boolean;
       isDefault: boolean;
+      facebookId?: string;
     }> = [];
     if (owner.metaConnectedUserId)
       profiles.push({
         id: "default",
+        facebookId: owner.metaConnectedUserId,
         name: owner.metaConnectedName ?? "Default Facebook profile",
         connected: !!owner.metaAdsEnabled && !!owner.metaAccessToken,
         isDefault: true,
@@ -49,6 +51,7 @@ export async function GET(req: Request) {
       const values = metaProfileValues(profile.credentials);
       profiles.push({
         id: profile.id,
+        facebookId: profile.externalId,
         name:
           typeof values.metaConnectedName === "string"
             ? values.metaConnectedName

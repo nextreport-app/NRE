@@ -56,10 +56,11 @@ export async function socialFetch(
     readVersions.set(scope, version);
     if (readVersions.size > 200)
       readVersions.delete(readVersions.keys().next().value!);
-    const sharedOptions = { ...options };
-    delete sharedOptions.signal;
+    const sharedOptions = { ...options, signal: AbortSignal.timeout(45000) };
     request = (async () => {
-      const response = await fetch(url, sharedOptions);
+      let response: Response;
+      try { response = await fetch(url, sharedOptions); }
+      catch(error) { if (sharedOptions.signal.aborted) throw new Error("Social data took too long to respond. Please retry."); throw error; }
       if (
         response.ok &&
         generation === (generations.get(owner) ?? 0) &&
@@ -100,7 +101,7 @@ export async function warmSocialPerformance(
       c.properties ?? [],
   );
   const { forEachConcurrent } = await import("@/lib/for-each-concurrent");
-  await forEachConcurrent(pages, 2, async (page) => {
+  await forEachConcurrent(pages.slice(0,1), 1, async (page) => {
     for (const platform of page.hasInstagram
       ? ["facebook", "instagram"]
       : ["facebook"]) {

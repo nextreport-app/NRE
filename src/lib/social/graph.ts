@@ -53,7 +53,7 @@ export async function socialGraph(
   token?: string,
 ): Promise<Record<string, unknown>> {
   if (
-    !/^(?:me(?:\/accounts|\/permissions)?|oauth\/access_token|\d+(?:_\d+)?(?:\/(?:insights|published_posts|media|stories))?)$/.test(
+    !/^(?:me(?:\/accounts|\/permissions)?|debug_token|oauth\/access_token|\d+(?:_\d+)?(?:\/(?:insights|published_posts|media|stories))?)$/.test(
       path,
     )
   )

@@ -5,9 +5,12 @@ import {
   isEncryptedMetaToken,
 } from "../meta-token-storage";
 import { ServiceError } from "../service-error";
-import { socialApp, socialGraph, text } from "./graph";
+import { discoverTargetPages } from "./page-discovery";
+import { facebookIdentityLabel } from "../facebook-identity";
+import { socialApp, socialGraph, SocialGraphError, text } from "./graph";
 export const SOCIAL_STATE_COOKIE = "nre_social_oauth";
 export const SOCIAL_SCOPES = [
+  "email", // Optional profile identity; Page access does not depend on this grant.
   "pages_show_list",
   "pages_read_engagement",
   "read_insights",
@@ -89,9 +92,24 @@ export async function completeSocialOAuth(code: string, redirectUri: string) {
       "Meta did not return a lasting social access grant.",
       502,
     );
-  const token = long.access_token;
-  const profile = await socialGraph("me", { fields: "id,name" }, token),
-    permission = await socialGraph("me/permissions", {}, token);
+  const seconds =
+    typeof long.expires_in === "number" &&
+    Number.isFinite(long.expires_in) &&
+    long.expires_in > 0
+      ? Math.min(long.expires_in, 90 * 86400)
+      : 60 * 86400;
+  return {...await readSocialGrant(long.access_token), expiresAt: new Date(Date.now() + seconds * 1000)};
+}
+
+/** Read the current grant; shared by OAuth and an explicit owner-requested refresh. */
+export async function readSocialGrant(token: string) {
+  let profile;
+  try { profile = await socialGraph("me", {fields:"id,name,email"},token); }
+  catch(error) {
+    if (!(error instanceof SocialGraphError && ["permission","unsupported"].includes(error.kind))) throw error;
+    profile = await socialGraph("me", {fields:"id,name"},token);
+  }
+  const permission = await socialGraph("me/permissions", {}, token);
   if (typeof profile.id !== "string" || !/^\d+$/.test(profile.id))
     throw new ServiceError("Meta could not confirm this profile.", 502);
   const scopes = Array.isArray(permission.data)
@@ -170,6 +188,7 @@ export async function completeSocialOAuth(code: string, redirectUri: string) {
     after = paging.cursors.after;
     visited.add(after);
   } while (after);
+  if (!pages.length) pages.push(...await discoverTargetPages(token, profile.id));
   const { forEachConcurrent } = await import("../for-each-concurrent");
   if (
     scopes.includes("instagram_basic") &&
@@ -192,21 +211,13 @@ export async function completeSocialOAuth(code: string, redirectUri: string) {
         /* A missing Instagram grant must not discard a valid Facebook Page connection. */
       }
     });
-  const seconds =
-    typeof long.expires_in === "number" &&
-    Number.isFinite(long.expires_in) &&
-    long.expires_in > 0
-      ? Math.min(long.expires_in, 90 * 86400)
-      : 60 * 86400;
   return {
     externalUserId: profile.id,
-    name: text(profile.name, 300) || "Facebook profile",
-    token,
-    expiresAt: new Date(Date.now() + seconds * 1000),
-    scopes,
-    pages,
+    name: facebookIdentityLabel(profile),
+    token, scopes, pages,
   };
 }
+
 export function socialSignedUser(value: unknown): string | null {
   if (typeof value !== "string" || value.length > 20000) return null;
   try {

@@ -66,8 +66,8 @@ it("returns safe metadata for both profiles, never credentials", async () => {
   expect(JSON.parse(text)).toEqual({
     selectedId: "default",
     profiles: [
-      { id: "default", name: "Person A", connected: true, isDefault: true },
-      { id: "saved-b", name: "Person B", connected: true, isDefault: false },
+      { id: "default", name: "Person A", connected: true, isDefault: true, facebookId:"fb-a" },
+      { id: "saved-b", name: "Person B", connected: true, isDefault: false, facebookId:"fb-b" },
     ],
   });
   expect(text).not.toContain("private");

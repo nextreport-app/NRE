@@ -23,6 +23,6 @@ describe("Meta API public launch claims", () => {
     expect(PRICING_FAQS.map(item=>item.a).join(" ")).not.toMatch(/Meta.*launching soon/);
     expect(META_V1_PROMISE_BULLETS.join(" ")).not.toMatch(/Google Ads|TikTok/);
     expect(LAUNCHING_SOON_PLATFORMS_LABEL).not.toContain("Meta");
-    expect(META_ADS_SCOPES).toEqual(["ads_read"]);
+    expect(META_ADS_SCOPES).toEqual(["ads_read", "email"]);
   });
 });

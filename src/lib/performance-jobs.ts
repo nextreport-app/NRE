@@ -123,6 +123,7 @@ export async function loadPerformanceRange(
         `/api/clients/${encodeURIComponent(clientId)}/${endpoint}`,
         {
           method: "POST",
+          signal: AbortSignal.timeout(45000),
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(
             period.days === "custom"
@@ -226,6 +227,7 @@ export async function loadMetaBudget(owner: string, clientId: string) {
         return view;
       const response = await fetch(url, {
         method: "POST",
+        signal: AbortSignal.timeout(45000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "check" }),
       });

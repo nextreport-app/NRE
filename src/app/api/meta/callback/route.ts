@@ -1,3 +1,4 @@
+import { facebookIdentityLabel } from "@/lib/facebook-identity";
 import { oauthAppOrigin } from "@/lib/app-base-url";
 import { persistOAuthProvider, providerScopeCookie, providerOAuthReturn, providerOAuthContext } from "@/lib/client-provider-oauth";
 import { META_OAUTH_RETURN_COOKIE } from "@/lib/meta-oauth-return";
@@ -60,7 +61,7 @@ export async function GET(req: NextRequest) {
         metaAccessToken: encryptMetaToken(longLived.access_token),
         metaTokenExpiresAt: tokenExpiresAt,
         metaConnectedUserId: profile.id,
-        metaConnectedName: profile.name ?? null,
+        metaConnectedName: facebookIdentityLabel(profile),
     });
 
     return clearStateCookie(redirectToAccount(req, "?meta_ads_connected=1"));

@@ -16,7 +16,7 @@ import { splitIsoDateRangeIntoChunks } from "@/lib/nre/api-date-range";
 export { splitIsoDateRangeIntoChunks };
 
 /** Read-only scopes for performance reporting — no ads_management writes. */
-export const META_ADS_SCOPES = ["ads_read"] as const;
+export const META_ADS_SCOPES = ["ads_read", "email"] as const;
 
 export const META_OAUTH_STATE_COOKIE = "meta_ads_oauth_state";
 
@@ -108,19 +108,25 @@ export async function exchangeForLongLivedToken(shortLivedToken: string): Promis
 export interface MetaUserProfile {
   id: string;
   name?: string;
+  email?: string;
 }
 
 export async function fetchMetaUserProfile(accessToken: string): Promise<MetaUserProfile> {
   const url = new URL(`${metaGraphBase()}/me`);
-  url.searchParams.set("fields", "id,name");
+  url.searchParams.set("fields", "id,name,email");
   url.searchParams.set("access_token", accessToken);
 
-  const res = await fetchMetaGraph(url, accessToken);
-  const data = (await res.json()) as MetaUserProfile & { error?: { message: string } };
+  let res = await fetchMetaGraph(url, accessToken);
+  let data = (await res.json()) as MetaUserProfile & { error?: { message: string; code?: number } };
+  if (data.error && [10,100,200].includes(data.error.code ?? 0)) {
+    url.searchParams.set("fields","id,name");
+    res=await fetchMetaGraph(url,accessToken);
+    data=await res.json();
+  }
   if (!res.ok || data.error) {
     throw new Error(data.error?.message ?? `Failed to fetch Meta user profile (${res.status})`);
   }
-  return { id: data.id, name: data.name };
+  return { id: data.id, name: data.name, ...(typeof data.email === "string" ? {email:data.email} : {}) };
 }
 
 export interface MetaAdAccount {
