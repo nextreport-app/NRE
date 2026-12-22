@@ -27,7 +27,6 @@ export function ClientDeliveryProfileEditor({
     [loaded, setLoaded] = useState(false),
     [busy, setBusy] = useState(false),
     [version, setVersion] = useState<string | null>(null),
-    [exists, setExists] = useState(false),
     [to, setTo] = useState(""),
     [cc, setCc] = useState(""),
     [bcc, setBcc] = useState(""),
@@ -50,7 +49,6 @@ export function ClientDeliveryProfileEditor({
       const p = data.profile,
         s = p?.settings ?? emptyDeliverySettings;
       setVersion(p?.version ?? null);
-      setExists(!!p);
       setTo(s.to.join(", "));
       setCc(s.cc.join(", "));
       setBcc(s.bcc.join(", "));
@@ -90,16 +88,11 @@ export function ClientDeliveryProfileEditor({
         throw Error(data.error ?? "Could not save delivery settings.");
       const p = data.profile;
       setVersion(p.version);
-      setExists(true);
       setTo(p.settings.to.join(", "));
       setCc(p.settings.cc.join(", "));
       setBcc(p.settings.bcc.join(", "));
       setMessage(p.settings.message);
-      setNotice(
-        p.settings.to.length
-          ? "Delivery settings saved for future report emails."
-          : "Saved recipients cleared. New report emails will start with blank recipient fields.",
-      );
+      setNotice("Email defaults saved.");
     } catch (e) {
       setError(
         e instanceof Error ? e.message : "Could not save delivery settings.",
@@ -129,9 +122,7 @@ export function ClientDeliveryProfileEditor({
             <div>
               <h3 className="font-semibold">Report email defaults</h3>
               <p className="mt-1 text-sm text-dash-ink-secondary">
-                Save client recipients and a reusable message for new report
-                emails. You still review each email before sending. Queued
-                emails and scheduled drafts keep their approved settings.
+                Defaults for new report emails. Review before sending.
               </p>
             </div>
             {busy && !loaded && (
@@ -147,13 +138,6 @@ export function ClientDeliveryProfileEditor({
                   void save();
                 }}
               >
-                {!exists && (
-                  <p className="text-xs text-dash-ink-secondary">
-                    No client defaults saved yet. Report emails may currently
-                    suggest recipients from recent sends or a matching
-                    automation.
-                  </p>
-                )}
                 <label className="block text-sm font-medium">
                   To
                   <input
@@ -169,7 +153,9 @@ export function ClientDeliveryProfileEditor({
                     maxLength={1500}
                   />
                 </label>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <details open={!!cc || !!bcc || undefined} className="nre-email-copy-fields">
+                  <summary className="cursor-pointer text-sm font-medium">CC / BCC · optional</summary>
+                  <div className="mt-3 grid gap-4 sm:grid-cols-2">
                   <label className="block text-sm font-medium">
                     CC
                     <input
@@ -198,11 +184,10 @@ export function ClientDeliveryProfileEditor({
                       maxLength={1500}
                     />
                   </label>
-                </div>
+                  </div>
+                </details>
                 <p className="text-xs text-dash-ink-secondary">
-                  Up to five recipients across To, CC and BCC. Separate
-                  addresses with commas. Clearing all three fields stops older
-                  recipient suggestions from being reused.
+                  Up to 5 recipients total. Separate emails with commas.
                 </p>
                 <label className="block text-sm font-medium">
                   Default message · optional
@@ -217,10 +202,6 @@ export function ClientDeliveryProfileEditor({
                     maxLength={2000}
                     rows={4}
                   />
-                  <span className="mt-1 block text-xs font-normal text-dash-ink-secondary">
-                    Use a reusable note. Each email gets its own report subject
-                    and dates.
-                  </span>
                 </label>
                 <label className="flex items-start gap-2 text-sm">
                   <input
@@ -241,29 +222,6 @@ export function ClientDeliveryProfileEditor({
                   >
                     {busy ? "Saving…" : "Save email defaults"}
                   </button>
-                  <button
-                    type="button"
-                    className={button}
-                    disabled={busy}
-                    onClick={() => {
-                      setTo("");
-                      setCc("");
-                      setBcc("");
-                      setNotice(
-                        "Recipients cleared from this form. Save email defaults to apply the change.",
-                      );
-                    }}
-                  >
-                    Clear recipient fields
-                  </button>
-                  <button
-                    type="button"
-                    className={button}
-                    disabled={busy}
-                    onClick={() => void load()}
-                  >
-                    Reload saved settings
-                  </button>
                 </div>
               </form>
             )}
@@ -283,6 +241,7 @@ export function ClientDeliveryProfileEditor({
                     Retry loading
                   </button>
                 )}
+                {loaded && <button type="button" className={`${button} mt-2`} disabled={busy} onClick={()=>void load()}>Load latest defaults</button>}
               </div>
             )}
             {notice && (
@@ -291,14 +250,14 @@ export function ClientDeliveryProfileEditor({
               </p>
             )}
             <p className="text-xs text-dash-ink-secondary">
-              For automatic drafts, review recipients in{" "}
+              Automatic drafts:{" "}
               <Link
                 className="underline"
                 href={`/clients/${encodeURIComponent(clientId)}/schedules`}
               >
                 Automation settings
               </Link>
-              . Saving these defaults does not send an email.
+
             </p>
           </section>
         )}

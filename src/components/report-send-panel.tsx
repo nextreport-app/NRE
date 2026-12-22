@@ -179,7 +179,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
   const frozen = !!intent || busy;
   return (
     <section
-      className="w-full rounded-lg border border-dash-border bg-dash-card p-4"
+      className="nre-report-email-panel w-full rounded-lg border border-dash-border bg-dash-card p-4"
       aria-label="Report email"
     >
       {!open ? (

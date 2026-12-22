@@ -961,9 +961,9 @@ html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wiz
   transition:background-color .15s,border-color .15s,box-shadow .15s;
 }
 html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wizard .nre-wizard-generate-success .nre-success-next .nre-next-action-clients {
-  background:var(--nre-dash-card);
-  border-color:var(--nre-dash-border);
-  color:var(--nre-dash-ink);
+  background:#5b45c5;
+  border-color:#5b45c5;
+  color:#fff;
   box-shadow:none;
 }
 html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wizard .nre-wizard-generate-success .nre-success-next .nre-next-action:hover {
@@ -1074,11 +1074,11 @@ html[data-site-area="workspace"][data-site-theme] .nre-app-shell button.nre-repo
 html[data-site-area="workspace"][data-site-theme] .nre-app-shell button.nre-report-email-primary:disabled {cursor:not-allowed;}
 @media(prefers-reduced-motion:reduce) {.nre-template-picker-toggle svg {transition:none;}}
 
-html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wizard .nre-wizard-generate-success .nre-success-next .nre-next-action-clients:hover {background:var(--nre-dash-bg);border-color:#8ca9d1;color:var(--nre-dash-ink);box-shadow:none;}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wizard .nre-wizard-generate-success .nre-success-next .nre-next-action-clients:hover {background:#4934ad;border-color:#4934ad;color:#fff;box-shadow:none;}
 
-/* Primary report actions stay blue; Drive access and workspace navigation are secondary. */
-html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wizard[data-wizard-step] .nre-wizard-generate-success .nre-report-access-action.nre-report-drive-secondary {background:var(--nre-dash-card);border-color:var(--nre-dash-border);color:var(--nre-dash-ink);}
-html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wizard[data-wizard-step] .nre-wizard-generate-success .nre-report-access-action.nre-report-drive-secondary:hover {background:var(--nre-dash-bg);border-color:#8ca9d1;color:var(--nre-dash-ink);}
+/* Filled Drive actions match the report action palette. */
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wizard[data-wizard-step] .nre-wizard-generate-success .nre-report-access-action.nre-report-drive-secondary {background:#2265de;border-color:#2265de;color:#fff;}
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wizard[data-wizard-step] .nre-wizard-generate-success .nre-report-access-action.nre-report-drive-secondary:hover:not(:disabled) {background:#1754bb;border-color:#1754bb;color:#fff;}
 
 /* Compass: source evidence alongside a focused conversation. */
 .nre-compass {color:var(--nre-dash-ink);max-width:1160px;margin:auto;}
@@ -1094,3 +1094,8 @@ html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-wiz
 .nre-compass :is(p,h1,h2,h3) {overflow-wrap:anywhere;}
 
 .nre-compass-daily{margin:0 0 24px;padding:22px;border:1px solid var(--nre-dash-border);border-radius:16px;background:var(--nre-dash-card)}.nre-compass-daily-heading,.nre-compass-daily-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.nre-compass-daily-heading{justify-content:space-between}.nre-compass-daily-title{font-size:17px;font-weight:700;margin:0}.nre-compass-daily p{font-size:13px;line-height:1.6;margin:12px 0;color:var(--nre-dash-ink-secondary)}.nre-compass-daily-fields{display:grid;grid-template-columns:120px minmax(180px,1fr) minmax(180px,1fr);gap:14px;margin:16px 0}.nre-compass-daily label{display:grid;gap:7px;font-size:13px;font-weight:600}.nre-compass-daily :is(input,select){width:100%;min-width:0;padding:10px;border:1px solid var(--nre-dash-border);border-radius:8px;background:var(--nre-dash-bg);color:var(--nre-dash-ink)}.nre-compass-daily .nre-compass-daily-footnote{font-size:12px}.nre-compass-daily-actions button{padding:10px 16px}@media(max-width:680px){.nre-compass-daily-fields{grid-template-columns:1fr}.nre-compass-daily{padding:16px}}
+
+/* A quiet tint separates report delivery from export and sharing actions. */
+html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-email-panel {background:#eef4ff;border-color:#c6d7f2;}
+html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell .nre-report-email-panel {background:#17283f;border-color:#385474;}
+.nre-email-copy-fields summary{color:var(--nre-dash-ink-secondary);font-size:13px;}

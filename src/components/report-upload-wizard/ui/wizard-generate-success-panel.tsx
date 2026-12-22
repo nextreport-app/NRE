@@ -248,7 +248,7 @@ export function WizardGenerateSuccessPanel({
             </ReportDownloadLink>
             {hasGoogleDriveConnected ? (driveSaveUrl && !driveSaving ? (
               <a href={driveSaveUrl} target="_blank" rel="noopener noreferrer" className={`${secondaryExportClass} nre-report-access-action nre-report-drive-secondary`}>
-                <GoogleDriveIcon />
+                <GoogleDriveIcon monochrome />
                 Open in Drive
               </a>
             ) : <button type="button" onClick={handleSaveButtonClick} disabled={driveSaving} aria-busy={driveSaving || undefined} className={`${secondaryExportClass} nre-report-access-action nre-report-drive-secondary`}>

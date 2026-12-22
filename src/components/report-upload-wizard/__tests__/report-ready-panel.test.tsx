@@ -51,7 +51,10 @@ describe("concise generated-report panel",()=>{
     expect(html).toContain("Folder editor");expect(html).toContain("Save to Drive");
     expect(html).not.toContain("Connect Google Drive");
     const saved=renderToStaticMarkup(<WizardGenerateSuccessPanel {...props} hasGoogleDriveConnected driveSaveUrl="https://drive.google.com/file/d/example"/>);
-    expect(saved).toContain('Open in Drive');expect(saved).not.toContain('role="progressbar"');expect(saved).toContain('fill="currentColor"');expect(saved).not.toContain('fill="#4285F4"');
+    expect(saved).toContain('Open in Drive');expect(saved).not.toContain('role="progressbar"');
+    // Only the filled export action needs a monochrome icon; the Drive heading keeps its brand colours.
+    const driveAction=saved.match(/<a href="https:\/\/drive\.google\.com\/file\/d\/example"[^>]*>[\s\S]*?<\/a>/)?.[0]??"";
+    expect(driveAction).toContain('Open in Drive');expect(driveAction).toContain('fill="currentColor"');expect(driveAction).not.toContain('fill="#4285F4"');
     const saving=renderToStaticMarkup(<WizardGenerateSuccessPanel {...props} hasGoogleDriveConnected driveSaving/>);
     expect(saving).toContain('aria-label="Saving report to Drive"');expect(saving).toContain('aria-busy="true"');
   });
