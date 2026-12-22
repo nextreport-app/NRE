@@ -15,7 +15,7 @@ import { PRICING_FAQS } from "@/lib/pricing-faq";
 export const metadata: Metadata = pageMetadata({
   title: "Pricing — Agency Reporting Software",
   description:
-    "Plans for Meta Ads reporting, recurring reporting routines, dashboards and Content Coach. Choose 10, 50 or 100 client workspaces. 7-day free trial.",
+    "Plans for Meta Ads reporting, recurring reporting routines, Compass briefings and Content Coach. Choose 10, 50 or 100 client workspaces. 7-day free trial.",
   path: "/pricing",
 });
 
@@ -52,7 +52,7 @@ export default async function PricingPage() {
 
         <p className="mx-auto mt-4 max-w-2xl text-center text-sm leading-relaxed text-ink-secondary">
           Every paid plan includes branded Meta reports, Reporting Desk, scheduled drafts,
-          performance and budget monitoring, GA4 and Search Console dashboards, Facebook/Instagram Social Stats, and Content Coach in Beta.
+          Compass in Beta with optional daily owner briefings, performance and budget monitoring, GA4 and Search Console dashboards, Facebook/Instagram Social Stats, and Content Coach in Beta.
           Choose by client count, with the same core workflow on every plan.
         </p>
 
@@ -63,6 +63,7 @@ export default async function PricingPage() {
         <PricingComparisonTable />
 
         <p className="mx-auto mt-5 max-w-3xl text-center text-sm leading-relaxed text-ink-secondary">
+          Compass explains available Meta Ads, GA4 and Search Console data. Daily briefing emails are optional, go to your account email and can be paused anytime.
           Coach can draft ideas, save experiments and capture linked-post metrics during the review window.
           Owner email reminders are optional; publishing and final reviews stay in your hands.
           Social data depends on supported accounts, permissions and available Meta metrics.

@@ -127,7 +127,7 @@ export const ROOT_METADATA: Metadata = {
     template: `%s — ${SITE_NAME}`,
   },
   description:
-    "Branded Meta Ads reports, recurring reporting routines, performance dashboards and Facebook/Instagram Content Coach. Start a 7-day free trial.",
+    "Branded Meta Ads reports, reporting routines, Compass performance answers, optional daily briefings and Content Coach. Start a 7-day free trial.",
   keywords: [...DEFAULT_KEYWORDS],
   authors: [{ name: SITE_NAME, url: SITE_URL }],
   creator: SITE_NAME,
@@ -144,7 +144,7 @@ export const ROOT_METADATA: Metadata = {
     locale: "en_IN",
     title: `Automated Meta Ads Reports in 2 Minutes — ${SITE_NAME}`,
     description:
-      "Branded Meta Ads reports, recurring reporting routines, performance dashboards and Facebook/Instagram Content Coach. Start a 7-day free trial.",
+      "Branded Meta Ads reports, reporting routines, Compass performance answers, optional daily briefings and Content Coach. Start a 7-day free trial.",
     images: ogImages(),
   },
   twitter: {
@@ -241,7 +241,7 @@ export const HOME_JSON_LD = {
         },
       ],
       description:
-        "Create branded Meta Ads reports, organise recurring client reporting, monitor performance and use Content Coach for Facebook and Instagram. Share PowerPoint, Google Slides or browser links after review.",
+        "Create branded Meta Ads reports, organise recurring client reporting, understand performance with Compass, opt in to daily briefings and use Content Coach for Facebook and Instagram. Share PowerPoint, Google Slides or browser links after review.",
       featureList: [
         "Meta Ads CSV import (live)",
         "Meta Marketing API sync (live)",
@@ -259,6 +259,8 @@ export const HOME_JSON_LD = {
         "Preserved report copies within the retention policy",
         "Facebook Page and Instagram professional-account Social Stats",
         "Content Coach with saved experiments (Beta)",
+        "Compass evidence-backed performance briefings (Beta)",
+        "Optional daily Compass emails to the account owner",
         "Automatic linked-post metric capture and optional owner reminders",
       ],
     },

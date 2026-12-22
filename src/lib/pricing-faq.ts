@@ -10,7 +10,11 @@ export const PRICING_FAQS = [
   },
   {
     q: "What's the difference between Freelancer, Agency and Agency Plus?",
-    a: "All three plans include unlimited report generation subject to fair use and generation concurrency safeguards, Meta CSV upload and API sync, white-label options, Reporting Desk and recurring routines, reviewed email delivery, Meta performance and budget monitoring, GA4 and Search Console dashboards, Facebook/Instagram Social Stats, Content Coach in Beta, scheduled drafts and Slack/Zapier webhooks. Freelancer supports up to 10 client workspaces, Agency up to 50, and Agency Plus up to 100. All three are available through self-service checkout. Priority email support is included on Agency and Agency Plus. Contact us for more than 100 clients.",
+    a: "All three plans include unlimited report generation subject to fair use and generation concurrency safeguards, Meta CSV upload and API sync, white-label options, Reporting Desk and recurring routines, reviewed email delivery, Meta performance and budget monitoring, GA4 and Search Console dashboards, Compass in Beta with optional daily owner briefings, Facebook/Instagram Social Stats, Content Coach in Beta, scheduled drafts and Slack/Zapier webhooks. Freelancer supports up to 10 client workspaces, Agency up to 50, and Agency Plus up to 100. All three are available through self-service checkout. Priority email support is included on Agency and Agency Plus. Contact us for more than 100 clients.",
+  },
+  {
+    q: "What is Compass, and can I receive a daily briefing?",
+    a: "Compass is our performance assistant in Beta, included in every paid plan. Ask about improvements, concerns and next checks using available Meta Ads, GA4 and Search Console data, with supporting figures and source dates. Enable a daily briefing for each client, choose the time, timezone and a 7- or 30-day period, and receive it at your verified account email. Delivery is off by default and can be paused anytime. Eligible connected sources refresh when needed; missing or stale data is labelled. These emails go to you, not your clients. Compass does not change campaigns or verify revenue or profit.",
   },
   {
     q: "Do you charge my card automatically each month?",

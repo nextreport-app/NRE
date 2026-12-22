@@ -169,6 +169,7 @@ export const HOME_EN: HomeCopy = {
           "Email delivery, saved recipients & preserved copies",
           "Social Stats for Facebook & Instagram",
           "Content Coach (Beta): drafts, tests, capture & reminders",
+          "Compass (Beta) & optional daily owner briefings",
           "PowerPoint, Google Slides & live browser share",
           WHITE_LABEL_FEATURE,
           "Meta performance overview & budget warnings",

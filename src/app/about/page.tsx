@@ -12,7 +12,7 @@ import { AboutStoryDivider } from "@/components/about/about-story-divider";
 export const metadata: Metadata = pageMetadata({
   title: "About — Built for Agency Reporting",
   description:
-    "Meet NextReport: branded Meta reports, recurring reporting workflows, performance dashboards and Content Coach for agencies and freelancers.",
+    "Meet NextReport: branded Meta reports, recurring reporting workflows, Compass performance briefings and Content Coach for agencies and freelancers.",
   path: "/about",
 });
 
@@ -37,6 +37,8 @@ const STORY_SECTIONS: { heading: string; paragraphs: string[] }[] = [
     heading: "Know what to look at between reports",
     paragraphs: [
       "The Meta Ads dashboard helps you compare campaign results and costs. Performance signals highlight changes worth checking, and budget monitoring flags projected over- or underspend against the monthly budget you approve. You make campaign changes in Ads Manager; NextReport does not make them for you.",
+      "NextReport Compass, in Beta, helps you ask what changed, what is working and where to investigate across available Meta Ads, GA4 and Search Console data. Each answer keeps its supporting figures, dates and data limits visible.",
+      "You can also opt in to a daily Compass briefing for each client, delivered to your account email at your chosen local time and timezone. Connected sources refresh when needed, and you can pause delivery anytime. It keeps you informed without automatically emailing your clients or changing their campaigns.",
       "Social Stats brings supported Facebook Page and Instagram professional-account metrics into view. Explore posts, reels and available Stories, organise content by theme, and see what the available evidence can tell you.",
     ],
   },
@@ -60,7 +62,7 @@ const STORY_SECTIONS: { heading: string; paragraphs: string[] }[] = [
 const STATS = [
   "Meta Ads reporting + Facebook/Instagram Social Stats",
   "Recurring reporting and reviewed delivery",
-  "Content Coach · Beta",
+  "Compass briefings + Content Coach · Beta",
 ];
 
 export default async function AboutPage() {

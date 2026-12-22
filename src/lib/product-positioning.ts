@@ -14,7 +14,7 @@ export const SPECIALIST_TIME_SAVINGS_LINE =
   "Every automated report saves about 15–25 minutes of specialist time. At typical agency billing rates, that adds up to meaningful capacity each month — not just a shorter Friday.";
 
 export const PRODUCT_ELEVATOR_PITCH =
-  "NextReport helps agencies and freelancers create branded Meta reports, organise reporting dates, monitor performance and learn from Facebook and Instagram content with Content Coach. Review your work, then share PowerPoint, Slides or a browser link.";
+  "NextReport helps agencies and freelancers create branded Meta reports, organise reporting dates, understand performance with Compass and optional daily briefings, and plan content experiments with Content Coach. Review your work, then share PowerPoint, Slides or a browser link.";
 
 export const PRODUCT_DIFFERENTIATOR_LINE =
   "Connect Meta Ads or upload the export you already pull from Ads Manager; get the deck you would have built by hand — with AI summary — in minutes.";

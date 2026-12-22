@@ -20,7 +20,7 @@ import { META_LAUNCH_HERO_BADGE } from "@/lib/meta-launch-scope";
 export const metadata: Metadata = pageMetadata({
   title: "How It Works — Reporting, Dashboards & Content Coach",
   description:
-    "Create branded Meta reports, organise recurring reporting, monitor performance and try Content Coach for Facebook and Instagram content.",
+    "Create branded Meta reports, organise recurring reporting, ask Compass, receive optional daily briefings and try Content Coach for Facebook and Instagram content.",
   path: "/how-it-works",
 });
 
@@ -351,6 +351,16 @@ export default async function HowItWorksPage() {
             </div>
           </section>
           <section className="nre-guide-section"><p className="nre-guide-eyebrow">Website and organic search</p><h2>Understand traffic beyond your ads</h2><div className="nre-guide-grid mt-6"><article className="nre-guide-card"><h3>Google Analytics (GA4)</h3><p>Connect the client’s Google login, choose their GA4 property and compare website traffic, engagement and key events across periods.</p></article><article className="nre-guide-card"><h3>Google Search Console</h3><p>Choose the client’s verified site and review organic search clicks, impressions, queries and average position. These dashboards are independent of Google Ads.</p></article></div></section>
+          <section id="compass" className="nre-guide-section scroll-mt-8">
+            <p className="nre-guide-eyebrow">NextReport Compass · Beta</p>
+            <h2>Your marketing performance, explained</h2>
+            <p className="mt-3 text-sm leading-relaxed text-ink-secondary">Ask what improved, what needs attention and where to focus next. Compass turns available Meta Ads, GA4 and Search Console dashboard data into a plain-language briefing, with supporting figures, reporting dates and source freshness.</p>
+            <div className="nre-guide-grid mt-6">
+              <article className="nre-guide-card"><h3>Ask Compass</h3><p>Choose a client and compare the last 7 or 30 completed days. Explore recorded changes and practical next checks, then open the source dashboard to investigate. Saved decisions help you revisit earlier changes.</p></article>
+              <article className="nre-guide-card"><h3>Let the daily briefing come to you</h3><p>Enable a daily email for each client, choose a local time and timezone, and receive the briefing at your account email. Eligible connected sources refresh when needed. Delivery follows the background runner and may arrive after your selected time; pause it anytime.</p></article>
+            </div>
+            <p className="mt-4 text-sm leading-relaxed text-ink-secondary">Daily delivery is off until you enable it and does not email your clients. Missing or delayed data is labelled. Compass does not change campaigns, prove what caused a result or infer profit from marketing activity. Social and CRM data are not part of Compass yet.</p>
+          </section>
           <section id="social-stats" className="nre-guide-section scroll-mt-8">
             <p className="nre-guide-eyebrow">Facebook and Instagram</p>
             <h2>Understand the content behind the numbers</h2>

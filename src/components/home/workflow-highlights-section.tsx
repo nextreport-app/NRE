@@ -2,6 +2,14 @@ import Link from "next/link";
 
 const workflows = [
   {
+    name: "NextReport Compass · Beta",
+    title: "Know what changed and where to focus",
+    description: "Ask about your client’s marketing performance and get plain-language answers backed by available Meta Ads, GA4 and Search Console data.",
+    points: ["See improvements, concerns and practical next checks", "Check the figures, reporting dates and source freshness", "Get an optional daily briefing at your chosen local time", "Briefings go to your account email; pause them anytime"],
+    href: "/how-it-works#compass",
+    link: "Explore Compass and daily briefings",
+  },
+  {
     name: "Reporting Desk",
     title: "Know which report to send next",
     description: "Start with a clear list of clients to report to, instead of trying to remember when you last sent an update.",
@@ -35,9 +43,9 @@ export function WorkflowHighlightsSection() {
           Stay organised between client reports
         </h2>
         <p className="mx-auto mt-3 max-w-2xl text-center text-sm leading-relaxed text-ink-secondary sm:text-base">
-          Keep reporting dates, social content and the next test in view, so the work after sending a report is easier too.
+          Understand performance with Compass, keep reporting dates in view, and plan your next content test.
         </p>
-        <div className="mt-10 grid gap-5 lg:grid-cols-3">
+        <div className="mt-10 grid gap-5 lg:grid-cols-2">
           {workflows.map(workflow => (
             <article key={workflow.name} className="flex min-w-0 flex-col rounded-xl border border-navy-border bg-navy p-6">
               <p className="text-sm font-semibold text-accent-orange">{workflow.name}</p>
