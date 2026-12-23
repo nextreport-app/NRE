@@ -45,8 +45,9 @@ Standard Access is limited to the app roles/test context permitted by Meta.
 
 A separate configuration can be supplied using
 `SOCIAL_META_BUSINESS_LOGIN_CONFIG_ID`, leaving `SOCIAL_META_LOGIN_CONFIG_ID` in
-place for the normal connection. If unset, business login uses the existing
-configuration, which must allow the added permission. No app secret, user token or
+place for the normal connection. If unset, business login uses the saved NextReport configuration
+`1892970495387708`, which includes the business permission. The ordinary Page
+configuration remains unchanged. No app secret, user token or
 Page token should be pasted into the browser or shared in support messages.
 
 The encrypted OAuth state records the requested connection purpose. A business

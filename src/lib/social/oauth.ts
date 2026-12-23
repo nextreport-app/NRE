@@ -15,6 +15,8 @@ export const SOCIAL_SCOPES = [
   "instagram_basic",
   "instagram_manage_insights",
 ] as const;
+// Public Meta configuration identifier; deployments can override it below.
+export const DEFAULT_SOCIAL_BUSINESS_LOGIN_CONFIG_ID = "1892970495387708";
 export const SOCIAL_BUSINESS_SCOPES = [...SOCIAL_SCOPES, "business_management"] as const;
 export function socialOAuthStart(userId: string, redirectUri: string, businessAccess = false) {
   const { id } = socialApp(),
@@ -26,7 +28,9 @@ export function socialOAuthStart(userId: string, redirectUri: string, businessAc
   url.searchParams.set("scope", (businessAccess ? SOCIAL_BUSINESS_SCOPES : SOCIAL_SCOPES).join(","));
   url.searchParams.set("state", state);
   url.searchParams.set("auth_type", "rerequest");
-  const config = (businessAccess ? process.env.SOCIAL_META_BUSINESS_LOGIN_CONFIG_ID?.trim() : undefined) || process.env.SOCIAL_META_LOGIN_CONFIG_ID?.trim();
+  const config = businessAccess
+    ? process.env.SOCIAL_META_BUSINESS_LOGIN_CONFIG_ID?.trim() || DEFAULT_SOCIAL_BUSINESS_LOGIN_CONFIG_ID
+    : process.env.SOCIAL_META_LOGIN_CONFIG_ID?.trim();
   if (config) url.searchParams.set("config_id", config);
   return {
     url: url.toString(),

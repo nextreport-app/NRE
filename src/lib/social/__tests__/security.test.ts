@@ -135,3 +135,12 @@ it("requests business access only through the explicit business flow and binds t
  expect(url.searchParams.get("config_id")).toBe("business-config");
  expect(verifySocialState(business.cookie,url.searchParams.get("state"),"owner")).toEqual({businessAccess:true});
 });
+
+it("uses the saved NextReport business configuration without changing ordinary Page login",()=>{
+ vi.stubEnv("SOCIAL_META_BUSINESS_LOGIN_CONFIG_ID","");
+ vi.stubEnv("SOCIAL_META_LOGIN_CONFIG_ID","ordinary-page-config");
+ const business=new URL(socialOAuthStart("owner","https://app.test/callback",true).url);
+ expect(business.searchParams.get("config_id")).toBe("1892970495387708");
+ expect(business.searchParams.get("scope")).toContain("business_management");
+ expect(new URL(socialOAuthStart("owner","https://app.test/callback").url).searchParams.get("config_id")).toBe("ordinary-page-config");
+});
