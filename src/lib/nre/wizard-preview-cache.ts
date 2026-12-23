@@ -5,7 +5,8 @@
 
 import type { AiCopy } from "@/lib/pptx/fill-tags";
 import type { ReportData } from "./report-data";
-import type { WizardUploadSessionPayload } from "./wizard-upload-session";
+import type { WizardUploadSessionPayload, WizardSourceSession } from "./wizard-upload-session";
+export type { WizardSourceSession } from "./wizard-upload-session";
 import {
   deleteWizardUploadSessionBlob,
   readWizardUploadSessionBlob,
@@ -32,8 +33,12 @@ async function readSessionPayload(
   userId: string,
   clientId: string,
   sessionId: string,
+  sourceSession?: WizardSourceSession,
 ): Promise<WizardUploadSessionWithPreview | null> {
-  const raw = await readWizardUploadSessionBlob(userId, clientId, sessionId);
+  if (sourceSession) {
+    if (sourceSession.id !== sessionId) throw new Error("The loaded upload session does not match this request.");
+  }
+  const raw = sourceSession?.raw ?? await readWizardUploadSessionBlob(userId, clientId, sessionId);
   if (!raw) return null;
   try {
     const payload = JSON.parse(raw) as WizardUploadSessionWithPreview;
@@ -63,8 +68,9 @@ export async function saveWizardPreviewReportCache(input: {
   sessionId: string;
   fingerprint: string;
   reportData: ReportData;
+  sourceSession?: WizardSourceSession;
 }): Promise<void> {
-  const payload = await readSessionPayload(input.userId, input.clientId, input.sessionId);
+  const payload = await readSessionPayload(input.userId, input.clientId, input.sessionId, input.sourceSession);
   if (!payload) return;
   payload.previewCache = {
     fingerprint: input.fingerprint,
@@ -79,8 +85,9 @@ export async function loadWizardPreviewReportCache(
   clientId: string,
   sessionId: string,
   fingerprint: string,
+  sourceSession?: WizardSourceSession,
 ): Promise<{ reportData: ReportData; aiCopy?: Record<string, AiCopy> } | null> {
-  const payload = await readSessionPayload(userId, clientId, sessionId);
+  const payload = await readSessionPayload(userId, clientId, sessionId, sourceSession);
   const cache = payload?.previewCache;
   if (!cache || cache.fingerprint !== fingerprint) return null;
   return { reportData: cache.reportData, aiCopy: cache.aiCopy };

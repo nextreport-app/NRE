@@ -33,6 +33,26 @@ beforeEach(() => {
   vi.mocked(checkClientPerformance).mockResolvedValue({ version: 1 } as never);
 });
 describe("performance monitoring owner controls", () => {
+  it("saves comparison dates and completes the owned refresh in the same request", async () => {
+    vi.mocked(prisma.client.findUnique).mockResolvedValue({ id: "client", userId: "owner", metaAdAccountId: "123", timezone: "UTC", performanceMonitorEnabled: true } as never);
+    vi.mocked(checkClientPerformance).mockImplementation(async () => {
+      expect(prisma.client.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ performanceWindowDays: 30 }) }));
+      return { version: 1 } as never;
+    });
+    const response = await POST(request({ action: "comparison", days: 30, refresh: true }), params);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true, snapshot: { version: 1 } });
+    expect(checkClientPerformance).toHaveBeenCalledExactlyOnceWith("client", "owner");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+  it("can enable and load once, while a disabled monitor never fetches merely to save dates", async () => {
+    const response = await POST(request({ action: "settings", enabled: true, emailEnabled: false, refresh: true }), params);
+    expect(response.status).toBe(200);
+    expect(checkClientPerformance).toHaveBeenCalledExactlyOnceWith("client", "owner");
+    vi.mocked(checkClientPerformance).mockClear();
+    expect((await POST(request({ action: "comparison", days: 7, refresh: true }), params)).status).toBe(200);
+    expect(checkClientPerformance).not.toHaveBeenCalled();
+  });
   it("requires login for reads and writes", async () => {
     vi.mocked(auth).mockResolvedValue(null as never);
     expect((await GET()).status).toBe(401);

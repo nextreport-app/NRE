@@ -391,6 +391,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         sessionId: uploadSessionId,
         fingerprint,
         reportData: built.data,
+        sourceSession: resolved.data.sourceSession,
       });
 
     } catch (err) {

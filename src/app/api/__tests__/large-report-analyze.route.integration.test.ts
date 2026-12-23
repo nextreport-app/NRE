@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { gzipSync } from "node:zlib";
+import * as fileParser from "@/lib/nre/parse-file";
 
 vi.mock("@/lib/auth", () => ({
   auth: async () => ({ user: { id: "owner" } }),
@@ -40,6 +41,8 @@ import { POST } from "../clients/[id]/reports/analyze/route";
 
 describe("large multi-campaign Analyze request", () => {
   it("returns every campaign after bounded decompression and retains inactive rows in the session", async () => {
+    const headerReads = vi.spyOn(fileParser, "parseUploadedFileHeadersAndRows");
+    const mappedReads = vi.spyOn(fileParser, "parseUploadedFile");
     const names = Array.from({ length: 1024 }, (_, i) => `Campaign ${i}`);
     const csv =
       "Campaign name,Ad set name,Day,Amount spent (USD),Results,Reach,Impressions\n" +
@@ -73,6 +76,8 @@ describe("large multi-campaign Analyze request", () => {
     expect(saved).toHaveBeenCalledOnce();
     const session = saved.mock.calls[0][0] as unknown as { rows: unknown[] };
     expect(session.rows).toHaveLength(1026);
+    expect(headerReads.mock.calls.length + mappedReads.mock.calls.length).toBe(1);
+    headerReads.mockRestore(); mappedReads.mockRestore();
   }, 60000);
 });
 

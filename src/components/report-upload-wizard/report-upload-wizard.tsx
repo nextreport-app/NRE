@@ -16,6 +16,7 @@ import { StepIndicator } from "./ui/step-indicator";
 import { UploadSessionRecoveryBanner } from "./ui/upload-session-recovery-banner";
 import { WizardLeaveDialog } from "./ui/wizard-leave-dialog";
 import { WizardImportStep } from "./steps/import-step";
+import { preloadWizardStep } from "./preload-step";
 const WizardCampaignsStep = dynamic(() => import("./steps/campaigns-step").then(module => module.WizardCampaignsStep), { loading: LoadingStep });
 const WizardMetricsStep = dynamic(() => import("./steps/metrics-step").then(module => module.WizardMetricsStep), { loading: LoadingStep });
 const WizardGenerateStep = dynamic(() => import("./steps/generate-step").then(module => module.WizardGenerateStep), { loading: LoadingStep });
@@ -78,6 +79,12 @@ function ReportUploadWizardBody() {
   const { locale } = useSiteTheme();
   const copy = useWizardCopy();
   const wizardTopRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (w.analyzeStatus === "loading" || w.apiSyncStatus === "loading") preloadWizardStep(2);
+    if (w.metricsStatus === "loading") preloadWizardStep(3);
+    if (w.step === 3) preloadWizardStep(4);
+  }, [w.analyzeStatus, w.apiSyncStatus, w.metricsStatus, w.step]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });

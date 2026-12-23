@@ -1,5 +1,5 @@
 import { ServiceError } from "../service-error";
-import { forEachConcurrent } from "../for-each-concurrent";
+import { mapConcurrent } from "../concurrent-work";
 import { socialGraph, SocialGraphError } from "./graph";
 import {
   count,
@@ -181,34 +181,25 @@ export async function fetchSocialOverviewMetrics(
   current: SocialPeriod,
   previous: SocialPeriod,
 ): Promise<SocialMetric[]> {
-  const catalog = socialMetricCatalog(platform),
-    result: SocialMetric[] = new Array(catalog.length);
-  await forEachConcurrent(
-    catalog.map((spec, index) => ({ spec, index })),
-    3,
-    async ({ spec, index }) => {
-      const outcomes = await Promise.allSettled([
-        fetchSocialMetric(id, token, platform, spec, current),
-        fetchSocialMetric(id, token, platform, spec, previous),
-      ]);
-      if (
-        outcomes[0].status === "rejected" ||
-        outcomes[1].status === "rejected"
-      )
-        throw outcomes.find((value) => value.status === "rejected")!.reason;
-      result[index] = {
+  const catalog = socialMetricCatalog(platform);
+  const result = catalog.map<SocialMetric>(spec => ({
         key: spec.key,
         label: spec.label,
         definition: spec.definition,
-        current: outcomes[0].value,
-        previous: outcomes[1].value,
-      };
+        current: {}, previous: {},
+  }));
+  const tasks: Array<() => Promise<void>> = [];
+  const series = new Map<string, SocialValue["series"]>();
+  catalog.forEach((spec, index) => {
+    for (const [key, period] of [["current", current], ["previous", previous]] as const) {
+      tasks.push(async () => { result[index][key] = await fetchSocialMetric(id, token, platform, spec, period); });
+    }
       if (platform === "instagram" && spec.key === "views") {
         // Range totals and daily graphs are separate native requests; never sum unique reach.
         for (const [key, period] of [
           ["current", current],
           ["previous", previous],
-        ] as const)
+        ] as const) tasks.push(async () => {
           try {
             const raw = await socialGraph(
               `${id}/insights`,
@@ -226,8 +217,7 @@ export async function fetchSocialOverviewMetrics(
               { ...spec, metricType: undefined },
               period,
             );
-            if (parsed.all?.series.length && result[index][key].all)
-              result[index][key].all!.series = parsed.all.series;
+            if (parsed.all?.series.length) series.set(`${index}:${key}`, parsed.all.series);
           } catch (error) {
             if (error instanceof ServiceError && error.status === 503)
               throw error;
@@ -237,8 +227,16 @@ export async function fetchSocialOverviewMetrics(
             )
               throw error;
           }
+        });
       }
-    },
-  );
+  });
+  // The existing six-request ceiling applies to both totals and native daily series.
+  await mapConcurrent(tasks, 6, run => run());
+  result.forEach((metric, index) => {
+    for (const key of ["current", "previous"] as const) {
+      const daily = series.get(`${index}:${key}`);
+      if (daily && metric[key].all) metric[key].all!.series = daily;
+    }
+  });
   return result;
 }

@@ -1,5 +1,6 @@
 import { prisma } from "../prisma";
 import { ServiceError } from "../service-error";
+import { mapConcurrent } from "../concurrent-work";
 import {
   decryptMetaToken,
   encryptMetaToken,
@@ -200,15 +201,13 @@ export async function loadSocialOverview(
     update: { payload: JSON.stringify(data) },
   });
   const before = new Date(Date.now() - 90 * 86400000);
-  await prisma.socialSnapshot.deleteMany({
+  await Promise.all([prisma.socialSnapshot.deleteMany({
     where: { propertyId: property.id, updatedAt: { lt: before } },
-  });
-  await prisma.socialContentObservation.deleteMany({
+  }), prisma.socialContentObservation.deleteMany({
     where: { propertyId: property.id, observedAt: { lt: before } },
-  });
-  await prisma.socialAudienceObservation.deleteMany({
+  }), prisma.socialAudienceObservation.deleteMany({
     where: { propertyId: property.id, observedAt: { lt: before } },
-  });
+  })]);
   return data;
 }
 interface ContentCursor {
@@ -353,8 +352,8 @@ export async function loadSocialContent(
     },
   );
   await confirmSocialProperty(property);
-  for (const item of items)
-    await prisma.socialContentObservation.upsert({
+  await mapConcurrent(items, 4, item =>
+    prisma.socialContentObservation.upsert({
       where: {
         propertyId_platform_externalId: {
           propertyId: property.id,
@@ -379,7 +378,8 @@ export async function loadSocialContent(
         }),
         observedAt: new Date(item.observedAt),
       },
-    });
+    }),
+  );
   const next = list.after
     ? encryptMetaToken(
         JSON.stringify({

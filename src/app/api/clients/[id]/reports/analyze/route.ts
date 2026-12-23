@@ -41,7 +41,7 @@ import {
 } from "@/lib/validators/report-wizard";
 import { detectPlatform } from "@/lib/nre/google-columns";
 import { parseUploadedFileHeadersAndRows } from "@/lib/nre/parse-file";
-import { parseMtdCsvForAdPlatform } from "@/lib/nre/tiktok-columns";
+import { parseMtdRowsForAdPlatform } from "@/lib/nre/tiktok-columns";
 import { tryFetchMetaCustomConversionResultTypesForUser } from "@/lib/nre/meta-custom-conversion-catalog";
 import { hashUploadBuffer, saveWizardUploadSession } from "@/lib/nre/wizard-upload-session";
 
@@ -89,13 +89,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       );
     }
 
-    const { headers } = parseUploadedFileHeadersAndRows(mtdDailyBuffer, "MTD Daily CSV");
+    const source = parseUploadedFileHeadersAndRows(mtdDailyBuffer, "MTD Daily CSV");
+    const { headers } = source;
     const platformOverride = formData ? parseJsonFormField(formData, "platform", platformSchema) : undefined;
     const detectedPlatform = detectPlatform(headers);
     const platform = platformOverride ?? detectedPlatform;
     if (!isActiveReportPlatform(platform)) return NextResponse.json({ error: DEFERRED_LAUNCH_NOTICE, code: "REPORTING_COMING_SOON" }, { status: 503 });
 
-    let mtdParsed = parseMtdCsvForAdPlatform(mtdDailyBuffer, platform);
+    let mtdParsed = parseMtdRowsForAdPlatform(source, platform);
     const reportSelection=formData?parseJsonFormField(formData,"reportSelection",metaReportSelectionSchema):undefined;
     if(formData?.has("reportSelection")&&!reportSelection)return NextResponse.json({valid:false,errors:[{field:"reportSelection",message:"Choose a valid Breakdown or Creative report."}],warnings:[]});
     if(reportSelection&&platform!=="META")return NextResponse.json({valid:false,errors:[{field:"platform",message:"Breakdown and Creative reports are available for Meta."}],warnings:[]});

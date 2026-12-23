@@ -16,6 +16,14 @@ import type { MetaCampaignPeriodReachMaps } from "./campaign-period-reach-maps";
 
 export const WIZARD_UPLOAD_SESSION_VERSION = 1 as const;
 export const WIZARD_UPLOAD_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+const sourceText = Symbol("wizard-upload-source-text");
+export type WizardSourceSession = { id: string; raw: string };
+
+/** Keep the immutable source within this request, without serializing it or caching it across requests. */
+export function wizardUploadSource(sessionId: string, payload: WizardUploadSessionPayload): WizardSourceSession | undefined {
+  const raw = (payload as WizardUploadSessionPayload & { [sourceText]?: string })[sourceText];
+  return raw === undefined ? undefined : { id: sessionId, raw };
+}
 
 export interface WizardUploadSessionPayload {
   version: typeof WIZARD_UPLOAD_SESSION_VERSION;
@@ -125,6 +133,7 @@ export async function loadWizardUploadSession(
     await deleteWizardUploadSessionBlob(userId, clientId, sessionId).catch(() => {});
     return null;
   }
+  Object.defineProperty(payload, sourceText, { value: raw });
   return payload;
 }
 

@@ -1,3 +1,4 @@
+import { runConcurrent } from "../concurrent-work";
 import { customWebsitePeriods, type WebsiteRange } from "./range";
 import {
   runGa4Report,
@@ -176,7 +177,7 @@ export async function fetchWebsiteSnapshot(
     throw Error("GA4 channel report is too large to display completely.");
   }
   async function devices(): Promise<NonNullable<WebsiteSnapshot["devices"]>> {
-    // Sequential reports retain the five-request concurrency and ten-metric limits.
+    // Each task has at most one request active, retaining the five-request limit.
     const response = await request(
       periods.currentPeriod,
       WEBSITE_METRICS,
@@ -205,14 +206,6 @@ export async function fetchWebsiteSnapshot(
       }),
     ) as NonNullable<WebsiteSnapshot["devices"]>;
   }
-  const [current, previous, channelRows, trendResponse, deviceResponse] =
-    await Promise.all([
-      overview(periods.currentPeriod),
-      overview(periods.previousPeriod),
-      channels(periods.currentPeriod),
-      request(periods.currentPeriod, WEBSITE_METRICS, ["date"], 100),
-      devices(),
-    ]);
   // Separate two-metric overview requests keep every GA4 report below its ten-metric limit.
   async function extraSummary(range: typeof periods.currentPeriod) {
     const response = await request(range, WEBSITE_EXTRA_SUMMARY_METRICS);
@@ -231,24 +224,26 @@ export async function fetchWebsiteSnapshot(
     );
   }
   const [
+    current, previous, channelRows, trendResponse, deviceResponse,
     previousChannels,
     currentExtra,
     previousExtra,
     countryResponse,
     titleResponse,
-  ] = await Promise.all([
-    channels(periods.previousPeriod),
-    extraSummary(periods.currentPeriod),
-    extraSummary(periods.previousPeriod),
-    request(periods.currentPeriod, ["activeUsers"], ["country"], 10),
-    request(periods.currentPeriod, ["screenPageViews"], ["pageTitle"], 10),
+    dailyExtra,
+  ] = await runConcurrent(5, [
+    () => overview(periods.currentPeriod),
+    () => overview(periods.previousPeriod),
+    () => channels(periods.currentPeriod),
+    () => request(periods.currentPeriod, WEBSITE_METRICS, ["date"], 100),
+    () => devices(),
+    () => channels(periods.previousPeriod),
+    () => extraSummary(periods.currentPeriod),
+    () => extraSummary(periods.previousPeriod),
+    () => request(periods.currentPeriod, ["activeUsers"], ["country"], 10),
+    () => request(periods.currentPeriod, ["screenPageViews"], ["pageTitle"], 10),
+    () => request(periods.currentPeriod, WEBSITE_EXTRA_SUMMARY_METRICS, ["date"], 100),
   ]);
-  const dailyExtra = await request(
-    periods.currentPeriod,
-    WEBSITE_EXTRA_SUMMARY_METRICS,
-    ["date"],
-    100,
-  );
   const extraRows = ga4DashboardRows(
     dailyExtra,
     WEBSITE_EXTRA_SUMMARY_METRICS,

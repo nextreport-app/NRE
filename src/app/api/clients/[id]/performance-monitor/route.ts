@@ -16,13 +16,15 @@ const schema = z.discriminatedUnion("action", [
     days: z.union([z.literal(7), z.literal(15), z.literal(30)]),
     customStart: z.string().optional(),
     customEnd: z.string().optional(),
+    refresh: z.boolean().optional(),
   }),
-  z.object({ action: z.literal("targets"), rules: targetRulesSchema }),
+  z.object({ action: z.literal("targets"), rules: targetRulesSchema, refresh: z.boolean().optional() }),
   z.object({ action: z.literal("check") }),
   z.object({
     action: z.literal("settings"),
     enabled: z.boolean(),
     emailEnabled: z.boolean(),
+    refresh: z.boolean().optional(),
   }),
 ]);
 export async function POST(
@@ -40,6 +42,10 @@ export async function POST(
     const input = schema.safeParse(await req.json().catch(() => null));
     if (!input.success)
       throw new ServiceError("Choose valid monitoring settings.");
+    const savedResponse = async (refresh = false, enabled = client.performanceMonitorEnabled) => NextResponse.json(
+      { ok: true, ...(refresh && enabled ? { snapshot: await checkClientPerformance(id, session.user.id) } : {}) },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
     if (input.data.action === "comparison") {
       const settings = {
         performanceWindowDays: input.data.days,
@@ -62,7 +68,7 @@ export async function POST(
           performanceMonitorLeaseUntil: null,
         },
       });
-      return NextResponse.json({ ok: true });
+      return await savedResponse(input.data.refresh);
     }
     if (input.data.action === "targets") {
       if (!client.metaAdAccountId)
@@ -83,7 +89,7 @@ export async function POST(
           performanceMonitorLeaseUntil: null,
         },
       });
-      return NextResponse.json({ ok: true });
+      return await savedResponse(input.data.refresh);
     }
     if (input.data.action === "settings") {
       if (input.data.enabled && !client.metaAdAccountId)
@@ -97,7 +103,7 @@ export async function POST(
           performanceMonitorEmailEnabled: input.data.emailEnabled,
         },
       });
-      return NextResponse.json({ ok: true });
+      return await savedResponse(input.data.refresh, input.data.enabled);
     }
     return NextResponse.json(
       { snapshot: await checkClientPerformance(id, session.user.id) },

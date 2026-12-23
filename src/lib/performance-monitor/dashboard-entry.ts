@@ -25,30 +25,17 @@ export async function openMetaDashboard(
         client.comparison.customEnd === period.end
       : client.comparison.days === period.days &&
         !client.comparison.customStart;
-  if (!matches) {
-    const response = await fetch(
-      `/api/clients/${encodeURIComponent(client.id)}/performance-monitor`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "comparison",
-          days: period.days === "custom" ? 7 : period.days,
-          ...(period.days === "custom"
-            ? { customStart: period.start, customEnd: period.end }
-            : {}),
-        }),
-      },
-    );
-    if (!response.ok) throw Error("Could not set the performance dates.");
-  }
   if (!matches || refreshExisting) {
     const response = await fetch(
       `/api/clients/${encodeURIComponent(client.id)}/performance-monitor`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "check" }),
+        body: JSON.stringify(matches ? { action: "check" } : {
+          action: "comparison", refresh: true,
+          days: period.days === "custom" ? 7 : period.days,
+          ...(period.days === "custom" ? { customStart: period.start, customEnd: period.end } : {}),
+        }),
       },
     );
     const result = await response.json();

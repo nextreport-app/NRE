@@ -1,3 +1,4 @@
+import { mapConcurrent } from "../concurrent-work";
 import { createHash } from "node:crypto";
 import { prisma } from "../prisma";
 import { ServiceError } from "../service-error";
@@ -88,24 +89,16 @@ export async function fetchGscSnapshot(
     { range: periods.current, dimension: ["country"], limit: 10 },
     { range: periods.current, dimension: ["device"], limit: 10 },
   ];
-  const results: Awaited<ReturnType<typeof queryGsc>>[] = [];
-  for (let i = 0; i < specs.length; i += 3) {
-    const batch = await Promise.all(
-      specs
-        .slice(i, i + 3)
-        .map((s) =>
-          queryGsc(
+  const results = await mapConcurrent(specs, 3, (s) =>
+    queryGsc(
             token,
             site,
             s.range.startIso,
             s.range.endIso,
             s.dimension,
             s.limit,
-          ),
-        ),
-    );
-    results.push(...batch);
-  }
+    ),
+  );
   const normalized = (r: (typeof results)[number][number] | undefined) => ({
     clicks: r?.clicks ?? 0,
     impressions: r?.impressions ?? 0,

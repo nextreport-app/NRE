@@ -113,15 +113,50 @@ export function shouldSelectCommentaryAction(ctx: AiContext): boolean {
   return ctx.spendNum > 0 && (ctx.resultLabel === "REACH" ? available(ctx.reach) : hasResultCount(ctx) && ctx.resultsNum > 0);
 }
 
+function commentarySelectionInput(ctx: AiContext, platform: Platform) {
+  return {
+    platform,entity:entity(ctx),period:ctx.dateRange,objective:ctx.resultLabel,
+    facts:{spend:ctx.spend,results:ctx.results,costLabel:ctx.costLabel,cost:ctx.cpr,reach:ctx.reach,reachEstimated:ctx.reachEstimated??false,frequency:frequency(ctx),ctr:ctx.ctr},
+    actions:commentaryActions(ctx),
+  };
+}
+
 export function commentarySelectionPrompt(ctx: AiContext, platform: Platform): string {
   return "Select exactly one next-step action for a reporting-period observation. Return only JSON with one property: {\"action\":\"approved_action_id\"}. " +
     "Do not write a summary, numbers, performance judgments, causes or recommendations outside the approved choices. " +
     "The engine supplies the factual summary and observation. These are aggregates for one period, with no benchmark, prior-period comparison, CRM quality, form completion or creative evidence. " +
-    "Names are intentionally omitted; use the supplied objective, entity and facts only.\n" + JSON.stringify({
-      platform,entity:entity(ctx),period:ctx.dateRange,objective:ctx.resultLabel,
-      facts:{spend:ctx.spend,results:ctx.results,costLabel:ctx.costLabel,cost:ctx.cpr,reach:ctx.reach,reachEstimated:ctx.reachEstimated??false,frequency:frequency(ctx),ctr:ctx.ctr},
-      actions:commentaryActions(ctx),
-    });
+    "Names are intentionally omitted; use the supplied objective, entity and facts only.\n" + JSON.stringify(commentarySelectionInput(ctx, platform));
+}
+
+export function commentaryBatchSelectionPrompt(contexts: readonly AiContext[], platform: Platform): string {
+  return "Select one approved next-step action for each independent reporting-period observation. Return only JSON: {\"selections\":[{\"id\":\"0\",\"action\":\"approved_action_id\"}]}. " +
+    "Use exactly the supplied observation IDs and each observation's own approved choices. Never transfer facts or choices between observations. " +
+    "Do not write prose, numbers, causes, judgments or additional properties. The engine supplies every factual summary and observation. " +
+    "These are single-period aggregates without benchmarks, CRM quality, creative or form-completion evidence. Names are intentionally omitted.\n" +
+    JSON.stringify({ observations: contexts.map((ctx, index) => ({ id: String(index), ...commentarySelectionInput(ctx, platform) })) });
+}
+
+/** Reject ambiguous identities and validate every chosen action against its own observation. */
+export function selectedBatchCommentaryActions(raw: string, contexts: readonly AiContext[]): Map<number, string> {
+  const choices = new Map<number, string>();
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (!value || typeof value !== "object" || Array.isArray(value)) return choices;
+    const root = value as Record<string, unknown>;
+    if (Object.keys(root).length !== 1 || !Array.isArray(root.selections)) return choices;
+    const ids = new Map(contexts.map((_, index) => [String(index), index]));
+    const seen = new Set<string>();
+    for (const entry of root.selections) {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) return new Map();
+      const item = entry as Record<string, unknown>;
+      if (Object.keys(item).length !== 2 || typeof item.id !== "string" || typeof item.action !== "string" || !ids.has(item.id) || seen.has(item.id)) return new Map();
+      seen.add(item.id);
+      const index = ids.get(item.id)!;
+      const action = selectedCommentaryAction(JSON.stringify({ action: item.action }), contexts[index]);
+      if (action) choices.set(index, action);
+    }
+  } catch { return new Map(); }
+  return choices;
 }
 
 export function selectedCommentaryAction(raw: string, ctx: AiContext): string | undefined {

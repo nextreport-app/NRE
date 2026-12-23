@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { PERFORMANCE_DATA_EVENT, loadMetaBudget, loadMetaRange } from "@/lib/performance-jobs";
+import { PERFORMANCE_DATA_EVENT, loadMetaRange } from "@/lib/performance-jobs";
 
 import { usePerformanceCache } from "./performance-cache-provider";
 import { PerformanceEmptyState } from "./performance-empty-state";
@@ -143,14 +143,12 @@ export function AgencyOverview({
   async function enableAndLoad(client: OverviewRow, emailEnabled: boolean) {
     setActivationBusy(client.id);
     try {
-      if (
-        await action(client.id, "performance-monitor", {
+      await action(client.id, "performance-monitor", {
           action: "settings",
           enabled: true,
           emailEnabled,
-        })
-      )
-        await action(client.id, "performance-monitor", { action: "check" });
+          refresh: true,
+        });
     } finally {
       setActivationBusy(null);
     }
@@ -350,14 +348,7 @@ export function AgencyOverview({
                           setActivationBusy(c.id);
                           setError("");
                           try {
-                            // Reload only after the complete operation: the intermediate comparison
-                            // save invalidates the snapshot and must not unmount campaign selections.
-                            for (const payload of [
-                              body,
-                              ...(c.performanceEnabled
-                                ? [{ action: "check" }]
-                                : []),
-                            ]) {
+                            // Save the settings and refresh in one request; preserve campaign selections until it finishes.
                               const response = await fetch(
                                 `/api/clients/${encodeURIComponent(c.id)}/performance-monitor`,
                                 {
@@ -365,7 +356,7 @@ export function AgencyOverview({
                                   headers: {
                                     "Content-Type": "application/json",
                                   },
-                                  body: JSON.stringify(payload),
+                                  body: JSON.stringify({ ...body, refresh: c.performanceEnabled }),
                                 },
                               );
                               const result = await response.json();
@@ -375,10 +366,6 @@ export function AgencyOverview({
                                     result.snapshot?.error ??
                                     "Performance could not load.",
                                 );
-                            }
-                            await loadMetaBudget(cache.owner, c.id).catch(
-                              () => {},
-                            );
                             await load();
                             return true;
                           } catch (error) {

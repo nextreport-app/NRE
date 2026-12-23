@@ -5,7 +5,7 @@
  */
 
 import { readRowsWithAutoMap, type NreRow } from "@/lib/nre/columns";
-import { parseUploadedFile, parseUploadedFileHeadersAndRows } from "@/lib/nre/parse-file";
+import { parseUploadedFileHeadersAndRows } from "@/lib/nre/parse-file";
 import { normalizeGoogleCsvHeaders, type Platform } from "@/lib/nre/google-columns";
 import { normalizeTikTokResultTypeCell, TIKTOK_CSV_HEADER_ALIASES } from "@/lib/nre/tiktok-objective-dictionary";
 
@@ -40,19 +40,23 @@ function applyGoogleReachFallback(rows: NreRow[]): void {
 
 /** Parses MTD CSV for Meta, TikTok, or Google — non-Meta platforms normalize headers to Meta shape first. */
 export function parseMtdCsvForAdPlatform(buffer: Buffer, platform: Platform) {
+  return parseMtdRowsForAdPlatform(parseUploadedFileHeadersAndRows(buffer, "MTD Daily CSV"), platform);
+}
+
+/** Reuse the decoded source used for platform detection, including workbook uploads. */
+export function parseMtdRowsForAdPlatform(source: { headers: string[]; dataRows: string[][] }, platform: Platform) {
+  const { headers, dataRows } = source;
   if (platform === "TIKTOK") {
-    const { headers, dataRows } = parseUploadedFileHeadersAndRows(buffer, "MTD Daily CSV");
     const normalizedHeaders = normalizeTikTokCsvHeaders(headers);
     const normalizedRows = normalizeTikTokCsvRowValues(normalizedHeaders, dataRows);
     const { colMap, rows } = readRowsWithAutoMap(normalizedHeaders, normalizedRows);
     return { colMap, rows, headers: normalizedHeaders };
   }
   if (platform === "GOOGLE") {
-    const { headers, dataRows } = parseUploadedFileHeadersAndRows(buffer, "MTD Daily CSV");
     const normalizedHeaders = normalizeGoogleCsvHeaders(headers);
     const { colMap, rows } = readRowsWithAutoMap(normalizedHeaders, dataRows);
     applyGoogleReachFallback(rows);
     return { colMap, rows, headers: normalizedHeaders };
   }
-  return parseUploadedFile(buffer, "MTD Daily CSV");
+  return { ...readRowsWithAutoMap(headers, dataRows), headers };
 }

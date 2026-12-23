@@ -3,10 +3,10 @@ import { assertReportComplexity } from "@/lib/report-complexity";
 import type { AiContext, ReportData } from "../nre/report-data";
 import type { AiCopy } from "../pptx/fill-tags";
 import { slideAiKey } from "../pptx/slide-keys";
-import { callAI, type AiKeys } from "./client";
+import { AI_UNAVAILABLE_TEXT, callAI, type AiKeys } from "./client";
 import {
   buildReportCommentary, cachedCommentaryAction, commentarySelectionPrompt,
-  selectedCommentaryAction, shouldSelectCommentaryAction,
+  selectedCommentaryAction, shouldSelectCommentaryAction, commentaryBatchSelectionPrompt, selectedBatchCommentaryActions,
 } from "./report-commentary";
 
 function contextForSlide(slide: ReportData["campaignSlides"][number] | ReportData["adSetSlides"][number]): AiContext {
@@ -24,18 +24,27 @@ export function revalidateCachedInsights(data: ReportData, copy: ReadonlyMap<str
 
 export async function generateInsights(data: ReportData, keys: AiKeys): Promise<Map<string,AiCopy>> {
   assertReportComplexity(data);
-  const results=new Map<string,AiCopy>();
-  await forEachConcurrent([...data.campaignSlides,...data.adSetSlides],2,async slide => {
-    const ctx=contextForSlide(slide);
-    let actionId: string | undefined;
-    if (shouldSelectCommentaryAction(ctx) && (keys.anthropicApiKey || keys.groqApiKey || keys.geminiApiKey)) {
+  const slides = [...data.campaignSlides,...data.adSetSlides];
+  const eligible = slides.filter(slide => shouldSelectCommentaryAction(contextForSlide(slide)));
+  const choices = new Map<string, string>();
+  const batches = Array.from({ length: Math.ceil(eligible.length / 8) }, (_, index) => eligible.slice(index * 8, index * 8 + 8));
+  let unavailable = false;
+  if (keys.anthropicApiKey || keys.groqApiKey || keys.geminiApiKey) {
+    await forEachConcurrent(batches, 2, async batch => {
+      if (unavailable) return;
+      const contexts = batch.map(contextForSlide);
       try {
-        actionId=selectedCommentaryAction(await callAI(commentarySelectionPrompt(ctx,data.platform),keys),ctx);
+        const raw = await callAI(batch.length === 1 ? commentarySelectionPrompt(contexts[0], data.platform) : commentaryBatchSelectionPrompt(contexts, data.platform), keys);
+        if (raw === AI_UNAVAILABLE_TEXT) { unavailable = true; return; }
+        const actions = batch.length === 1
+          ? new Map([[0, selectedCommentaryAction(raw, contexts[0])]])
+          : selectedBatchCommentaryActions(raw, contexts);
+        actions.forEach((action, index) => { if (action) choices.set(slideAiKey(batch[index]), action); });
       } catch {
-        // An unavailable provider must not prevent generation of truthful report copy.
+        // Stop repeatedly contacting unavailable providers; factual copy remains available for every slide.
+        unavailable = true;
       }
-    }
-    results.set(slideAiKey(slide),buildReportCommentary(ctx,data.platform,actionId));
-  });
-  return results;
+    });
+  }
+  return new Map(slides.map(slide => [slideAiKey(slide), buildReportCommentary(contextForSlide(slide), data.platform, choices.get(slideAiKey(slide)))]));
 }

@@ -77,6 +77,9 @@ jobs:
       - name: Check recurring reporting tasks and send safeguards
         run: npx vitest run src/lib/report-archives/__tests__ src/lib/reporting-automation/__tests__ src/lib/client-delivery-profile/__tests__ src/lib/reporting-routines/__tests__ src/lib/report-delivery/__tests__ src/lib/report-reminders/__tests__ src/lib/reporting-desk/__tests__ src/lib/report-schedules/__tests__ src/components/__tests__/reporting-desk.test.tsx src/components/__tests__/reports-workflow.test.tsx src/lib/__tests__/report-workflow.test.ts
 
+      - name: Check wizard and dashboard action performance contracts
+        run: npx vitest run src/lib/__tests__/concurrent-work.test.ts src/lib/__tests__/performance-jobs.test.ts src/lib/ai/__tests__/generate-insights.test.ts src/lib/nre/__tests__/wizard-preview-cache.test.ts src/lib/website-dashboard/__tests__/fetch.test.ts src/lib/search-console/__tests__/service.test.ts src/lib/social/__tests__/insights.test.ts src/lib/social/__tests__/service.test.ts src/lib/performance-monitor/__tests__/dashboard-entry.test.ts
+
       - name: Check the explicit Hostinger migration boundary
         run: python3 -m unittest discover -s scripts/deploy/tests -p 'test_*migration.py'
 

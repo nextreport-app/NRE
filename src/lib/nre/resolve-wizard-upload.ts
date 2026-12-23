@@ -1,4 +1,5 @@
 import { metaReportSelectionSchema } from "./meta-report-content/selection";
+import type { WizardSourceSession } from "./wizard-preview-cache";
 /**
  * Shared MTD CSV resolution for wizard routes — file upload or cached session.
  */
@@ -6,11 +7,12 @@ import { metaReportSelectionSchema } from "./meta-report-content/selection";
 import { fileFromFormData } from "@/lib/http-file";
 import { detectPlatform, type Platform } from "./google-columns";
 import { parseUploadedFileHeadersAndRows } from "./parse-file";
-import { parseMtdCsvForAdPlatform } from "./tiktok-columns";
+import { parseMtdCsvForAdPlatform, parseMtdRowsForAdPlatform } from "./tiktok-columns";
 import { validateMtdDailyCsv } from "./validate";
 import {
   hashUploadBuffer,
   loadWizardUploadSession,
+  wizardUploadSource,
   type WizardParsedMtd,
 } from "./wizard-upload-session";
 import {
@@ -27,6 +29,7 @@ export interface WizardUploadContext {
 
 export interface ResolvedWizardMtd {
   parsed: WizardParsedMtd;
+  sourceSession?: WizardSourceSession;
   uploadSessionId?: string;
   fromCache: boolean;
   /** Present when the request included a fresh file upload (analyze save path). */
@@ -137,6 +140,7 @@ export async function resolveWizardMtdFromFormData(
           reportSelection: session.reportSelection,
         },
         uploadSessionId,
+        sourceSession: wizardUploadSource(uploadSessionId, session),
         fromCache: true,
         fileHash: session.fileHash,
         metaCampaignPeriodReach: session.metaCampaignPeriodReach,
@@ -162,17 +166,18 @@ export async function resolveWizardMtdFromFormData(
     };
   }
 
-  const { headers } = parseUploadedFileHeadersAndRows(
+  const source = parseUploadedFileHeadersAndRows(
     mtdDailyBuffer,
     "MTD Daily CSV",
   );
+  const { headers } = source;
   const platformOverride = parseJsonFormField(
     formData,
     "platform",
     platformSchema,
   );
   const platform: Platform = platformOverride ?? detectPlatform(headers);
-  const mtdParsed = parseMtdCsvForAdPlatform(mtdDailyBuffer, platform);
+  const mtdParsed = parseMtdRowsForAdPlatform(source, platform);
   const validation = validateMtdDailyCsv(
     mtdParsed.colMap,
     mtdParsed.rows,

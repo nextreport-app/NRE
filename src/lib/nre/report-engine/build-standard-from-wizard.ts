@@ -1,3 +1,4 @@
+import type { WizardSourceSession } from "../wizard-preview-cache";
 import { resolveClientUser } from "@/lib/client-provider-connections";
 import {buildMetaContentPresentation} from "../meta-report-content/data";
 import {metaContentRanges,standaloneMetaRange} from "../meta-report-content/range";
@@ -73,6 +74,7 @@ export async function resolveStandardReportForGenerate(
     userId: string;
     uploadSessionId?: string;
     fileHash?: string;
+    sourceSession?: WizardSourceSession;
   },
 ): Promise<ResolveStandardReportForGenerateResult> {
   const fileHash = input.fileHash ?? "";
@@ -88,6 +90,7 @@ export async function resolveStandardReportForGenerate(
       input.client.id,
       input.uploadSessionId,
       fingerprint,
+      input.sourceSession,
     );
     if (cached) {
       return {

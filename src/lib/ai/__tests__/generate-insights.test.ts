@@ -9,11 +9,11 @@ import { slideAiKey } from "../../pptx/slide-keys";
 import type { AiContext, ReportData } from "../../nre/report-data";
 import {
   buildReportCommentary, commentaryActions, commentarySelectionPrompt,
-  selectedCommentaryAction, shouldSelectCommentaryAction,
+  selectedCommentaryAction, shouldSelectCommentaryAction, selectedBatchCommentaryActions,
 } from "../report-commentary";
 import { countSentenceEndings } from "../prompts";
 
-vi.mock("../client", () => ({callAI:vi.fn().mockResolvedValue('{"action":"compare_periods"}')}));
+vi.mock("../client", () => ({callAI:vi.fn(), AI_UNAVAILABLE_TEXT: "[AI unavailable — check API keys]"}));
 beforeEach(()=>{vi.mocked(callAI).mockReset().mockResolvedValue('{"action":"compare_periods"}');});
 
 function makeReportData(
@@ -220,9 +220,9 @@ describe("campaign commentary contract",()=>{
 });
 
 describe("AI action selection and cache boundary",()=>{
-  it("makes one action-selection call per active slide and scopes ad sets from their actual slide kind",async()=>{
+  it("batches action selection and scopes ad sets from their actual slide kind",async()=>{
     const data=makeReportData();const copy=await generateInsights(data,{anthropicApiKey:"test"});
-    expect(copy.size).toBe(2);expect(callAI).toHaveBeenCalledTimes(2);
+    expect(copy.size).toBe(2);expect(callAI).toHaveBeenCalledTimes(1);
     expect(copy.get(slideAiKey(data.campaignSlides[0]))!.summary).toMatch(/^This campaign/);
     expect(copy.get(slideAiKey(data.adSetSlides[0]))!.summary).toMatch(/^This ad set/);
     expect(vi.mocked(callAI).mock.calls.every(([p])=>p.includes("Return only JSON"))).toBe(true);
@@ -230,7 +230,7 @@ describe("AI action selection and cache boundary",()=>{
 
   it("lets AI select a useful approved action but never supply the published prose",async()=>{
     const data=makeReportData({resultLabel:"META FORM LEADS"});
-    vi.mocked(callAI).mockResolvedValue('{"action":"review_lead_quality"}');
+    vi.mocked(callAI).mockResolvedValue('{"selections":[{"id":"0","action":"review_lead_quality"},{"id":"1","action":"review_lead_quality"}]}');
     const copy=await generateInsights(data,{anthropicApiKey:"test"});
     expect(copy.get(slideAiKey(data.campaignSlides[0]))!.insights).toContain("Review lead quality in your CRM");
     expect(copy.get(slideAiKey(data.campaignSlides[0]))!.summary).not.toContain("quality");
@@ -340,4 +340,48 @@ it("explains zero website leads without implying missing cost data",()=>{
  expect(copy.insights).toContain("cannot be calculated with zero website leads");
  expect(copy.summary+copy.insights).not.toContain("unavailable");
  expect(copy.insights).toContain("Review landing-page visits and form submissions");
+});
+
+it("selects 20 slides in three bounded calls, without exposing entity names or accepting provider prose", async () => {
+  const data = makeReportData();
+  data.campaignSlides = Array.from({ length: 19 }, (_, index) => ({ ...data.campaignSlides[0], campaignName: `Private client campaign ${index}`, ai: { ...data.campaignSlides[0].ai, ctx: `Private entity ${index}` } }));
+  let active = 0, peak = 0;
+  vi.mocked(callAI).mockImplementation(async prompt => {
+    active++; peak = Math.max(peak, active);
+    try {
+      await Promise.resolve();
+      const input = JSON.parse(prompt.slice(prompt.lastIndexOf('\n') + 1));
+      expect(prompt).not.toContain("Private client");
+      expect(prompt).not.toContain("Private entity");
+      expect(input.observations.length).toBeLessThanOrEqual(8);
+      return JSON.stringify({ selections: input.observations.map((item: { id: string }) => ({ id: item.id, action: "compare_periods" })) });
+    } finally { active--; }
+  });
+  const result = await generateInsights(data, { anthropicApiKey: "mock-only" });
+  expect(result.size).toBe(20);
+  expect(callAI).toHaveBeenCalledTimes(3);
+  expect(peak).toBeLessThanOrEqual(2);
+  for (const value of result.values()) expect(value.summary).not.toContain("Private");
+});
+
+it("rejects duplicate and unknown batch identities and checks each action against that slide's objective", () => {
+  const lead = context({ resultLabel: "META FORM LEADS" }), purchase = context({ resultLabel: "PURCHASES" });
+  const selected = selectedBatchCommentaryActions(JSON.stringify({ selections: [{ id: "0", action: "review_lead_quality" }, { id: "1", action: "review_lead_quality" }] }), [lead, purchase]);
+  expect(selected.get(0)).toBe("review_lead_quality");
+  expect(selected.has(1)).toBe(false);
+  for (const selections of [
+    [{ id: "0", action: "review_form" }, { id: "0", action: "review_form" }],
+    [{ id: "0", action: "review_form" }, { id: "9", action: "review_form" }],
+    [{ id: "0", action: "review_form", summary: "Invented sales" }],
+  ]) expect(selectedBatchCommentaryActions(JSON.stringify({ selections }), [lead, purchase]).size).toBe(0);
+});
+
+it("does not repeatedly wait on unavailable AI providers for the rest of a large report", async () => {
+  const data = makeReportData();
+  data.campaignSlides = Array.from({ length: 19 }, (_, index) => ({ ...data.campaignSlides[0], campaignName: `Campaign ${index}` }));
+  vi.mocked(callAI).mockResolvedValue("[AI unavailable — check API keys]");
+  const result = await generateInsights(data, { anthropicApiKey: "mock-only" });
+  expect(callAI).toHaveBeenCalledTimes(2);
+  expect(result.size).toBe(20);
+  for (const value of result.values()) expect(value.summary + value.insights).not.toContain("AI unavailable");
 });

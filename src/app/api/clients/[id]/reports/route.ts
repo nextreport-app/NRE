@@ -484,6 +484,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     userId: session.user.id,
     uploadSessionId,
     fileHash,
+    sourceSession: resolved.data.sourceSession,
   });
   if ("error" in result) {
     return NextResponse.json({ error: result.error }, { status: 400 });

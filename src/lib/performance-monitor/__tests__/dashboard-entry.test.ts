@@ -64,8 +64,7 @@ it("starts a selected saved 30-day dashboard with seven days before loading its 
   vi.stubGlobal("fetch", post);
   await openMetaDashboard("selected", { days: 7 }, read);
   expect(post.mock.calls.map((c) => JSON.parse(String(c[1].body)))).toEqual([
-    { action: "comparison", days: 7 },
-    { action: "check" },
+    { action: "comparison", days: 7, refresh: true },
   ]);
   expect(read).toHaveBeenLastCalledWith(true);
 });

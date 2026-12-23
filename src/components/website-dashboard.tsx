@@ -309,7 +309,7 @@ function WebsiteDashboardView({
         force,
       );
       if (!current()) return;
-      const updated = await load(force);
+      const updated = await load();
       if (!current() || !updated) return;
       setApplied(requested);
       if (

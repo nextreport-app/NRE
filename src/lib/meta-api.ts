@@ -1,5 +1,6 @@
 import {META_LEAD_SCOPES} from "./meta-leads/config";
 import { forEachConcurrent } from "./for-each-concurrent";
+import { mapConcurrent } from "./concurrent-work";
 /**
  * Meta Marketing API client — read-only OAuth + Graph API helpers.
  *
@@ -213,17 +214,7 @@ async function fetchMetaAdSetReportingConfig(accessToken: string, id: string, in
 export async function fetchMetaAdSetReportingConfigs(accessToken: string, ids: string[], includeAttribution = false, includeScope = false): Promise<MetaAdSetReportingConfig[]> {
   const unique = [...new Set(ids)];
   if (unique.some(id => !/^\d+$/.test(id))) throw new ServiceError("Meta returned an invalid ad set ID.", 422);
-  const configs: MetaAdSetReportingConfig[] = [];
-  for (let offset = 0; offset < unique.length; offset += 4) {
-    const group = unique.slice(offset, offset + 4);
-    // Wait for every request in this group before retrying or starting another group.
-    const results = await Promise.allSettled(group.map(id => fetchMetaAdSetReportingConfig(accessToken, id, includeAttribution, includeScope)));
-    for (const result of results) {
-      if (result.status === "rejected") throw result.reason;
-      configs.push(result.value);
-    }
-  }
-  return configs;
+  return mapConcurrent(unique, 4, id => fetchMetaAdSetReportingConfig(accessToken, id, includeAttribution, includeScope));
 }
 
 export interface MetaInsightAction {
