@@ -1,8 +1,10 @@
+import { countryCodeToCurrency } from "@/lib/currency";
+import { visitorCountryCodeFromHeaders } from "@/lib/visitor-geo";
 import { enforceRateLimit } from "@/lib/usage-rate-limit";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { apiErrorResponse } from "@/lib/api-error";
-import { getRazorpayPlanId, isBillingInterval, isPlanId, isPricingCurrency } from "@/lib/razorpay";
+import { getRazorpayPlanId, isBillingInterval, isPlanId } from "@/lib/razorpay";
 import { createRazorpaySubscription, isRazorpaySubscriptionsConfigured } from "@/lib/razorpay-subscriptions";
 
 export async function POST(req: Request) {
@@ -25,7 +27,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid plan" }, { status: 400 });
   }
 
-  const currency = isPricingCurrency(body?.currency) ? body.currency : "INR";
+  const currency = countryCodeToCurrency(visitorCountryCodeFromHeaders(req.headers));
+  if (body?.currency != null && body.currency !== currency) return NextResponse.json(
+    { error: "Pricing currency changed for your location. Reload Pricing before starting checkout." },
+    { status: 409 },
+  );
   const interval = isBillingInterval(body?.interval) ? body.interval : "monthly";
   if (!getRazorpayPlanId(planId, currency, interval)) return NextResponse.json({ error: "Recurring checkout is unavailable for this option. Use a one-time payment.", useOrders: true }, { status: 503 });
   const email = session.user.email;

@@ -3,6 +3,7 @@ import type { Platform } from "./google-columns";
 import type { ReportBrandingSettings } from "@/lib/report-branding";
 
 export interface ShareComparisonReportData extends ComparisonReportData {
+  reportTheme?: "DARK" | "LIGHT";
   version: 1;
   kind: "comparison";
   platform: Platform;

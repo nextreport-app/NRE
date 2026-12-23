@@ -1,3 +1,4 @@
+import { reportThemeFromData } from "@/lib/report-theme";
 import {ReportDownloadLink} from "@/components/report-download-link";
 import {MetaContentReportView} from "@/components/meta-content-report-view";
 import { formatClientTimestamp, formatStoredDateText } from "@/lib/client-date-format";
@@ -327,8 +328,8 @@ function VisualSpendDonut({
         style={{ background: `conic-gradient(${gradient})` }}
       >
         <div
-          className="flex h-[122px] w-[122px] items-center justify-center rounded-full text-center text-[18px] font-bold text-[#f1f5f9]"
-          style={{ backgroundColor: "#191c24" }}
+          className="flex h-[122px] w-[122px] items-center justify-center rounded-full text-center text-[18px] font-bold text-ink"
+          style={{ backgroundColor: "var(--color-navy)" }}
         >
           <div><span className="block">{centerLabel}</span><span className="mt-1 block text-[9px] font-medium tracking-wide text-[#94a3b8]">TOTAL SPEND</span></div>
         </div>
@@ -421,7 +422,7 @@ export function ShareMtdOverviewSlide({ chart }: { chart: ShareChartData }) {
 
         <div
           className="mt-5 flex flex-col justify-center rounded-lg border border-navy-border p-4 sm:p-5"
-          style={{ backgroundColor: "#191c24" }}
+          style={{ backgroundColor: "var(--color-navy)" }}
         >
           {splitPanel ? (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.15fr)_auto_minmax(0,1.2fr)] lg:items-stretch">
@@ -768,12 +769,13 @@ export function ShareReportView({
   return (
     <div
       id={isPrint ? "share-report-print" : "share-report-page"}
+      data-report-theme={reportThemeFromData(data)}
       className={isPrint ? "nre-client-report bg-navy" : isPreview ? "nre-client-report" : "nre-client-report min-h-screen"}
       style={
         isPrint
           ? {
               fontFamily: "var(--font-inter), sans-serif",
-              backgroundColor: "#0d1b2e",
+              backgroundColor: "var(--color-navy)",
               backgroundImage: "radial-gradient(circle, #1e3a5f 1px, transparent 1px)",
               backgroundSize: "32px 32px",
             }
@@ -812,7 +814,7 @@ export function ShareReportView({
             <div className="flex min-h-0 flex-col items-center justify-center px-1 text-center">
               <div
                 className="inline-flex max-w-full items-center gap-2 rounded-full"
-                style={{ backgroundColor: "#292d37", border: "1px solid #383e4c", padding: "3px 10px" }}
+                style={{ backgroundColor: "var(--color-navy-panel)", border: "1px solid var(--color-navy-border)", padding: "3px 10px" }}
               >
                 <span
                   className="h-1.5 w-1.5 shrink-0 rounded-full sm:h-2 sm:w-2"
@@ -909,7 +911,7 @@ export function ShareReportView({
 
         {showCombinedTotal && visibleData.reportType === "DAY_BREAKDOWN" && dailyPages.map((page, index) => <section key={`daily-table-${index}`} className={slideClass}><SlideCard>
           <h2 className="mb-4 text-[22px] font-bold text-ink">Daily Performance Overview · {index + 1} of {dailyPages.length}{page.columnPages > 1 ? ` · Metrics ${page.columnPage}/${page.columnPages}` : ""}</h2>
-          <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr>{page.grid[0].map((label, column) => <th key={column} className="p-3 text-left">{label}</th>)}</tr></thead><tbody>{page.grid.slice(1).map((row, rowIndex) => <tr key={rowIndex}>{row.map((value, column) => <td key={column} className="border-t border-ink/10 p-3">{value}</td>)}</tr>)}</tbody></table></div>
+          <div className="overflow-x-auto"><table className="w-full text-sm text-ink"><thead><tr>{page.grid[0].map((label, column) => <th key={column} className="p-3 text-left">{label}</th>)}</tr></thead><tbody>{page.grid.slice(1).map((row, rowIndex) => <tr key={rowIndex}>{row.map((value, column) => <td key={column} className="border-t border-ink/10 p-3">{value}</td>)}</tr>)}</tbody></table></div>
         </SlideCard></section>)}
 
         {showCombinedTotal && visibleData.reportType !== "DAY_BREAKDOWN" && (
@@ -948,10 +950,10 @@ export function ShareReportView({
       {!isPrint && !isPreview && (brandingDisplay.footerPrimary || brandingDisplay.showGeneratedDate) && (
       <footer style={{ textAlign: "center", padding: "32px 24px", borderTop: "1px solid #1e3a5f", marginTop: "40px" }}>
         {brandingDisplay.footerPrimary ? (
-          <div style={{ color: "#94a3b8", fontSize: "13px" }}>{brandingDisplay.footerPrimary}</div>
+          <div style={{ color: "var(--color-ink-muted)", fontSize: "13px" }}>{brandingDisplay.footerPrimary}</div>
         ) : null}
         {brandingDisplay.showGeneratedDate ? (
-          <div style={{ color: "#64748b", fontSize: "12px", marginTop: brandingDisplay.footerPrimary ? "4px" : 0 }}>
+          <div style={{ color: "var(--color-ink-muted)", fontSize: "12px", marginTop: brandingDisplay.footerPrimary ? "4px" : 0 }}>
             Generated on {generatedDate}
           </div>
         ) : null}

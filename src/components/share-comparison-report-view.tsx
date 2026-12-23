@@ -1,4 +1,5 @@
 "use client";
+import { reportThemeFromData } from "@/lib/report-theme";
 import { ClientNarrativeView } from "./client-narrative-view";
 import { ReportDownloadLink } from "@/components/report-download-link";
 import { formatClientTimestamp } from "@/lib/client-date-format";
@@ -131,10 +132,11 @@ export function ShareComparisonReportView({
   return (
     <div
       id={isPrint ? "share-report-print" : "share-report-page"}
+      data-report-theme={reportThemeFromData(data)}
       className={isPrint ? "nre-client-report bg-navy" : "nre-client-report min-h-screen"}
       style={{
         fontFamily: "var(--font-inter), sans-serif",
-        backgroundColor: isPrint ? "#0d1b2e" : undefined,
+        backgroundColor: isPrint ? "var(--color-navy)" : undefined,
         backgroundImage: isPrint ? "radial-gradient(circle, #1e3a5f 1px, transparent 1px)" : undefined,
         backgroundSize: "32px 32px",
       }}
@@ -162,7 +164,7 @@ export function ShareComparisonReportView({
         <section className="mb-8 break-inside-avoid rounded-xl border border-navy-border bg-navy-panel px-4 py-6 text-center sm:px-8 sm:py-9">
           <div
             className="mx-auto inline-flex items-center gap-2 rounded-full"
-            style={{ backgroundColor: "#292d37", border: "1px solid #383e4c", padding: "3px 10px" }}
+            style={{ backgroundColor: "var(--color-navy-panel)", border: "1px solid var(--color-navy-border)", padding: "3px 10px" }}
           >
             <span className="text-[11px] font-semibold uppercase text-[#94a3b8] sm:text-[13px]" style={{ letterSpacing: "0.08em" }}>
               {sharePlatformBadge(data.platform).label} · COMPARISON
@@ -214,10 +216,10 @@ export function ShareComparisonReportView({
       {!isPrint && (brandingDisplay.footerPrimary || brandingDisplay.showGeneratedDate) ? (
         <footer style={{ textAlign: "center", padding: "32px 24px", borderTop: "1px solid #1e3a5f", marginTop: "40px" }}>
           {brandingDisplay.footerPrimary ? (
-            <div style={{ color: "#94a3b8", fontSize: "13px" }}>{brandingDisplay.footerPrimary}</div>
+            <div style={{ color: "var(--color-ink-muted)", fontSize: "13px" }}>{brandingDisplay.footerPrimary}</div>
           ) : null}
           {brandingDisplay.showGeneratedDate ? (
-            <div style={{ color: "#64748b", fontSize: "12px", marginTop: brandingDisplay.footerPrimary ? "4px" : 0 }}>
+            <div style={{ color: "var(--color-ink-muted)", fontSize: "12px", marginTop: brandingDisplay.footerPrimary ? "4px" : 0 }}>
               Generated on {generatedDate}
             </div>
           ) : null}

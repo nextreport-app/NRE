@@ -623,7 +623,7 @@ export async function renderWebsitePptx(input: RenderWebsitePptxInput): Promise<
 
   const slides: SlideToInsert[] = [
     {
-      xml: buildWebsiteCoverSlideXml(template.cover, data, { agencyName, accountName }),
+      xml: buildWebsiteCoverSlideXml(template.cover, data, { agencyName, accountName, isLightTemplate }),
       rels: template.cover.rels,
     },
     {

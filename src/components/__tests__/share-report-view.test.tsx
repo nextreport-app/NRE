@@ -15,6 +15,13 @@ function fixture() {
 }
 
 describe("browser report presentation", () => {
+  it.each(["LIGHT", "DARK"] as const)("keeps the saved %s appearance independently of the viewer", reportTheme => {
+    const data = { ...fixture(), reportTheme };
+    const html = renderToStaticMarkup(<ShareReportView data={data} />);
+    expect(html).toContain(`data-report-theme="${reportTheme.toLowerCase()}"`);
+    expect(data.reportTheme).toBe(reportTheme);
+  });
+
   it("cleans saved mixed-objective chart copy while preserving source figures and the stored report", () => {
     const data = fixture();
     const model = data.chart!.visualSlide!;

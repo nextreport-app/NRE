@@ -14,3 +14,5 @@ it("uses a matching browser zone in multi-zone countries, without letting an unr
 it("uses neutral defaults when location is unknown instead of assuming India",()=>{
  expect(clientLocaleDefaults(null)).toMatchObject({currency:"USD",timezone:"UTC"});
 });
+
+it("recognizes browser IANA aliases without accepting an unrelated country timezone",()=>{expect(clientLocaleDefaults(" US ","US/Pacific").timezone).toBe("America/Los_Angeles");expect(clientLocaleDefaults("CA","Canada/Pacific").timezone).toBe("America/Vancouver");expect(clientLocaleDefaults("US","Europe/London").timezone).toBe("America/New_York");});

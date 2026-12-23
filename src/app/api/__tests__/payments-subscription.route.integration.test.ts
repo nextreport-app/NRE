@@ -44,6 +44,18 @@ describe("POST /api/payments/create-subscription", () => {
     expect(res.status).toBe(401);
   });
 
+  it.each([["US", "INR"], ["IN", "USD"]])("rejects %s/%s mismatches before creating a subscription", async (country, currency) => {
+    mockRouteAuth(auth).mockResolvedValue(mockSession("user_1", "pay@example.com"));
+    vi.mocked(isRazorpaySubscriptionsConfigured).mockReturnValue(true);
+    const res = await createSubscription(new Request("http://localhost/api/payments/create-subscription", {
+      method: "POST",
+      headers: { "cf-ipcountry": country },
+      body: JSON.stringify({ planId: "starter", currency }),
+    }));
+    expect(res.status).toBe(409);
+    expect(createRazorpaySubscription).not.toHaveBeenCalled();
+  });
+
   it("returns 503 with useOrders when subscriptions are not configured", async () => {
     mockRouteAuth(auth).mockResolvedValue(mockSession("user_1"));
     vi.mocked(isRazorpaySubscriptionsConfigured).mockReturnValue(false);
@@ -51,7 +63,7 @@ describe("POST /api/payments/create-subscription", () => {
     const res = await createSubscription(
       new Request("http://localhost/api/payments/create-subscription", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "cf-ipcountry": "IN" },
         body: JSON.stringify({ planId: "starter", currency: "INR", interval: "monthly" }),
       }),
     );
@@ -67,7 +79,7 @@ describe("POST /api/payments/create-subscription", () => {
     mockRouteAuth(auth).mockResolvedValue(mockSession("user_1", "pay@example.com"));
     vi.mocked(isRazorpaySubscriptionsConfigured).mockReturnValue(true);
     vi.mocked(createRazorpaySubscription).mockResolvedValue({ subscriptionId: "sub_plus", planId: "agency_plus", currency, interval });
-    const res = await createSubscription(new Request("http://localhost/api/payments/create-subscription", { method: "POST", body: JSON.stringify({ planId: "agency_plus", currency, interval }) }));
+    const res = await createSubscription(new Request("http://localhost/api/payments/create-subscription", { method: "POST", headers: {"cf-ipcountry": currency === "INR" ? "IN" : "US"}, body: JSON.stringify({ planId: "agency_plus", currency, interval }) }));
     expect(res.status).toBe(200);
     expect(createRazorpaySubscription).toHaveBeenCalledWith(expect.objectContaining({ planId: "agency_plus", currency, interval }));
   });
@@ -85,7 +97,7 @@ describe("POST /api/payments/create-subscription", () => {
     const res = await createSubscription(
       new Request("http://localhost/api/payments/create-subscription", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "cf-ipcountry": "IN" },
         body: JSON.stringify({ planId: "starter", currency: "INR", interval: "monthly" }),
       }),
     );

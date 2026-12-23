@@ -163,7 +163,7 @@ export async function processReportGeneration(reportId: string): Promise<void> {
 
       await completeReportGeneration({
         where: { id: reportId },
-        data: { status: "COMPLETE", filePath, summaryJson: JSON.stringify(shareData), jobPayload: null },
+        data: { status: "COMPLETE", filePath, summaryJson: JSON.stringify({ ...shareData, reportTheme: renderVariant }), jobPayload: null },
       });
 
       await dispatchReportNotifications({
@@ -211,7 +211,7 @@ export async function processReportGeneration(reportId: string): Promise<void> {
           status: "COMPLETE",
           filePath,
           shareToken,
-          summaryJson: JSON.stringify(shareData),
+          summaryJson: JSON.stringify({ ...shareData, reportTheme: renderVariant }),
           jobPayload: null,
         },
       });
@@ -274,7 +274,7 @@ export async function processReportGeneration(reportId: string): Promise<void> {
 
       await completeReportGeneration({
         where: { id: reportId },
-        data: { status: "COMPLETE", filePath, summaryJson: JSON.stringify(shareWithArchive), jobPayload: null },
+        data: { status: "COMPLETE", filePath, summaryJson: JSON.stringify({ ...shareWithArchive, reportTheme: renderVariant }), jobPayload: null },
       });
 
       await dispatchReportNotifications({
@@ -331,7 +331,7 @@ export async function processReportGeneration(reportId: string): Promise<void> {
 
       await completeReportGeneration({
         where: { id: reportId },
-        data: { status: "COMPLETE", filePath, summaryJson: JSON.stringify(shareWithArchive), jobPayload: null },
+        data: { status: "COMPLETE", filePath, summaryJson: JSON.stringify({ ...shareWithArchive, reportTheme: renderVariant }), jobPayload: null },
       });
 
       await dispatchReportNotifications({
@@ -405,7 +405,7 @@ export async function processReportGeneration(reportId: string): Promise<void> {
 
     await completeReportGeneration({
       where: { id: reportId },
-      data: { status: "COMPLETE", filePath, summaryJson: JSON.stringify(shareWithArchive), jobPayload: null },
+      data: { status: "COMPLETE", filePath, summaryJson: JSON.stringify({ ...shareWithArchive, reportTheme: renderVariant }), jobPayload: null },
     });
 
     await dispatchReportNotifications({

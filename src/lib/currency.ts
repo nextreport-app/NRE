@@ -1,8 +1,6 @@
 /**
- * Pricing-currency detection for /pricing — pure mapping logic, kept
- * separate from the client component that calls ipapi.co so the "which
- * currency does this country get" rule is unit-testable without a real
- * network call or a browser DOM.
+ * Regional billing currency shared by Pricing and checkout. Current request
+ * country is authoritative; legacy browser cache helpers remain for compatibility.
  */
 
 export type PricingCurrency = "INR" | "USD";
@@ -84,23 +82,18 @@ export function writePricingCurrencyPreference(
   }
 }
 
-/** Best initial currency for client render — preference, cached geo, edge country, else USD. */
+/** Current edge country is authoritative. Old browser preferences and geo caches are ignored. */
 export function resolveInitialPricingCurrency(
-  storage: Pick<Storage, "getItem"> = globalThis.localStorage,
+  _storage?: Pick<Storage, "getItem">,
   visitorCountryFromServer?: string | null,
 ): PricingCurrency {
-  const pref = readPricingCurrencyPreference(storage);
-  if (pref) return pref;
-  if (visitorCountryFromServer) return countryCodeToCurrency(visitorCountryFromServer);
-  const cached = readCachedCountry(storage);
-  if (cached) return countryCodeToCurrency(cached.countryCode);
-  return "USD";
+  return countryCodeToCurrency(visitorCountryFromServer);
 }
 
 export const IPAPI_URL = "https://ipapi.co/json/";
 export const IPAPI_TIMEOUT_MS = 5000;
 
-/** Detect country code via ipapi.co (browser-only). Caches result for pricing geo. */
+/** Legacy browser geo helper. Pricing now uses the edge country supplied by the server. */
 export async function detectCountryCode(signal?: AbortSignal): Promise<string | null> {
   const cached = readCachedCountry();
   if (cached) return cached.countryCode;

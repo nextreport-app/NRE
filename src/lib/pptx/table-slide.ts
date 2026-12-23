@@ -30,6 +30,7 @@
  */
 
 import { escapeXmlText } from "./ooxml";
+import { fitFontSizePt } from "./text-fit";
 
 const EXPECTED_ROWS = 3;
 /** The template's own physical column count — the grid can ask for more (grown) or fewer (hidden), but this is what's actually baked into templates/dark.pptx. */
@@ -408,6 +409,7 @@ export function fillCombinedTotalTable(
   // tight (3+ objective pairs) plus the header font size; rows 1-2
   // (Period/MTD data) get the row-label size in column 0 and the data-value
   // size everywhere else.
+  const headerWidths = [...(newTbl.match(/<a:tblGrid>[\s\S]*?<\/a:tblGrid>/)?.[0] ?? "").matchAll(/<a:gridCol\b[^>]*\bw="(\d+)"/g)].map(match => Number(match[1]) / 12700 - 10);
   const rowsToFill = findSpans(newTbl, /<a:tr[^>]*>[\s\S]*?<\/a:tr>/g);
   for (let r = grid.length - 1; r >= 0; r--) {
     const row = rowsToFill[r];
@@ -416,7 +418,12 @@ export function fillCombinedTotalTable(
       ? (objectivePairCount >= 3 ? abbreviateHeaderRow(grid[r]) : grid[r].map((cell, index) => index === 2 && /^reach$/i.test(cell) ? "CAMPAIGN REACH*" : cell))
       : grid[r];
     const fontSizeForCol = isHeaderRow
-      ? () => headerFontSizeHundredths
+      ? (c: number) => {
+          const longest = (rowValues[c] ?? "").split(/\s+/).sort((a, b) => b.length - a.length)[0] ?? "";
+          return longest.length >= 8 && headerWidths[c]
+            ? Math.round(fitFontSizePt(longest, headerWidths[c], [headerFontSizeHundredths / 100, 12]) * 100)
+            : headerFontSizeHundredths;
+        }
       : (c: number) => (c === 0 ? ROW_LABEL_FONT_SIZE : DATA_VALUE_FONT_SIZE);
     let filled = fillRow(row.xml, rowValues, r, fontSizeForCol);
     if (isHeaderRow) filled = setRowCellFill(filled, "1e3a5f");

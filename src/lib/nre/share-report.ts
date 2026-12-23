@@ -151,6 +151,7 @@ export interface ShareChartData {
 export interface ShareReportData {
   metaContent?: import("./meta-report-content/types").MetaContentPresentation;
   /** Bumped only if this shape ever needs a breaking change — lets the share page detect and reject an old/foreign JSON blob instead of rendering garbage. */
+  reportTheme?: "DARK" | "LIGHT";
   version: 1;
   accountName: string;
   platform: Platform;

@@ -3,6 +3,8 @@
  */
 
 import { getGa4AccessTokenForUser } from "@/lib/ga4-session";
+import { fetchGa4PropertyMetadata } from "@/lib/ga4-api";
+import { CURRENCY_SYMBOLS } from "@/lib/nre/format";
 import { parseUploadedFileHeadersAndRows } from "@/lib/nre/parse-file";
 import { readGa4RowsWithAutoMap, detectGa4CsvDimensions } from "@/lib/nre/ga4-columns";
 import { validateGa4Csv } from "@/lib/nre/validate-ga4";
@@ -72,13 +74,16 @@ export async function resolveWebsiteReportData(input: {
     throw new Error("Connect Google Analytics for this client in Client settings.");
   }
 
-  const ranges = resolveWebsiteReportRanges(input.config, input.timezone);
+  // GA4 money and calendar dates belong to its property, independently of Meta
+  // or CSV workspace defaults. Never relabel property revenue as client currency.
+  const property = await fetchGa4PropertyMetadata(accessToken, input.ga4PropertyId);
+  const ranges = resolveWebsiteReportRanges(input.config, property.timezone);
   const data = await fetchGa4WebsiteReport({
     accessToken,
     propertyId: input.ga4PropertyId,
     propertyName: input.ga4PropertyName ?? input.ga4PropertyId,
     accountName: input.accountName,
-    currencySymbol: input.currencySymbol,
+    currencySymbol: CURRENCY_SYMBOLS[property.currency as keyof typeof CURRENCY_SYMBOLS] ?? `${property.currency} `,
     currentRange: ranges.current,
     comparisonRange: ranges.previous,
     config: input.config,

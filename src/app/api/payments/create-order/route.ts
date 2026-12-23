@@ -1,9 +1,11 @@
+import { countryCodeToCurrency } from "@/lib/currency";
+import { visitorCountryCodeFromHeaders } from "@/lib/visitor-geo";
 import { ServiceError } from "@/lib/service-error";
 import { prisma } from "@/lib/prisma";
 import { enforceRateLimit } from "@/lib/usage-rate-limit";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { amountForCurrency, isBillingInterval, isPlanId, isPricingCurrency, razorpayClient } from "@/lib/razorpay";
+import { amountForCurrency, isBillingInterval, isPlanId, razorpayClient } from "@/lib/razorpay";
 import { apiErrorResponse } from "@/lib/api-error";
 
 export async function POST(req: Request) {
@@ -17,9 +19,11 @@ export async function POST(req: Request) {
   if (!isPlanId(planId)) {
     return NextResponse.json({ error: "Invalid plan" }, { status: 400 });
   }
-  // Defaults to INR for older clients that don't send a currency yet —
-  // every current caller (SubscribeButton) always sends one explicitly.
-  const currency = isPricingCurrency(body?.currency) ? body.currency : "INR";
+  const currency = countryCodeToCurrency(visitorCountryCodeFromHeaders(req.headers));
+  if (body?.currency != null && body.currency !== currency) return NextResponse.json(
+    { error: "Pricing currency changed for your location. Reload Pricing before starting checkout." },
+    { status: 409 },
+  );
   const interval = isBillingInterval(body?.interval) ? body.interval : "monthly";
 
   try {

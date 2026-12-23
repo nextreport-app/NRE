@@ -1,3 +1,4 @@
+import { canonicalTimezone } from "./timezone-equivalence";
 import type { CURRENCIES } from "./validators/client";
 type Defaults = { currency: (typeof CURRENCIES)[number]; timezone: string; timezones: string[] };
 const choices: Record<string, [Defaults["currency"], ...string[]]> = {
@@ -9,7 +10,8 @@ const choices: Record<string, [Defaults["currency"], ...string[]]> = {
 };
 /** Location is a convenience default, never a change to an existing client's account settings. */
 export function clientLocaleDefaults(country?: string | null, browserTimezone?: string): Defaults {
-  const [currency, ...timezones] = choices[country?.toUpperCase() ?? ""] ?? ["USD", "UTC"];
-  const timezone = browserTimezone && timezones.includes(browserTimezone) ? browserTimezone : timezones[0];
+  const [currency, ...timezones] = choices[country?.trim().toUpperCase() ?? ""] ?? ["USD", "UTC"];
+  const canonical = browserTimezone ? canonicalTimezone(browserTimezone) : null;
+  const timezone = (canonical && timezones.find(zone => canonicalTimezone(zone) === canonical)) || timezones[0];
   return { currency, timezone, timezones };
 }

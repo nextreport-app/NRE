@@ -1,0 +1,11 @@
+import { beforeEach, expect, it, vi } from "vitest";
+const m=vi.hoisted(()=>({create:vi.fn(),transaction:vi.fn()}));
+vi.mock("@/lib/auth",()=>({auth:async()=>({user:{id:"owner",email:"fixture@example.test"}})}));
+vi.mock("@/lib/usage-rate-limit",()=>({enforceRateLimit:async()=>null}));
+vi.mock("@/lib/prisma",()=>({prisma:{$transaction:m.transaction}}));
+vi.mock("@/lib/razorpay",async original=>({...await original<typeof import("@/lib/razorpay")>(),razorpayClient:()=>({orders:{create:m.create}})}));
+import { POST } from "../payments/create-order/route";
+beforeEach(()=>{vi.clearAllMocks();m.create.mockImplementation(async value=>({id:"order-fixture",...value}));m.transaction.mockImplementation(async fn=>fn({$queryRaw:async()=>[],user:{findUniqueOrThrow:async()=>({id:"owner",paidThrough:null})},billingCheckout:{findFirst:async()=>null,create:async()=>({})}}));});
+const req=(country:string|undefined,currency?:string)=>new Request("https://example.test/api/payments/create-order",{method:"POST",headers:country?{"cf-ipcountry":country}:{},body:JSON.stringify({planId:"starter",...(currency?{currency}:{})})});
+it.each([["IN","USD"],["US","INR"],["GB","INR"],[undefined,"INR"]])("rejects a mismatched %s/%s checkout before provider or database work",async(country,currency)=>{expect((await POST(req(country,currency))).status).toBe(409);expect(m.create).not.toHaveBeenCalled();expect(m.transaction).not.toHaveBeenCalled();});
+it.each([["IN","INR"],["US","USD"],["GB","USD"],[undefined,"USD"]])("uses the regional billing currency when the client omits it: %s",async(country,currency)=>{const response=await POST(req(country));expect(response.status).toBe(200);expect(await response.json()).toMatchObject({currency});expect(m.create).toHaveBeenCalledWith(expect.objectContaining({currency}));});

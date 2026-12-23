@@ -37,7 +37,7 @@ function buildWebsiteSlideRels(backgroundMediaTarget: string): string {
 export function buildWebsiteCoverSlideXml(
   template: TemplateSlide,
   data: WebsiteReportData,
-  options: { agencyName?: string | null; accountName: string },
+  options: { agencyName?: string | null; accountName: string; isLightTemplate?: boolean },
 ): string {
   return buildCoverSlideXml(
     template,
@@ -49,7 +49,7 @@ export function buildWebsiteCoverSlideXml(
       healthScore: 0,
       budgetSummary: data.comparisonRangeLabel ? `Compared to ${data.comparisonRangeLabel}` : "",
     },
-    { agencyName: options.agencyName, reportType: "WEBSITE" },
+    { agencyName: options.agencyName, reportType: "WEBSITE", isLightTemplate: options.isLightTemplate },
   );
 }
 

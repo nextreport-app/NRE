@@ -18,7 +18,7 @@ export function ShareReportBrandingHeader({
   return (
     <header
       className="sticky top-0 z-10 border-b border-navy-border px-3 py-2 sm:px-6 sm:py-0"
-      style={{ backgroundColor: "#14161c" }}
+      style={{ backgroundColor: "var(--color-navy)" }}
     >
       <div className="mx-auto flex max-w-[960px] items-center justify-between gap-2 sm:min-h-[56px] sm:gap-3">
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
@@ -54,7 +54,7 @@ export function ShareReportBrandingHeader({
         </div>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {brandingDisplay.showPoweredBy ? (
-            <span className="hidden text-[15px] text-white md:inline">Powered by NextReport</span>
+            <span className="hidden text-[15px] text-ink md:inline">Powered by NextReport</span>
           ) : null}
           {rightSlot}
         </div>

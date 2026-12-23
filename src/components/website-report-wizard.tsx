@@ -4,7 +4,8 @@ import { ClientCardActions } from "./client-card-actions";
 import { formatClientCalendarRange, formatStoredDateText } from "@/lib/client-date-format";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 import type { WebsiteClientKindSetting, WebsiteDatePreset, WebsiteGeoDimension, WebsiteReportConfig } from "@/lib/nre/website-report-config";
 import {
   DEFAULT_WEBSITE_REPORT_CONFIG,
@@ -174,6 +175,7 @@ export function WebsiteReportWizard({
   const [shareToken, setShareToken] = useState<string | null>(null);
   const [reportId, setReportId] = useState<string | null>(null);
   const [clientTasksOpen, setClientTasksOpen] = useState(false);
+  const previewRequest = useRef<AbortController | null>(null);
 
   const selectedBreakdownCount = countSelectedBreakdowns(config.breakdowns);
   const tooManyBreakdowns = selectedBreakdownCount > MAX_WEBSITE_BREAKDOWN_SLIDES;
@@ -195,6 +197,9 @@ export function WebsiteReportWizard({
 
   const fetchPreview = useCallback(async () => {
     if (!canPreview) return;
+    previewRequest.current?.abort();
+    const controller = new AbortController();
+    previewRequest.current = controller;
     setPreviewStatus("loading");
     setPreviewError(null);
     try {
@@ -202,32 +207,45 @@ export function WebsiteReportWizard({
         const form = new FormData();
         form.append("ga4Csv", csvFile);
         form.append("config", JSON.stringify(config));
-        const res = await fetch(`/api/clients/${clientId}/website-report/preview`, { method: "POST", body: form });
+        const res = await fetchWithTimeout(`/api/clients/${clientId}/website-report/preview`, { method: "POST", body: form, signal: controller.signal });
         const json = await res.json();
+        if (controller.signal.aborted) return;
         if (!res.ok) throw new Error(json.error ?? "Preview failed");
         setPreview(json.data as WebsiteReportData);
         setSlideCount(json.slideCount ?? 0);
       } else {
-        const res = await fetch(`/api/clients/${clientId}/website-report/preview${websiteConfigToQueryString(config)}`);
+        const res = await fetchWithTimeout(`/api/clients/${clientId}/website-report/preview${websiteConfigToQueryString(config)}`, { signal: controller.signal });
         const json = await res.json();
+        if (controller.signal.aborted) return;
         if (!res.ok) throw new Error(json.error ?? "Preview failed");
         setPreview(json.data as WebsiteReportData);
         setSlideCount(json.slideCount ?? 0);
       }
       setPreviewStatus("ready");
     } catch (err) {
+      if (controller.signal.aborted) return;
       setPreviewStatus("error");
-      setPreviewError(err instanceof Error ? err.message : "Preview failed");
+      setPreviewError(requestErrorMessage(err, "Could not load this preview. Please try again."));
       setPreview(null);
+    } finally {
+      if (previewRequest.current === controller) previewRequest.current = null;
     }
   }, [clientId, config, canPreview, dataSource, csvFile]);
 
   useEffect(() => {
-    if (canPreview) void fetchPreview();
-    if (!canPreview) {
-      setPreviewStatus("idle");
-      setPreview(null);
-    }
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      if (canPreview) void fetchPreview();
+      else {
+        setPreviewStatus("idle");
+        setPreview(null);
+      }
+    });
+    return () => {
+      active = false;
+      previewRequest.current?.abort();
+    };
   }, [canPreview, fetchPreview]);
 
   async function analyzeCsv(file: File) {

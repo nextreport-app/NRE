@@ -549,7 +549,7 @@ html[data-site-theme="light"] .nre-app-shell .nre-client-card__divider {
 }
 
 /* Legacy text-white in dashboard/wizard — remap on light so headings stay readable. */
-html[data-site-theme="light"] .nre-app-shell .text-white {
+html[data-site-theme="light"] .nre-app-shell .text-white:not(:where(.nre-client-report, .nre-client-report *)) {
   color: var(--nre-dash-ink);
 }
 
@@ -1134,7 +1134,7 @@ html[data-site-theme="light"] .nre-app-shell .nre-wizard-success-share {
   color: #0d1b2e;
 }
 
-/* Client-facing reports have a stable graphite presentation regardless of the viewer's site theme. */
+/* Dark is the legacy report default; saved Light reports override these tokens below. */
 .nre-client-report {
   color-scheme: dark;
   --nre-site-accent: #f5b45a;
@@ -1280,12 +1280,12 @@ html[data-site-theme="light"] .nre-app-shell .nre-clients-page .nre-client-card 
 /* App status copy needs darker tones on white cards, including scheduling,
    reminders, connection forms and Search Console (not just Meta/GA4).
    Keep semantic colors and the dark theme; never change the amber CTA fill. */
-html[data-site-theme="light"] .nre-app-shell :is(.text-emerald-400, .text-emerald-300, .text-emerald-200, .text-green-400, .text-green-300) { color: #065f46; }
-html[data-site-theme="light"] .nre-app-shell :is(.text-red-400, .text-red-300, .text-red-200) { color: #b91c1c; }
-html[data-site-theme="light"] .nre-app-shell :is(.text-amber-400, .text-amber-300, .text-amber-200, .text-yellow-400) { color: #854d0e; }
-html[data-site-theme="light"] .nre-app-shell :is(.text-blue-400, .text-blue-300, .text-sky-400, .text-sky-300, .text-cyan-400) { color: #1d4ed8; }
-html[data-site-theme="light"] .nre-app-shell :is(.text-violet-400, .text-violet-300) { color: #6d28d9; }
-html[data-site-theme="light"] .nre-app-shell :is(.text-slate-100, .text-slate-200, .text-slate-300, .text-slate-400) { color: #000000; }
+html[data-site-theme="light"] .nre-app-shell :is(.text-emerald-400, .text-emerald-300, .text-emerald-200, .text-green-400, .text-green-300):not(:where(.nre-client-report, .nre-client-report *)) { color: #065f46; }
+html[data-site-theme="light"] .nre-app-shell :is(.text-red-400, .text-red-300, .text-red-200):not(:where(.nre-client-report, .nre-client-report *)) { color: #b91c1c; }
+html[data-site-theme="light"] .nre-app-shell :is(.text-amber-400, .text-amber-300, .text-amber-200, .text-yellow-400):not(:where(.nre-client-report, .nre-client-report *)) { color: #854d0e; }
+html[data-site-theme="light"] .nre-app-shell :is(.text-blue-400, .text-blue-300, .text-sky-400, .text-sky-300, .text-cyan-400):not(:where(.nre-client-report, .nre-client-report *)) { color: #1d4ed8; }
+html[data-site-theme="light"] .nre-app-shell :is(.text-violet-400, .text-violet-300):not(:where(.nre-client-report, .nre-client-report *)) { color: #6d28d9; }
+html[data-site-theme="light"] .nre-app-shell :is(.text-slate-100, .text-slate-200, .text-slate-300, .text-slate-400):not(:where(.nre-client-report, .nre-client-report *)) { color: #000000; }
 
 /* Navigation is a light surface too; keep the selected purple outline/glow. */
 html[data-site-theme="light"] .nre-dashboard-entry {
@@ -1994,3 +1994,35 @@ html[data-site-theme] .nre-colored-footer .nre-footer-bottom .nre-footer-social-
 .nre-form-notice--error { color: #9f1239; background: #fff1f2; border-color: #fecdd3; }
 html[data-site-theme="dark"] .nre-form-notice--success { color: #a7f3d0; background: #0f3027; border-color: #276449; }
 html[data-site-theme="dark"] .nre-form-notice--error { color: #fecdd3; background: #3b1721; border-color: #85404f; }
+
+/* A Light report stays Light in both app appearances. Dark reports retain their
+   original tokens. These styles belong to the saved report, not the viewer. */
+.nre-client-report[data-report-theme="light"] {
+  color-scheme: light;
+  --nre-site-accent: #1757ac;
+  --nre-site-accent-hover: #14478c;
+  --color-accent: #1757ac;
+  --color-accent-hover: #14478c;
+  --nre-site-canvas: #fbfaf6;
+  --nre-site-panel: #ffffff;
+  --nre-site-border: #cbd5e1;
+  --nre-site-ink: #0d1b2e;
+  --nre-site-secondary: #334155;
+  --nre-site-muted: #475569;
+  --color-navy: #fbfaf6;
+  --color-navy-panel: #ffffff;
+  --color-navy-border: #cbd5e1;
+  --color-ink: #0d1b2e;
+  --color-ink-secondary: #334155;
+  --color-ink-muted: #475569;
+  --color-accent-orange: #1757ac;
+  background-color: #fbfaf6;
+  color: #0d1b2e;
+}
+.nre-client-report[data-report-theme="light"] :is(.text-white,.text-slate-100,.text-slate-200,[class~="text-[#eff0f5]"],[class~="text-[#f1f5f9]"]) {color:#0d1b2e;}
+.nre-client-report[data-report-theme="light"] :is(.text-slate-300,.text-slate-400,.text-slate-500,[class~="text-[#94a3b8]"],[class~="text-[#adb3c0]"],[class~="text-[#cbd5e1]"]) {color:#475569;}
+.nre-client-report[data-report-theme="light"] :is(.text-sky-300,.text-sky-400,.text-blue-300) {color:#1757ac;}
+.nre-client-report[data-report-theme="light"] :is(.text-emerald-300,.text-emerald-400) {color:#065f46;}
+.nre-client-report[data-report-theme="light"] :is(.text-red-300,.text-red-400) {color:#9f1239;}
+.nre-client-report[data-report-theme="light"] :is([class~="bg-[#0f172a]"],[class~="bg-[#111f35]"],.bg-slate-800) {background-color:#fff;}
+.nre-client-report[data-report-theme="light"] :is(.border-slate-700,.border-slate-700\/60,.border-slate-800) {border-color:#cbd5e1;}

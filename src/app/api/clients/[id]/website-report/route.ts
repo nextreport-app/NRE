@@ -155,7 +155,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       data: {
         status: "COMPLETE",
         filePath: storedPath,
-        summaryJson: JSON.stringify(shareJson),
+        summaryJson: JSON.stringify({ ...shareJson, reportTheme: client.template }),
       },
     });
 

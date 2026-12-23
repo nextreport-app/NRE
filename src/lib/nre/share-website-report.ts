@@ -91,6 +91,7 @@ export interface ShareWebsiteConversionEventRow {
 }
 
 export interface ShareWebsiteReportData {
+  reportTheme?: "DARK" | "LIGHT";
   version: 1;
   kind: "website";
   accountName: string;

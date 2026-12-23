@@ -26,3 +26,5 @@ Production build and TypeScript passed. The full regression suite passed 5,617 t
 The page walkthrough covered public pages, login/signup/password recovery, Clients and setup, Account/connections, Billing, Support, Compass, Reports and all four performance dashboards. Light/dark desktop and phone layouts were checked; menu checks additionally covered 320, 768 and 1024px widths. A separate crawl checked 58 linked internal destinations.
 
 No database migration is needed. No real client emails, provider syncs, paid AI calls or payment operations were invoked. Direct production browsing is unavailable in this environment; live Meta/Google consent, actual payments, inbox delivery and production latency remain live acceptance checks. Test results establish local behavior, not those external outcomes.
+
+The subsequent [mobile, theme and regional audit](mobile-theme-region-audit.md) adds native-template rendering, regional checkout enforcement and property-local GA4 reporting. It also resolves the Website preview effect diagnostic described above and protects preview requests against stale responses and timeouts.

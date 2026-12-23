@@ -38,6 +38,7 @@ const getReportByToken = cache(async (token: string): Promise<SharedReportPayloa
   if (!report || !isReportPublished(report) || report.status !== "COMPLETE" || !report.summaryJson) return null;
   try {
     const parsed = JSON.parse(report.summaryJson);
+    if (report.renderTemplateVariant) parsed.reportTheme = report.renderTemplateVariant;
     const dateContext = { currency: report.client?.currency, timezone: report.client?.timezone };
     if (parsed?.version !== 1) return null;
     if (isPerformanceReport(parsed)) return { ...dateContext, kind:"performance", data:parsed };

@@ -48,7 +48,7 @@ describe("countryCodeToCurrency", () => {
     const storage = fakeStorage(); writeCachedCountry("IN", storage);
     for (const country of ["US", "AU", "GB", "FR", "CA", "NZ", "BR"]) expect(resolveInitialPricingCurrency(storage, country)).toBe("USD");
     writePricingCurrencyPreference("INR", storage);
-    expect(resolveInitialPricingCurrency(storage, "AU")).toBe("INR"); // Explicit user choice.
+    expect(resolveInitialPricingCurrency(storage, "AU")).toBe("USD"); // Location stays authoritative.
   });
   it("defaults to USD when the country cannot be detected (null, undefined, or empty)", () => {
     expect(countryCodeToCurrency(null)).toBe("USD");
@@ -126,14 +126,14 @@ describe("pricing currency preference", () => {
     expect(readPricingCurrencyPreference(storage)).toBeNull();
   });
 
-  it("resolveInitialPricingCurrency prefers saved preference over geo cache", () => {
+  it("ignores stored preferences and cached country when current location is unknown", () => {
     const storage = fakeStorage();
     writeCachedCountry("IN", storage);
     writePricingCurrencyPreference("USD", storage);
     expect(resolveInitialPricingCurrency(storage)).toBe("USD");
   });
 
-  it("resolveInitialPricingCurrency falls back to cached geo when no preference", () => {
+  it("keeps USD for unknown location regardless of a cached non-India country", () => {
     const storage = fakeStorage();
     writeCachedCountry("US", storage);
     expect(resolveInitialPricingCurrency(storage)).toBe("USD");
@@ -143,14 +143,16 @@ describe("pricing currency preference", () => {
     expect(resolveInitialPricingCurrency(fakeStorage())).toBe("USD");
   });
 
-  it("maps cached India to INR on first paint", () => {
+  it("does not treat a stale India cache as current IP evidence", () => {
     const storage = fakeStorage();
     writeCachedCountry("IN", storage);
-    expect(resolveInitialPricingCurrency(storage)).toBe("INR");
+    expect(resolveInitialPricingCurrency(storage)).toBe("USD");
   });
 
-  it("uses Vercel edge country when no preference or cache (India → INR)", () => {
+  it("uses the current edge country (India → INR)", () => {
     expect(resolveInitialPricingCurrency(fakeStorage(), "IN")).toBe("INR");
     expect(resolveInitialPricingCurrency(fakeStorage(), "US")).toBe("USD");
   });
 });
+
+it("ignores a saved USD preference when the current country is India", () => { const storage=fakeStorage({nre_pricing_currency_v1:"USD"}); expect(resolveInitialPricingCurrency(storage,"IN")).toBe("INR"); });

@@ -1,3 +1,4 @@
+import { reportThemeFromData } from "@/lib/report-theme";
 import type { ShareWebsiteReportData } from "@/lib/nre/share-website-report";
 import { shareBreakdowns } from "@/lib/nre/share-website-report";
 import {
@@ -11,7 +12,7 @@ function MetricCardGrid({ title, metrics }: { title: string; metrics: ShareWebsi
   if (metrics.length === 0) return null;
   return (
     <section className="print-slide mb-8 break-inside-avoid rounded-xl border border-slate-700/60 bg-[#0f172a] p-6">
-      <h2 className="mb-4 text-lg font-semibold text-amber-400">{title}</h2>
+      <h2 className="mb-4 text-lg font-semibold text-accent-orange">{title}</h2>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {metrics.map((m) => (
           <div key={`${title}-${m.label}`} className="rounded-lg border border-slate-700 bg-[#111f35] p-4">
@@ -38,8 +39,8 @@ function SimpleTable({
 }) {
   return (
     <section className="print-slide mb-8 break-inside-avoid rounded-xl border border-slate-700/60 bg-[#0f172a] p-6">
-      <h2 className="mb-4 text-lg font-semibold text-amber-400">{title}</h2>
-      {footnote ? <p className="mb-3 text-xs text-slate-500">{footnote}</p> : null}
+      <h2 className="mb-4 text-lg font-semibold text-accent-orange">{title}</h2>
+      {footnote ? <p className="mb-3 text-xs text-ink-muted">{footnote}</p> : null}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[480px] border-collapse text-sm">
           <thead>
@@ -97,6 +98,7 @@ export function ShareWebsiteReportView({
   return (
     <div
       id={isPrint ? "share-report-print" : "share-report-page"}
+      data-report-theme={reportThemeFromData(data)}
       className="nre-client-report min-h-screen bg-[#0b1220] text-slate-100"
     >
       <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
@@ -106,7 +108,7 @@ export function ShareWebsiteReportView({
           <p className="mt-2 text-slate-300">{data.propertyName}</p>
           <p className="mt-4 text-sm text-slate-400">{data.dateRangeLabel}</p>
           {data.comparisonRangeLabel ? (
-            <p className="text-sm text-slate-500">Compared to {data.comparisonRangeLabel}</p>
+            <p className="text-sm text-ink-muted">Compared to {data.comparisonRangeLabel}</p>
           ) : null}
           {coverPreparedByLine ? <p className="mt-6 text-sm text-slate-400">{coverPreparedByLine}</p> : null}
         </section>
@@ -309,7 +311,7 @@ export function ShareWebsiteReportView({
           />
         ) : null}
 
-        <p className="text-xs leading-relaxed text-slate-500">{data.attributionNote}</p>
+        <p className="text-xs leading-relaxed text-ink-muted">{data.attributionNote}</p>
 
         {!isPrint && shareToken ? (
           <p className="mt-8 text-center text-xs text-slate-600">
