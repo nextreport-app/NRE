@@ -1,3 +1,5 @@
+"use client";
+
 import { BrandWordmark } from "@/components/brand-wordmark";
 import Link from "next/link";
 export default function NotFound() {

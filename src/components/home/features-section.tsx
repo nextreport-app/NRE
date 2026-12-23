@@ -1,10 +1,10 @@
 "use client";
 
-import { useSiteCopy } from "@/hooks/use-site-copy";
+import { useHomeCopy } from "@/hooks/use-home-copy";
 import { FeatureVisual } from "@/components/home/feature-visual";
 
 export function FeaturesSection() {
-  const { home } = useSiteCopy();
+  const { home } = useHomeCopy();
 
   return (
     <section className="nre-features-section bg-navy-panel px-6 py-16 sm:py-20">

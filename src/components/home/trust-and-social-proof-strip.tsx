@@ -1,7 +1,7 @@
 "use client";
 
 import { SocialProofCounter } from "@/components/home/social-proof-counter";
-import { useSiteCopy } from "@/hooks/use-site-copy";
+import { useHomeCopy } from "@/hooks/use-home-copy";
 
 /** CSV integrity message + live report count in one compact band. */
 export function TrustAndSocialProofStrip({
@@ -9,7 +9,7 @@ export function TrustAndSocialProofStrip({
 }: {
   initial: { totalReports: number; reportsLast7Days: number } | null;
 }) {
-  const { home } = useSiteCopy();
+  const { home } = useHomeCopy();
   const showCounter = initial != null && initial.totalReports > 0;
 
   return (

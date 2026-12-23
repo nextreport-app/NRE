@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 import { EmailVerificationBanner } from "@/components/email-verification-banner";
 import { ConnectionWorkflow } from "@/components/connection-workflow";
-import { PerformanceWarmup } from "@/components/performance-warmup";
 import { PerformanceCacheProvider } from "@/components/performance-cache-provider";
 import { Nav } from "@/components/nav";
 import { TrialBanner } from "@/components/trial-banner";
@@ -34,16 +33,6 @@ export default async function DashboardLayout({
         },
       })
     : null;
-  const clients = await prisma.client.findMany({
-    where: { userId: session.user.id },
-    select: {
-      id: true,
-      accountName: true,
-      metaAdAccountId: true,
-      ga4PropertyId: true,
-      gscSiteUrl: true,
-    },
-  });
   const status = user ? getSubscriptionStatus(user) : null;
   return (
     <ToastProvider>
@@ -51,7 +40,6 @@ export default async function DashboardLayout({
         key={session.user.id}
         viewerId={session.user.id}
       >
-        <PerformanceWarmup clients={clients} />
         <ConnectionWorkflow viewerId={session.user.id} />
         <div className={`${APP_SHELL_CLASS} flex min-h-screen flex-1 flex-col`}>
           <Nav admin={isVerifiedAdminAccount(user, session.user.email)} />

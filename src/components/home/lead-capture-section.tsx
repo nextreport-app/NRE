@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { QuickEnquiryForm } from "@/components/quick-enquiry-form";
 import { WhatsAppChatLink } from "@/components/whatsapp-chat-link";
-import { useSiteCopy } from "@/hooks/use-site-copy";
+import { useHomeCopy } from "@/hooks/use-home-copy";
 
 export function LeadCaptureSection() {
-  const { home } = useSiteCopy();
+  const { home } = useHomeCopy();
 
   return (
     <section className="nre-enquiry-section border-t border-navy-border bg-navy-panel px-6 py-12 sm:py-14">

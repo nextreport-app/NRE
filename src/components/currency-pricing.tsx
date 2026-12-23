@@ -15,7 +15,7 @@ import {
 } from "@/lib/plan-labels";
 import { CtaTrustBadges } from "@/components/marketing/cta-trust-badges";
 import type { BillingInterval } from "@/lib/razorpay";
-import { useSiteCopy } from "@/hooks/use-site-copy";
+import { useHomeCopy } from "@/hooks/use-home-copy";
 
 import { PlanPriceAmount } from "./plan-price-amount";
 
@@ -55,7 +55,7 @@ function PlanCard({
   userEmail?: string | null;
   userName?: string | null;
 }) {
-  const { home } = useSiteCopy();
+  const { home } = useHomeCopy();
   const p = home.pricing;
   const planCopy = home.pricing.plans[planId];
   const name = getPlanDisplayName(planId);
@@ -148,7 +148,7 @@ export function CurrencyPricing({
 }) {
   const { currency } = usePricingCurrency();
   const [interval, setInterval] = useState<BillingInterval>("monthly");
-  const { home } = useSiteCopy();
+  const { home } = useHomeCopy();
   const p = home.pricing;
 
   return (

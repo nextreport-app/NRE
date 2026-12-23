@@ -1,16 +1,7 @@
 import { z } from "zod";
 import { optionalWhatsappNumberSchema } from "@/lib/validators/whatsapp-number";
-
-export const CONTACT_SUBJECTS = [
-  "General Enquiry",
-  "Product Feedback",
-  "Technical Support",
-  "Billing Question",
-  "Feature Request",
-  "Report an Issue",
-  "Partnership",
-  "Other",
-] as const;
+import { CONTACT_SUBJECTS } from "@/lib/contact-subjects";
+export { CONTACT_SUBJECTS } from "@/lib/contact-subjects";
 
 export const contactSchema = z.object({
   name: z.string().trim().min(1, "Enter your name").max(150),

@@ -72,7 +72,7 @@ jobs:
         run: npx vitest run src/lib/__tests__/provider-request-deadlines.test.ts src/lib/__tests__/notification-escaping.test.ts src/lib/__tests__/inbound-notifications.test.ts src/lib/__tests__/email-template.test.ts src/lib/__tests__/browser-request.test.ts src/lib/__tests__/domain-callback-boundary.test.ts src/lib/__tests__/dependency-compatibility.test.ts
 
       - name: Check reporting activation and revenue navigation
-        run: npx vitest run src/lib/__tests__/reporting-start.test.ts src/lib/__tests__/performance-navigation.test.ts src/components/__tests__/revenue-page.test.tsx src/components/__tests__/meta-leads-entry.test.tsx src/components/__tests__/client-card-summary.test.tsx src/components/__tests__/performance-page-header.test.tsx
+        run: npx vitest run src/lib/__tests__/reporting-start.test.ts src/lib/__tests__/performance-navigation.test.ts src/components/__tests__/revenue-page.test.tsx src/components/__tests__/meta-leads-entry.test.tsx src/components/__tests__/client-card-summary.test.tsx src/components/__tests__/performance-page-header.test.tsx src/components/__tests__/clients-page-loading.test.tsx src/components/__tests__/hero-locale.test.tsx
 
       - name: Check recurring reporting tasks and send safeguards
         run: npx vitest run src/lib/report-archives/__tests__ src/lib/reporting-automation/__tests__ src/lib/client-delivery-profile/__tests__ src/lib/reporting-routines/__tests__ src/lib/report-delivery/__tests__ src/lib/report-reminders/__tests__ src/lib/reporting-desk/__tests__ src/lib/report-schedules/__tests__ src/components/__tests__/reporting-desk.test.tsx src/components/__tests__/reports-workflow.test.tsx src/lib/__tests__/report-workflow.test.ts

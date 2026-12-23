@@ -16,7 +16,7 @@ export function AuthPageShell({
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-[420px] flex-col justify-center px-4 py-10">
       <div className="mb-6 text-center">
-        <Link href="/" className="inline-flex items-center justify-center gap-2">
+        <Link href="/" prefetch={false} className="inline-flex items-center justify-center gap-2">
           <BrandWordmark className="h-8 w-auto text-ink" />
         </Link>
         <h1 className="mt-5 text-xl font-semibold text-ink">{title}</h1>
@@ -28,24 +28,29 @@ export function AuthPageShell({
       {footer ? <div className="mt-6">{footer}</div> : null}
 
       <p className="mt-8 text-center text-xs leading-relaxed text-ink-muted">
-        <Link href="/" className="hover:text-ink-secondary hover:underline">
+        <Link href="/" prefetch={false} className="hover:text-ink-secondary hover:underline">
           ← Back to home
         </Link>
         <span aria-hidden="true" className="mx-2 text-navy-border">·</span>
-        <Link href="/privacy" className="hover:text-ink-secondary hover:underline">
+        <Link href="/privacy" prefetch={false} className="hover:text-ink-secondary hover:underline">
           Privacy
         </Link>
         <span aria-hidden="true" className="mx-2 text-navy-border">·</span>
-        <Link href="/terms" className="hover:text-ink-secondary hover:underline">
+        <Link href="/terms" prefetch={false} className="hover:text-ink-secondary hover:underline">
           Terms
         </Link>
         <span aria-hidden="true" className="mx-2 text-navy-border">·</span>
-        <Link href="/contact" className="hover:text-ink-secondary hover:underline">
+        <Link href="/contact" prefetch={false} className="hover:text-ink-secondary hover:underline">
           Support
         </Link>
       </p>
     </div>
   );
+}
+
+/** Reserve the form's viewport while URL-dependent fields hydrate. */
+export function AuthPageLoading() {
+  return <div role="status" className="flex min-h-screen w-full items-center justify-center px-4 text-sm text-ink-muted">Loading…</div>;
 }
 
 export const authInputClassName =

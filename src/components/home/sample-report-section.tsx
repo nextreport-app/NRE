@@ -1,10 +1,10 @@
 "use client";
 
 import { SpecialistTimeSavingsSection } from "@/components/home/specialist-time-savings-section";
-import { useSiteCopy } from "@/hooks/use-site-copy";
+import { useHomeCopy } from "@/hooks/use-home-copy";
 
 export function SampleReportSection() {
-  const { home } = useSiteCopy();
+  const { home } = useHomeCopy();
 
   return (
     <section className="nre-studio-sample-section bg-navy-panel px-6 pt-8 pb-4 sm:pt-10">

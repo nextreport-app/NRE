@@ -59,7 +59,7 @@ export function SiteChromeFooter() {
         <div className="nre-footer-main mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
           <div className="nre-footer-grid">
             <div className="nre-footer-brand">
-              <Link href="/" className="inline-block">
+              <Link href="/" prefetch={false} className="inline-block">
                 <BrandWordmark className="h-7 w-auto text-ink" />
               </Link>
               <p className="mt-3 max-w-xs text-sm leading-relaxed text-ink-muted">{marketing.brandTagline}</p>

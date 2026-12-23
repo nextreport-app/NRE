@@ -32,6 +32,7 @@ import { prisma } from "@/lib/prisma";
 import { encryptMetaToken, decryptMetaToken } from "@/lib/meta-token-storage";
 import {
   resolveClientUser,
+  resolveClientUserFromConnections,
   resolveClientUserById,
   updateResolvedProviderUser,
   saveClientProvider,
@@ -85,6 +86,28 @@ const row = (provider: string, values: object) => ({
   credentials: encryptMetaToken(JSON.stringify(values)),
 });
 describe("isolated provider credentials", () => {
+  it("resolves preloaded rows with the same scoped values and no additional credential queries", async () => {
+    const rows = [row("ga4", credentials)];
+    vi.mocked(prisma.clientProviderConnection.findMany).mockResolvedValue(rows as never);
+    const individual = await resolveClientUser(owner, client);
+    vi.mocked(prisma.clientProviderConnection.findMany).mockClear();
+    const batched = resolveClientUserFromConnections(owner, client, rows as never);
+    expect(batched).toEqual(individual);
+    expect(prisma.clientProviderConnection.findMany).not.toHaveBeenCalled();
+    expect(owner.ga4RefreshToken).toBe("agency-ga4");
+  });
+  it("ignores another client's preloaded rows and rejects a foreign shared profile", () => {
+    const foreignClient = { ...row("ga4", credentials), clientId: "client-b" };
+    const foreignProfile = {
+      ...row("meta", { metaAdsEnabled: true, metaAccessToken: "foreign-token" }),
+      sharedMetaProfileId: "foreign",
+      sharedMetaProfile: { id: "foreign", userId: "other-owner", credentials: encryptMetaToken(JSON.stringify({ metaAdsEnabled: true, metaAccessToken: "foreign-token" })) },
+    };
+    const effective = resolveClientUserFromConnections(owner, client, [foreignClient, foreignProfile] as never);
+    expect(effective.ga4RefreshToken).toBeNull();
+    expect(effective.metaAccessToken).toBeNull();
+    expect(effective.metaAdsEnabled).toBe(false);
+  });
   it("keeps already linked clients on existing agency grants without querying overrides", async () => {
     expect(
       await resolveClientUser(owner, {

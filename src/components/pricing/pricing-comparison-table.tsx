@@ -6,10 +6,10 @@ import {
   AGENCY_PLUS_CLIENT_LIMIT,
   getPlanDisplayName,
 } from "@/lib/plan-labels";
-import { useSiteCopy } from "@/hooks/use-site-copy";
+import { useHomeCopy } from "@/hooks/use-home-copy";
 
 export function PricingComparisonTable() {
-  const { home } = useSiteCopy();
+  const { home } = useHomeCopy();
   const copy = home.pricingComparison;
   const rows = [
     [

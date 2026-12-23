@@ -166,6 +166,7 @@ it("binds scoped writes to the exact encrypted credential row", async () => {
   m.scopes.mockResolvedValue([
     {
       id: "scoped",
+      clientId: client.id,
       provider: "gsc",
       credentials: encryptMetaToken(
         JSON.stringify({

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ReportPreviewFrame } from "@/components/marketing/report-preview-frame";
 import { CtaTrustBadges } from "@/components/marketing/cta-trust-badges";
 import { useSiteCopy } from "@/hooks/use-site-copy";
+import { useHomeCopy } from "@/hooks/use-home-copy";
 import { HERO_SAMPLE_VALUES } from "@/lib/marketing-report-sample";
 
 /** All eight original illustrative metrics share one verified sample. */
@@ -43,7 +44,8 @@ function SlideMockup({
 }
 
 export function HeroSection({ loggedIn }: { loggedIn: boolean }) {
-  const { marketing, home } = useSiteCopy();
+  const { marketing } = useSiteCopy();
+  const { home } = useHomeCopy();
 
   return (
     <section className="nre-hero-section bg-navy px-6 py-16 sm:py-24">

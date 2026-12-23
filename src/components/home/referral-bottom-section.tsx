@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useSiteCopy } from "@/hooks/use-site-copy";
+import { useHomeCopy } from "@/hooks/use-home-copy";
 
 /** Slim referral strip — sits above the final homepage CTA. */
 export function ReferralBottomSection() {
-  const { home } = useSiteCopy();
+  const { home } = useHomeCopy();
 
   return (
     <section className="border-t border-navy-border bg-navy px-6 py-10">

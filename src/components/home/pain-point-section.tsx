@@ -1,9 +1,9 @@
 "use client";
 
-import { useSiteCopy } from "@/hooks/use-site-copy";
+import { useHomeCopy } from "@/hooks/use-home-copy";
 
 export function PainPointSection() {
-  const { home } = useSiteCopy();
+  const { home } = useHomeCopy();
 
   return (
     <section className="border-t-4 border-accent-orange bg-navy px-6 py-20">

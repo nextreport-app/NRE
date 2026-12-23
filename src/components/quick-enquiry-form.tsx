@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useSiteCopy } from "@/hooks/use-site-copy";
-import { CONTACT_SUBJECTS } from "@/lib/validators/contact";
+import { useHomeCopy } from "@/hooks/use-home-copy";
+import { CONTACT_SUBJECTS } from "@/lib/contact-subjects";
 
 type Status = "idle" | "loading" | "done" | "error";
 
@@ -11,7 +11,7 @@ const inputClassName =
 
 /** Compact homepage lead form — posts to the same /api/contact endpoint as /contact. */
 export function QuickEnquiryForm() {
-  const { home } = useSiteCopy();
+  const { home } = useHomeCopy();
   const e = home.enquiry;
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");

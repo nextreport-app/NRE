@@ -218,6 +218,7 @@ describe("saved profile import protection", () => {
     vi.mocked(prisma.clientProviderConnection.findMany).mockResolvedValue([
       {
         id: "binding",
+        clientId: "client_1",
         provider: "meta",
         sharedMetaProfileId: "saved-b",
         credentials: "placeholder",

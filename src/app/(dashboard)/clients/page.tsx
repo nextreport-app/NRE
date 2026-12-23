@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { reminderView } from "@/lib/report-reminders/model";
-import { resolveClientUser } from "@/lib/client-provider-connections";
+import { resolveClientUserFromConnections } from "@/lib/client-provider-connections";
 import { clientConnectionState } from "@/lib/client-card-summary";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -24,6 +24,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
           lastReportSentAt: true,
           reportReminder: true,
           userId: true, hasProviderConnections: true,
+          providerConnections: { include: { sharedMetaProfile: true } },
           accountName: true,
           currency: true,
           timezone: true,
@@ -42,8 +43,8 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
     : [];
 
   const reminderNow = new Date().toISOString();
-  const clientCards = await Promise.all(clients.map(async (c) => {
-    const clientOwner=await resolveClientUser(owner,c);
+  const clientCards = clients.map((c) => {
+    const clientOwner=resolveClientUserFromConnections(owner,c,c.providerConnections);
     return ({
     id: c.id,
     accountName: c.accountName,
@@ -64,7 +65,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
     nextScheduleTimezone: c.reportSchedules[0]?.timezone ?? c.timezone,
     hasGa4Property: !!c.ga4PropertyId,
     ga4PropertyName: c.ga4PropertyName,
-  });}));
+  });});
 
   const isEmpty = clientCards.length === 0;
   // A completed report takes priority over newer, empty workspaces in the guide.

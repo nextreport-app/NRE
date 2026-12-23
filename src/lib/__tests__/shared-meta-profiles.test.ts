@@ -194,6 +194,7 @@ describe("shared credentials in existing client consumers", () => {
   function row(profile: ReturnType<typeof saved> | null = saved()) {
     return {
       id: "binding",
+      clientId: client.id,
       provider: "meta",
       sharedMetaProfileId: "profile-b",
       credentials: encryptMetaToken(

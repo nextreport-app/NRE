@@ -129,7 +129,7 @@ describe("Drive status for an active wizard", () => {
   });
   it("shows a broken client override separately from the working shared grant", async () => {
     vi.mocked(prisma.client.findUnique).mockResolvedValue({id:"client",userId:"owner",hasProviderConnections:true} as never);
-    vi.mocked(prisma.clientProviderConnection.findMany).mockResolvedValue([{id:"override",provider:"google-drive",credentials:"unreadable-old-grant"}] as never);
+    vi.mocked(prisma.clientProviderConnection.findMany).mockResolvedValue([{id:"override",clientId:"client",provider:"google-drive",credentials:"unreadable-old-grant"}] as never);
     const res=await GET(new Request("https://nextreport.net/api/account?clientId=client"));
     const body=await res.json();
     expect(body.googleDriveEnabled).toBe(false);

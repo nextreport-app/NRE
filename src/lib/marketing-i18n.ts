@@ -202,5 +202,11 @@ const LOCALE_OVERRIDES: Partial<Record<SiteLocaleId, Partial<MarketingCopy>>> = 
 };
 
 export function marketingCopy(locale: SiteLocaleId): MarketingCopy {
-  return { ...EN, ...LOCALE_OVERRIDES[locale] };
+  const copy = { ...EN, ...LOCALE_OVERRIDES[locale] };
+  if (locale !== "en") {
+    copy.heroHeadlineBefore = undefined;
+    copy.heroHeadlineAccent = undefined;
+    copy.heroHeadlineAfter = undefined;
+  }
+  return copy;
 }

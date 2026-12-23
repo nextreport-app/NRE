@@ -36,6 +36,7 @@ export function Nav({ admin = false }: { admin?: boolean }) {
       <div className="nre-header-inner">
         <Link
           href="/"
+          prefetch={false}
           className="nre-header-brand"
           aria-label="NextReport home"
         >
@@ -51,6 +52,7 @@ export function Nav({ admin = false }: { admin?: boolean }) {
             <Link
               key={link.href}
               href={link.href}
+              prefetch={link.href === "/" ? false : undefined}
               aria-current={active(link.href) ? "page" : undefined}
               className="nre-top-link"
             >

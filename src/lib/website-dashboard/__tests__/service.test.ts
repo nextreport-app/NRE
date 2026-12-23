@@ -234,7 +234,7 @@ it("refreshes with this client's Google login and guards the scoped grant withou
  const {encryptMetaToken}=await import("../../meta-token-storage");
  const credentials=encryptMetaToken(JSON.stringify({ga4Enabled:true,ga4RefreshToken:"client-specific-refresh"}));
  m.client.mockResolvedValue({...client,hasProviderConnections:true});
- m.connections.mockResolvedValue([{id:"grant",provider:"ga4",credentials}]);
+ m.connections.mockResolvedValue([{id:"grant",clientId:client.id,provider:"ga4",credentials}]);
  await refreshWebsiteDashboard(client.id,"owner",7,now);
  expect(m.token).toHaveBeenCalledWith("client-specific-refresh");
  expect(m.user).not.toHaveBeenCalled();

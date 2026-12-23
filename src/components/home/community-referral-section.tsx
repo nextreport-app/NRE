@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { WhatsAppChatLink } from "@/components/whatsapp-chat-link";
-import { useSiteCopy } from "@/hooks/use-site-copy";
+import { useHomeCopy } from "@/hooks/use-home-copy";
 
 export function CommunityReferralSection() {
-  const { home } = useSiteCopy();
+  const { home } = useHomeCopy();
 
   return (
     <section className="bg-navy px-6 py-14">

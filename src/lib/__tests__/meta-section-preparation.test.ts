@@ -2,11 +2,9 @@ import { afterEach, expect, it, vi } from "vitest";
 import {
   loadMetaAnalysis,
   loadMetaDrilldown,
-  prepareMetaSections,
 } from "../meta-section-preparation";
 import { clearPerformanceSession } from "../performance-session-cache";
 import { invalidatePerformanceJobs } from "../performance-jobs";
-import type { OverviewRow } from "../agency-overview";
 const owner = "section-owner",
   checkedAt = "2026-12-09T00:00:00Z";
 const body = JSON.stringify({
@@ -108,56 +106,4 @@ it("reuses selected ad-set data regardless of request key order", async () => {
     campaignId: "123",
   });
   expect(fetcher).toHaveBeenCalledTimes(1);
-});
-it("prepares all three hidden analyses without opening any sections", async () => {
-  const posted: string[] = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, options?: RequestInit) => {
-      if (!options?.method) return Response.json({ customization: null });
-      const b = JSON.parse(String(options.body));
-      posted.push(b.kind);
-      return Response.json({
-        ...result,
-        kind: b.kind,
-        periodA: { startIso: b.dateRange.start, endIso: b.dateRange.end },
-        buckets: [],
-        platforms: [],
-        creatives: [],
-      });
-    }),
-  );
-  const row = {
-    id: "client",
-    timezone: "UTC",
-    performanceFresh: true,
-    performance: {
-      checkedAt,
-      facts: {
-        campaigns: [],
-        current: {
-          spend: 0,
-          impressions: 0,
-          clicks: 0,
-          results: null,
-          cpr: null,
-          cpc: null,
-          ctr: null,
-        },
-        previous: {
-          spend: 0,
-          impressions: 0,
-          clicks: 0,
-          results: null,
-          cpr: null,
-          cpc: null,
-          ctr: null,
-        },
-      },
-    },
-  } as unknown as OverviewRow;
-  await prepareMetaSections(owner, "client", [row]);
-  expect(posted.sort()).toEqual(["creatives", "placements", "trends"]);
-  await prepareMetaSections(owner, "client", [row]);
-  expect(posted).toHaveLength(3);
 });

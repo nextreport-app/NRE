@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { usePricingCurrency } from "@/components/pricing-currency-provider";
 import { useSiteCopy } from "@/hooks/use-site-copy";
+import { useHomeCopy } from "@/hooks/use-home-copy";
 import { getPlanDisplayName } from "@/lib/plan-labels";
 
 import { formattedPlanPrice } from "@/lib/plan-pricing";
 
 export function PricingTeaserStrip() {
-  const { marketing, home } = useSiteCopy();
+  const { marketing } = useSiteCopy();
+  const { home } = useHomeCopy();
   const { currency } = usePricingCurrency();
   const perMonth = home.pricing.perMonth;
   const plans = [

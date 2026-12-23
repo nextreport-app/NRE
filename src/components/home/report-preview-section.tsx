@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ReportPreviewFrame } from "@/components/marketing/report-preview-frame";
-import { useSiteCopy } from "@/hooks/use-site-copy";
+import { useHomeCopy } from "@/hooks/use-home-copy";
 import type { HomeCopy } from "@/lib/home-i18n";
 
 const ACCENT = "var(--preview-accent)";
@@ -280,7 +280,7 @@ function SlideCarousel({
 }
 
 export function ReportPreviewSection() {
-  const { home } = useSiteCopy();
+  const { home } = useHomeCopy();
 
   return (
     <section className="nre-preview-section bg-navy-panel px-6 py-16 sm:py-20">

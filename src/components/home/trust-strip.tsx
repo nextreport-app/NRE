@@ -1,9 +1,9 @@
 "use client";
 
-import { useSiteCopy } from "@/hooks/use-site-copy";
+import { useHomeCopy } from "@/hooks/use-home-copy";
 
 export function TrustStrip() {
-  const { home } = useSiteCopy();
+  const { home } = useHomeCopy();
 
   return (
     <div className="border-y border-navy-border bg-navy-panel px-4 py-4">

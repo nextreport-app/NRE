@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useSiteCopy } from "@/hooks/use-site-copy";
+import { useHomeCopy } from "@/hooks/use-home-copy";
 
 type Stats = { totalReports: number; reportsLast7Days: number };
 
@@ -21,7 +21,7 @@ export function SocialProofCounter({
   initial: Stats | null;
   layout?: "inline" | "section" | "merged";
 }) {
-  const { home } = useSiteCopy();
+  const { home } = useHomeCopy();
   const [stats, setStats] = useState<Stats | null>(initial);
 
   useEffect(() => {

@@ -1,10 +1,10 @@
 "use client";
 
-import { useSiteCopy } from "@/hooks/use-site-copy";
+import { useHomeCopy } from "@/hooks/use-home-copy";
 
 /** Time-saving note inside the sample-download panel. */
 export function SpecialistTimeSavingsSection() {
-  const { home } = useSiteCopy();
+  const { home } = useHomeCopy();
 
   return (
     <div className="nre-sample-savings">

@@ -3,7 +3,7 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AuthFieldLabel, AuthPageShell } from "@/components/auth/auth-page-shell";
+import { AuthFieldLabel, AuthPageShell, AuthPageLoading } from "@/components/auth/auth-page-shell";
 import { PasswordInput } from "@/components/auth/password-input";
 
 function ResetPasswordForm() {
@@ -114,7 +114,7 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<AuthPageLoading />}>
       <ResetPasswordForm />
     </Suspense>
   );

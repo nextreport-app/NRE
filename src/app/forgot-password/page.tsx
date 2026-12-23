@@ -3,7 +3,7 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { AuthFieldLabel, AuthPageShell, authInputClassName } from "@/components/auth/auth-page-shell";
+import { AuthFieldLabel, AuthPageShell, AuthPageLoading, authInputClassName } from "@/components/auth/auth-page-shell";
 
 function ForgotPasswordForm() {
   const params = useSearchParams();
@@ -93,7 +93,7 @@ function ForgotPasswordForm() {
 
 export default function ForgotPasswordPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<AuthPageLoading />}>
       <ForgotPasswordForm />
     </Suspense>
   );

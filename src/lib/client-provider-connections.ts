@@ -39,6 +39,9 @@ export type ConnectionClient = {
   ga4PropertyId?: string | null;
   gscSiteUrl?: string | null;
 };
+type ProviderConnection = Prisma.ClientProviderConnectionGetPayload<{
+  include: { sharedMetaProfile: true };
+}>;
 export function providerOf(data: Record<string, unknown>): ClientProvider {
   const key = Object.keys(data)[0] ?? "";
   const provider = providerKeys.find((p) => key.startsWith(prefixes[p]));
@@ -80,9 +83,20 @@ export async function resolveClientUser<T extends object | null>(
         include: { sharedMetaProfile: true },
       })
     : [];
+  return resolveClientUserFromConnections(user, client, rows);
+}
+
+/** Reuse owner-scoped, preloaded rows without a query for every client card. Server-only values. */
+export function resolveClientUserFromConnections<T extends object | null>(
+  user: T,
+  client: ConnectionClient,
+  connections: readonly ProviderConnection[],
+): T {
+  if (!user) return user;
   const resolved = { ...user } as T & Scoped;
   const metadata: Scoped[typeof scopes] = {};
-  for (const row of rows) {
+  for (const row of client.hasProviderConnections ? connections : []) {
+    if (row.clientId !== client.id) continue;
     if (!providerKeys.includes(row.provider as ClientProvider)) continue;
     const provider = row.provider as ClientProvider;
     let values: Record<string, unknown>;
