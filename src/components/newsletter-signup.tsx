@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 
 type Status = "idle" | "loading" | "done" | "error";
 
@@ -21,10 +22,11 @@ export function NewsletterSignup({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (status === "loading") return;
     setError(null);
     setStatus("loading");
     try {
-      const res = await fetch("/api/waitlist", {
+      const res = await fetchWithTimeout("/api/waitlist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
@@ -37,15 +39,15 @@ export function NewsletterSignup({
       }
       setStatus("done");
       setEmail("");
-    } catch {
-      setError("Could not reach the server. Please try again.");
+    } catch (error) {
+      setError(requestErrorMessage(error, "Could not reach the server. Please try again."));
       setStatus("error");
     }
   }
 
   if (status === "done") {
     return (
-      <p className={`text-sm text-emerald-300 ${className}`}>
+      <p role="status" className={`text-sm text-emerald-300 ${className}`}>
         You&apos;re subscribed — we&apos;ll send product updates and reporting tips. No spam.
       </p>
     );
@@ -60,6 +62,7 @@ export function NewsletterSignup({
         <input
           type="email"
           required
+          maxLength={254}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@agency.com"
@@ -74,7 +77,7 @@ export function NewsletterSignup({
           {status === "loading" ? "Joining…" : "Subscribe"}
         </button>
       </div>
-      {error ? <p className="mt-2 text-xs text-red-400">{error}</p> : null}
+      {error ? <p role="alert" className="mt-2 text-xs text-red-400">{error}</p> : null}
     </form>
   );
 }

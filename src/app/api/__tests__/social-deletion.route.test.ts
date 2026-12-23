@@ -5,6 +5,7 @@ vi.mock("@/lib/prisma", () => ({
 }));
 import { prisma } from "@/lib/prisma";
 import { POST } from "../social/meta/data-deletion/route";
+import { POST as deauthorize } from "../social/meta/deauthorize/route";
 import { readSocialDeletionReceipt } from "@/lib/social/oauth";
 beforeEach(() => {
   vi.resetAllMocks();
@@ -14,17 +15,17 @@ beforeEach(() => {
   vi.stubEnv("NEXTAUTH_URL", "https://app.test");
 });
 afterEach(() => vi.unstubAllEnvs());
-const req = (signed: string) =>
-  new Request("https://app.test/api/social/meta/data-deletion", {
+const req = (signed: string, path = "data-deletion") =>
+  new Request(`https://app.test/api/social/meta/${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ signed_request: signed }),
   });
-it("rejects unsigned deletion without touching connections", async () => {
-  expect((await POST(req("untrusted"))).status).toBe(400);
+it.each([["data-deletion", POST], ["deauthorize", deauthorize]] as const)("rejects unsigned %s without touching connections", async (path, handler) => {
+  expect((await handler(req("untrusted", path))).status).toBe(400);
   expect(prisma.socialConnection.deleteMany).not.toHaveBeenCalled();
 });
-it("deletes only signed social grants and returns a verifiable completion receipt without identifiers", async () => {
+it.each([["data-deletion", POST], ["deauthorize", deauthorize]] as const)("%s deletes only signed social grants and returns a verifiable completion receipt without identifiers", async (path, handler) => {
   const payload = Buffer.from(
       JSON.stringify({ algorithm: "HMAC-SHA256", user_id: "123" }),
     ).toString("base64url"),
@@ -34,7 +35,7 @@ it("deletes only signed social grants and returns a verifiable completion receip
         .digest("base64url") +
       "." +
       payload;
-  const response = await POST(req(signed)),
+  const response = await handler(req(signed, path)),
     data = await response.json();
   expect(prisma.socialConnection.deleteMany).toHaveBeenCalledWith({
     where: { externalUserId: "123" },

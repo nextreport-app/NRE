@@ -4,6 +4,7 @@ import { cadenceLabel } from "@/lib/report-schedules/cadence";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { InboxItem, InboxView } from "@/lib/report-schedules/inbox";
+import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 const button =
   "rounded-lg border border-dash-border px-3 py-2 text-sm disabled:opacity-50";
 const views: { key: InboxView; label: string }[] = [
@@ -65,16 +66,23 @@ export function ReportInbox({
       window.history.replaceState(window.history.state, "", inboxHref);
   }, [embedded, inboxHref]);
   const requestVersion = useRef(0);
+  const requestController = useRef<AbortController | null>(null);
+  const readPending = useRef(false);
   const invalidateRequests = useCallback(() => {
     requestVersion.current++;
+    requestController.current?.abort();
   }, []);
   const load = useCallback(async () => {
     const version = ++requestVersion.current;
+    requestController.current?.abort();
+    const controller = new AbortController();
+    requestController.current = controller;
+    readPending.current = true;
     setLoading(true);
     try {
-      const response = await fetch(
+      const response = await fetchWithTimeout(
         `/api/report-inbox?${new URLSearchParams({ view, q: query, page: String(page), ...(clientId ? { client: clientId } : {}), ...(scheduleId ? { schedule: scheduleId } : {}) })}`,
-        { cache: "no-store" },
+        { cache: "no-store", signal: controller.signal },
       );
       const result = await response.json();
       if (!response.ok)
@@ -89,8 +97,14 @@ export function ReportInbox({
           setPage(result.page);
         setError("");
       }
+    } catch (error) {
+      if (version === requestVersion.current)
+        throw new Error(requestErrorMessage(error, "Scheduled drafts could not load. Check your connection and retry."));
     } finally {
-      if (version === requestVersion.current) setLoading(false);
+      if (version === requestVersion.current) {
+        readPending.current = false;
+        setLoading(false);
+      }
     }
   }, [view, query, page, clientId, scheduleId]);
   useEffect(() => {
@@ -113,7 +127,7 @@ export function ReportInbox({
   useEffect(() => {
     if (!pending) return;
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible")
+      if (document.visibilityState === "visible" && !readPending.current)
         void load().catch(() =>
           setError("Reload to check the latest draft status."),
         );
@@ -129,7 +143,7 @@ export function ReportInbox({
     setError("");
     setNotice("");
     try {
-      const response = await fetch(
+      const response = await fetchWithTimeout(
         `/api/clients/${encodeURIComponent(item.clientId)}/report-schedules`,
         {
           method: "POST",
@@ -158,7 +172,7 @@ export function ReportInbox({
       await load();
     } catch (e) {
       await load().catch(() => {});
-      setError(e instanceof Error ? e.message : "Report update failed.");
+      setError(requestErrorMessage(e, "Could not confirm the update. Check the draft status before retrying."));
     } finally {
       setBusy(null);
     }

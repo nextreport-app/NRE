@@ -2667,19 +2667,19 @@ export function useReportUploadWizard({
   }
 
   async function handleSaveToDrive(folderId: string, folderName?: string) {
-    if (!reportId) return;
+    if (!reportId || driveSaving) return;
     setDriveSaving(true);
     setDriveProgress(0);
     setDriveSaveError(null);
 
-    const res = await fetch(`/api/reports/${reportId}/save-to-drive`, {
+    const res = await fetchWithTimeout(`/api/reports/${reportId}/save-to-drive`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
       body: JSON.stringify({ folderId, folderName }),
-    }).catch(() => null);
+    }, 180_000).catch(() => null);
     if (!res) {
       setDriveSaving(false);
-      setDriveSaveError("Could not reach Google Drive. Check your connection and try Save to Drive again; your report is still available here.");
+      setDriveSaveError("Saving could not be confirmed. Check the report and Drive folder before retrying; your report is still available here.");
       return;
     }
     const json = await readOperationResponse(res, setDriveProgress).catch(() => null);

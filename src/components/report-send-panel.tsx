@@ -4,6 +4,7 @@ import { PreserveReportAction } from "./report-archive-actions";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 type Settings = {
   to: string[];
   cc: string[];
@@ -64,7 +65,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
     setNotice("");
     setReviewed(false);
     try {
-      const response = await fetch(
+      const response = await fetchWithTimeout(
         `/api/reports/${encodeURIComponent(reportId)}/send-email`,
         { cache: "no-store" },
       );
@@ -87,7 +88,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
       setIntent(saved ?? null);
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Could not load email settings.",
+        requestErrorMessage(e, "Could not load email settings. Check your connection and retry."),
       );
     } finally {
       setBusy(false);
@@ -122,7 +123,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
               })(),
       };
       setIntent(body);
-      const response = await fetch(
+      const response = await fetchWithTimeout(
         `/api/reports/${encodeURIComponent(reportId)}/send-email`,
         {
           method: "POST",
@@ -146,9 +147,9 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
       }
     } catch (e) {
       setError(
-        e instanceof Error
-          ? e.message
-          : "Connection interrupted. Retry continues this same send; it will not create a second email.",
+        e instanceof TypeError || (e instanceof Error && e.name === "TimeoutError")
+          ? "Sending could not be confirmed. Retry this send to check or continue the same email."
+          : requestErrorMessage(e, "Could not submit this email."),
       );
     } finally {
       setBusy(false);
@@ -159,7 +160,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(
+      const response = await fetchWithTimeout(
         `/api/reports/${encodeURIComponent(reportId)}/send-email`,
         {
           method: "DELETE",
@@ -172,7 +173,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
         throw Error(data.error ?? "Could not cancel the queued email.");
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not cancel this email.");
+      setError(requestErrorMessage(e, "Could not confirm cancellation. Reload send status before trying again."));
     } finally {
       setBusy(false);
     }

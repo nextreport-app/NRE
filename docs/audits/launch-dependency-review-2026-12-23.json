@@ -1,0 +1,197 @@
+{
+  "date": "2026-12-23",
+  "scope": "npm production dependency advisory scan; not a blanket security guarantee",
+  "before": {
+    "info": 0,
+    "low": 0,
+    "moderate": 5,
+    "high": 9,
+    "critical": 7,
+    "total": 21
+  },
+  "after": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "updates": [
+    {
+      "name": "next",
+      "version": "16.4.6"
+    },
+    {
+      "name": "eslint-config-next",
+      "version": "16.4.6"
+    },
+    {
+      "name": "papaparse",
+      "version": "5.7.2"
+    },
+    {
+      "name": "fast-xml-parser",
+      "version": "5.12.1"
+    },
+    {
+      "name": "cross-spawn",
+      "version": "7.1.2"
+    },
+    {
+      "name": "semver",
+      "version": "6.3.1"
+    },
+    {
+      "name": "effect",
+      "version": "3.22.6"
+    },
+    {
+      "name": "mysql2",
+      "version": "3.27.0"
+    },
+    {
+      "name": "zod",
+      "version": "4.6.7"
+    }
+  ],
+  "overrides": {
+    "cross-spawn@^7.0.0": "7.1.2",
+    "semver@^7.0.0": "7.8.6",
+    "@prisma/config": {
+      "effect": "3.22.6"
+    },
+    "prisma": {
+      "mysql2": "3.27.0"
+    },
+    "@vercel/cli-config": {
+      "zod": "4.6.7"
+    }
+  },
+  "compatibility": "Same-major package updates; scoped overrides for pinned CLI/Prisma dependencies. PostgreSQL CLI generation/status, real local database suites, SDK configuration parsers, full application and native report tests are release checks.",
+  "advisories": [
+    {
+      "package": "cross-spawn",
+      "url": "https://github.com/advisories/GHSA-ghv9-86vm-4v8m",
+      "summary": "cross-spawn: Command injection on Windows when spawning batch files"
+    },
+    {
+      "package": "cross-spawn",
+      "url": "https://github.com/advisories/GHSA-m6qr-m48x-3xhh",
+      "summary": "cross-spawn: Argument injection on Windows via backslashes before a double quote"
+    },
+    {
+      "package": "cross-spawn",
+      "url": "https://github.com/advisories/GHSA-w3gc-668g-rf8f",
+      "summary": "cross-spawn: Command injection on Windows when the command is not a plain program name or path"
+    },
+    {
+      "package": "effect",
+      "url": "https://github.com/advisories/GHSA-7589-6fvf-x4pw",
+      "summary": "Effect: ReDoS in Schema.TemplateLiteral compiled regex"
+    },
+    {
+      "package": "fast-xml-parser",
+      "url": "https://github.com/advisories/GHSA-474x-hrwr-fgx4",
+      "summary": "fast-xml-parser: Quadratic CPU consumption scanning unterminated stop-node tags"
+    },
+    {
+      "package": "fast-xml-parser",
+      "url": "https://github.com/advisories/GHSA-7cfw-w2rf-f3jc",
+      "summary": "fast-xml-parser: Quadratic-time (ReDoS-class) denial of service in XMLValidator attribute scanner, default options"
+    },
+    {
+      "package": "mysql2",
+      "url": "https://github.com/advisories/GHSA-f763-mv98-7rv9",
+      "summary": "mysql2: SQL injection under the server's NO_BACKSLASH_ESCAPES SQL mode"
+    },
+    {
+      "package": "next",
+      "url": "https://github.com/advisories/GHSA-mfr8-8qww-v76h",
+      "summary": "Next.js: Information disclosure across root params when a 'use cache' function is called through unstable_cache()"
+    },
+    {
+      "package": "next",
+      "url": "https://github.com/advisories/GHSA-vc7v-qv4w-wrv8",
+      "summary": "Next.js: Cache leak across root param values in nested 'use cache' functions via delayed inner stream metadata"
+    },
+    {
+      "package": "next",
+      "url": "https://github.com/advisories/GHSA-7qx7-33qx-rqx2",
+      "summary": "Next.js: SVG rejection bypass in the image optimization"
+    },
+    {
+      "package": "next",
+      "url": "https://github.com/advisories/GHSA-f3mh-rxg3-f5g2",
+      "summary": "Next.js: HttpOnly cookie exposure through internal response header on Next.js Edge runtime routes"
+    },
+    {
+      "package": "next",
+      "url": "https://github.com/advisories/GHSA-pc58-hwjq-p385",
+      "summary": "Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses"
+    },
+    {
+      "package": "next",
+      "url": "https://github.com/advisories/GHSA-rhh4-g77r-r9qj",
+      "summary": "Next.js: Cross-user cache disclosure and poisoning in Next.js use cache with binary arguments"
+    },
+    {
+      "package": "next",
+      "url": "https://github.com/advisories/GHSA-vvgp-ww4w-46vf",
+      "summary": "Next.js: Cache poisoning of shared fallback shells in Cache Components via request-supplied placeholder route params"
+    },
+    {
+      "package": "papaparse",
+      "url": "https://github.com/advisories/GHSA-2m3w-6mh6-8j3w",
+      "summary": "PapaParse: quadratic-time quoted CSV parsing causes denial of service"
+    },
+    {
+      "package": "semver",
+      "url": "https://github.com/advisories/GHSA-rfgr-cjwv-66j6",
+      "summary": "node-semver has Regular Expression Denial of Service (ReDoS) in range parsing"
+    },
+    {
+      "package": "zod",
+      "url": "https://github.com/advisories/GHSA-mrhx-c7xc-m3w5",
+      "summary": "Zod can exhaust memory while validating oversized constrained collections"
+    }
+  ],
+  "limits": "Registry advisory coverage is time-dependent. Keep future audits enabled and retain normal integration/device acceptance.",
+  "developmentFollowup": {
+    "before": {
+      "info": 0,
+      "low": 0,
+      "moderate": 8,
+      "high": 0,
+      "critical": 1,
+      "total": 9
+    },
+    "after": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "updates": [
+      {
+        "path": "node_modules/vite",
+        "version": "8.4.5"
+      },
+      {
+        "path": "node_modules/typescript-eslint",
+        "version": "8.77.0"
+      },
+      {
+        "path": "node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch",
+        "version": "11.0.22"
+      },
+      {
+        "path": "node_modules/semver",
+        "version": "6.3.2"
+      }
+    ],
+    "scope": "Compatible owner-tool updates. The Vite advisory concerned a network-exposed development server; NextReport production runs Next.js, not Vite."
+  }
+}

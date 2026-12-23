@@ -67,6 +67,7 @@ export function buildGa4ConnectUrl(redirectUri: string, state: string, codeChall
 export async function exchangeGa4AuthCode(code: string, redirectUri: string, codeVerifier?: string): Promise<Ga4TokenResponse> {
   const res = await fetch(GOOGLE_TOKEN_URL, {
     method: "POST",
+    signal: AbortSignal.timeout(30_000),
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       client_id: ga4ClientId(),
@@ -102,7 +103,7 @@ export async function refreshGa4AccessToken(refreshToken: string): Promise<Ga4To
 }
 
 export async function fetchGa4AccountEmail(accessToken: string): Promise<string | null> {
-  const res = await fetch(GOOGLE_USERINFO_URL, { headers: { Authorization: `Bearer ${accessToken}` } });
+  const res = await fetch(GOOGLE_USERINFO_URL, { headers: { Authorization: `Bearer ${accessToken}` }, signal: AbortSignal.timeout(30_000) });
   if (!res.ok) return null;
   const data = (await res.json()) as { email?: string };
   return data.email ?? null;
@@ -118,7 +119,7 @@ export async function listGa4Properties(accessToken: string): Promise<Ga4Propert
     url.searchParams.set("pageSize", "200");
     if (pageToken) url.searchParams.set("pageToken", pageToken);
 
-    const res = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` }, signal: AbortSignal.timeout(30_000) });
     if (!res.ok) {
       throw await ga4RequestError(res, "properties");
     }

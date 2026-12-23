@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { waitlistSchema } from "@/lib/validators/waitlist";
 import { apiErrorResponse } from "@/lib/api-error";
 import { autoReplyFireAndForget, sendInboundEmail } from "@/lib/inbound-notifications";
+import { limitPublicForm } from "@/lib/public-form";
+import { escapeHtml } from "@/lib/html";
 
 /**
  * Marketing email capture — newsletter footer, legacy pricing waitlist, etc.
@@ -19,6 +21,8 @@ export async function POST(req: Request) {
   }
 
   const { email, planId, country } = parsed.data;
+  const limited = await limitPublicForm(req, email);
+  if (limited) return limited;
   const isNewsletter = !planId;
 
   let dbSaved = false;
@@ -52,12 +56,16 @@ export async function POST(req: Request) {
     text: teamText,
     html: `<p>${isNewsletter ? "New newsletter subscriber." : "New pricing waitlist signup."}</p>
 <ul>
-<li><strong>Email:</strong> ${email}</li>
+<li><strong>Email:</strong> ${escapeHtml(email)}</li>
 ${planId ? `<li><strong>Plan:</strong> ${planId}</li>` : ""}
-${country ? `<li><strong>Country:</strong> ${country}</li>` : ""}
+${country ? `<li><strong>Country:</strong> ${escapeHtml(country)}</li>` : ""}
 </ul>`,
     replyTo: email,
   });
+
+  if (!dbSaved && !emailResult.success) {
+    return apiErrorResponse(new Error("Could not save or deliver your subscription."), "waitlist:join");
+  }
 
   if (isNewsletter) {
     autoReplyFireAndForget({
@@ -75,13 +83,6 @@ ${country ? `<li><strong>Country:</strong> ${country}</li>` : ""}
 <p>You'll hear from us about new features, reporting tips, and product news — no spam.</p>
 <p>— NextReport team<br/>hello@nextreport.net</p>`,
     });
-  }
-
-  if (!dbSaved && !emailResult.success) {
-    return apiErrorResponse(
-      new Error(emailResult.error ?? "Could not save or deliver your subscription."),
-      "waitlist:join",
-    );
   }
 
   return NextResponse.json({ ok: true });

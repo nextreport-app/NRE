@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { cadenceLabel } from "@/lib/report-schedules/cadence";
+import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 type Data = {
   cycleToken: string;
   source: string;
@@ -41,7 +42,7 @@ export function ReportingAutomationLink({
     setNotice("");
     setData(null);
     try {
-      const r = await fetch(
+      const r = await fetchWithTimeout(
           `${endpoint}${routineId ? `?routineId=${encodeURIComponent(routineId)}` : ""}`,
           { cache: "no-store" },
         ),
@@ -50,7 +51,7 @@ export function ReportingAutomationLink({
       setData(d);
       setSelected(d.current?.scheduleId ?? "");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load automations.");
+      setError(requestErrorMessage(e, "Could not load automations. Check your connection and retry."));
     } finally {
       setBusy(false);
     }
@@ -61,7 +62,7 @@ export function ReportingAutomationLink({
     setError("");
     setNotice("");
     try {
-      const r = await fetch(endpoint, {
+      const r = await fetchWithTimeout(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -81,7 +82,7 @@ export function ReportingAutomationLink({
       );
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save the link.");
+      setError(requestErrorMessage(e, "Could not confirm the link. Reload to check its status."));
     } finally {
       setBusy(false);
     }

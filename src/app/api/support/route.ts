@@ -1,3 +1,4 @@
+import { escapeHtml } from "@/lib/html";
 import { recordQualityIncident } from "@/lib/quality-agents/incidents";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
@@ -183,7 +184,7 @@ export async function POST(req: Request) {
         ? `<ul>${storedDownloadLinks
             .map(
               (l) =>
-                `<li><a href="${l.url.replace(/"/g, "&quot;")}">${l.fileName.replace(/</g, "&lt;")}</a> (link expires in 7 days)</li>`,
+                `<li><a href="${escapeHtml(l.url)}">${escapeHtml(l.fileName)}</a> (link expires in 7 days)</li>`,
             )
             .join("")}</ul>`
         : "";
@@ -220,17 +221,17 @@ export async function POST(req: Request) {
         .join("\n"),
       html: `<p>New in-app support ticket.</p>
 <ul>
-<li><strong>Name:</strong> ${fields.name}</li>
-<li><strong>Email:</strong> ${fields.email}</li>
+<li><strong>Name:</strong> ${escapeHtml(fields.name)}</li>
+<li><strong>Email:</strong> ${escapeHtml(fields.email)}</li>
 <li><strong>Category:</strong> ${fields.category}</li>
 <li><strong>Plan:</strong> ${user.planId}</li>
-${clientName ? `<li><strong>Client:</strong> ${clientName}</li>` : ""}
-${reportDisplayName ? `<li><strong>Report:</strong> ${reportDisplayName}</li>` : ""}
+${clientName ? `<li><strong>Client:</strong> ${escapeHtml(clientName)}</li>` : ""}
+${reportDisplayName ? `<li><strong>Report:</strong> ${escapeHtml(reportDisplayName)}</li>` : ""}
 </ul>
-<p style="white-space:pre-wrap">${fields.message.replace(/</g, "&lt;")}</p>
+<p style="white-space:pre-wrap">${escapeHtml(fields.message)}</p>
 ${
   attachmentSummary
-    ? `<p><strong>Attachments:</strong> ${attachmentSummary.replace(/</g, "&lt;")} (included in this email)</p>${downloadLinksHtml}`
+    ? `<p><strong>Attachments:</strong> ${escapeHtml(attachmentSummary)} (included in this email)</p>${downloadLinksHtml}`
     : ""
 }`,
       replyTo: fields.email,
@@ -250,7 +251,7 @@ ${
         "— NextReport support",
         "hello@nextreport.net",
       ].join("\n"),
-      html: `<p>Hi ${fields.name},</p>
+      html: `<p>Hi ${escapeHtml(fields.name)},</p>
 <p>We received your support ticket and will reply within one business day.</p>
 <p><strong>Category:</strong> ${fields.category}</p>
 <p>— NextReport support<br/>hello@nextreport.net</p>`,

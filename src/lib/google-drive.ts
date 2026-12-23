@@ -48,6 +48,7 @@ const GOOGLE_SLIDES_MIME_TYPE = "application/vnd.google-apps.presentation";
 export async function getFreshGoogleAccessToken(refreshToken: string): Promise<string> {
   const res = await fetch(GOOGLE_TOKEN_URL, {
     method: "POST",
+    signal: AbortSignal.timeout(30_000),
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       client_id: process.env.AUTH_GOOGLE_ID ?? "",
@@ -98,6 +99,7 @@ export interface GoogleTokenResponse {
 export async function exchangeGoogleAuthCode(code: string, redirectUri: string, codeVerifier?: string): Promise<GoogleTokenResponse> {
   const res = await fetch(GOOGLE_TOKEN_URL, {
     method: "POST",
+    signal: AbortSignal.timeout(30_000),
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       client_id: process.env.AUTH_GOOGLE_ID ?? "",
@@ -116,7 +118,7 @@ export async function exchangeGoogleAuthCode(code: string, redirectUri: string, 
 
 /** The connected Google account's own email — shown back to the user so they can confirm they picked the Drive account they meant to (see User.googleConnectedEmail's schema comment). */
 export async function fetchGoogleAccountEmail(accessToken: string): Promise<string | null> {
-  const res = await fetch(GOOGLE_USERINFO_URL, { headers: { Authorization: `Bearer ${accessToken}` } });
+  const res = await fetch(GOOGLE_USERINFO_URL, { headers: { Authorization: `Bearer ${accessToken}` }, signal: AbortSignal.timeout(30_000) });
   if (!res.ok) return null;
   const data = (await res.json()) as { email?: string };
   return data.email ?? null;
@@ -162,6 +164,7 @@ export async function uploadPptxAsGoogleSlides(
     `${GOOGLE_DRIVE_UPLOAD_URL}?uploadType=multipart&fields=id,webViewLink&supportsAllDrives=true`,
     {
       method: "POST",
+      signal: AbortSignal.timeout(120_000),
       headers: {
         Authorization: `Bearer ${accessToken}`,
         "Content-Type": `multipart/related; boundary=${boundary}`,
@@ -179,6 +182,7 @@ export async function uploadPptxAsGoogleSlides(
 export async function shareFilePublicly(accessToken: string, fileId: string): Promise<void> {
   const res = await fetch(`${GOOGLE_DRIVE_FILES_URL}/${fileId}/permissions?supportsAllDrives=true`, {
     method: "POST",
+    signal: AbortSignal.timeout(30_000),
     headers: {
       Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",

@@ -4,6 +4,8 @@ import { bookDemoSchema } from "@/lib/validators/book-demo";
 import { apiErrorResponse } from "@/lib/api-error";
 import { autoReplyFireAndForget, sendInboundEmail } from "@/lib/inbound-notifications";
 import { whatsappNotifyLines } from "@/lib/inbound-form-notify";
+import { limitPublicForm } from "@/lib/public-form";
+import { escapeHtml } from "@/lib/html";
 
 const DEMO_SUBJECT = "Book a Demo";
 
@@ -23,6 +25,8 @@ export async function POST(req: Request) {
   }
 
   const { name, email, whatsapp, company, teamSize, message } = parsed.data;
+  const limited = await limitPublicForm(req, email);
+  if (limited) return limited;
   const wa = whatsappNotifyLines(whatsapp);
   const storedMessage = [`Company: ${company}`, `Team size: ${teamSize}`, "", message].join("\n");
 
@@ -50,13 +54,13 @@ export async function POST(req: Request) {
   ].join("\n");
   const teamHtml = `<p>New demo request from the NextReport website.</p>
 <ul>
-<li><strong>Name:</strong> ${name}</li>
-<li><strong>Email:</strong> ${email}</li>
+<li><strong>Name:</strong> ${escapeHtml(name)}</li>
+<li><strong>Email:</strong> ${escapeHtml(email)}</li>
 ${wa.htmlItems}
-<li><strong>Company:</strong> ${company}</li>
+<li><strong>Company:</strong> ${escapeHtml(company)}</li>
 <li><strong>Team size:</strong> ${teamSize}</li>
 </ul>
-<p style="white-space:pre-wrap">${message.replace(/</g, "&lt;")}</p>`;
+<p style="white-space:pre-wrap">${escapeHtml(message)}</p>`;
 
   const emailResult = await sendInboundEmail({
     channel: "demo",
@@ -65,6 +69,10 @@ ${wa.htmlItems}
     html: teamHtml,
     replyTo: email,
   });
+
+  if (!dbSaved && !emailResult.success) {
+    return apiErrorResponse(new Error("Could not save or deliver your request."), "book-demo:submit");
+  }
 
   autoReplyFireAndForget({
     to: email,
@@ -80,19 +88,12 @@ ${wa.htmlItems}
       "— NextReport team",
       "hello@nextreport.net",
     ].join("\n"),
-    html: `<p>Hi ${name},</p>
+    html: `<p>Hi ${escapeHtml(name)},</p>
 <p>Thanks for requesting a NextReport demo. We&apos;ll reply within one business day to schedule a walkthrough.</p>
 <p><strong>What you asked about:</strong></p>
-<p style="white-space:pre-wrap">${message.replace(/</g, "&lt;")}</p>
+<p style="white-space:pre-wrap">${escapeHtml(message)}</p>
 <p>— NextReport team<br/>hello@nextreport.net</p>`,
   });
-
-  if (!dbSaved && !emailResult.success) {
-    return apiErrorResponse(
-      new Error(emailResult.error ?? "Could not save or deliver your request."),
-      "book-demo:submit",
-    );
-  }
 
   return NextResponse.json({ ok: true });
 }

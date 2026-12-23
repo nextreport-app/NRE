@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { jsonBody } from "@/test/api-route-harness";
+vi.mock("@/lib/usage-rate-limit", () => ({ enforceRateLimit: vi.fn(async () => null), requestAddress: () => "127.0.0.1" }));
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {

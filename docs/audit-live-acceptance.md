@@ -1,5 +1,7 @@
 # NextReport — final live and mobile acceptance checklist
 
+The latest [launch-readiness review](launch-readiness-review.md) records the code fixes and automated evidence. This checklist records the separate device/provider/operations acceptance needed to close launch approval.
+
 Use this checklist against the deployed release. Automated checks cover the application code and emulated layouts; these checks confirm real devices, provider permissions and delivery. Record the release commit, date, browser/device and Pass/Fail/Pending/N/A for each row. N/A needs a reason and is only appropriate for a feature outside the enabled release scope.
 
 Use a test client, one known campaign, a completed reporting period, and your own inbox. Keep the same date range, account timezone, attribution settings and objective when comparing figures with a provider. Reuse existing legitimate billing records where possible; opening checkout does not require making a purchase.
@@ -26,6 +28,7 @@ Run the main journey on iPhone Safari and Android Chrome. If only one device is 
 | Pending | Start a new client in each tested location. Then inspect an existing client. | Supported country defaults are sensible; the ad-account timezone/currency can be selected. Existing client settings are not silently rewritten by the visitor's location. |
 | Pending | Connect Meta Ads and Social Stats through the actual consent flow. Use a real managed Page and its linked professional Instagram account. | Ad accounts load in Meta Ads; Page/Instagram assets load separately in Social Stats. Being able to access an ad account alone is not treated as Page access. A profile name is enough; no unshared email/ID placeholder is shown. |
 | Pending | Connect Drive, GA4 and Search Console; select the intended account/property/site. Exercise disconnect/reconnect using a disposable connection. | Consent returns to the intended screen. The correct connection scope is clear; the test connection disconnects without silently switching to a different identity. Do not disconnect a shared customer connection just to run this test. |
+| Pending | Remove a disposable Social connection through Meta's Business integrations settings. | The signed deauthorization callback reaches NextReport and removes only that test grant's access. Adjacent management URLs remain private; other users' connections stay intact. |
 
 ## 3. Reports, figures and file viewers
 
@@ -68,6 +71,13 @@ Run the main journey on iPhone Safari and Android Chrome. If only one device is 
 | Pending | Inspect Billing and open/cancel checkout without paying. Compare the selected plan, interval, currency and displayed price. | Correct plan/currency/amount; cancellation does not change access or create duplicate purchases. |
 | Pending | Verify an existing legitimate provider transaction against NextReport access/invoice state, or use an isolated test-mode billing environment. | Payment/webhook/subscription state agrees with entitlement and amount. A new live purchase is only appropriate if you actually intend it; checkout appearance alone does not verify settlement. |
 | Pending | Submit one test support/contact enquiry if those delivery paths have not been checked. | One confirmation and the expected support-side record/delivery; no repeated submission from a double tap. |
+
+## 7. Operations
+
+| Status | Check | Expected result |
+| --- | --- | --- |
+| Pending | Review the current VPS service/timer, scheduler heartbeat, private error monitoring and trusted-proxy configuration. | The deployed revision is active and ready; the scheduler is healthy. Nginx overwrites `X-Real-IP` and the app listens on loopback before `NEXTREPORT_TRUST_NGINX` is enabled. No credentials or private logs enter public artifacts. |
+| Pending | Review backup freshness, the latest successful isolated restore rehearsal, recovery-key custody and the previous working release. | Recent recoverable backups and a documented rollback are available. Keys have an independent private copy. Any new restore rehearsal uses an isolated database, never production. |
 
 ## Closure record
 

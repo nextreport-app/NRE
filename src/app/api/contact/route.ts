@@ -4,6 +4,8 @@ import { contactSchema } from "@/lib/validators/contact";
 import { apiErrorResponse } from "@/lib/api-error";
 import { autoReplyFireAndForget, sendInboundEmail } from "@/lib/inbound-notifications";
 import { whatsappNotifyLines } from "@/lib/inbound-form-notify";
+import { limitPublicForm } from "@/lib/public-form";
+import { escapeHtml } from "@/lib/html";
 
 /**
  * /contact form submissions. Deliberately public, same reasoning as
@@ -22,6 +24,8 @@ export async function POST(req: Request) {
   }
 
   const { name, email, whatsapp, subject, message } = parsed.data;
+  const limited = await limitPublicForm(req, email);
+  if (limited) return limited;
   const wa = whatsappNotifyLines(whatsapp);
 
   let dbSaved = false;
@@ -45,12 +49,12 @@ export async function POST(req: Request) {
   ].join("\n");
   const teamHtml = `<p>New message from the NextReport website.</p>
 <ul>
-<li><strong>Name:</strong> ${name}</li>
-<li><strong>Email:</strong> ${email}</li>
+<li><strong>Name:</strong> ${escapeHtml(name)}</li>
+<li><strong>Email:</strong> ${escapeHtml(email)}</li>
 ${wa.htmlItems}
 <li><strong>Subject:</strong> ${subject}</li>
 </ul>
-<p style="white-space:pre-wrap">${message.replace(/</g, "&lt;")}</p>`;
+<p style="white-space:pre-wrap">${escapeHtml(message)}</p>`;
 
   const emailResult = await sendInboundEmail({
     channel: "contact",
@@ -59,6 +63,10 @@ ${wa.htmlItems}
     html: teamHtml,
     replyTo: email,
   });
+
+  if (!dbSaved && !emailResult.success) {
+    return apiErrorResponse(new Error("Could not save or deliver your message."), "contact:submit");
+  }
 
   autoReplyFireAndForget({
     to: email,
@@ -74,19 +82,12 @@ ${wa.htmlItems}
       "— NextReport team",
       "hello@nextreport.net",
     ].join("\n"),
-    html: `<p>Hi ${name},</p>
+    html: `<p>Hi ${escapeHtml(name)},</p>
 <p>Thanks for contacting NextReport. We received your message and will reply within one business day.</p>
 <p><strong>Your message (${subject}):</strong></p>
-<p style="white-space:pre-wrap">${message.replace(/</g, "&lt;")}</p>
+<p style="white-space:pre-wrap">${escapeHtml(message)}</p>
 <p>— NextReport team<br/>hello@nextreport.net</p>`,
   });
-
-  if (!dbSaved && !emailResult.success) {
-    return apiErrorResponse(
-      new Error(emailResult.error ?? "Could not save or deliver your message."),
-      "contact:submit",
-    );
-  }
 
   return NextResponse.json({ ok: true });
 }

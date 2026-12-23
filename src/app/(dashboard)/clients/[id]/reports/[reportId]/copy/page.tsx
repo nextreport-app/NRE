@@ -145,7 +145,7 @@ export default async function ReportCopyPage({
         {backLabel}
       </Link>
       <h1 className="text-[20px] font-semibold text-dash-ink">
-        Edit browser report
+        {report.requiresApproval ? "Edit report draft" : "Edit browser report"}
       </h1>
       {approvalNotice}
       <ReportShareReview
@@ -157,6 +157,7 @@ export default async function ReportCopyPage({
             : report.shareToken
         }
         returnToGenerateHref={fromGenerate ? backHref : null}
+        syncPowerPointOnPublish={report.requiresApproval}
       />
     </div>
   );

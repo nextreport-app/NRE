@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 export function ReportManagementActions({
   clientId,
   reportId,
@@ -16,7 +17,7 @@ export function ReportManagementActions({
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(
+      const response = await fetchWithTimeout(
         `/api/clients/${encodeURIComponent(clientId)}/reports/${encodeURIComponent(reportId)}`,
         {
           method: mode === "delete" ? "DELETE" : "PATCH",
@@ -32,7 +33,7 @@ export function ReportManagementActions({
         throw Error("The report could not be updated. Please try again.");
       window.location.reload();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not update report.");
+      setError(requestErrorMessage(e, "Could not confirm the update. Reload to check the report before retrying."));
       setBusy(false);
     }
   }

@@ -92,7 +92,8 @@ export default auth((req) => {
     // Meta-required data deletion callback — server-to-server POST with
     // signed_request, no NextAuth session (see api/meta/data-deletion).
     pathname === "/api/meta/data-deletion" ||
-    pathname === "/api/social/meta/data-deletion";
+    pathname === "/api/social/meta/data-deletion" ||
+    pathname === "/api/social/meta/deauthorize";
 
   // Unknown document URLs must reach Next's genuine 404, not a login redirect.
   const protectedPath = ["/clients", "/compass", "/performance", "/overview", "/websites", "/reports", "/account", "/billing", "/support", "/admin", "/dashboard"].some(path => pathname === path || pathname.startsWith(`${path}/`)) || pathname.startsWith("/api/");

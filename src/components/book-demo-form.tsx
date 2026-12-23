@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { FormNotice } from "@/components/form-notice";
 import { BOOK_DEMO_TEAM_SIZES } from "@/lib/validators/book-demo";
+import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 
 type Status = "idle" | "loading" | "done" | "error";
 
@@ -20,18 +21,22 @@ export function BookDemoForm() {
   const [message, setMessage] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [sentEmail, setSentEmail] = useState("");
+  const [errorMessage, setErrorMessage] = useState(ERROR_MESSAGE);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (status === "loading") return;
     setStatus("loading");
 
     try {
-      const res = await fetch("/api/book-demo", {
+      const res = await fetchWithTimeout("/api/book-demo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, email, whatsapp, company, teamSize, message }),
       });
       if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        setErrorMessage(typeof data?.error === "string" ? data.error : ERROR_MESSAGE);
         setStatus("error");
         return;
       }
@@ -44,7 +49,8 @@ export function BookDemoForm() {
       setTeamSize(BOOK_DEMO_TEAM_SIZES[0]);
       setMessage("");
       setStatus("done");
-    } catch {
+    } catch (error) {
+      setErrorMessage(requestErrorMessage(error, ERROR_MESSAGE));
       setStatus("error");
     }
   }
@@ -67,6 +73,7 @@ export function BookDemoForm() {
           id="demo-name"
           type="text"
           required
+          maxLength={150}
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Your name"
@@ -82,6 +89,7 @@ export function BookDemoForm() {
           id="demo-email"
           type="email"
           required
+          maxLength={254}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@agency.com"
@@ -116,6 +124,7 @@ export function BookDemoForm() {
           type="text"
           required
           value={company}
+          maxLength={200}
           onChange={(e) => setCompany(e.target.value)}
           placeholder="Your agency name"
           className={inputClassName}
@@ -150,6 +159,7 @@ export function BookDemoForm() {
           required
           rows={4}
           value={message}
+          maxLength={5000}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="e.g. Meta weekly reports for 8 clients, branded decks, API sync vs CSV..."
           className={inputClassName}
@@ -157,7 +167,7 @@ export function BookDemoForm() {
       </div>
 
       {status === "error" && (
-        <FormNotice tone="error">{ERROR_MESSAGE}</FormNotice>
+        <FormNotice tone="error">{errorMessage}</FormNotice>
       )}
 
       <button

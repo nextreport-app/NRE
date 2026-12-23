@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { extractDriveFolderIdFromLink } from "@/lib/drive-link";
+import { fetchWithTimeout } from "@/lib/browser-request";
 export function ReportDraftDrive({
   reportId,
   onSaved,
@@ -37,13 +38,14 @@ export function ReportDraftDrive({
           setBusy(true);
           setMessage("");
           try {
-            const response = await fetch(
+            const response = await fetchWithTimeout(
               `/api/reports/${encodeURIComponent(reportId)}/save-to-drive`,
               {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ folderId }),
               },
+              180_000,
             );
             const data = await response.json();
             if (!response.ok)
@@ -54,9 +56,9 @@ export function ReportDraftDrive({
             await onSaved();
           } catch (error) {
             setMessage(
-              error instanceof Error
-                ? error.message
-                : "Could not save to Drive.",
+              error instanceof TypeError || (error instanceof Error && error.name === "TimeoutError")
+                ? "Saving could not be confirmed. Check the report and Drive folder before retrying."
+                : error instanceof Error ? error.message : "Could not save to Drive.",
             );
           } finally {
             setBusy(false);

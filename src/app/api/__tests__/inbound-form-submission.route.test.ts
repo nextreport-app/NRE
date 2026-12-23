@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const m = vi.hoisted(() => ({ auth: vi.fn(), contact: vi.fn(), ticket: vi.fn(), user: vi.fn(), send: vi.fn(), reply: vi.fn() }));
+const m = vi.hoisted(() => ({ auth: vi.fn(), contact: vi.fn(), ticket: vi.fn(), user: vi.fn(), send: vi.fn(), reply: vi.fn(), limit: vi.fn() }));
+vi.mock("@/lib/usage-rate-limit", () => ({ enforceRateLimit: m.limit, requestAddress: () => "test-ip" }));
 vi.mock("@/lib/auth", () => ({ auth: m.auth }));
 vi.mock("@/lib/prisma", () => ({ prisma: { contactMessage: { create: m.contact }, supportTicket: { create: m.ticket }, user: { findUnique: m.user } } }));
 vi.mock("@/lib/inbound-notifications", () => ({ sendInboundEmail: m.send, autoReplyFireAndForget: m.reply }));
@@ -15,6 +16,7 @@ beforeEach(() => {
   m.contact.mockResolvedValue({ id: "contact" });
   m.ticket.mockResolvedValue({ id: "ticket" });
   m.send.mockResolvedValue({ success: true });
+  m.limit.mockResolvedValue(null);
 });
 describe("optional contact fields at the actual submission boundary", () => {
   it("saves and delivers a Contact form's already-normalized null WhatsApp value", async () => {
@@ -39,6 +41,16 @@ function supportRequest(phone?: string | Blob) {
   return new Request("https://nextreport.net/api/support", { method: "POST", body: data });
 }
 describe("Support multipart submission", () => {
+  it("escapes names in notification and confirmation HTML without changing the saved ticket", async () => {
+    const fields = new FormData();
+    fields.set("name", "<b>Audit & team</b>"); fields.set("email", "audit@example.test"); fields.set("category", "Other"); fields.set("message", "<strong>Test & details</strong>");
+    const response = await support(new Request("https://nextreport.test/api/support", { method: "POST", body: fields }));
+    expect(response.status).toBe(200);
+    expect(m.ticket.mock.calls[0][0].data.name).toBe("<b>Audit & team</b>");
+    expect(m.send.mock.calls[0][0].html).toContain("&lt;b&gt;Audit &amp; team&lt;/b&gt;");
+    expect(m.send.mock.calls[0][0].html).toContain("&lt;strong&gt;Test &amp; details&lt;/strong&gt;");
+    expect(m.reply.mock.calls[0][0].html).not.toContain("<b>Audit");
+  });
   it.each([undefined, "", "+91 9876543210"])("accepts a real FormData submission with phone %s", async phone => {
     const response = await support(supportRequest(phone));
     expect(response.status).toBe(200);

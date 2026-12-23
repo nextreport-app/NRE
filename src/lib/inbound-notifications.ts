@@ -7,6 +7,7 @@
 
 import { getResendClient, FROM_ADDRESS } from "@/lib/email";
 import { getPlanDisplayName } from "@/lib/plan-labels";
+import { escapeHtml } from "./html";
 
 export type InboundChannel = "contact" | "demo" | "newsletter" | "support" | "billing" | "reports";
 
@@ -192,10 +193,10 @@ export function notifyBillingNewSubscription(input: {
   ].join("\n");
   const html = `<p>A user subscribed to NextReport.</p>
 <ul>
-<li><strong>Email:</strong> ${input.email}</li>
-<li><strong>Name:</strong> ${name}</li>
+<li><strong>Email:</strong> ${escapeHtml(input.email)}</li>
+<li><strong>Name:</strong> ${escapeHtml(name)}</li>
 <li><strong>Plan:</strong> ${planLabel}</li>
-<li><strong>Payment ID:</strong> ${input.paymentId}</li>
+<li><strong>Payment ID:</strong> ${escapeHtml(input.paymentId)}</li>
 </ul>`;
 
   notifyInboundFireAndForget({ channel: "billing", subject, text, html, replyTo: input.email });

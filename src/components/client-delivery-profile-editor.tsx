@@ -1,6 +1,7 @@
 "use client";
 import { useId, useState } from "react";
 import Link from "next/link";
+import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 const emptyDeliverySettings = {
   to: [] as string[],
   cc: [] as string[],
@@ -42,7 +43,7 @@ export function ClientDeliveryProfileEditor({
     setError("");
     setNotice("");
     try {
-      const response = await fetch(endpoint, { cache: "no-store" }),
+      const response = await fetchWithTimeout(endpoint, { cache: "no-store" }),
         data = await response.json();
       if (!response.ok)
         throw Error(data.error ?? "Could not load delivery settings.");
@@ -57,7 +58,7 @@ export function ClientDeliveryProfileEditor({
       setLoaded(true);
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Could not load delivery settings.",
+        requestErrorMessage(e, "Could not load delivery settings. Check your connection and retry."),
       );
     } finally {
       setBusy(false);
@@ -69,7 +70,7 @@ export function ClientDeliveryProfileEditor({
     setError("");
     setNotice("");
     try {
-      const response = await fetch(endpoint, {
+      const response = await fetchWithTimeout(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -95,7 +96,7 @@ export function ClientDeliveryProfileEditor({
       setNotice("Email defaults saved.");
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Could not save delivery settings.",
+        requestErrorMessage(e, "Could not confirm the saved settings. Your entries are still here; reload to check before saving again."),
       );
     } finally {
       setBusy(false);

@@ -3,6 +3,7 @@
 import type {MetaContentPage} from "@/lib/nre/meta-report-content/types";
 
 import { useEffect, useMemo, useState } from "react";
+import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 import Link from "next/link";
 import { buildShareReportAbsoluteUrl } from "@/lib/report-share-url";
 import { useToast } from "@/components/toast";
@@ -220,12 +221,14 @@ export function ReportShareReview({
   reportId,
   shareToken,
   returnToGenerateHref,
+  syncPowerPointOnPublish = false,
 }: {
   clientId: string;
   reportId: string;
   shareToken: string | null;
   /** When set, show a post-publish link back to the wizard Generate screen. */
   returnToGenerateHref?: string | null;
+  syncPowerPointOnPublish?: boolean;
 }) {
   const { showToast } = useToast();
   const [loading, setLoading] = useState(true);
@@ -243,42 +246,51 @@ export function ReportShareReview({
   const [publishedAt, setPublishedAt] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState<"section" | "full">("section");
   const [justPublished, setJustPublished] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
     async function load() {
       setLoading(true);
-      const res = await fetch(`/api/clients/${clientId}/reports/${reportId}`);
-      const json = await res.json().catch(() => null);
-      if (cancelled) return;
-      if (!res.ok || !json?.ok || !json.share) {
-        setError(json?.error || "Could not load this report for editing.");
-        setLoading(false);
-        return;
+      try {
+        const res = await fetchWithTimeout(`/api/clients/${clientId}/reports/${reportId}`, { signal: controller.signal, cache: "no-store" });
+        const json = await res.json().catch(() => null);
+        if (cancelled) return;
+        if (!res.ok || !json?.ok || !json.share) {
+          setError(json?.error || "Could not load this report for editing.");
+          setLoading(false);
+          return;
+        }
+        const loaded = json.share as ShareReportData;
+        setShare(loaded);
+        setMetaPages(loaded.metaContent?.pages??[]);
+        setCampaigns(json.campaigns ?? []);
+        setAdSets(json.adSets ?? []);
+        setVisibility(json.visibility ?? defaultShareVisibility(loaded));
+        setChartEdit((json.chart as ShareChartData | null) ?? loaded.chart ?? null);
+        setCoverEdit({
+          accountName: loaded.accountName,
+          dateRange: loaded.cover.dateRange,
+          healthBadge: loaded.cover.healthBadge,
+        });
+        setCombinedTotalEdit(cloneCombinedTotalEdit(loaded));
+        setPublishedAt(json.publishedAt ?? loaded.publishedAt ?? null);
+        setSelectedSlideId("cover");
+        setJustPublished(false);
+        setError(null);
+      } catch (error) {
+        if (!cancelled) setError(requestErrorMessage(error, "Could not load this report. Check your connection and retry."));
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-      const loaded = json.share as ShareReportData;
-      setShare(loaded);
-      setMetaPages(loaded.metaContent?.pages??[]);
-      setCampaigns(json.campaigns ?? []);
-      setAdSets(json.adSets ?? []);
-      setVisibility(json.visibility ?? defaultShareVisibility(loaded));
-      setChartEdit((json.chart as ShareChartData | null) ?? loaded.chart ?? null);
-      setCoverEdit({
-        accountName: loaded.accountName,
-        dateRange: loaded.cover.dateRange,
-        healthBadge: loaded.cover.healthBadge,
-      });
-      setCombinedTotalEdit(cloneCombinedTotalEdit(loaded));
-      setPublishedAt(json.publishedAt ?? loaded.publishedAt ?? null);
-      setSelectedSlideId("cover");
-      setError(null);
-      setLoading(false);
     }
     void load();
     return () => {
       cancelled = true;
+      controller.abort();
     };
-  }, [clientId, reportId]);
+  }, [clientId, reportId, loadAttempt]);
 
   const draftShare = useMemo(() => {
     if (!share || !visibility) return null;
@@ -348,87 +360,96 @@ export function ReportShareReview({
   }
 
   async function publish() {
-    if (!visibility) return;
+    if (!visibility || saving) return;
     setSaving(true);
-    const res = await fetch(`/api/clients/${clientId}/reports/${reportId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        shareReview: {
-          publish: true,
-          target: "browser",
-          metaPages: metaPages.map(({id,title,note,insight,visible})=>({id,title,note,insight,visible:visible!==false})),
-          visibility,
-          campaigns: campaigns.map((c) => ({
-            campaignName: c.campaignName,
-            aiSummary: c.aiSummary,
-            aiInsights: c.aiInsights,
-            metrics: c.metrics.map((m) => ({ key: m.key, value: m.value })),
-          })),
-          adSets: adSets.map((c) => ({
-            campaignName: c.campaignName,
-            adSetName: c.adSetName,
-            aiSummary: c.aiSummary,
-            aiInsights: c.aiInsights,
-            metrics: c.metrics.map((m) => ({ key: m.key, value: m.value })),
-          })),
-          cover: coverEdit
-            ? {
-                accountName: coverEdit.accountName,
-                dateRange: coverEdit.dateRange,
-                healthBadge: coverEdit.healthBadge,
-              }
-            : undefined,
-          combinedTotal: combinedTotalEdit
-            ? {
-                periodRow: tableRowForPublish(combinedTotalEdit.periodRow),
-                mtdRow: tableRowForPublish(combinedTotalEdit.mtdRow),
-              }
-            : undefined,
-          chart: chartEdit
-            ? {
-                title: chartEdit.title,
-                subtitle: chartEdit.subtitle,
-                totalSpendLabel: chartEdit.totalSpendLabel,
-                footerInsight: chartEdit.footerInsight,
-                snapshot: chartEdit.snapshot,
-                donutSegments: chartEdit.donutSegments,
-                visualSlide: chartEdit.visualSlide
-                  ? {
-                      title: chartEdit.visualSlide.title,
-                      summaryLine: chartEdit.visualSlide.summaryLine,
-                      groupedDonutCenterLabel: chartEdit.visualSlide.groupedDonutCenterLabel,
-                    }
-                  : undefined,
-              }
-            : undefined,
-        },
-      }),
-    }).catch(() => null);
-    setSaving(false);
-    if (!res) {
-      showToast("The connection was interrupted. Your edits are still here. Check the live report before publishing again.", "error");
-      return;
+    const unconfirmedMessage = syncPowerPointOnPublish
+      ? "Saving could not be confirmed. Your edits are still here. Review the draft before saving again."
+      : "Publishing could not be confirmed. Your edits are still here. Check the live report before publishing again.";
+    try {
+      const res = await fetchWithTimeout(`/api/clients/${clientId}/reports/${reportId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          shareReview: {
+            publish: true,
+            target: "browser",
+            metaPages: metaPages.map(({id,title,note,insight,visible})=>({id,title,note,insight,visible:visible!==false})),
+            visibility,
+            campaigns: campaigns.map((c) => ({
+              campaignName: c.campaignName,
+              aiSummary: c.aiSummary,
+              aiInsights: c.aiInsights,
+              metrics: c.metrics.map((m) => ({ key: m.key, value: m.value })),
+            })),
+            adSets: adSets.map((c) => ({
+              campaignName: c.campaignName,
+              adSetName: c.adSetName,
+              aiSummary: c.aiSummary,
+              aiInsights: c.aiInsights,
+              metrics: c.metrics.map((m) => ({ key: m.key, value: m.value })),
+            })),
+            cover: coverEdit
+              ? {
+                  accountName: coverEdit.accountName,
+                  dateRange: coverEdit.dateRange,
+                  healthBadge: coverEdit.healthBadge,
+                }
+              : undefined,
+            combinedTotal: combinedTotalEdit
+              ? {
+                  periodRow: tableRowForPublish(combinedTotalEdit.periodRow),
+                  mtdRow: tableRowForPublish(combinedTotalEdit.mtdRow),
+                }
+              : undefined,
+            chart: chartEdit
+              ? {
+                  title: chartEdit.title,
+                  subtitle: chartEdit.subtitle,
+                  totalSpendLabel: chartEdit.totalSpendLabel,
+                  footerInsight: chartEdit.footerInsight,
+                  snapshot: chartEdit.snapshot,
+                  donutSegments: chartEdit.donutSegments,
+                  visualSlide: chartEdit.visualSlide
+                    ? {
+                        title: chartEdit.visualSlide.title,
+                        summaryLine: chartEdit.visualSlide.summaryLine,
+                        groupedDonutCenterLabel: chartEdit.visualSlide.groupedDonutCenterLabel,
+                      }
+                    : undefined,
+                }
+              : undefined,
+          },
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        showToast(json.error || "Could not save changes. Try again.", "error");
+        return;
+      }
+      if (json.ok !== true || typeof json.publishedAt !== "string" || !Number.isFinite(Date.parse(json.publishedAt)))
+        throw new Error(unconfirmedMessage);
+      const ts = json.publishedAt;
+      setPublishedAt(ts);
+      setJustPublished(true);
+      setShare((prev) => (prev && draftShare ? { ...draftShare, publishedAt: ts } : prev));
+      updateGenerateSnapshotAfterPublish(clientId, reportId, ts);
+      showToast(syncPowerPointOnPublish ? "Saved — the report draft and PowerPoint are updated." : "Published — your browser report is updated.");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch {
+      showToast(unconfirmedMessage, "error");
+    } finally {
+      setSaving(false);
     }
-    if (!res.ok) {
-      showToast("Could not publish changes. Try again.", "error");
-      return;
-    }
-    const json = await res.json().catch(() => ({}));
-    const ts = (json.publishedAt as string | undefined) ?? new Date().toISOString();
-    setPublishedAt(ts);
-    setJustPublished(true);
-    setShare((prev) => (prev && draftShare ? { ...draftShare, publishedAt: ts } : prev));
-    updateGenerateSnapshotAfterPublish(clientId, reportId, ts);
-    showToast("Published — your browser report is updated.");
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   if (loading) {
     return <p className="text-[14px] text-dash-ink-secondary">Loading report…</p>;
   }
   if (error || !draftShare || !visibility) {
-    return <p className="text-[14px] text-amber-300">{error ?? "Report unavailable."}</p>;
+    return <div className="space-y-3">
+      <p role="alert" className="text-[14px] text-dash-error">{error ?? "Report unavailable."}</p>
+      <button type="button" className="nre-report-action-secondary" onClick={() => setLoadAttempt(attempt => attempt + 1)}>Retry loading report</button>
+    </div>;
   }
 
   const visibleCount = countVisibleSlides(draftShare);
@@ -449,12 +470,12 @@ export function ReportShareReview({
   return (
     <div className="min-w-0 space-y-4">
       {(justPublished || publishedAt) && (
-        <div className="rounded-lg border border-[#68d391]/40 bg-[#68d391]/10 px-4 py-3">
-          <p className="text-[14px] font-semibold text-[#68d391]">
-            {justPublished ? "✓ Published successfully" : "✓ Last published"}
+        <div className="rounded-lg border border-dash-success/40 bg-dash-success/10 px-4 py-3">
+          <p className="text-[14px] font-semibold text-dash-success">
+            {syncPowerPointOnPublish ? (justPublished ? "✓ Saved successfully" : "✓ Last saved") : (justPublished ? "✓ Published successfully" : "✓ Last published")}
           </p>
           <p className="mt-1 text-[12px] text-dash-ink-secondary">
-            Your live browser report now matches this review.
+            {syncPowerPointOnPublish ? "The browser report and saved PowerPoint match this review." : "Your live browser report now matches this review."}
           </p>
           {returnToGenerateHref ? (
             <Link href={returnToGenerateHref} className="mt-2 inline-block text-[14px] font-semibold text-dash-accent hover:underline">
@@ -466,9 +487,9 @@ export function ReportShareReview({
 
       <div className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-dash-border bg-dash-card/60 p-4">
         <div className="min-w-0 flex-1 basis-72">
-          <p className="text-[14px] font-semibold text-dash-ink">Browser report editor</p>
+          <p className="text-[14px] font-semibold text-dash-ink">{syncPowerPointOnPublish ? "Report draft editor" : "Browser report editor"}</p>
           <p className="mt-1 text-[12px] text-dash-ink-secondary">
-            {visibleCount} sections included. Publish changes to update the live browser report.
+            {visibleCount} sections included. {syncPowerPointOnPublish ? "Save changes to update this draft." : "Publish changes to update the live browser report."}
           </p>
         </div>
         <div className="flex w-full min-w-0 max-w-full flex-wrap gap-2 sm:w-auto">
@@ -488,12 +509,12 @@ export function ReportShareReview({
             disabled={saving || visibleCount === 0}
             className="rounded-md bg-dash-accent px-4 py-2 text-[14px] font-semibold text-[#0d1b2e] hover:bg-dash-accent-hover disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-dash-accent"
           >
-            {saving ? "Publishing…" : "Publish changes"}
+            {syncPowerPointOnPublish ? (saving ? "Saving…" : "Save changes") : (saving ? "Publishing…" : "Publish changes")}
           </button>
         </div>
       </div>
 
-      <p className="text-[12px] leading-relaxed text-dash-ink-secondary">Changes here update only the live browser report. Edit your downloaded PPTX in PowerPoint and your Google Slides copy in Slides.</p>
+      <p className="text-[12px] leading-relaxed text-dash-ink-secondary">{syncPowerPointOnPublish ? "Changes update this draft’s browser report and saved PowerPoint. Review both before sending." : "Changes here update only the live browser report. Edit your downloaded PPTX in PowerPoint and your Google Slides copy in Slides."}</p>
       <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside className="min-w-0 max-h-[55vh] overflow-y-auto rounded-xl border border-dash-border bg-dash-card p-3 lg:sticky lg:top-4 lg:max-h-[80vh]">
           <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-dash-ink-secondary">Report sections</p>
@@ -529,7 +550,7 @@ export function ReportShareReview({
             <div className="rounded-lg border border-dash-border bg-dash-card p-4">
               <p className="text-[14px] font-semibold text-dash-ink">Cover slide</p>
               <p className="mt-0.5 text-[12px] text-dash-ink-secondary">
-                Edit cover text, then publish to update the browser report.
+                Edit cover text, then save your changes.
               </p>
               <label htmlFor="report-cover-name" className="mt-3 block text-[12px] uppercase tracking-wide text-dash-ink-secondary">Client / account name</label>
               <input
@@ -607,7 +628,7 @@ export function ReportShareReview({
                 <>
                   <p className="mt-4 text-[12px] uppercase tracking-wide text-dash-ink-secondary">Metric tiles</p>
                   <p className="mt-0.5 text-[12px] text-dash-ink-secondary">
-                    Publish edits to update the browser report.
+                    Save edits to update this report.
                   </p>
                   <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {(selectedCampaign?.metrics ?? selectedAdSet?.metrics ?? []).map((metric) => (
@@ -656,7 +677,7 @@ export function ReportShareReview({
             <div className="rounded-lg border border-dash-border bg-dash-card p-4">
               <p className="text-[14px] font-semibold text-dash-ink">Monthly Campaign Performance Overview</p>
               <p className="mt-0.5 text-[12px] text-dash-ink-secondary">
-                Edit table values, then publish to update the browser report.
+                Edit table values, then save your changes.
               </p>
               <div className="mt-4 space-y-3">
                 {!hideCombinedPeriodRow ? (
@@ -687,7 +708,7 @@ export function ReportShareReview({
             <div className="rounded-lg border border-dash-border bg-dash-card p-4">
               <p className="text-[14px] font-semibold text-dash-ink">Month to date overview</p>
               <p className="mt-0.5 text-[12px] text-dash-ink-secondary">
-                Edit chart text here, then publish to update the live browser report.
+                Edit chart text, then save your changes.
               </p>
               <label className="mt-3 block text-[12px] uppercase tracking-wide text-dash-ink-secondary">Title</label>
               <input

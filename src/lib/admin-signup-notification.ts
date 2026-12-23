@@ -3,6 +3,7 @@
  * or first-time Google login (Auth.js createUser event).
  */
 
+import { escapeHtml } from "./html";
 import { notifyInboundFireAndForget } from "@/lib/inbound-notifications";
 
 export interface NewSignupNotificationInput {
@@ -27,8 +28,8 @@ export function notifyAdminNewSignup(input: NewSignupNotificationInput): void {
   ].join("\n");
   const html = `<p>A new user started a <strong>free trial</strong> on NextReport.</p>
 <ul>
-<li><strong>Email:</strong> ${input.email}</li>
-<li><strong>Name:</strong> ${name}</li>
+<li><strong>Email:</strong> ${escapeHtml(input.email)}</li>
+<li><strong>Name:</strong> ${escapeHtml(name)}</li>
 <li><strong>Sign-up method:</strong> ${providerLabel}</li>
 </ul>
 <p>They receive 7 trial days with up to 3 clients and 10 reports — no payment required yet.</p>`;

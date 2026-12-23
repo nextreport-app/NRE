@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { FormNotice } from "@/components/form-notice";
 import { CONTACT_SUBJECTS, contactSchema } from "@/lib/validators/contact";
+import { fetchWithTimeout } from "@/lib/browser-request";
 
 type Status = "idle" | "loading" | "done" | "error";
 
@@ -37,6 +38,7 @@ export function ContactForm({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (status === "loading") return;
     setErrorMessage(null);
     setWhatsappError(null);
 
@@ -53,7 +55,7 @@ export function ContactForm({
     setStatus("loading");
 
     try {
-      const res = await fetch("/api/contact", {
+      const res = await fetchWithTimeout("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(parsed.data),
@@ -101,6 +103,7 @@ export function ContactForm({
           type="text"
           required
           value={name}
+          maxLength={150}
           onChange={(e) => setName(e.target.value)}
           placeholder="Your name"
           className={inputClassName}
@@ -116,6 +119,7 @@ export function ContactForm({
           type="email"
           required
           value={email}
+          maxLength={254}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="your@email.com"
           className={inputClassName}
@@ -181,6 +185,7 @@ export function ContactForm({
           required
           rows={4}
           value={message}
+          maxLength={5000}
           onChange={(e) => setMessage(e.target.value)}
           placeholder={messagePlaceholder}
           className={inputClassName}

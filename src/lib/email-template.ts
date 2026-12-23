@@ -107,11 +107,11 @@ export function buildReportEmailHtml(props: ReportEmailProps): string {
 
   return `<!doctype html>
 <html>
-  <body style="margin:0;padding:0;background-color:${BG};font-family:Arial,Helvetica,sans-serif;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:${BG};padding:32px 16px;">
+  <body style="margin:0;padding:0;background-color:${BG};font-family:Arial,Helvetica,sans-serif;overflow-wrap:anywhere;word-break:break-word;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;background-color:${BG};padding:32px 16px;">
       <tr>
         <td align="center">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;max-width:600px;">
             <tr>
               <td style="padding-bottom:20px;text-align:center;">
                 ${
