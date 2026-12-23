@@ -5,8 +5,8 @@ import { buildWebsiteReportData, emptyGa4OverviewTotals } from "../../nre/websit
 import { renderWebsitePptx } from "../render";
 
 it.each([
-  ["meta-ads-light.pptx", true, "0d1b2e"],
-  ["dark.pptx", false, "FFFFFF"],
+  ["ga4-light.pptx", true, "0d1b2e"],
+  ["ga4-dark.pptx", false, "FFFFFF"],
 ] as const)("keeps the GA4 cover headline legible in %s", async (file, isLightTemplate, color) => {
   const data = buildWebsiteReportData({
     propertyId: "fixture",
@@ -28,5 +28,7 @@ it.each([
   const headline = [...cover.matchAll(/<p:sp>[\s\S]*?<\/p:sp>/g)].find(shape => shape[0].includes("Audit Client"))?.[0];
   expect(headline).toBeDefined();
   expect(headline).toContain(`srgbClr val="${color}"`);
+  expect(cover).toContain("Google Analytics 4");
+  expect(cover).not.toContain("META ADS REPORT");
   expect(cover).not.toContain("{{");
 }, 30_000);

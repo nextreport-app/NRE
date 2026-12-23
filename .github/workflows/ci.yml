@@ -43,7 +43,7 @@ jobs:
         run: npm run test:report-choices
 
       - name: Check report themes, source-local GA4 reporting and regional defaults
-        run: npx vitest run src/lib/pptx/__tests__/website-cover-theme.test.ts src/lib/nre/__tests__/website-report-resolve.test.ts src/lib/__tests__/report-theme.test.ts src/lib/__tests__/currency.test.ts src/lib/__tests__/client-locale-defaults.test.ts src/components/__tests__/share-report-view.test.tsx
+        run: npx vitest run src/lib/pptx/__tests__/website-cover-theme.test.ts src/lib/pptx/__tests__/template-variants.test.ts src/lib/nre/__tests__/website-report-resolve.test.ts src/lib/__tests__/report-theme.test.ts src/lib/__tests__/currency.test.ts src/lib/__tests__/client-locale-defaults.test.ts src/components/__tests__/share-report-view.test.tsx
 
   api-routes:
     name: API route integration tests

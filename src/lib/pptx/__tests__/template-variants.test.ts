@@ -57,8 +57,10 @@ describe("Report template assets", () => {
       const buffer = fs.readFileSync(path.join(TEMPLATES_DIR, file));
       const zip = await JSZip.loadAsync(buffer);
       const xml = await zip.file("ppt/slides/slide1.xml")!.async("string");
-      expect(xml).toContain("<a:t>Google </a:t>");
-      expect(xml).toContain("<a:t>Analytics</a:t>");
+      expect(xml).toContain("{{CLIENT_HEADLINE}}");
+      expect(xml).toContain("<a:t>GOOGLE ANALYTICS</a:t>");
+      expect(xml).toContain("Google Analytics 4");
+      expect(xml).not.toContain('<p:pic>');
       expect(xml).not.toContain("<a:t>Meta </a:t>");
       expect(xml).not.toContain("<a:t>ADS</a:t>");
     }
