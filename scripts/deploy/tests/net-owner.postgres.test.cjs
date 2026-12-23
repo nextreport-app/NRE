@@ -15,7 +15,7 @@ if(connection){
 before(async()=>{
  if(!connection)return;
  const script=execFileSync('python3',['-c',`import importlib.util; s=importlib.util.spec_from_file_location('activation',${JSON.stringify(path.resolve(__dirname,'../hostinger-activate-net.py'))}); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(m.OWNER_SCRIPT)`],{encoding:'utf8',env:{...process.env,PYTHONDONTWRITEBYTECODE:'1'}});
- const module={exports:{}};vm.runInNewContext(script,{module,process:{env:{}}});ownerCommand=module.exports.ownerCommand;
+ const evaluatedModule={exports:{}};vm.runInNewContext(script,{module:evaluatedModule,process:{env:{}}});ownerCommand=evaluatedModule.exports.ownerCommand;
  const {Client}=require('pg');c=new Client({connectionString:connection});await c.connect();
 });
 beforeEach(async()=>{

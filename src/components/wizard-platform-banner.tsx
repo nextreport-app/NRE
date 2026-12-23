@@ -1,5 +1,5 @@
 import type { Platform } from "@/lib/nre/google-columns";
-import { getPlatformLabel, usesSimpleAdWizard } from "@/lib/nre/platform-labels";
+import { getPlatformLabel } from "@/lib/nre/platform-labels";
 
 export function WizardPlatformSummaryLabel({ platform }: { platform: Platform }) {
   return <span className="text-[14px] text-white">{getPlatformLabel(platform)}</span>;

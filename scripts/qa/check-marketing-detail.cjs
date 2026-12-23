@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports -- QA uses externally supplied Playwright. */
 // Read-only local review; never submits enquiries or starts checkout.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');

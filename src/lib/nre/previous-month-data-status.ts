@@ -32,7 +32,7 @@ function startOfCurrentMonthMs(now: Date, timezone: string): number {
 }
 
 function previousMonthName(now: Date, timezone: string): string {
-  const { year, month } = getCalendarDateInTimezone(now, timezone);
+  const { month } = getCalendarDateInTimezone(now, timezone);
   if (month === 1) return MONTHS[11]!;
   return MONTHS[month - 2]!;
 }

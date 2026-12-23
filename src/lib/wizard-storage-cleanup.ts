@@ -23,7 +23,7 @@ async function purgePrefixOlderThan(
 ): Promise<number> {
   let removed = 0;
   let cursor: string | undefined;
-  let pendingUrls: string[] = [];
+  const pendingUrls: string[] = [];
 
   async function flushBatch() {
     if (pendingUrls.length === 0) return;

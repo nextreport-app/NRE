@@ -74,6 +74,7 @@ function WizardClientLine({
 
 function ReportUploadWizardBody() {
   const w = useWizardContext();
+  const { wizardLeaveGuardActive, clientId, requestWizardLeave } = w;
   const { locale } = useSiteTheme();
   const copy = useWizardCopy();
   const wizardTopRef = useRef<HTMLDivElement>(null);
@@ -86,7 +87,7 @@ function ReportUploadWizardBody() {
   }, [w.step]);
 
   useEffect(() => {
-    if (!w.wizardLeaveGuardActive) return;
+    if (!wizardLeaveGuardActive) return;
     const wizardPath = window.location.pathname;
     const onClickCapture = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
@@ -100,11 +101,11 @@ function ReportUploadWizardBody() {
       if (!href.startsWith("/")) return;
       event.preventDefault();
       event.stopPropagation();
-      w.requestWizardLeave(href);
+      requestWizardLeave(href);
     };
     document.addEventListener("click", onClickCapture, true);
     return () => document.removeEventListener("click", onClickCapture, true);
-  }, [w.wizardLeaveGuardActive, w.clientId, w.requestWizardLeave]);
+  }, [wizardLeaveGuardActive, clientId, requestWizardLeave]);
 
   useEffect(() => {
     if (!w.wizardLeaveGuardActive) return;

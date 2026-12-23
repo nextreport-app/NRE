@@ -1,5 +1,6 @@
 "use client";
 import { wizardReportResumeUrl } from "@/lib/nre/wizard-generate-snapshot";
+import { fetchWithTimeout } from "@/lib/browser-request";
 import type { DriveConnectionStatus } from "@/lib/drive-connection-status";
 import { announceConnectionChange } from "@/components/connection-workflow";
 import { readOperationResponse } from "@/lib/read-operation-response";
@@ -20,7 +21,7 @@ import { comparisonPresetPeriods } from "@/lib/nre/comparison-period-selection";
 import { paginateExtraMetrics } from "@/lib/nre/metric-pagination";
 import { historicalPeriods, selectedSinglePeriod, monthlySelectionFromBounds, previousCompleteMonth, reportCalendarYesterday } from "@/lib/nre/report-period-selection";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   clearWizardGenerateSnapshot,
@@ -82,7 +83,7 @@ import type { ValidationIssue } from "@/lib/nre/validate";
 import type { ComparisonReportData, ReportData } from "@/lib/nre/report-data";
 import type { HistoricalReportData } from "@/lib/nre/historical-report-data";
 import type { DayBreakdownReportData } from "@/lib/nre/day-breakdown-report-data";
-import type { CsvDateGuidance, CsvDateWarning } from "@/lib/nre/csv-date-guidance";
+import type { CsvDateGuidance } from "@/lib/nre/csv-date-guidance";
 import type { MetaCsvExportProfile } from "@/lib/nre/meta-csv-export-profile";
 import {
   ADD_FROM_CSV_VISIBLE,
@@ -98,12 +99,9 @@ import {
   formatIso as formatIsoDefault,
   formatIsoRange as formatIsoRangeDefault,
   formatSummaryRange as formatSummaryRangeDefault,
-  downloadWizardCsvFile,
-  isApiSyncArtifact,
 } from "./utils";
 import {
   readInitialPlatformPickerState,
-  readStoredWizardPlatform,
   saveWizardPlatformChoice,
 } from "./platform-storage";
 import { defaultWizardImportMethod, readRecentImportMethod, rememberCompletedImportMethod, readClientWizardPreferences, saveClientWizardPreferences } from "./client-wizard-preferences";
@@ -147,7 +145,6 @@ export function useReportUploadWizard({
   initialAgencyName = null,
   initialReportBrandingMode = "hidden",
   initialShowAgencyNameOnCover = false,
-  accountDisplayName = null,
   userId,
   automationScheduleId,
   automationCadence,
@@ -172,7 +169,12 @@ export function useReportUploadWizard({
   const formatIso = (iso: string) => clientCurrency ? formatClientCalendarDate(iso, clientCurrency) : formatIsoDefault(iso);
   const formatIsoRange = (range: { startIso: string; endIso: string }) => clientCurrency ? formatClientCalendarRange(range.startIso, range.endIso, clientCurrency) : formatIsoRangeDefault(range);
   const formatSummaryRange = (range: { startIso: string; endIso: string }) => clientCurrency ? formatClientCalendarRange(range.startIso, range.endIso, clientCurrency) : formatSummaryRangeDefault(range);
-  const [clientMonthlyBudget, setClientMonthlyBudget] = useState<number | null>(initialClientMonthlyBudget);
+  const [budgetSnapshot, setBudgetSnapshot] = useState({ clientId, initial: initialClientMonthlyBudget, value: initialClientMonthlyBudget });
+  const clientMonthlyBudget = budgetSnapshot.clientId === clientId && budgetSnapshot.initial === initialClientMonthlyBudget
+    ? budgetSnapshot.value : initialClientMonthlyBudget;
+  const setClientMonthlyBudget = useCallback((value: number | null) => {
+    setBudgetSnapshot({ clientId, initial: initialClientMonthlyBudget, value });
+  }, [clientId, initialClientMonthlyBudget]);
   const [wizardKind, setWizardKind] = useState<"ads" | "website">("ads");
   const reportTemplate = useWizardReportDesign(clientId, automationCadence ? automationSettings?.wizardOptions?.reportDesign : undefined);
   function chooseReportDesign(selection: ReportDesignSelection) {
@@ -198,10 +200,10 @@ export function useReportUploadWizard({
   const [reanalyzeSessionStatus, setReanalyzeSessionStatus] = useState<"idle" | "loading">("idle");
   const [previewRefreshing, setPreviewRefreshing] = useState(false);
   const [csvVerification, setCsvVerification] = useState<CsvVerificationResult | null>(null);
-  const [csvAlignResults, setCsvAlignResults] = useState(false);
+  const [csvAlignment, setCsvAlignment] = useState({ scope: "", enabled: false });
   const [generatedWithCsvMismatch, setGeneratedWithCsvMismatch] = useState(false);
   const [generatedWithCsvVerifySkipped, setGeneratedWithCsvVerifySkipped] = useState(false);
-  const csvAlignAttemptedRef = useRef(false);
+  const csvAlignAttemptedRef = useRef<string | null>(null);
   const previewDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const previewAbortRef = useRef<AbortController | null>(null);
   const generateStatusRef = useRef<GenerateStatus>("idle");
@@ -258,12 +260,17 @@ export function useReportUploadWizard({
 
   useLayoutEffect(() => {
     if (automationCadence) return;
-    const initial = readInitialPlatformPickerState(showTikTokOption);
-    if (!initial.hasSavedPlatformPreference) return;
-    setWizardKind(initial.wizardKind);
-    setSelectedPlatformCard(initial.selectedPlatformCard);
-    setPlatformPickerExpanded(false);
-    setHasSavedPlatformPreference(true);
+    let mounted = true;
+    queueMicrotask(() => {
+      if (!mounted) return;
+      const initial = readInitialPlatformPickerState(showTikTokOption);
+      if (!initial.hasSavedPlatformPreference) return;
+      setWizardKind(initial.wizardKind);
+      setSelectedPlatformCard(initial.selectedPlatformCard);
+      setPlatformPickerExpanded(false);
+      setHasSavedPlatformPreference(true);
+    });
+    return () => { mounted = false; };
   }, [showTikTokOption, automationCadence]);
 
   function rememberPlatformChoice(choice: WizardPlatformChoice) {
@@ -559,16 +566,17 @@ export function useReportUploadWizard({
   }
 
   useEffect(() => {
-    setClientMonthlyBudget(initialClientMonthlyBudget);
-  }, [clientId, initialClientMonthlyBudget]);
-
-  useEffect(() => {
     if (typeof window === "undefined") return;
+    let mounted = true;
+    let controller: AbortController | null = null;
     const refreshMonthlyBudget = () => {
-      void fetch(`/api/clients/${clientId}`)
+      controller?.abort();
+      controller = new AbortController();
+      const request = controller;
+      void fetchWithTimeout(`/api/clients/${clientId}`, { signal: request.signal })
         .then((res) => (res.ok ? res.json() : null))
         .then((json) => {
-          if (!json?.client) return;
+          if (!mounted || request.signal.aborted || !json?.client) return;
           const next = json.client.monthlyBudget;
           setClientMonthlyBudget(typeof next === "number" && next > 0 ? next : null);
           setLinkedMetaAdAccountId(json.client.metaAdAccountId ?? null);
@@ -580,8 +588,20 @@ export function useReportUploadWizard({
         });
     };
     window.addEventListener("focus", refreshMonthlyBudget);
-    return () => window.removeEventListener("focus", refreshMonthlyBudget);
-  }, [clientId]);
+    return () => {
+      mounted = false;
+      controller?.abort();
+      window.removeEventListener("focus", refreshMonthlyBudget);
+    };
+  }, [clientId, setClientMonthlyBudget]);
+
+  // Initial task defaults read the current account calendar once. Later API
+  // timezone synchronization must not reset the user's chosen report/date range.
+  const preferenceCalendar = useEffectEvent((type: ReportTypeValue | undefined) => ({
+    end: reportCalendarYesterday(new Date(), clientTimezone),
+    month: type === "MONTHLY" ? previousCompleteMonth(new Date(), clientTimezone) : null,
+    months: type === "HISTORICAL" ? historicalPeriods(3, undefined, false, new Date(), clientTimezone) : null,
+  }));
 
   useEffect(() => {
     clientPrefsHydratedRef.current = false;
@@ -593,9 +613,7 @@ export function useReportUploadWizard({
     setReportType(requested?.reportType ?? "WEEKLY");
     setHistoricalMonthCount(requested?.reportType === "HISTORICAL"?3:1);
     const content=!!requested?.reportSelection;
-    const end=reportCalendarYesterday(new Date(),clientTimezone);
-    const month=requested?.reportType === "MONTHLY"?previousCompleteMonth(new Date(),clientTimezone):null;
-    const months=requested?.reportType === "HISTORICAL"?historicalPeriods(3,undefined,false,new Date(),clientTimezone):null;
+    const { end, month, months } = preferenceCalendar(requested?.reportType);
     const daily=requested?.reportType === "DAY_BREAKDOWN";
     setDateMode(content||month||months||daily?"custom":"last7");
     setCustomStart(month?.startIso??months?.[0].startIso??(daily?end:content?new Date(Date.parse(end+"T12:00Z")-29*86400000).toISOString().slice(0,10):""));
@@ -918,11 +936,10 @@ export function useReportUploadWizard({
       window.history.replaceState(window.history.state, "", wizardReportResumeUrl(window.location.href, core.reportId));
   }
 
-  // Return from "Review before sharing" — restore the exact post-generate screen via session snapshot.
-  useLayoutEffect(() => {
-    if (!resumeReportId) return;
-
-    const snapshot = loadWizardGenerateSnapshot(clientId, resumeReportId);
+  // Restoration reads the latest wizard context without rerunning whenever
+  // its snapshot/persistence callbacks change during ordinary form edits.
+  const restoreGeneratedReport = useEffectEvent(async (id: string, signal: AbortSignal) => {
+    const snapshot = loadWizardGenerateSnapshot(clientId, id);
     if (snapshot) {
       applyGenerateSnapshot(snapshot);
       setStepState(4);
@@ -931,11 +948,10 @@ export function useReportUploadWizard({
       return;
     }
 
-    let cancelled = false;
-    void (async () => {
-      const res = await fetch(`/api/clients/${clientId}/reports/${resumeReportId}`);
+    try {
+      const res = await fetchWithTimeout(`/api/clients/${clientId}/reports/${id}`, { signal });
       const json = await res.json().catch(() => null);
-      if (cancelled) return;
+      if (signal.aborted) return;
       if (!res.ok || !json?.ok) {
         showToast("Could not restore the generate screen. Your report is in history.", "error");
         router.replace(`/clients/${clientId}/reports`);
@@ -943,16 +959,16 @@ export function useReportUploadWizard({
         return;
       }
 
-      setReportId(resumeReportId);
-      setDownloadUrl(`/api/reports/${resumeReportId}/download`);
+      setReportId(id);
+      setDownloadUrl(`/api/reports/${id}/download`);
       setShareToken(json.shareToken ?? null);
       setPublishedAt(json.publishedAt ?? null);
       setGenerateStatus("done");
       setGenerateMessage(null);
       persistGenerateSnapshot(
         {
-          reportId: resumeReportId,
-          downloadUrl: `/api/reports/${resumeReportId}/download`,
+          reportId: id,
+          downloadUrl: `/api/reports/${id}/download`,
           shareToken: json.shareToken ?? null,
         },
         {
@@ -963,12 +979,24 @@ export function useReportUploadWizard({
       setVisitedSteps(new Set([1, 2, 3, 4]));
       setResumeBootstrapping(false);
       showToast("Download links restored. Open report history if the full screen looks incomplete.");
-    })();
+    } catch {
+      if (signal.aborted) return;
+      showToast("Could not restore the generate screen. Your report is in history.", "error");
+      router.replace(`/clients/${clientId}/reports`);
+      setResumeBootstrapping(false);
+    }
+  });
 
-    return () => {
-      cancelled = true;
-    };
-  }, [clientId, resumeReportId, router, showToast]);
+  // Return from "Review before sharing" — restore browser storage after
+  // hydration, with cancellation on navigation and a bounded network fallback.
+  useLayoutEffect(() => {
+    if (!resumeReportId) return;
+    const controller = new AbortController();
+    queueMicrotask(() => {
+      if (!controller.signal.aborted) void restoreGeneratedReport(resumeReportId, controller.signal);
+    });
+    return () => controller.abort();
+  }, [clientId, resumeReportId]);
 
   // Unfinished setups are no longer persisted or resumed. Discard only the
   // obsolete session draft; client preferences and completed reports remain.
@@ -1159,8 +1187,8 @@ export function useReportUploadWizard({
       setDayBreakdownData(null);
     }
     setCsvVerification(json.csvVerification ?? null);
-    if (json.suggestCsvAlign && !csvAlignResults && !csvAlignAttemptedRef.current) {
-      csvAlignAttemptedRef.current = true;
+    if (json.suggestCsvAlign && !csvAlignResults && csvAlignAttemptedRef.current !== csvAlignmentScope) {
+      csvAlignAttemptedRef.current = csvAlignmentScope;
       setCsvAlignResults(true);
     }
     setPreviewStatus("idle");
@@ -1823,7 +1851,7 @@ export function useReportUploadWizard({
     setStep(3);
   }
 
-  const selectedCampaignsKeyValue = useMemo(() => selectedCampaignsKey(), [selectedCampaigns]);
+  const selectedCampaignsKeyValue = useMemo(() => [...selectedCampaigns].sort().join("\0"), [selectedCampaigns]);
 
   // When selection changes, drop cached objectives so the prefetch refetches.
   useEffect(() => {
@@ -2325,10 +2353,11 @@ export function useReportUploadWizard({
     [perCampaignMetrics],
   );
 
-  useEffect(() => {
-    csvAlignAttemptedRef.current = false;
-    setCsvAlignResults(false);
-  }, [reportType, dateMode, customStart, customEnd, selectedCampaignsFingerprint]);
+  const csvAlignmentScope = JSON.stringify([reportType, dateMode, customStart, customEnd, selectedCampaignsFingerprint]);
+  const csvAlignResults = csvAlignment.scope === csvAlignmentScope && csvAlignment.enabled;
+  function setCsvAlignResults(enabled: boolean) {
+    setCsvAlignment({ scope: csvAlignmentScope, enabled });
+  }
 
   useEffect(() => {
     if (step !== 4 || !usesFullAdWizard(platform)) return;
@@ -2338,12 +2367,9 @@ export function useReportUploadWizard({
     if (!mtdFile && !uploadSessionId) return;
 
     const hasExistingPreview = !!(data || comparisonData || historicalData || dayBreakdownData);
-    if (!hasExistingPreview && previewStatus !== "invalid" && previewStatus !== "error") {
-      setPreviewStatus("loading");
-    }
-
     if (previewDebounceRef.current) clearTimeout(previewDebounceRef.current);
     previewDebounceRef.current = setTimeout(() => {
+      if (!hasExistingPreview && previewStatus !== "invalid" && previewStatus !== "error") setPreviewStatus("loading");
       void fetchPreview();
     }, hasExistingPreview ? 300 : 0);
 
@@ -2727,7 +2753,7 @@ export function useReportUploadWizard({
     setReanalyzeSessionStatus("idle");
     setCsvVerification(null);
     setCsvAlignResults(false);
-    csvAlignAttemptedRef.current = false;
+    csvAlignAttemptedRef.current = null;
     if (previewDebounceRef.current) {
       clearTimeout(previewDebounceRef.current);
       previewDebounceRef.current = null;

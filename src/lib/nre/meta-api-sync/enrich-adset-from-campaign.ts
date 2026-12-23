@@ -81,10 +81,6 @@ function adsetDayKey(row: MetaInsightRow): string | null {
   return `${row.campaign_name.trim()}\0${adset}\0${row.date_start.trim()}`;
 }
 
-function rowHasConversionFields(row: MetaInsightRow): boolean {
-  return hasMeaningfulConversionFields(row);
-}
-
 /**
  * When ad-set insights omit results[] (common live bug) but campaign-level includes them,
  * copy conversion fields onto ad-set rows only if that campaign+day has a single ad set

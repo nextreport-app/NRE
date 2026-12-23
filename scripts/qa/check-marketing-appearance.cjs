@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports -- CommonJS supports externally supplied Playwright via NODE_PATH. */
 // Read-only browser review. Uses a fresh context and never signs in or changes account data.
 const { chromium } = require("playwright");
 const fs = require("node:fs");

@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "prisma migrate deploy && next build --webpack",
     "start": "next start",
-    "lint": "eslint",
+    "lint": "eslint . --max-warnings=0",
     "test": "vitest run",
     "test:all": "vitest run && node --test scripts/agents/*.test.mjs scripts/*.test.mjs",
     "test:objective-regression": "vitest run src/lib/nre/__tests__/objective-picker-coverage.test.ts src/lib/nre/__tests__/meta-objective-regression.test.ts src/lib/nre/__tests__/google-objective-regression.test.ts src/lib/nre/__tests__/tiktok-objective-regression.test.ts src/lib/nre/__tests__/meta-dictionary-consistency.test.ts src/lib/nre/__tests__/gz-australia-cpl.test.ts src/lib/nre/__tests__/gz-australia-api-objective.test.ts src/lib/nre/__tests__/cpr-parity-golden.test.ts src/lib/nre/__tests__/credit-firm-dual-export-parity.test.ts src/lib/nre/__tests__/meta-csv-export-profile.test.ts src/lib/nre/__tests__/csv-report-reconciliation-mtd-multi-objective.test.ts src/lib/nre/__tests__/count-column-units.test.ts",

@@ -28,3 +28,5 @@ The page walkthrough covered public pages, login/signup/password recovery, Clien
 No database migration is needed. No real client emails, provider syncs, paid AI calls or payment operations were invoked. Direct production browsing is unavailable in this environment; live Meta/Google consent, actual payments, inbox delivery and production latency remain live acceptance checks. Test results establish local behavior, not those external outcomes.
 
 The subsequent [mobile, theme and regional audit](mobile-theme-region-audit.md) adds native-template rendering, regional checkout enforcement and property-local GA4 reporting. It also resolves the Website preview effect diagnostic described above and protects preview requests against stale responses and timeouts.
+
+The [lint follow-up](lint-maintenance-audit.md) clears the remaining maintained-code diagnostics and adds a zero-warning CI gate. Physical device and live-provider acceptance is tracked in the [closure checklist](audit-live-acceptance.md).

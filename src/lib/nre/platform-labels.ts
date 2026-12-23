@@ -18,7 +18,7 @@ export function usesFullAdWizard(platform: Platform): boolean {
 }
 
 /** Reserved for future simplified flows — all ad platforms use the full wizard today. */
-export function usesSimpleAdWizard(platform: Platform): boolean {
+export function usesSimpleAdWizard(_platform: Platform): boolean {
   return false;
 }
 

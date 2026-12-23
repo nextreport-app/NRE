@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports -- standalone browser QA */
 // Uses built CSS only. No sign-in, customer data, network requests or application writes.
 const { chromium } = require('playwright');
 const fs = require('node:fs');

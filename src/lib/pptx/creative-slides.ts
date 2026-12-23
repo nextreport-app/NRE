@@ -16,7 +16,6 @@ import { slideSurfacePalette } from "./slide-surface-palette";
 
 export const CREATIVE_BG_REL_ID = "rId2";
 
-const W = 960;
 const WIN = "68d391";
 const FAT = "fc8181";
 const LOW = "64748b";

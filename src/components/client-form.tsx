@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -380,9 +381,12 @@ export function ClientForm({
           )}
         </div>
         {logoPreviewSrc && (
-          <img
+          <Image
             src={logoPreviewSrc}
             alt="Logo preview"
+            width={120}
+            height={60}
+            unoptimized
             className="mt-2 h-[60px] w-[120px] rounded border border-dash-border bg-dash-bg object-contain"
           />
         )}

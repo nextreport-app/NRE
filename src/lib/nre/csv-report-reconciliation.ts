@@ -17,7 +17,7 @@ import type { DayBreakdownReportData } from "./day-breakdown-report-data";
 import { adSetKey } from "./ad-sets";
 import { filterRowsByCampaigns } from "./campaigns";
 import { mergeComparisonPeriodRows } from "./comparison-coverage";
-import { splitMtdDaily, aggregateRows, type AggRow } from "./aggregate";
+import { splitMtdDaily, aggregateRows } from "./aggregate";
 import { filterNreRowsByDateRange } from "./date-range";
 import { parseCellNum, fmtCurrency, fmtNumber, fmtPercent, fmtCurrency2dp } from "./format";
 import { blendedCostPerLinkClickFromRows, combinedCtrCpcFromRows, sumLinkClicksFromRows } from "./ctr-cpc";
@@ -229,17 +229,6 @@ function primaryResultColumnFromTableRow(row: TableRowData): { label: string; co
   if (cols.length === 0) return null;
   const sorted = [...cols].sort((a, b) => parseCellNum(b.value) - parseCellNum(a.value));
   return sorted[0] ?? null;
-}
-
-function periodResultColumn(
-  report: ReportData,
-  resultLabel: string,
-): { label: string; costLabel: string; value: string; cprValue: string } | null {
-  const col = report.periodRow.resultColumns.find((c) => c.label === resultLabel);
-  if (col) return col;
-  const cols = report.periodRow.resultColumns.filter((c) => c.label !== "RESULTS");
-  if (cols.length === 0) return null;
-  return cols.sort((a, b) => parseCellNum(b.value) - parseCellNum(a.value))[0] ?? null;
 }
 
 function reportPeriodSpendFromSlides(report: ReportData): number {
@@ -806,7 +795,6 @@ export function reconcileStandardReportWithCsv(input: ReconcileStandardReportInp
   const mtdRawRows = report.calculationContext
     ? filterNreRowsByDateRange(filtered, report.calculationContext.combinedRange)
     : split.mtdRawRows ?? [];
-  const mtdRows = (split.mtdRows ?? []) as MetricRow[];
   if (mtdRawRows.length > 0 && report.mtdRow.hasData) {
     const mtdScope = report.mtdRow.monthLabel
       ? `Month-to-date (${report.mtdRow.monthLabel})`
@@ -999,7 +987,6 @@ export function reconcileStandardReportWithCsv(input: ReconcileStandardReportInp
     });
     const capped = capRangeToData(chartRange, mtdDailyRows, now, timezone);
     const chartRaw = filterRawRowsToRange(filtered, capped.startIso, capped.endIso);
-    const chartRows: MetricRow[] = aggregateRows(chartRaw);
     const chartObjectiveMap = buildChartWindowObjectiveMap(reportObjectiveMap, chartRaw, pinned);
 
     const csvChartSpend = sumSpend(chartRaw as MetricRow[]);

@@ -31,9 +31,16 @@ export function YouTubeVideoEmbed({
 
   useEffect(() => {
     if (!activateWhenHash || typeof window === "undefined") return;
-    if (window.location.hash === activateWhenHash) {
-      setActive(true);
-    }
+    let mounted = true;
+    const activateFromHash = () => {
+      if (mounted && window.location.hash === activateWhenHash) setActive(true);
+    };
+    queueMicrotask(activateFromHash);
+    window.addEventListener("hashchange", activateFromHash);
+    return () => {
+      mounted = false;
+      window.removeEventListener("hashchange", activateFromHash);
+    };
   }, [activateWhenHash]);
 
   useEffect(() => {

@@ -44,17 +44,11 @@ async function findChartSlideXml(zip: JSZip): Promise<string> {
 async function chartSlideRelPath(zip: JSZip): Promise<string> {
   const relPaths = Object.keys(zip.files).filter((p) => /ppt\/slides\/_rels\/slide\d+\.xml\.rels$/.test(p));
   for (const relPath of relPaths) {
-    const rels = await zip.file(relPath)!.async("string");
     const slidePath = relPath.replace("/_rels/", "/").replace(".rels", "");
     const xml = await zip.file(slidePath)!.async("string");
     if (xml.includes(CHART_SLIDE_MARKER)) return relPath;
   }
   throw new Error("Chart slide rels not found");
-}
-
-async function chartSlideXmlPath(zip: JSZip): Promise<string> {
-  const relPath = await chartSlideRelPath(zip);
-  return relPath.replace("/_rels/", "/").replace(".rels", "");
 }
 
 function daysInclusive(startDay: number, endDay: number): string[] {
@@ -272,7 +266,7 @@ describe("renderPptx — real template end-to-end", () => {
     // Cover + 2 campaign slides + 2 ad-set slides (multi-adset campaign only) + chart + table + legend = 8
     expect(slideCount).toBe(8);
 
-    const [cover, campaign1, campaign2, adset1, adset2, chart, table, legend] = slideTexts;
+    const [cover, campaign1, campaign2, adset1, adset2, , table, legend] = slideTexts;
 
     expect(cover).toContain("Test Agency");
     expect(cover).toContain("July 13 - July 19");
@@ -568,7 +562,7 @@ describe("renderPptx — real template end-to-end", () => {
 
     // Cover + 2 campaign slides + 2 ad-set slides + chart + table + legend = 8.
     const { slideTexts } = inspectWithPythonPptx(outPath);
-    const [cover, campaign1, campaign2, adset1, adset2, chart] = slideTexts;
+    const [cover, campaign1, campaign2, adset1, adset2] = slideTexts;
 
     expect(cover).toContain("MONTHLY PERFORMANCE REPORT");
     expect(cover).not.toContain("WEEKLY PERFORMANCE REPORT");
@@ -1022,7 +1016,6 @@ describe("cover slide — health badge in the bottom-right", () => {
   }
 
   const SLIDE_WIDTH_EMU = 12192000;
-  const SLIDE_HEIGHT_EMU = 6858000;
 
   it("does not publish the unexplained health score on the cover", async () => {
     const zip=await JSZip.loadAsync(await renderPptx({templateBuffer:fs.readFileSync(DARK_TEMPLATE_PATH),data:buildFixtureData(),currencySymbol:"₹"}));

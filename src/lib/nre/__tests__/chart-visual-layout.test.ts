@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { buildChartKpiCardRows, buildChartCampaignBars, computeMtdVisualBandMetrics } from "../chart-visual-layout";
-import type { ShareChartSnapshot } from "../share-report";
 
 describe("buildChartKpiCardRows", () => {
   it("single objective — three classic KPI cards", () => {

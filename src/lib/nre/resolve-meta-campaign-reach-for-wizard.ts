@@ -2,7 +2,6 @@
  * Loads Meta campaign-level period reach for report windows (Ads Manager parity).
  */
 
-import { ensureFreshMetaAccessToken } from "@/lib/meta-api";
 import type { Platform } from "./google-columns";
 import type { DateRangeIso } from "./date-range";
 import { computeCreativeRangeIso, computeMtdRangeIso } from "./date-range";

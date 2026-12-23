@@ -27,7 +27,6 @@ describe("CSV reconciliation — CPR uses spend ÷ results (Ads Manager parity)"
 
     const slide = report.campaignSlides[0];
     expect(slide).toBeTruthy();
-    const spend = parseCellNum(slide!.metrics.spend);
     slide!.metrics.results = String(parseCellNum(slide!.metrics.results) + 3);
 
     const verification = reconcileStandardReportWithCsv({

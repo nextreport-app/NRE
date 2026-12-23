@@ -35,7 +35,9 @@ The native-template check renders Weekly, Monthly, Comparison, Daily and GA4 Pow
 
 Detailed results, counts, screenshots, test logs and deployment references are kept in the task artifact `/workspace/nextreport-theme-audit/Results.md`.
 
-Changed TypeScript files pass lint. Repository-wide lint still contains pre-existing diagnostics, largely CommonJS script import rules and legacy component effects; this is not a clean whole-repository lint certification. The GA4 preview effect diagnostic is resolved by the cancellation-aware request lifecycle.
+The subsequent [lint maintenance audit](lint-maintenance-audit.md) clears repository lint for maintained application code, tests and scripts. `npm run lint` now rejects warnings as well as errors and runs in CI. Historical Apps Script references remain unchanged and outside application lint.
+
+Use the [live and mobile acceptance checklist](audit-live-acceptance.md) to record the remaining device/provider checks and close the audit.
 
 Direct browsing of nextreport.net is blocked by the execution environment's network policy. Physical iPhone/Android testing, Safari-specific behavior, live Meta/Google consent and data access, actual inbox/payment outcomes and production latency remain live acceptance checks. The local browser checks use Chromium viewport emulation. Deployment confirmation comes from the existing Hostinger activation/readiness workflow.
 

@@ -318,13 +318,6 @@ function uncostedWebsiteMetricCountInResults(row: MetaInsightRow, actionType: st
   return uncostedMetricCount(row.results, actionType);
 }
 
-function resultsHaveUncostedWebsiteMetric(row: MetaInsightRow): boolean {
-  for (const actionType of WEBSITE_LEAD_ACTION_TYPES) {
-    if (uncostedWebsiteMetricCountInResults(row, actionType) > 0) return true;
-  }
-  return false;
-}
-
 /** Single website submission when uncosted offsite=1 in results[] matches actions (not CPA-only noise). */
 function websiteLeadFromOffsiteCostPerAction(row: MetaInsightRow): ManualExportPrimaryResult | null {
   if (!isWebsiteLeadCampaign(row)) return null;
@@ -492,11 +485,6 @@ function websiteLeadFromUncostedManualExportParity(row: MetaInsightRow): ManualE
 }
 
 function websiteLeadFromUncostedWebsiteInResults(row: MetaInsightRow): ManualExportPrimaryResult | null {
-  return websiteLeadFromUncostedManualExportParity(row);
-}
-
-/** @deprecated alias */
-function websiteLeadFromUncostedResultsMetricsOnly(row: MetaInsightRow): ManualExportPrimaryResult | null {
   return websiteLeadFromUncostedManualExportParity(row);
 }
 

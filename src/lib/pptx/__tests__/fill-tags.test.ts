@@ -231,15 +231,6 @@ describe("buildCoverSlideXml — budget line single row", () => {
 });
 
 describe("buildCoverSlideXml — health badge (Fix 2 revert: no tooltip, no icon)", () => {
-  function shapeY(xml: string, locator: string): number {
-    const idx = xml.indexOf(locator);
-    expect(idx).toBeGreaterThan(-1);
-    const start = xml.lastIndexOf("<p:sp>", idx);
-    const end = xml.indexOf("</p:sp>", idx);
-    const match = /<a:off x="(-?\d+)" y="(-?\d+)"\/>/.exec(xml.slice(start, end));
-    expect(match).not.toBeNull();
-    return Number(match![2]);
-  }
 
   it("shows only the badge text, with no ⓘ icon appended", () => {
     const xml = buildCoverSlideXml(template.cover, BASE_COVER);

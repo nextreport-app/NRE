@@ -162,13 +162,11 @@ function buildMonthTotalSlide(
   const { resultValue, cprValue } = getGroupedResultDisplayForObjective(allAgg, campaignObjective, currencySymbol);
 
   let totalSpend = 0;
-  let totalReach = 0;
   let totalImpr = 0;
   const ctrs: number[] = [];
   const cpcs: number[] = [];
   allAgg.forEach((row) => {
     totalSpend += parseCellNum(row.spend);
-    totalReach += parseCellNum(row.reach);
     totalImpr += parseCellNum(row.impressions);
     const ctr = parseCellNum(row.ctr);
     const cpc = parseCellNum(row.cpc);

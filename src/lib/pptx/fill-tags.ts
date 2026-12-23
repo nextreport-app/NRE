@@ -70,9 +70,6 @@ const CAMPAIGN_NAME_CANDIDATE_SIZES_PT = [20, 18, 16];
 // Fixed, not part of the auto-shrink candidates above — the type label
 // always renders at this size regardless of how long the name itself is.
 const TYPE_LABEL_SIZE_PT = 17;
-const CAMPAIGN_LABEL_COLOR = "f6ad55"; // amber — primary accent, matches the donut ring/summary-bar amber elsewhere in the deck
-const MONTH_TOTAL_LABEL_COLOR = "38bdf8"; // sky blue — distinct badge for month-level totals in historical reports
-const AD_SET_LABEL_COLOR = "63b3ed"; // light blue — secondary accent, visually distinct from the campaign label at a glance
 // Round L — the muted-grey report-type header ("YOUR WEEKLY/MONTHLY
 // PERFORMANCE REPORT") reads at the SAME size as every other slide's own
 // main heading (cover's REPORT_TITLE, the MTD chart title, the Combined
@@ -808,7 +805,7 @@ export function buildHistoricalTableSlideXml(
   rows: TableRowData[],
   headers: TableHeaderLabels,
   isLightTemplate = false,
-  platform: Platform = "META",
+  _platform: Platform = "META",
 ): string {
   const grid = buildHistoricalComparisonTableGrid(rows, headers);
   const xml = fillCombinedTotalTable(template.xml, grid, {

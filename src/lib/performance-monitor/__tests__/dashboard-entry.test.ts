@@ -27,7 +27,7 @@ describe("Meta dashboard opening range", () => {
   );
   it.each(["", "missing", "ready"])(
     "does not write on the portfolio, missing client or ready 30-day settings (%s)",
-    async (id) => {
+    async (_id) => {
       const fetcher = vi.fn(async () =>
         Response.json({ clients: [client("ready", 30)] }),
       );

@@ -105,6 +105,12 @@ production errors; avoid disclosing credentials or customer payloads.
 Historical SEO evidence and `reference/` source material retain original URLs
 as provenance. They are not current deployment instructions.
 
+Run `npm run lint` to check maintained application code, tests and scripts with
+zero warnings allowed. CommonJS utilities keep their native import syntax;
+historical `reference/` artifacts and generated browser bundles are outside
+application lint. See [lint validation](docs/lint-maintenance-audit.md) and the
+[live/mobile acceptance checklist](docs/audit-live-acceptance.md).
+
 ## Project structure
 
 ```
