@@ -1896,8 +1896,8 @@ html[data-site-theme="light"] .nre-homepage .nre-bottom-cta { background: radial
 .nre-carousel-slide .nre-preview-metric-value { font-size: 1rem; }
 @media (max-width: 639px) { .nre-carousel-slide .nre-preview-metric-value { font-size: .875rem; } }
 
-/* The wordmark is a single outlined vector, with a blue x in either theme. */
-.nre-brand-wordmark { display: block; flex-shrink: 0; overflow: visible; }
+/* Keep approved geometry and donut colors; adapt only the lettering. */
+.nre-brand-wordmark { display: block; flex-shrink: 0; overflow: visible; background: transparent; }
 
 
 /* Shared footer: soft brand surface and a contrasting utility band. */
@@ -1978,8 +1978,12 @@ html[data-site-theme] .nre-colored-footer .nre-footer-bottom .nre-footer-social-
 
 @media(max-width:700px){html[data-site-area="site"] .nre-footer-fineprint {padding-bottom:80px;}}
 
-/* Keep the approved black wordmark readable without recoloring it. */
-.nre-brand-wordmark-backed, html[data-site-theme="dark"] .nre-brand-wordmark { background:#fff; border-radius:4px; }
+/* Dark surfaces use white lettering without a backing patch. */
+.nre-brand-wordmark-inverse g[fill="#000000"],
+html[data-site-theme="dark"] .nre-brand-wordmark g[fill="#000000"],
+.nre-client-report[data-report-theme="dark"] .nre-brand-wordmark g[fill="#000000"] { fill: #fff; }
+/* A saved Light report keeps dark lettering, including in a Dark app theme. */
+.nre-client-report[data-report-theme="light"] .nre-brand-wordmark g[fill="#000000"] { fill: #000; }
 
 /* Public and workspace forms share readable feedback in both site themes. */
 .nre-form-notice {

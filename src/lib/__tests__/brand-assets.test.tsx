@@ -16,7 +16,7 @@ describe("NextReport approved donut artwork", () => {
     expect(html).toContain('fill="#000000"');
     expect(html).not.toMatch(/<text|<image|<img|linearGradient/);
     const inverse = renderToStaticMarkup(<BrandWordmark inverse />);
-    expect(inverse).toContain("nre-brand-wordmark-backed");
+    expect(inverse).toContain("nre-brand-wordmark-inverse");
     expect(inverse).toContain('fill="#000000"');
   });
   it("keeps email wordmarks at the approved wide aspect ratio", async () => {
