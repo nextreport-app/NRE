@@ -33,7 +33,7 @@ export default async function NewReportPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ resumeReport?: string; automate?: string; reportType?: string; routine?:string; routineId?:string }>;
+  searchParams: Promise<{ resumeReport?: string; automate?: string; scheduleId?: string; reportType?: string; routine?:string; routineId?:string }>;
 }) {
   const { id: token } = await params;
   const session = await auth();
@@ -79,14 +79,13 @@ export default async function NewReportPage({
   const { resumeReport, automate } = query;
   const automationCadence =
     automate === "WEEKLY" || automate === "MONTHLY" ? automate : undefined;
-  let savedAutomation = automationCadence
-    ? await prisma.reportSchedule.findUnique({
-        where: {
-          clientId_cadence: { clientId: id, cadence: automationCadence },
-        },
+  let savedAutomation = automationCadence && query.scheduleId
+    ? await prisma.reportSchedule.findFirst({
+        where: { id: query.scheduleId, clientId: id },
         select: { id: true, settingsJson: true },
       })
     : null;
+  if (query.scheduleId && !savedAutomation) notFound();
   let automationSettings = null;
   try {
     automationSettings = savedAutomation

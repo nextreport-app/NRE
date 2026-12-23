@@ -1,4 +1,5 @@
 "use client";
+import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReportDesignSelection } from "@/lib/nre/report-design-selection";
 type DesignView = { client: { template: "DARK" | "LIGHT"; agencyTemplateId: string | null }; templates: { id: string; name: string; baseVariant: "DARK" | "LIGHT" }[] };
@@ -18,7 +19,7 @@ export function useWizardReportDesign(clientId: string, initial?: ReportDesignSe
     }
     setLoading(true);
     try {
-      const response = await fetch(`/api/clients/${encodeURIComponent(clientId)}/design`, { cache: "no-store" });
+      const response = await fetchWithTimeout(`/api/clients/${encodeURIComponent(clientId)}/design`, { cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw Error(data.error ?? "Report templates could not load.");
       if (!data.client || !["DARK", "LIGHT"].includes(data.client.template) || !Array.isArray(data.templates)) throw Error("Report templates could not load. Please retry.");
@@ -28,7 +29,7 @@ export function useWizardReportDesign(clientId: string, initial?: ReportDesignSe
         initialized.current = true;
         setSelection({ kind: "builtin", variant: "DARK" });
       }
-    } catch (e) { if (alive.current && token === request.current) setError(e instanceof Error ? e.message : "Report templates could not load."); }
+    } catch (e) { if (alive.current && token === request.current) setError(requestErrorMessage(e, "Report templates could not load.")); }
     finally { if (alive.current && token === request.current) setLoading(false); }
   }, [clientId]);
   const cancel = useCallback(() => { alive.current = false; ++request.current; }, []);

@@ -1,4 +1,5 @@
 "use client";
+import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { clientLocaleDefaults } from "@/lib/client-locale-defaults";
@@ -96,6 +97,7 @@ export function ClientForm({
   const [baseline, setBaseline] = useState(() => formSnapshot(defaultFormValues(initial)));
   const [values, setValues] = useState<ClientFormValues>(() => defaultFormValues(initial));
   const [createdClientId, setCreatedClientId] = useState<string | null>(null);
+  const creationRequestId = useRef<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -192,9 +194,10 @@ export function ClientForm({
       ...(showBudgetField ? { monthlyBudget: budgetNum != null && !Number.isNaN(budgetNum) && budgetNum > 0 ? budgetNum : null } : {}),
     };
 
-    const res = await fetch(url, {
+    if (!effectiveClientId) creationRequestId.current ??= crypto.randomUUID();
+    const res = await fetchWithTimeout(url, {
       method,
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(!effectiveClientId ? { "Idempotency-Key": creationRequestId.current! } : {}) },
       body: JSON.stringify(payload),
     });
     const data = await res.json().catch(() => ({}));
@@ -210,10 +213,24 @@ export function ClientForm({
     const savedClientId: string = data.client.id;
     if (!clientId) setCreatedClientId(savedClientId);
 
+    // A prior create may have committed before its response was lost. Reuse
+    // that client, then apply any edits made while the user was retrying.
+    if (data.reused) {
+      const updated = await fetchWithTimeout(`/api/clients/${savedClientId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!updated.ok) {
+        const result = await updated.json().catch(() => ({}));
+        throw Error(result.error ?? "Could not update the recovered client.");
+      }
+    }
+
     if (logoFile) {
       const logoFormData = new FormData();
       logoFormData.append("logo", logoFile);
-      const logoRes = await fetch(`/api/clients/${savedClientId}/logo`, { method: "POST", body: logoFormData });
+      const logoRes = await fetchWithTimeout(`/api/clients/${savedClientId}/logo`, { method: "POST", body: logoFormData });
       if (!logoRes.ok) {
         const logoData = await logoRes.json().catch(() => ({}));
         setLoading(false);
@@ -223,7 +240,7 @@ export function ClientForm({
         return;
       }
     } else if (removeLogo) {
-      const removal = await fetch(`/api/clients/${savedClientId}/logo`, { method: "DELETE" });
+      const removal = await fetchWithTimeout(`/api/clients/${savedClientId}/logo`, { method: "DELETE" });
       if (!removal.ok) { const message = "Settings saved, but the logo could not be removed. Please retry."; setError(message); showToast(message, "error"); return; }
     }
 
@@ -240,8 +257,8 @@ export function ClientForm({
     }
     router.push(clientId ? `/clients/${savedClientId}` : createTask === "search-console" ? `/clients/${savedClientId}#search-console` : `/clients/${savedClientId}/reports/new`);
     router.refresh();
-    } catch {
-      const message = "Could not save your client. Check your connection and retry; a client already created in this form will be reused.";
+    } catch (error) {
+      const message = requestErrorMessage(error, "Could not save your client. Check your connection and retry; a client already created in this form will be reused.");
       setError(message); showToast(message, "error");
     } finally { setLoading(false); }
   }

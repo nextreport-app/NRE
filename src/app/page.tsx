@@ -30,7 +30,7 @@ import { TryNextReportCtaSection } from "@/components/home/try-next-report-cta-s
 export const metadata = pageMetadata({
   title: "Meta Ads Reporting & Budget Alerts",
   description:
-    "Branded Meta Ads reports, reporting routines, Compass performance answers, optional daily briefings and Content Coach. Start a 7-day free trial.",
+    "Branded Meta Ads reports, reporting tasks, Compass performance answers, optional daily briefings and Content Coach. Start a 7-day free trial.",
   path: "/",
   keywords: [
     "meta ads weekly report template automation",

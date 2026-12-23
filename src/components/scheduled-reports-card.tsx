@@ -1,4 +1,5 @@
 "use client";
+import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 import { scheduleReportLabel } from "@/lib/report-schedules/cadence";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -53,7 +54,7 @@ export function ScheduledReportsCard({
   const [reviewed, setReviewed] = useState<Record<string, string>>({});
   const url = `/api/clients/${encodeURIComponent(clientId)}/report-schedules`;
   const load = useCallback(async () => {
-    const r = await fetch(url, { cache: "no-store" });
+    const r = await fetchWithTimeout(url, { cache: "no-store" });
     const data = await r.json();
     if (!r.ok) throw Error(data.error ?? "Schedules could not load.");
     setView(data as View);
@@ -65,7 +66,7 @@ export function ScheduledReportsCard({
     ),
   );
   useEffect(() => {
-    const refresh = () => void load().catch((e) => setError(e.message));
+    const refresh = () => void load().catch((e) => setError(requestErrorMessage(e, "Schedules could not load.")));
     refresh();
     window.addEventListener("focus", refresh);
     return () => window.removeEventListener("focus", refresh);
@@ -89,7 +90,7 @@ export function ScheduledReportsCard({
     setError("");
     setNotice("");
     try {
-      const r = await fetch(url, {
+      const r = await fetchWithTimeout(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -113,7 +114,7 @@ export function ScheduledReportsCard({
       await load();
       return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Schedule update failed.");
+      setError(requestErrorMessage(e, "Schedule update failed."));
       return false;
     } finally {
       setBusy(false);
@@ -241,7 +242,7 @@ export function ScheduledReportsCard({
             {["WEEKLY", "MONTHLY"].includes(s.settings.cadence) && (
               <Link
                 className="nre-report-action-secondary"
-                href={`/clients/${clientId}/reports/new?automate=${s.settings.cadence === "MONTHLY" ? "MONTHLY" : "WEEKLY"}`}
+                href={`/clients/${clientId}/reports/new?automate=${s.settings.cadence === "MONTHLY" ? "MONTHLY" : "WEEKLY"}&scheduleId=${encodeURIComponent(s.id)}&reportType=${encodeURIComponent(s.settings.reportType ?? s.settings.cadence)}`}
               >
                 Edit report & schedule
               </Link>

@@ -23,6 +23,7 @@ const schema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("saveWizardSchedule"),
     replacesScheduleId: z.string().min(1).optional(),
+    requestId: z.string().uuid().optional(),
     settings: scheduleSettingsSchema,
     uploadSessionId: z.string().uuid(),
     reviewed: z.literal(true),
@@ -181,6 +182,7 @@ export async function POST(
         input.settings,
         input.uploadSessionId,
         input.replacesScheduleId,
+        input.requestId,
       );
       return NextResponse.json({
         ok: true,
@@ -216,6 +218,9 @@ export async function POST(
           session.user.id,
           JSON.parse(schedule.settingsJson),
           input.enabled,
+          false,
+          undefined,
+          schedule.id,
         );
         return NextResponse.json({ ok: true });
       }

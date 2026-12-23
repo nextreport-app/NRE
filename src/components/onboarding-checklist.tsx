@@ -7,6 +7,7 @@ import { useToast } from "@/components/toast";
 import type { OnboardingStep } from "@/lib/onboarding";
 import { useSiteCopy } from "@/hooks/use-site-copy";
 import { localizedOnboardingStep } from "@/lib/dashboard-i18n";
+import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 
 function StepChevron() {
   return (
@@ -37,16 +38,18 @@ export function OnboardingChecklist({
 
   async function handleDismiss() {
     setDismissing(true);
-    const res = await fetch("/api/account/onboarding", { method: "POST" });
-    setDismissing(false);
-
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      showToast(data.error || d.onboardingDismissError, "error");
-      return;
+    try {
+      const res = await fetchWithTimeout("/api/account/onboarding", { method: "POST" });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw Error(data.error || d.onboardingDismissError);
+      }
+      router.refresh();
+    } catch (error) {
+      showToast(requestErrorMessage(error, d.onboardingDismissError), "error");
+    } finally {
+      setDismissing(false);
     }
-
-    router.refresh();
   }
 
   return (

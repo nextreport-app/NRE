@@ -1,4 +1,5 @@
 "use client";
+import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 import { useEffect, useState } from "react";
 import { CoachJournal, SaveCoachExperiment } from "./coach-journal";
 import type { SocialPlatform, SocialContent } from "@/lib/social/model";
@@ -173,7 +174,7 @@ function ContentFindingPanel({
     setNotice("");
     setDraftResult(null);
     try {
-      const response = await fetch(
+      const response = await fetchWithTimeout(
         `/api/social/properties/${encodeURIComponent(propertyId)}/content-plan`,
         {
           method: "POST",
@@ -195,7 +196,7 @@ function ContentFindingPanel({
         throw Error("The draft could not be read. Try again.");
       setDraftResult({ business, plan: parsed.data });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not prepare a draft.");
+      setError(requestErrorMessage(e, "Could not prepare a draft."));
     } finally {
       setBusy(false);
     }

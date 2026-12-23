@@ -1,4 +1,5 @@
 "use client";
+import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CONTENT_GOALS,
@@ -29,7 +30,7 @@ function endpoint(propertyId: string) {
   return `/api/social/properties/${encodeURIComponent(propertyId)}/coach-experiments`;
 }
 async function write(propertyId: string, method: string, body: unknown) {
-  const response = await fetch(endpoint(propertyId), {
+  const response = await fetchWithTimeout(endpoint(propertyId), {
     method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -90,7 +91,7 @@ export function SaveCoachExperiment({
       setOpen(false);
       window.dispatchEvent(new Event(event));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save.");
+      setError(requestErrorMessage(e, "Could not save."));
     } finally {
       setBusy(false);
     }
@@ -208,7 +209,7 @@ export function CoachJournal({
       setBusy(true);
       setError("");
       try {
-        const response = await fetch(
+        const response = await fetchWithTimeout(
           `${endpoint(propertyId)}?platform=${platform}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
           { cache: "no-store" },
         );
@@ -228,7 +229,7 @@ export function CoachJournal({
         }
       } catch (e) {
         if (sequence.current.value === n)
-          setError(e instanceof Error ? e.message : "Journal could not load.");
+          setError(requestErrorMessage(e, "Journal could not load."));
       } finally {
         if (sequence.current.value === n) setBusy(false);
       }
@@ -366,7 +367,7 @@ function JournalCard({
       onSaved();
       return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save.");
+      setError(requestErrorMessage(e, "Could not save."));
       return false;
     } finally {
       setBusy(false);

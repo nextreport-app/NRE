@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { CompassDailyDelivery } from "./compass-daily-delivery";
+import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 import { useEffect, useRef, useState } from "react";
 import type { CompassAnswer, CompassTopic } from "@/lib/compass/model";
 const prompts = ["How is our business doing?", "What needs attention?", "What is working well?", "Where should I focus next?", "Did our last change help?"];
@@ -18,21 +19,22 @@ function CompassSession({clients,clientId,days,onClientChange,onDaysChange}:{cli
     if(!clientId || !text.trim())return;
     const request=++version.current;
     controller.current?.abort();controller.current=new AbortController();
-    setBusy(true);setError("");setCopied(false);if(!brief)setQuestion("");
+    setBusy(true);setError("");setCopied(false);
     try {
-      const response=await fetch("/api/compass",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",signal:controller.current.signal,body:JSON.stringify({clientId,days,question:text.trim(),brief,previousTopic:latestTopic.current})});
+      const response=await fetchWithTimeout("/api/compass",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",signal:controller.current.signal,body:JSON.stringify({clientId,days,question:text.trim(),brief,previousTopic:latestTopic.current})});
       const data=await response.json();
       if(request!==version.current)return;
       if(!response.ok)throw Error(data.error??"Compass could not read this client's evidence. Try again.");
       latestTopic.current=data.topic;
+      if (!brief) setQuestion(value => value.trim() === text.trim() ? "" : value);
       setMessages(old=>[...(brief?[]:old),{question:brief?"Your performance briefing":text.trim(),answer:data}].slice(-6));
-    }catch(e){if(request===version.current && !(e instanceof Error && e.name==="AbortError"))setError(e instanceof Error?e.message:"Could not load Compass.");}
+    }catch(e){if(request===version.current && !(e instanceof Error && e.name==="AbortError"))setError(requestErrorMessage(e,"Could not load Compass."));}
     finally{if(request===version.current)setBusy(false);}
   }
-  function cancelRequest(){controller.current?.abort();}
+  function cancelRequest(){controller.current?.abort();++version.current;setBusy(false);setError("Request stopped. You can try again.");}
   useEffect(()=>{
     const timer = window.setTimeout(()=>void ask("Give me a performance briefing",true),0);
-    return ()=>{window.clearTimeout(timer);cancelRequest();};
+    return ()=>{window.clearTimeout(timer);controller.current?.abort();};
     // The parent keys this session by client/range, isolating state and requests.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[]);
@@ -53,7 +55,7 @@ function CompassSession({clients,clientId,days,onClientChange,onDaysChange}:{cli
           {!!message.answer.nextSteps.length&&<section className="nre-compass-next"><h3>What to do next</h3><ul>{message.answer.nextSteps.map(step=><li key={step}>{step}</li>)}</ul></section>}
           <details className="nre-compass-limits"><summary>What this answer cannot establish</summary><ul>{message.answer.limitations.map(limit=><li key={limit}>{limit}</li>)}</ul></details>
         </article>)}
-        {busy&&<p className="nre-compass-loading" role="status">Reading your saved evidence…</p>}
+        {busy&&<div className="flex items-center gap-3"><p className="nre-compass-loading" role="status">Reading your saved evidence…</p><button type="button" className="nre-report-action-secondary" onClick={cancelRequest}>Cancel</button></div>}
         {error&&<p className="nre-compass-error" role="alert">{error}</p>}
         <form className="nre-compass-composer" onSubmit={e=>{e.preventDefault();void ask(question);}}><label htmlFor="compass-question">Ask about this client</label><textarea id="compass-question" rows={3} maxLength={800} value={question} onChange={e=>setQuestion(e.target.value)} placeholder="What changed, and where should I focus next?"/><div><span>{question.length}/800</span><button type="submit" className="nre-report-action-primary" disabled={busy||!question.trim()}>Ask Compass</button></div><p>Answers use saved data, not a live provider sync. Your question may be processed by our AI provider. No actions are taken automatically. This page session keeps the conversation; your saved decisions stay in the decision journal.</p></form>
       </section><aside className="nre-compass-evidence" aria-label="Compass evidence and saved decisions"><section><div className="flex items-center justify-between gap-2"><h2>Evidence coverage</h2><button className="text-xs text-dash-accent underline" type="button" disabled={!current} onClick={()=>void copyBrief()}>{copied?"Copied":"Copy briefing"}</button></div><p>Each source keeps its own dates, timezone and attribution rules.</p>{current?.context.sources.map(source=><article key={source.id}><div className="flex items-center justify-between gap-2"><h3>{source.name}</h3><span className={`nre-compass-status nre-compass-status-${source.status}`}>{source.status==="ready"?"Current":source.status==="missing"?"Not ready":source.status==="partial"?"Data limits":"Needs refresh"}</span></div><p>{source.note}</p>{source.current&&<p>{source.current.startIso} – {source.current.endIso}<br/>{source.timezone}</p>}{source.checkedAt&&<p>Checked {stamp(source.checkedAt)}</p>}<Link href={source.href}>Open dashboard →</Link></article>)??<p>Choose a client to read available evidence.</p>}</section>

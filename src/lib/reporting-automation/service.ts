@@ -44,7 +44,8 @@ export async function readAutomationLink(
       .filter((s) => automationMatches(clientId, r, s))
       .map((s) => ({
         id: s.id,
-        cadence: s.cadence,
+        cadence: JSON.parse(s.settingsJson).cadence ?? s.cadence,
+        intervalDays: JSON.parse(s.settingsJson).intervalDays as number | undefined,
         enabled: s.enabled,
         nextRunAt: s.nextRunAt.toISOString(),
       }));

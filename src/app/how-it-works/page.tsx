@@ -332,13 +332,13 @@ export default async function HowItWorksPage() {
           </section>
           <section id="reporting-desk" className="nre-guide-section scroll-mt-8">
             <p className="nre-guide-eyebrow">Keep the next send in sight</p>
-            <h2>Give every client a clear reporting routine</h2>
+            <h2>Keep every client report on track</h2>
             <div className="nre-guide-grid mt-6">
               {[
-                ["See what is due", "Reporting Desk groups overdue, due-today and upcoming work. Set weekly, fortnightly, monthly or custom routines, with separate routines when a client needs different updates."],
-                ["Prepare drafts ahead of time", "Use a connected Meta account to schedule drafts and link the matching automation to a reporting routine. Review the exact report in your inbox before approving and sending."],
-                ["Make repeat sends easier", "Save client To/CC/BCC recipients, a default note and an attachment preference. Review them before each send. Opening WhatsApp or copying a link does not mark a task complete."],
-                ["Keep the version you reviewed", "Preserve a report copy within your retention period. A confirmed in-app send or an explicit external-send confirmation advances the right routine; eligible manual mistakes can be undone."],
+                ["See what is due", "Report Desk groups overdue, due-today and upcoming maintenance tasks. Set the reporting frequency for each client and mark the task as sent when you are done."],
+                ["Prepare drafts ahead of time", "Connect Meta Ads and schedule your next reports. Review each prepared draft before sending it to the client."],
+                ["Make repeat sends easier", "Save client recipients, a reusable note and an attachment preference. Review them before each send. Copying a link does not mark a task complete."],
+                ["Find your report history", "Report Library keeps completed reports together by client. Open the latest report or expand the client's history to find older reports."],
               ].map(([title, body]) => <article className="nre-guide-card" key={title}><h3>{title}</h3><p>{body}</p></article>)}
             </div>
           </section>

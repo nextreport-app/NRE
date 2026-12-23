@@ -1,5 +1,7 @@
 import {queueArchivedScheduledEmail} from "../report-archives/queue";
 import {reportEmailCopy} from "../report-delivery/content";
+import { randomUUID } from "node:crypto";
+import { sameScheduleTiming, scheduleCreationId } from "./identity";
 import {FROM_ADDRESS} from "../email";
 import {
   applyScheduledWizardOptions,
@@ -67,6 +69,7 @@ export async function saveReportSchedule(
   expectedAccountId?: string,
   replacesScheduleId?: string,
   createOnly = false,
+  creationRequestId?: string,
 ) {
   const settings = scheduleSettingsSchema.parse(input);
   const client = await prisma.client.findUnique({
@@ -117,30 +120,46 @@ export async function saveReportSchedule(
       });
       if (!previous || previous.clientId !== clientId)
         throw new ServiceError("Schedule not found", 404);
-      const target = await tx.reportSchedule.findUnique({
-        where: { clientId_cadence: { clientId, cadence: settings.cadence } },
-      });
-      if (target && target.id !== previous.id)
-        throw new ServiceError(
-          "A schedule already uses this recurrence. Edit that schedule or choose another frequency.",
-          409,
-        );
+      const previousSettings = scheduleSettingsSchema.parse(JSON.parse(previous.settingsJson));
+      const timingUnchanged = sameScheduleTiming(previousSettings, settings);
+      const savedSettings = timingUnchanged && !previousSettings.anchorDate
+        ? { ...settings, cadence: previousSettings.cadence, intervalDays: previousSettings.intervalDays, anchorDate: undefined }
+        : settings;
+      if (creationRequestId && !timingUnchanged && settings.anchorDate !== previousSettings.anchorDate && settings.anchorDate && localTimeToUtc(settings.anchorDate, settings.time, settings.timezone) <= new Date())
+        throw new ServiceError("Choose a first preparation date and time in the future.", 400);
       return tx.reportSchedule.update({
         where: { id: previous.id },
         data: {
-          cadence: settings.cadence,
-          settingsJson: JSON.stringify(settings),
+          settingsJson: JSON.stringify(savedSettings),
           accountId: client.metaAdAccountId!,
           currency: client.currency,
           timezone: client.timezone,
           enabled,
-          nextRunAt,
+          nextRunAt: timingUnchanged && (previous.enabled || !enabled) ? previous.nextRunAt : nextRunAt,
         },
       });
     }
     if (createOnly) {
-      const existing = await tx.reportSchedule.findUnique({where:{clientId_cadence:{clientId,cadence:settings.cadence}}});
-      if (existing) throw new ServiceError("A schedule already exists for this frequency. Manage the existing automation before replacing it.",409);
+      const id = scheduleCreationId(userId, clientId, creationRequestId ?? randomUUID());
+      const existing = await tx.reportSchedule.findUnique({ where: { id } });
+      if (existing) {
+        if (existing.clientId !== clientId || existing.settingsJson !== JSON.stringify(settings))
+          throw new ServiceError("This setup was already saved. Open Automate reports to edit it.", 409);
+        return existing;
+      }
+      if (settings.anchorDate && localTimeToUtc(settings.anchorDate, settings.time, settings.timezone) <= new Date())
+        throw new ServiceError("Choose a first preparation date and time in the future.", 400);
+      return tx.reportSchedule.create({ data: {
+        id, clientId,
+        // Preserve legacy slots and their unique index; new schedules have
+        // independent identities. settingsJson remains the timing authority.
+        cadence: `schedule:${id}`,
+        settingsJson: JSON.stringify(settings),
+        accountId: client.metaAdAccountId!,
+        currency: client.currency,
+        timezone: client.timezone,
+        enabled, nextRunAt,
+      } });
     }
     return tx.reportSchedule.upsert({
       where: { clientId_cadence: { clientId, cadence: settings.cadence } },
@@ -207,6 +226,7 @@ export async function saveWizardSchedule(
   input: unknown,
   uploadSessionId: string,
   replacesScheduleId?: string,
+  creationRequestId?: string,
 ) {
   const settings = scheduleSettingsSchema.parse(input);
   if (!settings.reportType || !settings.anchorDate || (settings.cadence !== "MONTHLY" && !settings.intervalDays))
@@ -271,19 +291,10 @@ export async function saveWizardSchedule(
     !settings.intervalDays &&
     settings.cadence === "MONTHLY" &&
     settings.anchorDate &&
-    Number(settings.anchorDate.slice(-2)) !== settings.monthDay
+    Number(settings.anchorDate.slice(-2)) !== Math.min(settings.monthDay, new Date(Date.UTC(Number(settings.anchorDate.slice(0, 4)), Number(settings.anchorDate.slice(5, 7)), 0)).getUTCDate())
   )
     throw new ServiceError(
       "Choose a first date that matches the monthly preparation day.",
-      400,
-    );
-  if (
-    settings.anchorDate &&
-    localTimeToUtc(settings.anchorDate, settings.time, settings.timezone) <=
-      new Date()
-  )
-    throw new ServiceError(
-      "Choose a first preparation date and time in the future.",
       400,
     );
   return saveReportSchedule(
@@ -295,6 +306,7 @@ export async function saveWizardSchedule(
     source.metaAdAccountId,
     replacesScheduleId,
     !replacesScheduleId,
+    creationRequestId ?? randomUUID(),
   );
 }
 export async function createManualDraft(scheduleId: string, userId: string) {

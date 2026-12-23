@@ -474,6 +474,7 @@ model ReportSchedule {
   @@unique([id,clientId])
   id String @id @default(cuid())
   clientId String
+  // Legacy unique slot. New schedules use schedule:<id>; timing is in settingsJson.
   cadence String
   settingsJson String @db.Text
   accountId String

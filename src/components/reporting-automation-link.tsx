@@ -11,6 +11,7 @@ type Data = {
   schedules: {
     id: string;
     cadence: string;
+    intervalDays?: number;
     enabled: boolean;
     nextRunAt: string;
   }[];
@@ -128,7 +129,7 @@ export function ReportingAutomationLink({
                       )}
                     {data.schedules.map((s) => (
                       <option key={s.id} value={s.id}>
-                        {cadenceLabel(s.cadence)} ·{" "}
+                        {s.intervalDays ? `Every ${s.intervalDays} ${s.intervalDays === 1 ? "day" : "days"}` : cadenceLabel(s.cadence)} ·{" "}
                         {s.enabled ? "active" : "paused"}
                       </option>
                     ))}

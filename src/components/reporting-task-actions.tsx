@@ -1,4 +1,5 @@
 "use client";
+import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -28,7 +29,7 @@ export function ReportingTaskActions({
     setError("");
     setNotice("");
     try {
-      const response = await fetch(
+      const response = await fetchWithTimeout(
         `/api/clients/${encodeURIComponent(clientId)}/${routineId ? "reporting-routines" : "report-reminder"}`,
         {
           method: "POST",
@@ -60,7 +61,7 @@ export function ReportingTaskActions({
       setConfirm(false);
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not update this task.");
+      setError(requestErrorMessage(e, "Could not update this task."));
     } finally {
       setBusy(false);
     }

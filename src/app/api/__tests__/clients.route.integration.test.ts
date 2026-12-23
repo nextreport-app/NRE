@@ -9,6 +9,7 @@ vi.mock("@/lib/prisma", () => ({
     $transaction: vi.fn(),
     client: {
       findMany: vi.fn(),
+      findUnique: vi.fn(),
       create: vi.fn(),
       count: vi.fn(),
     },
@@ -57,7 +58,9 @@ describe("POST /api/clients", () => {
     vi.mocked(prisma.user.findUnique).mockReset();
     vi.mocked(prisma.client.count).mockReset();
     vi.mocked(prisma.client.create).mockReset();
+    vi.mocked(prisma.client.findUnique).mockReset();
     vi.mocked(prisma.user.update).mockReset();
+    vi.mocked(prisma.$transaction).mockClear();
     vi.mocked(prisma.$transaction).mockImplementation((async (fn: (tx: typeof prisma) => unknown) => fn(prisma)) as never);
     vi.mocked(prisma.user.findUniqueOrThrow).mockResolvedValue(mockTrialUser() as never);
   });
@@ -111,5 +114,38 @@ describe("POST /api/clients", () => {
     expect(res.status).toBe(201);
     const body = await jsonBody<{ client: { id: string } }>(res);
     expect(body.client.id).toBe("client_new");
+  });
+
+  it("recovers the same committed create after a lost response, even at the client limit", async () => {
+    mockRouteAuth(auth).mockResolvedValue(mockSession("user_1"));
+    const input = { accountName: "Retry brand", currency: "USD", timezone: "UTC", template: "DARK" };
+    const requestId = "6797c260-5ec9-4c63-a2e2-60a2c434805f";
+    let saved: { id: string; userId: string } | null = null;
+    vi.mocked(prisma.client.findUnique).mockImplementation((async () => saved) as never);
+    vi.mocked(prisma.client.count).mockResolvedValue(2);
+    vi.mocked(prisma.client.create).mockImplementation((async ({ data }: { data: { id: string; userId: string } }) => {
+      saved = { ...data, id: data.id!, userId: data.userId! } as typeof saved;
+      return saved as never;
+    }) as never);
+    const request = () => new Request("http://localhost/api/clients", {
+      method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": requestId }, body: JSON.stringify(input),
+    });
+    const first = await POST(request());
+    expect(first.status).toBe(201);
+    const firstBody = await first.json();
+    vi.mocked(prisma.client.count).mockResolvedValue(3);
+    const retry = await POST(request());
+    expect(retry.status).toBe(200);
+    expect(await retry.json()).toMatchObject({ client: { id: firstBody.client.id }, reused: true });
+    expect(prisma.client.create).toHaveBeenCalledTimes(1);
+    expect(prisma.user.update).toHaveBeenCalledTimes(1);
+    expect(prisma.client.count).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects malformed retry keys before accessing the database", async () => {
+    mockRouteAuth(auth).mockResolvedValue(mockSession("user_1"));
+    const res = await POST(new Request("http://localhost/api/clients", { method: "POST", headers: { "Idempotency-Key": "invalid" }, body: "{}" }));
+    expect(res.status).toBe(400);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });

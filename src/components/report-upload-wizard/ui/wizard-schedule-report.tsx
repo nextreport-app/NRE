@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useState } from "react";
+import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useWizardContext } from "../wizard-context";
 import { hasReportAutomation } from "@/lib/report-schedules/offer";
-import { localDate } from "@/lib/report-schedules/calendar";
+import { localDate, nextScheduledAt } from "@/lib/report-schedules/calendar";
 import { WizardDatePicker } from "./wizard-date-picker";
 const dayCount = (p: { startIso: string; endIso: string } | null) =>
   p
@@ -25,22 +26,28 @@ export function WizardScheduleReport({
   afterGeneration?: boolean;
 }) {
   const w = useWizardContext();
+  const creationRequestId = useRef<string | null>(null);
   const [open, setOpen] = useState(!afterGeneration),
     [saved, setSaved] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const [first, setFirst] = useState(() =>
-      localDate(new Date(Date.now() + 86400000), w.clientTimezone),
-    ),
+  const [initialFirst] = useState(() =>
+      w.automationSettings?.anchorDate ?? localDate(
+        w.automationSettings ? nextScheduledAt(w.automationSettings) : new Date(Date.now() + 86400000),
+        w.clientTimezone,
+      ),
+    );
+  const [first, setFirst] = useState(initialFirst),
     [time, setTime] = useState(w.automationSettings?.time ?? "10:00");
   const [frequency, setFrequency] = useState(
       w.automationSettings?.intervalDays
         ? [1, 7, 14, 30].includes(w.automationSettings.intervalDays)
           ? String(w.automationSettings.intervalDays)
           : "custom"
-        : w.reportType === "MONTHLY"
+        : (w.automationSettings?.cadence ?? w.reportType) === "MONTHLY"
           ? "monthly"
-          : "7",
+          : w.automationSettings?.cadence === "DAILY" ? "1"
+          : w.automationSettings?.cadence === "FORTNIGHTLY" ? "14" : "7",
     ),
     [custom, setCustom] = useState(
       String(w.automationSettings?.intervalDays ?? 3),
@@ -67,7 +74,7 @@ export function WizardScheduleReport({
   useEffect(() => {
     if (!afterGeneration) return;
     const controller = new AbortController();
-    void fetch(`/api/clients/${encodeURIComponent(w.clientId)}/report-schedules`, {cache:"no-store", signal:controller.signal})
+    void fetchWithTimeout(`/api/clients/${encodeURIComponent(w.clientId)}/report-schedules`, {cache:"no-store", signal:controller.signal})
       .then(async r => {if (!r.ok) throw Error(); return r.json();})
       .then(data => {if (!controller.signal.aborted) setOffer({key:`${w.clientId}:${w.reportType}`,status:hasReportAutomation(w.reportType, data.schedules) ? "existing" : "available"});})
       .catch(() => {if (!controller.signal.aborted) setOffer({key:`${w.clientId}:${w.reportType}`,status:"error"});});
@@ -160,12 +167,14 @@ export function WizardScheduleReport({
         );
       const interval =
         frequency === "custom" ? Number(custom) : Number(frequency);
-      const r = await fetch(`/api/clients/${w.clientId}/report-schedules`, {
+      creationRequestId.current ??= crypto.randomUUID();
+      const r = await fetchWithTimeout(`/api/clients/${w.clientId}/report-schedules`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "saveWizardSchedule",
           replacesScheduleId: w.automationScheduleId,
+          requestId: creationRequestId.current,
           uploadSessionId: w.uploadSessionId,
           reviewed: true,
           settings: {
@@ -173,8 +182,8 @@ export function WizardScheduleReport({
             cadence: frequency === "monthly" ? "MONTHLY" : "WEEKLY",
             ...(frequency !== "monthly" ? { intervalDays: interval } : {}),
             anchorDate: first,
-            monthDay: Number(first.slice(-2)),
-            weekday: new Date(first + "T12:00Z").getUTCDay(),
+            monthDay: w.automationSettings && first === initialFirst ? w.automationSettings.monthDay : Number(first.slice(-2)),
+            weekday: w.automationSettings && first === initialFirst ? w.automationSettings.weekday : new Date(first + "T12:00Z").getUTCDay(),
             time,
             timezone: w.clientTimezone,
             reportType: w.reportType,
@@ -195,7 +204,7 @@ export function WizardScheduleReport({
       setSaved(true);
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Could not save this schedule.",
+        requestErrorMessage(e, "Could not save this schedule."),
       );
     } finally {
       setBusy(false);
@@ -259,7 +268,7 @@ export function WizardScheduleReport({
       </section>}
       <div className="grid gap-4 sm:grid-cols-2">
         <WizardDatePicker
-          label="First report date"
+          label={w.automationSettings ? "Schedule start date" : "First report date"}
           value={first}
           onChange={setFirst}
           minIso={localDate(new Date(), w.clientTimezone)}

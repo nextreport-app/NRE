@@ -33,7 +33,7 @@ export type MarketingCopy = {
 };
 
 const EN: MarketingCopy = {
-  brandTagline: "Meta reports, reporting routines and content insights for agencies and freelancers.",
+  brandTagline: "Meta reports, reporting tasks and content insights for agencies and freelancers.",
   navSignIn: "Log in",
   navContact: "Contact us",
   navSignOut: "Sign out",

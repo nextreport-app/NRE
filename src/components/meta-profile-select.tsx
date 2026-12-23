@@ -1,4 +1,5 @@
 "use client";
+import { fetchWithTimeout } from "@/lib/browser-request";
 import { announceConnectionChange } from "./connection-workflow";
 import { useCallback, useEffect, useRef, useState } from "react";
 export type MetaProfileChoice = {
@@ -41,7 +42,7 @@ export function MetaProfileSelect({
   const changing = useRef(false);
   const load = useCallback(async () => {
     const sequence = ++requestSequence.current;
-    const res = await fetch(
+    const res = await fetchWithTimeout(
       `/api/meta/profiles?clientId=${encodeURIComponent(clientId)}`,
       { cache: "no-store" },
     );
@@ -90,7 +91,7 @@ export function MetaProfileSelect({
     setError("");
     callbacks.current.onChanging?.();
     try {
-      const res = await fetch(`/api/clients/${clientId}/meta-profile`, {
+      const res = await fetchWithTimeout(`/api/clients/${clientId}/meta-profile`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ profileId: id }),
@@ -121,7 +122,7 @@ export function MetaProfileSelect({
     setError("");
     callbacks.current.onChanging?.();
     try {
-      const res = await fetch(clientOnly ? `/api/clients/${encodeURIComponent(clientId)}/connections/meta` : "/api/meta/profiles", {
+      const res = await fetchWithTimeout(clientOnly ? `/api/clients/${encodeURIComponent(clientId)}/connections/meta` : "/api/meta/profiles", {
         method:"DELETE",
         ...(!clientOnly ? {headers:{"Content-Type":"application/json"},body:JSON.stringify({profileId:selected})} : {}),
       });

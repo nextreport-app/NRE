@@ -83,9 +83,9 @@ export function matchingRoutineSchedules<
       const settings = JSON.parse(s.settingsJson);
       const type =
         settings.reportType ??
-        (["DAILY", "FORTNIGHTLY"].includes(s.cadence)
+        (["DAILY", "FORTNIGHTLY"].includes(settings.cadence ?? s.cadence)
           ? "DAY_BREAKDOWN"
-          : s.cadence);
+          : settings.cadence ?? s.cadence);
       return (
         normalizedTaskReportType(type) ===
         normalizedTaskReportType(routine.reportType)

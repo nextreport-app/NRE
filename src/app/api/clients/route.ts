@@ -3,8 +3,8 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { clientSchema } from "@/lib/validators/client";
 import { apiErrorResponse } from "@/lib/api-error";
-import { createClientWithinCapacity } from "@/lib/atomic-client-create";
-import { requireClientCapacity } from "@/lib/subscription-guard";
+import { createClientOnceWithinCapacity } from "@/lib/atomic-client-create";
+import { z } from "zod";
 
 export async function GET() {
   const session = await auth();
@@ -25,8 +25,10 @@ export async function POST(req: Request) {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const guardResponse = await requireClientCapacity(session.user.id);
-  if (guardResponse) return guardResponse;
+  const requestId = req.headers.get("idempotency-key");
+  if (requestId !== null && !z.string().uuid().safeParse(requestId).success) {
+    return NextResponse.json({ error: "Invalid client creation request. Reload and try again." }, { status: 400 });
+  }
 
   const body = await req.json().catch(() => null);
   const parsed = clientSchema.safeParse(body);
@@ -38,8 +40,10 @@ export async function POST(req: Request) {
   }
 
   try {
-    const client = await createClientWithinCapacity(session.user.id, parsed.data);
-    return NextResponse.json({ client }, { status: 201 });
+    // The transaction enforces verification, subscription and capacity after
+    // recovering a prior committed request, including when that filled the last slot.
+    const result = await createClientOnceWithinCapacity(session.user.id, parsed.data, requestId ?? undefined);
+    return NextResponse.json(result, { status: result.reused ? 200 : 201 });
   } catch (err) {
     return apiErrorResponse(err, "clients:create");
   }

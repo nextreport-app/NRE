@@ -349,5 +349,12 @@ it("retries the same accepted or pending delivery without reapproving", async ()
 it("saves the reviewed API wizard setup without generating a sample",async()=>{
   const response=await POST(request({action:"saveWizardSchedule",uploadSessionId:"00000000-0000-4000-8000-000000000001",reviewed:true,settings:{...settings,intervalDays:3,anchorDate:"2027-01-01",reportDays:7,reportType:"WEEKLY"}}),params);
   expect(response.status).toBe(200);
-  expect(service.saveWizardSchedule).toHaveBeenCalledWith("client","owner",expect.objectContaining({intervalDays:3,reportDays:7}),"00000000-0000-4000-8000-000000000001",undefined);
+  expect(service.saveWizardSchedule).toHaveBeenCalledWith("client","owner",expect.objectContaining({intervalDays:3,reportDays:7}),"00000000-0000-4000-8000-000000000001",undefined,undefined);
+});
+
+it("forwards a stable save request and the selected schedule ID", async () => {
+  const requestId = "a736670e-1305-49ed-b7a1-bd34d56731d2";
+  const response = await POST(request({ action: "saveWizardSchedule", requestId, replacesScheduleId: "selected-schedule", uploadSessionId: "00000000-0000-4000-8000-000000000001", reviewed: true, settings: { ...settings, intervalDays: 7, anchorDate: "2099-01-01", reportType: "WEEKLY" } }), params);
+  expect(response.status).toBe(200);
+  expect(service.saveWizardSchedule).toHaveBeenCalledWith("client", "owner", expect.anything(), "00000000-0000-4000-8000-000000000001", "selected-schedule", requestId);
 });

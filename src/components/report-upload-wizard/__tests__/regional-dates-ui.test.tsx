@@ -9,11 +9,13 @@ vi.mock("../wizard-context", () => ({ useWizardContext: () => state }));
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date("2026-11-13T12:00:00Z")); state.reportType = "WEEKLY"; state.clientCurrency = "INR"; });
 afterEach(() => vi.useRealTimers());
 describe("regional dates across report controls", () => {
-  it.each([["INR", "06/11/2026", "12/11/2026"], ["USD", "11/06/2026", "11/12/2026"]])("shows %s dates in the weekly summary and date controls", (currency, start, end) => {
+  it.each(["INR", "USD"])("shows the selected range clearly for %s without repeating it in the summary", (currency) => {
     state.clientCurrency = currency;
     const html = renderToStaticMarkup(<WeeklyPeriodControls />);
     expect(html).toContain('aria-live="polite"');
-    expect(html).toContain(start); expect(html).toContain(end);
+    expect(html).toContain("Last 7 Days");
+    expect(html).toContain("6 Nov 2026 – 12 Nov 2026");
+    expect(html).toContain('aria-label="Reporting date range"');
     expect(html).not.toContain(">2026-11-06<");
   });
   it("uses the same regional dates for comparisons", () => {
