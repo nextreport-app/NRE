@@ -170,11 +170,19 @@ export function snapshotFresh(
   lastError: string | null,
   now = new Date(),
 ) {
-  return (
+  const recent = (
     !!snapshot &&
     snapshot.sourceVersion === sourceVersion &&
     !lastError &&
     Date.parse(snapshot.checkedAt) <= +now &&
     +now - Date.parse(snapshot.checkedAt) < 26 * 3600000
   );
+  if (!recent || !snapshot) return false;
+  try {
+    const days = (Date.parse(snapshot.period.end) - Date.parse(snapshot.period.start)) / 86400000 + 1;
+    if (![7, 30, 90].includes(days)) return false;
+    const expected = reportPeriods(days, snapshot.maturityDays, snapshot.timezone, now);
+    return snapshot.period.start === expected.period.start && snapshot.period.end === expected.period.end &&
+      snapshot.maturePeriod?.start === expected.maturePeriod?.start && snapshot.maturePeriod?.end === expected.maturePeriod?.end;
+  } catch { return false; }
 }

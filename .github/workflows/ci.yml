@@ -71,6 +71,9 @@ jobs:
       - name: Check notification escaping, callback access and provider recovery
         run: npx vitest run src/lib/__tests__/provider-request-deadlines.test.ts src/lib/__tests__/notification-escaping.test.ts src/lib/__tests__/inbound-notifications.test.ts src/lib/__tests__/email-template.test.ts src/lib/__tests__/browser-request.test.ts src/lib/__tests__/domain-callback-boundary.test.ts src/lib/__tests__/dependency-compatibility.test.ts
 
+      - name: Check reporting activation and revenue navigation
+        run: npx vitest run src/lib/__tests__/reporting-start.test.ts src/lib/__tests__/performance-navigation.test.ts src/components/__tests__/revenue-page.test.tsx src/components/__tests__/meta-leads-entry.test.tsx src/components/__tests__/client-card-summary.test.tsx src/components/__tests__/performance-page-header.test.tsx
+
       - name: Check recurring reporting tasks and send safeguards
         run: npx vitest run src/lib/report-archives/__tests__ src/lib/reporting-automation/__tests__ src/lib/client-delivery-profile/__tests__ src/lib/reporting-routines/__tests__ src/lib/report-delivery/__tests__ src/lib/report-reminders/__tests__ src/lib/reporting-desk/__tests__ src/lib/report-schedules/__tests__ src/components/__tests__/reporting-desk.test.tsx src/components/__tests__/reports-workflow.test.tsx src/lib/__tests__/report-workflow.test.ts
 
@@ -100,6 +103,7 @@ jobs:
       LAUNCH_TEST_DATABASE_URL: postgresql://nre:local_ci_only@127.0.0.1:5432/nre_launch_test
       COACH_TEST_DATABASE_URL: postgresql://nre:local_ci_only@127.0.0.1:5432/nre_launch_test
       REPORTING_DESK_TEST_DATABASE_URL: postgresql://nre:local_ci_only@127.0.0.1:5432/nre_launch_test
+      CRM_TEST_DATABASE_URL: postgresql://nre:local_ci_only@127.0.0.1:5432/nre_launch_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -110,6 +114,8 @@ jobs:
       - run: npx prisma migrate deploy
       - name: Check durable Content Coach captures and reminders
         run: npx vitest run src/lib/social/__tests__/coach-capture.postgres.test.ts
+      - name: Check CRM outcome snapshots and synchronization boundaries
+        run: npx vitest run src/lib/crm-sync/__tests__
       - run: npm run test:launch-safety
       - run: npm run test:lifecycle
       - run: npx vitest run src/lib/reporting-desk/__tests__/actions.postgres.test.ts src/lib/report-delivery/__tests__/manual.postgres.test.ts src/lib/reporting-routines/__tests__/routines.postgres.test.ts src/lib/client-delivery-profile/__tests__/profile.postgres.test.ts src/lib/report-archives/__tests__/archives.postgres.test.ts src/lib/reporting-automation/__tests__/links.postgres.test.ts

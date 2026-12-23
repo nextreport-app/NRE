@@ -1,10 +1,13 @@
 "use client";
+import Link from "next/link";
+import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 import { PerformanceEmptyState } from "./performance-empty-state";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Papa from "papaparse";
 import { OverviewNavigation } from "./overview-navigation";
 import {
   configSchema,
+  snapshotFresh,
   type Provider,
   type CrmConfig,
   type CrmField,
@@ -50,9 +53,9 @@ export function RevenueDashboard({
   const client = clients.find((c) => c.id === selected);
   return (
     <div className="nre-performance-page nre-revenue-dashboard">
-      <h1 className="nre-performance-page-title">Campaign-to-revenue</h1>
+      <h1 className="nre-performance-page-title">Leads &amp; revenue</h1>
       <p className="mt-2 text-sm text-dash-ink-secondary">
-        See which campaigns bring qualified leads, customers and revenue.
+        Follow recorded leads through qualification and sales. Match campaigns by ID to compare acquisition costs.
       </p>
       <OverviewNavigation current="revenue" clientId={selected} />
       {!!clients.length && (
@@ -79,7 +82,15 @@ export function RevenueDashboard({
           description="Add a client, then connect their CRM to follow leads through to customers and revenue."
         />
       )}
-      {client && <RevenueClient key={client.id} client={client} />}
+      {client && <>
+        <section aria-label="Sales evidence setup" className="mt-5 rounded-xl border border-dash-border bg-dash-accent/5 p-4">
+          <h2 className="text-base font-semibold">Connect campaign results to sales</h2>
+          <p className="mt-2 text-sm leading-relaxed text-dash-ink-secondary">Connect your CRM → map campaign IDs and sales milestones → sync. HubSpot, Zoho and GoHighLevel are supported; only aggregate outcomes are saved.</p>
+          <p className="mt-2 text-sm leading-relaxed text-dash-ink-secondary">Recent leads need time to convert. Keep a consistent outcome window; recorded won value is not profit or collected cash.</p>
+          <Link href={`/compass?client=${encodeURIComponent(client.id)}`} className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-dash-accent hover:underline">Explain saved outcomes in Compass →</Link>
+        </section>
+        <RevenueClient key={client.id} client={client} />
+      </>}
     </div>
   );
 }
@@ -95,7 +106,7 @@ function RevenueClient({ client }: { client: ClientOption }) {
     endpoint = `/api/clients/${encodeURIComponent(client.id)}/crm`;
   useEffect(() => {
     const abort = new AbortController();
-    void fetch(endpoint, { cache: "no-store", signal: abort.signal })
+    void fetchWithTimeout(endpoint, { cache: "no-store", signal: abort.signal })
       .then(async (response) => {
         const value = await response.json();
         if (!response.ok)
@@ -103,7 +114,7 @@ function RevenueClient({ client }: { client: ClientOption }) {
         if (!abort.signal.aborted) setSource(value.source);
       })
       .catch((e) => {
-        if (!abort.signal.aborted) setError(e.message);
+        if (!abort.signal.aborted) setError(requestErrorMessage(e,"CRM source could not load. Retry with Reload CRM source."));
       })
       .finally(() => {
         if (!abort.signal.aborted) setLoading(false);
@@ -125,13 +136,13 @@ function RevenueClient({ client }: { client: ClientOption }) {
     setError("");
     setNotice("");
     try {
-      const response = await fetch(endpoint, {
+      const response = await fetchWithTimeout(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           cache: "no-store",
           body: JSON.stringify(payload),
           signal: abort.signal,
-        }),
+        }, 180_000),
         value = await response.json();
       if (!response.ok)
         throw Error(value.error ?? "CRM action did not finish.");
@@ -155,7 +166,9 @@ function RevenueClient({ client }: { client: ClientOption }) {
                 }
               : old,
           );
-        setError(e instanceof Error ? e.message : "CRM request failed.");
+        setError(e instanceof TypeError || (e instanceof Error && e.name === "TimeoutError")
+          ? "CRM update could not be confirmed. Reload the source before retrying."
+          : requestErrorMessage(e, "CRM update could not be confirmed. Reload the source before retrying."));
       }
       return false;
     } finally {
@@ -165,14 +178,14 @@ function RevenueClient({ client }: { client: ClientOption }) {
   async function reload() {
     setLoading(true);
     try {
-      const response = await fetch(endpoint, { cache: "no-store" }),
+      const response = await fetchWithTimeout(endpoint, { cache: "no-store" }),
         value = await response.json();
       if (!response.ok) throw Error(value.error ?? "Reload failed");
       setSource(value.source);
       setDirty(false);
       setError("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Reload failed");
+      setError(requestErrorMessage(e,"CRM source could not load. Retry with Reload CRM source."));
     } finally {
       setLoading(false);
     }
@@ -181,7 +194,7 @@ function RevenueClient({ client }: { client: ClientOption }) {
     <div className="mt-5 space-y-4">
       {loading && <p role="status">Loading CRM source…</p>}
       {error && (
-        <p role="alert" className="text-sm text-red-500">
+        <p role="alert" className="text-sm text-dash-error">
           {error}
         </p>
       )}
@@ -489,7 +502,7 @@ function ConnectionForm({
           properties; opportunity/deal line-item joins are not inferred.
         </p>
         {problem && (
-          <p role="alert" className="text-sm text-red-500 sm:col-span-2">
+          <p role="alert" className="text-sm text-dash-error sm:col-span-2">
             {problem}
           </p>
         )}
@@ -791,7 +804,7 @@ function MappingForm({
           need a manual retry. Last attempt and snapshot time remain visible.
         </p>
         {error && (
-          <p role="alert" className="text-sm text-red-500 sm:col-span-2">
+          <p role="alert" className="text-sm text-dash-error sm:col-span-2">
             {error}
           </p>
         )}
@@ -819,10 +832,7 @@ function RevenueReport({
       clearInterval(timer);
     };
   }, [snapshot.checkedAt]);
-  const usable =
-    fresh &&
-    clock >= Date.parse(snapshot.checkedAt) &&
-    clock - Date.parse(snapshot.checkedAt) < 26 * 3600000;
+  const usable = fresh && snapshotFresh(snapshot, snapshot.sourceVersion, null, new Date(clock));
   const [search, setSearch] = useState(""),
     [filter, setFilter] = useState("all"),
     [expanded, setExpanded] = useState(false);

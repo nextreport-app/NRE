@@ -20,3 +20,14 @@ it("renders an escaped owner briefing with one main CTA, dates, source limits an
  const mail=buildCompassEmail(answerCompass(data,"overview"),"owner@test.com","2026-12-21");
  expect(mail.to).toEqual(["owner@test.com"]);expect(mail.html).not.toContain('<script>');expect(mail.html).toContain('&lt;script&gt;');expect(mail.html).toContain('Open Compass');expect(mail.html).toContain('#daily-delivery');expect(mail.text).toContain('2026-12-14');expect(mail.text).toContain('Search Console: missing');expect(mail.text).toContain('not causal');
 });
+
+it("includes interpretations and next actions while escaping their content",()=>{
+ const answer=answerCompass(context(),"overview");
+ answer.findings[0].meaning='<img src=x onerror="bad">';
+ const mail=buildCompassEmail(answer,"owner@example.test","2026-12-21");
+ expect(mail.text).toContain("What changed:");
+ expect(mail.text).toContain("Why it matters:");
+ expect(mail.html).toContain("&lt;img src=x");
+ expect(mail.html).not.toContain('<img src=x');
+ expect(mail.html).toContain("Next actions");
+});

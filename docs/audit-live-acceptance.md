@@ -61,6 +61,7 @@ Run the main journey on iPhone Safari and Android Chrome. If only one device is 
 | Pending | Open Meta Ads, Social Stats, GA4 and Search Console with real connected data. Change client/property/Page and date range, then refresh. | The chosen scope stays clear, figures match that source and period, and freshness/empty/error states are truthful. Switching away and back does not freeze navigation. |
 | Pending | Ask Compass one question whose answer you can verify from saved data. Check one Content Coach finding and save an experiment. | The correct client/source/evidence period is used. Missing or stale evidence is disclosed; no invented business outcome. The experiment saves once and does not publish social content. |
 | Pending | If using Compass daily delivery, observe one briefing to your own inbox at its chosen timezone/time. | One briefing arrives with the correct client/evidence and a sensible next due time. Disable the test delivery afterward if it is not wanted. |
+| Pending | Open Leads & revenue, connect a disposable CRM integration, confirm field/stage mapping and sync a known acquisition cohort. Ask Compass to show recorded sales outcomes. | Qualified leads, customers and recorded won value match the mapped milestones and fixed outcome lag. Unmatched records are disclosed. CRM and marketing windows remain separate, missing values stay unknown, and no profit or prior-cohort growth is invented. CRM daily sync stays off until deliberately enabled. |
 
 ## 6. Recovery, access and billing
 

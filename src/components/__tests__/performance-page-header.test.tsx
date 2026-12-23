@@ -1,3 +1,4 @@
+import { escapeHtml } from "@/lib/html";
 import { expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PerformancePageHeader } from "../performance-page-header";
@@ -8,14 +9,14 @@ it.each(performanceDestinations)(
     const html = renderToStaticMarkup(
       <PerformancePageHeader view={key} clientId="client-example" />,
     );
-    expect(html).toContain(`>${label}</h1>`);
+    expect(html).toContain(`>${escapeHtml(label)}</h1>`);
     expect(html).toContain("nre-performance-page-title");
     expect(html.match(/<h1/g)).toHaveLength(1);
-    expect(html.match(/class="nre-dashboard-entry"/g)).toHaveLength(4);
+    expect(html.match(/class="nre-dashboard-entry"/g)).toHaveLength(performanceDestinations.length);
     expect(html).toContain('aria-current="page"');
     for (const destination of performanceDestinations)
       expect(html).toContain(`${destination.href}?client=client-example`);
-    expect(html).toContain("with the previous period.");
+    expect(html).toContain(key === "revenue" ? "by campaign." : "with the previous period.");
   },
 );
 it("retains source-specific release information without changing the heading style", () => {

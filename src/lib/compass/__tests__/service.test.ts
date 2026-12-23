@@ -1,6 +1,6 @@
 import{beforeEach,expect,it,vi}from"vitest";
-const m=vi.hoisted(()=>({client:vi.fn(),user:vi.fn(),resolve:vi.fn(),web:vi.fn(),search:vi.fn(),memory:vi.fn(),meta:vi.fn(),metaFresh:vi.fn(),webParse:vi.fn(),webFresh:vi.fn(),gscParse:vi.fn()}));
-vi.mock("../../prisma",()=>({prisma:{client:{findFirst:m.client},user:{findUnique:m.user},websiteDashboardSnapshot:{findFirst:m.web},searchConsoleSnapshot:{findFirst:m.search},performanceInvestigation:{findMany:m.memory}}}));
+const m=vi.hoisted(()=>({client:vi.fn(),user:vi.fn(),resolve:vi.fn(),web:vi.fn(),search:vi.fn(),memory:vi.fn(),meta:vi.fn(),metaFresh:vi.fn(),webParse:vi.fn(),webFresh:vi.fn(),gscParse:vi.fn(),crm:vi.fn()}));
+vi.mock("../../prisma",()=>({prisma:{client:{findFirst:m.client},user:{findUnique:m.user},websiteDashboardSnapshot:{findFirst:m.web},searchConsoleSnapshot:{findFirst:m.search},performanceInvestigation:{findMany:m.memory},crmSource:{findUnique:m.crm}}}));
 vi.mock("../../client-provider-connections",()=>({resolveClientUser:m.resolve}));
 vi.mock("../../performance-monitor/facts",()=>({readPerformanceSnapshot:m.meta,isPerformanceFresh:m.metaFresh}));
 vi.mock("../../website-dashboard/model",()=>({parseWebsiteSnapshot:m.webParse,websiteSnapshotFresh:m.webFresh}));
@@ -10,16 +10,17 @@ vi.mock("../../search-console/model",()=>({parseGscSnapshot:m.gscParse,gscDateBo
 import{loadCompassContext}from"../service";
 const now=new Date("2026-12-21T12:00Z");
 const client={id:"client",userId:"owner",accountName:"Business",currency:"USD",timezone:"UTC",metaAdAccountId:"act_123",performanceMonitorEnabled:true,performanceWindowDays:7,performanceCustomStart:null,performanceMonitorSnapshot:"PRIVATE_SNAPSHOT",ga4PropertyId:"property",gscSiteUrl:"sc-domain:example.test"};
-beforeEach(()=>{vi.clearAllMocks();m.client.mockResolvedValue(client);m.user.mockResolvedValue({});m.resolve.mockResolvedValue({metaAdsEnabled:true,metaAccessToken:"META_SECRET",ga4Enabled:true,ga4RefreshToken:"GA4_SECRET",gscEnabled:true,gscRefreshToken:"GSC_SECRET"});m.meta.mockReturnValue(null);m.web.mockResolvedValue(null);m.search.mockResolvedValue(null);m.memory.mockResolvedValue([]);m.webFresh.mockReturnValue(true);m.metaFresh.mockReturnValue(true);});
+beforeEach(()=>{vi.clearAllMocks();m.client.mockResolvedValue(client);m.crm.mockResolvedValue(null);m.user.mockResolvedValue({});m.resolve.mockResolvedValue({metaAdsEnabled:true,metaAccessToken:"META_SECRET",ga4Enabled:true,ga4RefreshToken:"GA4_SECRET",gscEnabled:true,gscRefreshToken:"GSC_SECRET"});m.meta.mockReturnValue(null);m.web.mockResolvedValue(null);m.search.mockResolvedValue(null);m.memory.mockResolvedValue([]);m.webFresh.mockReturnValue(true);m.metaFresh.mockReturnValue(true);});
 it("checks ownership before loading grants or source data",async()=>{
  m.client.mockResolvedValue(null);await expect(loadCompassContext("other","client",7,now)).rejects.toThrow("Client not found");
- expect(m.client).toHaveBeenCalledWith({where:{id:"client",userId:"other"}});expect(m.user).not.toHaveBeenCalled();expect(m.resolve).not.toHaveBeenCalled();expect(m.web).not.toHaveBeenCalled();
+ expect(m.client).toHaveBeenCalledWith({where:{id:"client",userId:"other"}});expect(m.user).not.toHaveBeenCalled();expect(m.resolve).not.toHaveBeenCalled();expect(m.crm).not.toHaveBeenCalled();expect(m.web).not.toHaveBeenCalled();
 });
 it("binds analytics reads to current grants and source IDs and exposes no credentials",async()=>{
  const data=await loadCompassContext("owner","client",7,now);
  expect(m.web).toHaveBeenCalledWith({where:{clientId:"client",days:7,propertyId:"property",connectionKey:"web-key:GA4_SECRET"}});
  expect(m.search).toHaveBeenCalledWith({where:{clientId:"client",days:7,siteUrl:"sc-domain:example.test",connectionKey:"gsc-key:GSC_SECRET",rangeKey:"7"}});
  expect(JSON.stringify(data)).not.toMatch(/SECRET|PRIVATE_SNAPSHOT|RefreshToken|AccessToken/);
+ expect(m.crm).toHaveBeenCalledWith({where:{clientId:"client"},select:{provider:true,version:true,configJson:true,snapshotJson:true,lastError:true}});
 });
 it("does not load disconnected snapshots and withholds mismatched or partial Meta data",async()=>{
  m.resolve.mockResolvedValue({});let data=await loadCompassContext("owner","client",7,now);expect(data.sources.every(s=>s.status==="missing")).toBe(true);expect(m.web).not.toHaveBeenCalled();expect(m.search).not.toHaveBeenCalled();

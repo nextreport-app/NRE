@@ -15,8 +15,9 @@ const descriptions: Record<View, string> = {
   website:
     "Compare website traffic, engagement and key events with the previous period.",
   seo: "Compare organic Google Search clicks, visibility and rankings with the previous period.",
+  revenue: "Follow recorded qualified leads, customers and sales value by campaign.",
 };
-/** Shared heading and source navigation for all four performance dashboards. */
+/** Shared heading and source navigation for performance dashboards. */
 export function PerformancePageHeader({
   view,
   clientId,
@@ -36,7 +37,9 @@ export function PerformancePageHeader({
           aria-hidden="true"
           className="inline-flex shrink-0 items-center gap-1"
         >
-          {view === "meta" ? (
+          {view === "revenue" ? (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 19V5m0 14h16M8 15v-3m5 3V8m5 7V4" /></svg>
+          ) : view === "meta" ? (
             <MetaAdsBrandIcon />
           ) : view === "website" ? (
             <Ga4BrandIcon />

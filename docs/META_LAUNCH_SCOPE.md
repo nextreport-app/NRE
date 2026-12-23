@@ -45,3 +45,23 @@ Google sign-in and Google Drive/Slides exports remain independent. The standalon
 legacy website-report wizard is not part of this restoration; dashboard report
 links use `/clients/[id]/reports/performance/new`. No provider calls, live emails
 or report-generation jobs are invoked during development validation.
+
+## Leads & revenue and reporting activation
+
+The Leads & revenue dashboard is available under Performance at `/performance/revenue`.
+It uses the existing read-only HubSpot, Zoho and GoHighLevel contact/lead connectors,
+with explicit field/stage mapping and an outcome maturation lag. Deal joins,
+profit calculations, currency conversion and automatic budget actions are not implied.
+Provider permissions and a known real cohort still require owner acceptance.
+
+Compass now reads sanitized CRM aggregate snapshots alongside marketing sources.
+CRM keeps its configured acquisition window (7/30/90 days) and outcome lag; the
+7/30-day Compass selection applies to marketing comparisons. Different windows are
+shown explicitly. Stale, partial or changed-binding sales evidence is withheld.
+No earlier CRM cohort is available, so sales growth is not invented. Daily briefings
+remain opt-in and owner-only; no new sends or sync jobs start from viewing a page.
+
+My Clients includes a dismissible first-report guide: create, review/share, then
+set the next deadline or automate drafts. Generation and copying a link never count
+as a recorded send. The existing backend and schema are reused; no migration or new
+provider credentials are required for existing reporting workflows.

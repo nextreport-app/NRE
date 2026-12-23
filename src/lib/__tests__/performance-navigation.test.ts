@@ -26,7 +26,7 @@ it("accepts only known internal dashboard destinations for remembered links", ()
   for (const bad of [
     "https://evil.test/performance/social",
     "//evil.test",
-    "/performance/revenue",
+    "/performance/not-a-dashboard",
     "/login",
     "javascript:alert(1)",
   ])
@@ -53,4 +53,9 @@ it('keeps per-dashboard defaults out of URLs while retaining explicit alternativ
  expect(performanceHref('/performance/meta-ads','client=one&period=7')).toBe('/performance/meta-ads?client=one');
  expect(performanceHref('/performance/google-analytics','period=30')).toBe('/performance/google-analytics');
  expect(performanceHref('/performance/search-console','period=30')).toBe('/performance/search-console');
+});
+
+it("allows the owned revenue dashboard while stripping credential parameters", () => {
+ expect(safePerformanceHref("/performance/revenue?client=one&token=secret")).toBe("/performance/revenue?client=one");
+ expect(performanceHref("/performance/revenue", "client=one&period=custom&start=2026-11-01&end=2026-11-14")).toBe("/performance/revenue?client=one");
 });

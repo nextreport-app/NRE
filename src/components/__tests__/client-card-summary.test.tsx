@@ -14,7 +14,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   m.auth.mockResolvedValue({ user: { id: "owner" } });
   m.owner.mockResolvedValue({ emailVerified: new Date(), metaAdsEnabled: true, metaAccessToken: "SECRET_META", ga4Enabled: false, ga4RefreshToken: null, gscEnabled: true, gscRefreshToken: "SECRET_GSC" });
-  m.clients.mockResolvedValue([{ ...card, metaAdAccountId: "123", metaAdAccountName: "Ads", gscSiteUrl: "sc-domain:example.com", ga4PropertyId: "456", previousMonthDataUrl: null, reports: [{ completedAt: new Date("2026-11-20T20:00:00Z"), createdAt: new Date("2026-11-20T19:50:00Z") }], reportSchedules: [{ nextRunAt: new Date("2026-12-01T17:00:00Z"), timezone: "America/Los_Angeles" }] }]);
+  m.clients.mockResolvedValue([{ ...card, metaAdAccountId: "123", metaAdAccountName: "Ads", gscSiteUrl: "sc-domain:example.com", ga4PropertyId: "456", previousMonthDataUrl: null, reportingRoutines: [], reports: [{ id: "ready-report", emailsSent: 0, completedAt: new Date("2026-11-20T20:00:00Z"), createdAt: new Date("2026-11-20T19:50:00Z") }], reportSchedules: [{ nextRunAt: new Date("2026-12-01T17:00:00Z"), timezone: "America/Los_Angeles" }] }]);
 });
 describe("client card summary", () => {
   it("distinguishes linked connections, reconnect requirements and absent links", () => {
@@ -37,7 +37,7 @@ describe("client card summary", () => {
   });
   it("loads owner-scoped completed reports and enabled schedules with bounded relation selections", async () => {
     const html = renderToStaticMarkup(await ClientsPage({ searchParams: Promise.resolve({}) }));
-    expect(m.clients).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: "owner" }, select: expect.objectContaining({ reports: expect.objectContaining({ where: { status: "COMPLETE" }, take: 1 }), reportSchedules: expect.objectContaining({ where: { enabled: true }, orderBy: { nextRunAt: "asc" }, take: 1 }) }) }));
+    expect(m.clients).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: "owner" }, select: expect.objectContaining({ reports: expect.objectContaining({ where: { status: "COMPLETE", OR: [{requiresApproval:false},{approvedAt:{not:null}}] }, take: 1 }), reportSchedules: expect.objectContaining({ where: { enabled: true }, orderBy: { nextRunAt: "asc" }, take: 1 }) }) }));
     expect(html).toContain("Meta connected");
     expect(html).toContain("GA4 reconnect");
     expect(html).toContain("Search Console connected");
@@ -68,4 +68,13 @@ describe("client card summary", () => {
     expect(m.clients).not.toHaveBeenCalled();
     expect(m.owner).not.toHaveBeenCalled();
   });
+});
+
+it("shows first-report activation without leaking grants, and respects dismissal", async () => {
+  const html = renderToStaticMarkup(await ClientsPage({searchParams:Promise.resolve({})}));
+  expect(html).toContain('Reporting setup');
+  expect(html).toContain('reports/ready-report/view?back=');
+  expect(html).not.toMatch(/SECRET_META|SECRET_GSC/);
+  m.owner.mockResolvedValue({emailVerified:new Date(),onboardingDismissedAt:new Date()});
+  expect(renderToStaticMarkup(await ClientsPage({searchParams:Promise.resolve({})}))).not.toContain('Reporting setup');
 });

@@ -6,6 +6,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ClientList } from "@/components/client-list";
 import { ClientsGettingStarted } from "@/components/clients-getting-started";
+import { FirstReportGuide } from "@/components/first-report-guide";
 import { ClientsPageHeader, ClientsPageSupportLine } from "@/components/clients-page-chrome";
 
 export default async function ClientsPage({ searchParams }: { searchParams: Promise<{ task?: string }> }) {
@@ -13,7 +14,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   if(scheduling) redirect("/reports?tab=automation");
   const session = await auth();
   const userId = session?.user?.id;
-  const owner = userId ? await prisma.user.findUnique({ where: { id: userId }, select: { emailVerified: true, metaAdsEnabled: true, metaAccessToken: true, ga4Enabled: true, ga4RefreshToken: true, gscEnabled: true, gscRefreshToken: true } }) : null;
+  const owner = userId ? await prisma.user.findUnique({ where: { id: userId }, select: { emailVerified: true, onboardingDismissedAt: true, metaAdsEnabled: true, metaAccessToken: true, ga4Enabled: true, ga4RefreshToken: true, gscEnabled: true, gscRefreshToken: true } }) : null;
   const clients = userId
     ? await prisma.client.findMany({
         where: { userId },
@@ -28,8 +29,9 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
           timezone: true,
           metaAdAccountId: true,
           metaAdAccountName: true,
-          reports: { where: { status: "COMPLETE" }, orderBy: [{ completedAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }], take: 1, select: { completedAt: true, createdAt: true } },
+          reports: { where: { status: "COMPLETE", OR: [{requiresApproval:false},{approvedAt:{not:null}}] }, orderBy: [{ completedAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }], take: 1, select: { id: true, emailsSent: true, completedAt: true, createdAt: true } },
           reportSchedules: { where: { enabled: true }, orderBy: { nextRunAt: "asc" }, take: 1, select: { nextRunAt: true, timezone: true } },
+          reportingRoutines: { where: { enabled: true }, take: 1, select: { id: true } },
           ga4PropertyId: true,
           gscSiteUrl: true,
           ga4PropertyName: true,
@@ -65,11 +67,18 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   });}));
 
   const isEmpty = clientCards.length === 0;
-
+  // A completed report takes priority over newer, empty workspaces in the guide.
+  const guideClient = clients.find(c => c.reports.length > 0) ?? clients[0];
   return (
     <div className="nre-clients-page mx-auto max-w-5xl">
       <ClientsPageHeader isEmpty={isEmpty} clientCount={clientCards.length} scheduling={scheduling} />
-
+      {!!owner?.emailVerified && !owner.onboardingDismissedAt && guideClient && <FirstReportGuide client={{
+        id: guideClient.id,
+        name: guideClient.accountName,
+        report: guideClient.reports[0] ?? null,
+        sentAt: guideClient.lastReportSentAt?.toISOString() ?? null,
+        repeatPlanned: !!guideClient.reportReminder?.enabled || guideClient.reportSchedules.length > 0 || guideClient.reportingRoutines.length > 0,
+      }} />}
 
       {isEmpty ? <ClientsGettingStarted emailVerified={!!owner?.emailVerified} /> : <ClientList clients={clientCards} totalCount={clientCards.length} scheduling={scheduling} />}
 

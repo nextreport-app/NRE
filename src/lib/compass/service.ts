@@ -8,6 +8,7 @@ import { parseGscSnapshot, gscDateBounds } from "../search-console/model";
 import { decisionSchema } from "../investigations/model";
 import { ServiceError } from "../service-error";
 import type { CompassContext, Source, DecisionMemory } from "./model";
+import { crmCompassSource } from "./crm-evidence";
 const accountKey = (value: string | null) => value?.replace(/^act_/, "");
 /** Read only; credentials and raw snapshots never leave this module. */
 export async function loadCompassContext(userId: string, clientId: string, days: 7 | 30, now = new Date()): Promise<CompassContext> {
@@ -44,10 +45,11 @@ export async function loadCompassContext(userId: string, clientId: string, days:
     }
   }
   // Every stored source is bound to this client, property/site, current grant and exact range.
-  const [website, search, memories] = await Promise.all([
+  const [website, search, memories, crm] = await Promise.all([
     client.ga4PropertyId && grant?.ga4Enabled && grant.ga4RefreshToken ? prisma.websiteDashboardSnapshot.findFirst({ where: { clientId, days, propertyId: client.ga4PropertyId, connectionKey: websiteConnectionKey(grant.ga4RefreshToken) } }) : null,
     client.gscSiteUrl && grant?.gscEnabled && grant.gscRefreshToken ? prisma.searchConsoleSnapshot.findFirst({ where: { clientId, days, siteUrl: client.gscSiteUrl, connectionKey: gscConnectionKey(grant.gscRefreshToken), rangeKey: String(days) } }) : null,
     client.metaAdAccountId ? prisma.performanceInvestigation.findMany({ where: { userId, clientId, sourceKey: accountKey(client.metaAdAccountId) }, orderBy: { createdAt: "desc" }, take: 10, select: { id: true, status: true, createdAt: true, baselineJson: true, reviewJson: true } }) : [],
+    prisma.crmSource.findUnique({ where: { clientId }, select: { provider: true, version: true, configJson: true, snapshotJson: true, lastError: true } }),
   ]);
   const web = website && parseWebsiteSnapshot(website.dataJson, client.ga4PropertyId!, days);
   if (web) {
@@ -75,5 +77,6 @@ export async function loadCompassContext(userId: string, clientId: string, days:
       return [{ id: row.id, change: baseline.decision.change.slice(0, 2000), date: row.createdAt.toISOString(), status: row.status, target: `${baseline.decision.success === "more-outcomes" ? "More recorded outcomes" : "Lower cost per outcome"}: ${baseline.decision.targetPercent}%`, assessment: state }];
     } catch { return []; }
   });
+  sources.push(crmCompassSource(crm, client, days, now));
   return { client: { id: client.id, name: client.accountName, currency: client.currency, timezone: client.timezone }, days, checkedAt: now.toISOString(), sources, decisions };
 }

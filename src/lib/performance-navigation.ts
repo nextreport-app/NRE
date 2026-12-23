@@ -23,6 +23,12 @@ export const performanceDestinations = [
     label: "Google Search Console",
     description: "Search visibility and clicks",
   },
+  {
+    key: "revenue",
+    href: "/performance/revenue",
+    label: "Leads & revenue",
+    description: "CRM outcomes by campaign",
+  },
 ] as const;
 /** Website analytics and organic search are independent of the ad-platform rollout. */
 export const activePerformanceDestinations = performanceDestinations;
@@ -56,7 +62,8 @@ export function performanceHref(path: string, search = "", clientId?: string) {
     next = new URLSearchParams();
   const client = clientId ?? p.get("client") ?? p.get("contextClient");
   if (client) next.set("client", client);
-  const period = readPerformancePeriod(search);
+  // Revenue has its own saved acquisition window and outcome lag.
+  const period = path === "/performance/revenue" ? null : readPerformancePeriod(search);
   if (period && period.days !== defaultPerformanceDays(path)) {
     next.set("period", String(period.days));
     if (period.days === "custom") {

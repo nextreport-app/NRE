@@ -70,7 +70,7 @@ it("sanitizes DTOs and hides snapshots when the client currency/account/calendar
           timezone: "UTC",
           accountId: "1",
         },
-        new Date("2026-12-05"),
+        new Date(),
       ),
       checkedAt,
     };
