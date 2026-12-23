@@ -42,7 +42,8 @@ export function WizardStickyFooter({
           <button
             type="button"
             onClick={onBack}
-            className="shrink-0 rounded-md border border-dash-border px-3 py-2.5 text-[14px] font-medium text-dash-ink hover:bg-dash-border"
+            disabled={primaryLoading}
+            className="shrink-0 rounded-md border border-dash-border px-3 py-2.5 text-[14px] font-medium text-dash-ink enabled:hover:bg-dash-border disabled:opacity-50"
           >
             {backLabel}
           </button>

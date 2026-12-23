@@ -24,7 +24,9 @@ export default async function AutomationPage({
     select: { id: true, accountName: true, reports:{where:{status:"COMPLETE",platform:"META"},take:1,select:{id:true}} },
   });
   if (!client) notFound();
-  if (clientName !== client.accountName)
+  // Next may retain an encoded segment here. Accept both representations so
+  // names containing spaces or punctuation cannot redirect to themselves.
+  if (clientName !== client.accountName && clientName !== encodeURIComponent(client.accountName))
     redirect(automationHref(client.id, client.accountName));
   return (
     <div className="nre-reports-page nre-automation-page mx-auto max-w-4xl space-y-6">

@@ -20,7 +20,7 @@ export function Nav({ admin = false }: { admin?: boolean }) {
     .join("")
     .toUpperCase();
   const reportContext=/^\/clients\/[^/]+\/(?:reports(?:\/|$)|schedules(?:\/|$))/.test(pathname);
-  const active=(href:string)=>href==="/"?pathname==="/":href==="/reports"?reportContext||pathname==="/reports":href==="/clients"?!reportContext&&(pathname==="/clients"||pathname.startsWith("/clients/")):pathname===href||pathname.startsWith(href+"/");
+  const active=(href:string)=>href==="/"?pathname==="/":href==="/reports"?reportContext||pathname==="/reports"||pathname.startsWith("/reports/"):href==="/clients"?!reportContext&&(pathname==="/clients"||pathname.startsWith("/clients/")):pathname===href||pathname.startsWith(href+"/");
   const item = (href: string, label: string) => (
     <Link
       key={href}

@@ -37,7 +37,7 @@ export async function ReportingDesk({
   search,
 }: {
   userId: string;
-  search: { q?: string; view?: string; client?: string; page?: string };
+  search: { q?: string; view?: string; client?: string; page?: string; setup?: string };
 }) {
   const now = new Date();
   const clients = await prisma.client.findMany({
@@ -256,7 +256,7 @@ export async function ReportingDesk({
           See what’s due. Generate and send the report, then mark it as sent to move the task to its next date.
         </p>
       </div>
-      <AddMaintenanceTask clients={clients.map(c => ({id:c.id, name:c.accountName, timezone:c.timezone ?? "UTC", initial:c.reportReminder ? reminderView(c.reportReminder) : null, lastSentAt:c.lastReportSentAt?.toISOString() ?? null}))} now={now.toISOString()} />
+      <AddMaintenanceTask key={search.setup === "1" ? search.client : "closed"} initialClientId={search.setup === "1" ? search.client : undefined} clients={clients.map(c => ({id:c.id, name:c.accountName, timezone:c.timezone ?? "UTC", initial:c.reportReminder ? reminderView(c.reportReminder) : null, lastSentAt:c.lastReportSentAt?.toISOString() ?? null}))} now={now.toISOString()} />
       <form className="mb-5 flex flex-wrap gap-2" role="search">
         <input type="hidden" name="tab" value="todo" />
         <input type="hidden" name="view" value={view} />

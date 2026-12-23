@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { BillingIntervalToggle } from "@/components/billing-interval-toggle";
 import { SubscribeButton } from "./subscribe-button";
 import { usePricingCurrency } from "@/components/pricing-currency-provider";
@@ -41,6 +42,7 @@ function PlanCard({
   currency,
   interval,
   loggedIn,
+  managePlan = false,
   userEmail,
   userName,
 }: {
@@ -49,6 +51,7 @@ function PlanCard({
   currency: PricingCurrency;
   interval: BillingInterval;
   loggedIn: boolean;
+  managePlan?: boolean;
   userEmail?: string | null;
   userName?: string | null;
 }) {
@@ -56,7 +59,7 @@ function PlanCard({
   const p = home.pricing;
   const planCopy = home.pricing.plans[planId];
   const name = getPlanDisplayName(planId);
-  const ctaClassName = `nre-plan-cta min-h-11 w-full rounded-md px-5 py-2.5 text-center text-sm font-medium ${
+  const ctaClassName = `nre-plan-cta inline-flex items-center justify-center min-h-11 w-full rounded-md px-5 py-2.5 text-center text-sm font-medium ${
     highlighted
       ? "bg-accent text-[#0d1b2e] hover:bg-accent-hover"
       : "border border-navy-border text-white hover:bg-navy"
@@ -115,7 +118,7 @@ function PlanCard({
       </ul>
 
       <div className="mt-auto">
-        <SubscribeButton
+        {managePlan ? <Link href="/billing" className={ctaClassName}>Manage plan</Link> : <SubscribeButton
           planId={planId}
           currency={currency}
           interval={interval}
@@ -125,7 +128,7 @@ function PlanCard({
           className={ctaClassName}
           label={`${p.subscribeToPrefix} ${name}`}
           loadingLabel={p.redirecting}
-        />
+        />}
         <CtaTrustBadges className="mt-3" />
       </div>
     </div>
@@ -134,10 +137,12 @@ function PlanCard({
 
 export function CurrencyPricing({
   loggedIn,
+  managePlan = false,
   userEmail,
   userName,
 }: {
   loggedIn: boolean;
+  managePlan?: boolean;
   userEmail?: string | null;
   userName?: string | null;
 }) {
@@ -167,6 +172,7 @@ export function CurrencyPricing({
           currency={currency}
           interval={interval}
           loggedIn={loggedIn}
+          managePlan={managePlan}
           userEmail={userEmail}
           userName={userName}
         />
@@ -176,6 +182,7 @@ export function CurrencyPricing({
           currency={currency}
           interval={interval}
           loggedIn={loggedIn}
+          managePlan={managePlan}
           userEmail={userEmail}
           userName={userName}
         />
@@ -184,6 +191,7 @@ export function CurrencyPricing({
           currency={currency}
           interval={interval}
           loggedIn={loggedIn}
+          managePlan={managePlan}
           userEmail={userEmail}
           userName={userName}
         />

@@ -60,7 +60,7 @@ describe("Scheduling navigation and ownership", () => {
       expect(html).toContain(
         'href="/clients/client-1/schedules"',
       );
-      expect(html).toContain('href="/performance/social?client=client-1"');
+      expect(html).toContain('href="/performance/meta-ads?client=client-1"');
       expect(clientCardActions(client.id).map((a) => a.href)).toContain(
         "/clients/client-1/schedules",
       );
@@ -100,4 +100,10 @@ it("canonicalizes renamed clients without trusting the name to authorize access"
  await expect(AutomationPage({params:Promise.resolve({clientName:"Old Name"}),searchParams:Promise.resolve({client:client.id})})).rejects.toThrow("REDIRECT:/reports/automation/Example?client=client-1");
  mocks.findFirst.mockResolvedValue(null);
  await expect(AutomationPage({params:Promise.resolve({clientName:"Example"}),searchParams:Promise.resolve({client:"foreign"})})).rejects.toThrow("NOT_FOUND");
+});
+
+it.each(["Audit browser client", "Health & Wellness / 100%", "Café 東京"])("does not loop on encoded automation names: %s", async (accountName) => {
+  mocks.findFirst.mockResolvedValue({ ...client, accountName });
+  const page = await AutomationPage({ params: Promise.resolve({ clientName: encodeURIComponent(accountName) }), searchParams: Promise.resolve({ client: client.id }) });
+  expect(renderToStaticMarkup(page)).toContain("Schedule form");
 });

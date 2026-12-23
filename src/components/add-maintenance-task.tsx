@@ -1,12 +1,15 @@
 "use client";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { ReportReminderSettings } from "./report-reminder-settings";
 import type { ReminderView } from "@/lib/report-reminders/model";
 
 type Client = { id: string; name: string; timezone: string; initial: ReminderView | null; lastSentAt: string | null };
-export function AddMaintenanceTask({ clients, now }: { clients: Client[]; now: string }) {
-  const [open, setOpen] = useState(false);
-  const [selected, setSelected] = useState("");
+export function AddMaintenanceTask({ clients, now, initialClientId }: { clients: Client[]; now: string; initialClientId?: string }) {
+  const router = useRouter();
+  const initial = clients.find(c => c.id === initialClientId)?.id ?? "";
+  const [open, setOpen] = useState(!!initial);
+  const [selected, setSelected] = useState(initial);
   const client = clients.find(c => c.id === selected);
   return <section className="nre-maintenance-create mb-5 rounded-xl border border-dash-border p-4">
     <button type="button" className="nre-report-action-secondary" aria-expanded={open} aria-controls="maintenance-create" onClick={() => setOpen(!open)}>{open ? "Close" : "+ Add maintenance task"}</button>
@@ -18,7 +21,14 @@ export function AddMaintenanceTask({ clients, now }: { clients: Client[]; now: s
           {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </label>
-      {client && <ReportReminderSettings key={client.id} clientId={client.id} timezone={client.timezone} initial={null} lastSentAt={client.lastSentAt} now={now} namedRoutine={client.initial ? {name:""} : undefined} onSaved={() => {setOpen(false);setSelected("");}} />}
+      {client && <ReportReminderSettings key={client.id} clientId={client.id} timezone={client.timezone} initial={null} lastSentAt={client.lastSentAt} now={now} namedRoutine={client.initial ? {name:""} : undefined} onSaved={() => {
+        setOpen(false);setSelected("");
+        if (initialClientId) {
+          const url = new URL(window.location.href);
+          url.searchParams.delete("setup");
+          router.replace(url.pathname + url.search + url.hash);
+        }
+      }} />}
     </div>}
   </section>;
 }

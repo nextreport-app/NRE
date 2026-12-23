@@ -3,10 +3,11 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 type ActionIcon = "performance" | "schedule" | "report" | "manage";
-export function clientCardActions(clientId: string, scheduling = false) {
+type PerformancePath = "/performance/meta-ads" | "/performance/google-analytics" | "/performance/search-console";
+export function clientCardActions(clientId: string, scheduling = false, performancePath: PerformancePath = "/performance/meta-ads") {
   return [
     {
-      href: `/performance/social?client=${encodeURIComponent(clientId)}`,
+      href: `${performancePath}?client=${encodeURIComponent(clientId)}`,
       label: "View performance",
       description: "Compare results and monitor spending",
       icon: "performance" as ActionIcon,
@@ -68,6 +69,7 @@ export function ClientCardActions({
   clientId,
   clientName,
   scheduling,
+  performancePath,
   open,
   onToggle,
   onClose,
@@ -77,6 +79,7 @@ export function ClientCardActions({
   clientId: string;
   clientName: string;
   scheduling: boolean;
+  performancePath?: PerformancePath;
   open: boolean;
   onToggle: () => void;
   onClose: () => void;
@@ -186,7 +189,7 @@ export function ClientCardActions({
               style={position ?? undefined}
               className="fixed z-50 max-h-[calc(100dvh-1.5rem)] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-xl border border-dash-border bg-dash-card p-1.5 shadow-xl"
             >
-              {clientCardActions(clientId, scheduling).map((action) => (
+              {clientCardActions(clientId, scheduling, performancePath).map((action) => (
                 <Link
                   key={action.href}
                   href={action.href}

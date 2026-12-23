@@ -6,7 +6,7 @@ import type { PricingCurrency } from "@/lib/currency";
 import type { BillingInterval } from "@/lib/razorpay";
 import { getPlanDisplayName, type BillablePlanId } from "@/lib/plan-labels";
 
-const RAZORPAY_CHECKOUT_SRC = "https://checkout.razorpay.com/v1/checkout.js";
+import { loadRazorpayCheckout } from "@/lib/razorpay-checkout";
 
 const PLAN_NAMES: Record<BillablePlanId, string> = {
   starter: getPlanDisplayName("starter"),
@@ -44,30 +44,6 @@ declare global {
   interface Window {
     Razorpay?: new (options: RazorpayCheckoutOptions) => RazorpayCheckoutInstance;
   }
-}
-
-/** Loads Razorpay's Checkout script once and caches the in-flight promise so concurrent Subscribe clicks don't inject the tag twice. */
-let razorpayScriptPromise: Promise<boolean> | null = null;
-function loadRazorpayCheckout(): Promise<boolean> {
-  if (typeof window === "undefined") return Promise.resolve(false);
-  if (window.Razorpay) return Promise.resolve(true);
-  if (razorpayScriptPromise) return razorpayScriptPromise;
-
-  razorpayScriptPromise = new Promise((resolve) => {
-    const existing = document.querySelector<HTMLScriptElement>(`script[src="${RAZORPAY_CHECKOUT_SRC}"]`);
-    if (existing) {
-      existing.addEventListener("load", () => resolve(true));
-      existing.addEventListener("error", () => resolve(false));
-      return;
-    }
-    const script = document.createElement("script");
-    script.src = RAZORPAY_CHECKOUT_SRC;
-    script.async = true;
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
-  });
-  return razorpayScriptPromise;
 }
 
 export function SubscribeButton({
@@ -205,14 +181,19 @@ export function SubscribeButton({
       checkoutOptions.currency = checkoutData.currency;
     }
 
-    const razorpay = new window.Razorpay(checkoutOptions);
+    try {
+      const razorpay = new window.Razorpay(checkoutOptions);
 
-    razorpay.on("payment.failed", (response) => {
-      setError(response.error?.description || "Payment failed. Please try again or use a different payment method.");
+      razorpay.on("payment.failed", (response) => {
+        setError(response.error?.description || "Payment failed. Please try again or use a different payment method.");
+        setLoading(false);
+      });
+
+      razorpay.open();
+    } catch {
+      setError("The payment form could not open. Contact support before starting another checkout.");
       setLoading(false);
-    });
-
-    razorpay.open();
+    }
   }
 
   return (
@@ -221,11 +202,12 @@ export function SubscribeButton({
         type="button"
         onClick={handleClick}
         disabled={loading}
+        aria-busy={loading || undefined}
         className={className ?? "rounded-md bg-dash-accent px-5 py-2.5 text-sm font-medium text-dash-ink hover:bg-dash-accent-hover disabled:opacity-60"}
       >
         {loading ? (loadingLabel ?? "Redirecting…") : (label ?? `Subscribe to ${PLAN_NAMES[planId]}`)}
       </button>
-      {error && <p className="mt-2 text-[13px] text-red-400">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-[13px] text-red-400">{error}</p>}
     </div>
   );
 }

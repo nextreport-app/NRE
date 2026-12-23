@@ -130,7 +130,6 @@ export default async function AccountSettingsPage({
           ["branding", "Branding"],
           ["report-designs", "Report templates"],
           ["retention", "Storage"],
-          ["other-platform-connections", "Other platforms"],
           ["automations", "Automations"],
         ].map(([id, label]) => (
           <a

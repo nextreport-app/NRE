@@ -154,7 +154,7 @@ describe("Reports workflow and client navigation", () => {
   });
   it("offers client tasks from the client chooser with scoped destinations", () => {
     expect(clientCardActions("client").map((action) => action.href)).toEqual([
-      "/performance/social?client=client",
+      "/performance/meta-ads?client=client",
       "/clients/client/schedules",
       "/clients/client",
     ]);

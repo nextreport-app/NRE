@@ -219,7 +219,7 @@ function SocialDashboardContent({
         const initialPage =
           available.find((p) => p.id === saved.propertyId) ?? available[0];
         setAppliedScope((current) =>
-          current && available.some((p) => p.id === current.propertyId)
+          !available.length ? null : current && available.some((p) => p.id === current.propertyId)
             ? current
             : {
                 propertyId:
@@ -337,7 +337,7 @@ function SocialDashboardContent({
   return (
     <div className="nre-social-page nre-performance-page mx-auto w-full min-w-0 space-y-6 text-dash-ink">
       <PerformancePageHeader view="social" />
-      {appliedScope && <a href="#social-content-brief" className={socialButton}>Open Content Coach</a>}
+      {selected && appliedPage && <a href="#social-content-brief" className={socialButton}>Open Content Coach</a>}
       {connectionError && (
         <p
           role="alert"

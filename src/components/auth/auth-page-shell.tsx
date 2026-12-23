@@ -40,7 +40,7 @@ export function AuthPageShell({
           Terms
         </Link>
         <span aria-hidden="true" className="mx-2 text-navy-border">·</span>
-        <Link href="/support" className="hover:text-ink-secondary hover:underline">
+        <Link href="/contact" className="hover:text-ink-secondary hover:underline">
           Support
         </Link>
       </p>

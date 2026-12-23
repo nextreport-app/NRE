@@ -427,6 +427,7 @@ export function WizardCampaignsStep() {
       <div className="hidden gap-3 md:flex">
         <button
           onClick={() => setStep(1)}
+          disabled={objectivesLoading}
           className="rounded-md border border-dash-border px-4 py-2 text-[14px] font-medium text-dash-ink hover:bg-dash-border"
         >
           {copy.back}

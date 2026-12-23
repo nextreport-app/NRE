@@ -716,6 +716,7 @@ export function WebsiteReportWizard({
               Generate another website report
             </button>
             <ClientCardActions
+              performancePath="/performance/google-analytics"
               clientId={clientId}
               clientName={clientName}
               scheduling={false}

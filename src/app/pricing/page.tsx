@@ -3,6 +3,8 @@ import { MarketingPageIcon } from "@/components/marketing/page-icon";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import type { Metadata } from "next";
 import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { getSubscriptionStatus } from "@/lib/subscription";
 import { PublicNav } from "@/components/public-nav";
 import { BetaBanner } from "@/components/beta-banner";
 import { CurrencyPricing } from "@/components/currency-pricing";
@@ -22,6 +24,11 @@ export const metadata: Metadata = pageMetadata({
 export default async function PricingPage() {
   const session = await auth();
   const loggedIn = !!session?.user;
+  const user = session?.user?.id ? await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { email: true, emailVerified: true, planId: true, trialEndsAt: true, paidThrough: true },
+  }) : null;
+  const managePlan = !!user && (getSubscriptionStatus(user).isSubscribed || !!(user.paidThrough && user.paidThrough > new Date()));
 
   return (
     <>
@@ -58,7 +65,7 @@ export default async function PricingPage() {
 
         <PricingCurrencyBanner />
 
-        <CurrencyPricing loggedIn={loggedIn} userEmail={session?.user?.email} userName={session?.user?.name} />
+        <CurrencyPricing managePlan={managePlan} loggedIn={loggedIn} userEmail={session?.user?.email} userName={session?.user?.name} />
 
         <PricingComparisonTable />
 

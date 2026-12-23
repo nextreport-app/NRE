@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ReminderLabel } from "./report-reminder-dashboard";
 import { reminderStatus, type ReminderView } from "@/lib/report-reminders/model";
-import { clientActivityDate, type ClientConnectionState } from "@/lib/client-card-summary";
+import { clientActivityDate, clientPerformanceHref, type ClientConnectionState } from "@/lib/client-card-summary";
 import type { Currency } from "@/generated/prisma/enums";
 
 const PAGE_SIZE = 12;
@@ -215,13 +215,13 @@ function ClientCard({ client, scheduling = false }: { client: ClientListItem; sc
           {client.lastReportSentAt && <div className="inline-flex flex-wrap gap-x-1"><dt>Last sent:</dt><dd>{clientActivityDate(client.lastReportSentAt,client.timezone)}</dd></div>}
         </dl>
         {client.metaConnection === "reconnect" && <Link href={`/clients/${client.id}#provider-meta`} className="inline-flex min-h-8 items-center text-sm font-semibold text-amber-700 underline dark:text-amber-300">Reconnect Meta to sync data →</Link>}
-        <p className="nre-client-reminder text-[13px] font-medium">{client.reminder ? <Link href={`/reports?tab=todo&client=${client.id}`} className={`inline-flex min-h-8 items-center gap-2 rounded-lg px-2 py-1 hover:underline ${reminderState === "overdue" ? "nre-client-due-overdue" : ["today", "approaching"].includes(reminderState ?? "") ? "nre-client-due-soon" : ""}`}><ActionIcon kind="calendar"/><ReminderLabel reminder={client.reminder} now={client.reminderNow??new Date().toISOString()}/></Link> : <Link href={`/reports?tab=todo&client=${client.id}`} className="text-dash-accent hover:underline">Set reporting routine →</Link>}</p>
+        <p className="nre-client-reminder text-[13px] font-medium">{client.reminder ? <Link href={`/reports?tab=todo&client=${client.id}`} className={`inline-flex min-h-8 items-center gap-2 rounded-lg px-2 py-1 hover:underline ${reminderState === "overdue" ? "nre-client-due-overdue" : ["today", "approaching"].includes(reminderState ?? "") ? "nre-client-due-soon" : ""}`}><ActionIcon kind="calendar"/><ReminderLabel reminder={client.reminder} now={client.reminderNow??new Date().toISOString()}/></Link> : <Link href={`/reports?tab=todo&client=${encodeURIComponent(client.id)}&setup=1`} className="text-dash-accent hover:underline">Set maintenance task →</Link>}</p>
       </div>
       <div className="nre-client-card__divider mt-auto grid grid-cols-2 gap-2 border-t border-dash-border px-4 py-2.5 sm:px-5">
         <Link href={scheduling ? `/clients/${client.id}/schedules` : `/clients/${client.id}/reports/new`} aria-label={`${scheduling ? automationLabel : "Generate report"} for ${client.accountName}`} className="col-span-2 inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-dash-accent px-4 py-3 text-center text-[13px] font-semibold text-[#102033] shadow-sm transition hover:bg-dash-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent">{scheduling ? automationLabel : "Generate report"} <span aria-hidden="true">→</span></Link>
         <nav aria-label={`Quick links for ${client.accountName}`} className="col-span-2 grid grid-cols-2 gap-2">
           {[
-            {href: `/performance/social?client=${encodeURIComponent(client.id)}`, label: "View performance", icon: "performance" as const},
+            {href: clientPerformanceHref(client), label: "View performance", icon: "performance" as const},
             {href: scheduling ? `/clients/${client.id}/reports/new` : `/clients/${client.id}/schedules`, label: scheduling ? "Generate report" : automationLabel, icon: "calendar" as const},
           ].map(action => <Link key={action.label} href={action.href} className="nre-client-quick-action inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-lg border border-dash-border bg-dash-card px-3 py-2 text-center text-xs font-semibold text-dash-accent hover:bg-dash-accent/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent"><ActionIcon kind={action.icon}/>{action.label}</Link>)}
         </nav>

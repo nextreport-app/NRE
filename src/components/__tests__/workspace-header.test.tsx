@@ -23,6 +23,6 @@ it('keeps all disclosures closed and does not invent a notification count before
  expect(html).toContain('Loading updates');
 });
 
-it.each(['/clients/one/reports','/clients/one/reports/report/view','/clients/one/reports/report/copy','/clients/one/schedules'])('keeps Reports active throughout its client workflow: %s',pathname=>{route.pathname=pathname;const html=renderToStaticMarkup(<Nav/>);const link=html.match(/<a[^>]*href="\/reports"[^>]*>/)?.[0];expect(link).toContain('aria-current="page"')});
+it.each(['/reports/automation/Example','/clients/one/reports','/clients/one/reports/report/view','/clients/one/reports/report/copy','/clients/one/schedules'])('keeps Reports active throughout its client workflow: %s',pathname=>{route.pathname=pathname;const html=renderToStaticMarkup(<Nav/>);const link=html.match(/<a[^>]*href="\/reports"[^>]*>/)?.[0];expect(link).toContain('aria-current="page"')});
 
 it('marks Compass active on its workspace page',()=>{route.pathname='/compass';const html=renderToStaticMarkup(<Nav/>);expect(html.match(/<a[^>]*href="\/compass"[^>]*>/)?.[0]).toContain('aria-current="page"')});

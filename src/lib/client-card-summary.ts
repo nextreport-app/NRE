@@ -1,4 +1,17 @@
 export type ClientConnectionState = "connected" | "reconnect" | "not-linked";
+export function clientPerformanceHref(client: {
+  id: string;
+  metaConnection?: ClientConnectionState;
+  ga4Connection?: ClientConnectionState;
+  gscConnection?: ClientConnectionState;
+  hasGa4Property?: boolean;
+}) {
+  const linked = (state?: ClientConnectionState) => !!state && state !== "not-linked";
+  const source = linked(client.metaConnection) ? "meta-ads"
+    : linked(client.ga4Connection) || client.hasGa4Property ? "google-analytics"
+    : linked(client.gscConnection) ? "search-console" : "meta-ads";
+  return `/performance/${source}?client=${encodeURIComponent(client.id)}`;
+}
 /** Saved setup state only; never implies a live API health check. */
 export function clientConnectionState(linked: boolean, authorized: boolean): ClientConnectionState {
   return !linked ? "not-linked" : authorized ? "connected" : "reconnect";

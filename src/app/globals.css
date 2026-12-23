@@ -1,5 +1,18 @@
 @import "tailwindcss";
 
+/* Native controls use the same interaction cues as link-based actions.
+   Base-layer defaults let individual controls keep deliberate wait/drag cursors. */
+@layer base {
+  :where(button, [role="button"], summary, select, input[type="checkbox"], input[type="radio"]):not(:disabled, [aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  :where(button, input, select, textarea):disabled { cursor: not-allowed; }
+  :where(a[href], button, summary, input, select, textarea):focus-visible {
+    outline: 2px solid var(--nre-site-accent);
+    outline-offset: 3px;
+  }
+}
+
 /* Dark palette fallback; the shared boot preference selects light by default.
    Website and workspace utilities resolve through the same theme tokens. */
 :root {

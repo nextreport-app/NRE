@@ -923,6 +923,8 @@ html[data-site-area="workspace"] .nre-app-shell .nre-automation-hero :is(h1,p){c
 
 /* Phone controls remain readable and tappable without changing desktop layouts. */
 @media (max-width:639px) {
+  .nre-workspace-header .nre-primary-nav { flex-wrap:wrap; column-gap:0; row-gap:2px; }
+  .nre-workspace-header .nre-primary-nav :is(.nre-top-link,.nre-header-menu-trigger) { padding-inline:4px; font-size:12px; }
   .nre-workspace-header .nre-header-brand { display:flex; align-items:center; min-height:44px; }
   .nre-workspace-header :is(.nre-top-link,.nre-header-menu-trigger) { min-height:44px; }
   .nre-workspace-header .nre-header-account-area .nre-header-menu-trigger { min-width:44px; justify-content:center; }
@@ -1105,6 +1107,7 @@ html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-reports-pa
 html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-reports-page > .nre-report-area-nav > a {flex:0 0 auto;gap:8px;min-height:42px;padding:8px 12px;border-radius:8px;white-space:nowrap;}
 html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-area-nav small {display:none;}
 .nre-report-area-nav svg {width:18px;height:18px;}
+.nre-report-area-compact {display:none;}
 .nre-reports-page.nre-reporting-desk {padding-top:20px;}
 html[data-site-area="workspace"][data-site-theme] .nre-app-shell :is(.nre-reporting-task,.nre-report-group-rows .nre-report-library-card) {background:#f1f6ff;border-color:#ceddf2;}
 html[data-site-area="workspace"][data-site-theme="dark"] .nre-app-shell :is(.nre-reporting-task,.nre-report-group-rows .nre-report-library-card) {background:#17283e;border-color:#36516f;}
@@ -1141,8 +1144,10 @@ html[data-site-theme="dark"] .nre-maintenance-create {background:#172a43;border-
 .nre-maintenance-create .nre-reminder-alarm {display:none;}
 @media(max-width:480px){
  html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-reports-page > .nre-report-area-nav {width:100%;gap:2px;}
- html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-reports-page > .nre-report-area-nav > a {flex:1 0 auto;justify-content:center;padding:8px 7px;font-size:12px;gap:4px;}
+ html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-reports-page > .nre-report-area-nav > a {flex:1 1 0;min-width:0;justify-content:center;padding:8px 4px;font-size:12px;gap:4px;}
  .nre-reports-page .nre-report-area-nav svg {display:none;}
+ .nre-report-area-nav .nre-report-area-full {display:none;}
+ .nre-report-area-nav .nre-report-area-compact {display:inline;}
 }
 .nre-automation-offer.nre-automation-offer-compact {padding:12px 16px;gap:12px;border-left-width:1px;border-radius:12px;font-size:14px;}
 .nre-automation-offer-compact p {font-size:12px;}

@@ -26,6 +26,7 @@ export default async function ReportsPage({
     view?: string;
     client?: string;
     task?: string;
+    setup?: string;
     type?: string;
     from?: string;
     to?: string;

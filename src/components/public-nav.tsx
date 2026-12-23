@@ -1,7 +1,7 @@
 "use client";
 
 import { BrandWordmark } from "@/components/brand-wordmark";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
@@ -28,9 +28,31 @@ function navLinkClass(active: boolean) {
 }
 
 export function PublicNav({ loggedIn }: { loggedIn: boolean }) {
-  const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const [openPath, setOpenPath] = useState<string | null>(null);
+  const open = openPath === pathname;
+  const headerRef = useRef<HTMLElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const setOpen = (value: boolean) => setOpenPath(value ? pathname : null);
   const { marketing, linkLabel } = useSiteCopy();
+
+  useEffect(() => {
+    if (!open) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setOpenPath(null);
+      triggerRef.current?.focus();
+    }
+    function onPointer(event: PointerEvent) {
+      if (event.target instanceof Node && !headerRef.current?.contains(event.target)) setOpenPath(null);
+    }
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [open]);
 
   const links = filterBetaLinks(ALL_LINKS, BETA_HIDE_PRICING).map((link) => ({
     href: link.href,
@@ -48,7 +70,7 @@ export function PublicNav({ loggedIn }: { loggedIn: boolean }) {
   }
 
   return (
-    <header className="public-site-header sticky top-0 z-40 border-b border-navy-border bg-navy/95 font-sans text-[14px] antialiased backdrop-blur-md">
+    <header ref={headerRef} className="public-site-header sticky top-0 z-40 border-b border-navy-border bg-navy/95 font-sans text-[14px] antialiased backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-6">
         <Link href="/" className="flex shrink-0 items-center gap-2.5 lg:min-w-[168px]">
           <BrandWordmark className="h-7 w-auto text-ink" />
@@ -91,9 +113,11 @@ export function PublicNav({ loggedIn }: { loggedIn: boolean }) {
 
         <button
           type="button"
-          onClick={() => setOpen((v) => !v)}
+          ref={triggerRef}
+          onClick={() => setOpen(!open)}
           aria-label={open ? "Close menu" : "Open menu"}
           aria-expanded={open}
+          aria-controls={open ? "public-mobile-navigation" : undefined}
           className="ml-auto flex h-11 w-11 items-center justify-center rounded-md border border-navy-border text-ink lg:ml-0 lg:hidden"
         >
           {open ? (
@@ -109,7 +133,7 @@ export function PublicNav({ loggedIn }: { loggedIn: boolean }) {
       </div>
 
       {open ? (
-        <nav className="border-t border-navy-border bg-navy px-4 py-4 sm:px-6 lg:hidden" aria-label="Mobile">
+        <nav id="public-mobile-navigation" className="border-t border-navy-border bg-navy px-4 py-4 sm:px-6 lg:hidden" aria-label="Mobile">
           <div className="flex flex-col gap-1">
             {links.map((link) => (
               <Link
