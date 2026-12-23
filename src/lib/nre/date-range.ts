@@ -131,6 +131,18 @@ export function capRangeToData(
   return { startIso: toIsoDate(newStart), endIso: cappedEnd };
 }
 
+/** Calendar reports keep their month/quarter/year start when an export ends early. */
+export function capCalendarRangeEndToData(
+  range: DateRangeIso,
+  rows: NreRow[],
+  now: Date = new Date(),
+  timezone = "UTC",
+): DateRangeIso {
+  const endIso = capRangeEndToData(range.endIso, rows, now, timezone);
+  // Older rows cannot turn an empty selected period into a different period.
+  return endIso >= range.startIso ? { ...range, endIso } : range;
+}
+
 export interface DateRangeIso {
   startIso: string;
   endIso: string;
@@ -252,10 +264,7 @@ export function resolveStandardChartRange(params: {
     };
   }
   if (reportType === "MONTHLY" || reportType === "QUARTER" || reportType === "YTD") {
-    return {
-      startIso: calendarRange.startIso,
-      endIso: capRangeEndToData(calendarRange.endIso, rows, now, timezone),
-    };
+    return capCalendarRangeEndToData(calendarRange, rows, now, timezone);
   }
   return computeCreativeRangeIso(rows, now, 30, timezone);
 }

@@ -69,6 +69,7 @@ export async function saveClientLogo(clientId: string, buffer: Buffer, format: L
   const blob = await put(`${keyPrefix}.${ext}`, buffer, {
     access: "private",
     addRandomSuffix: false,
+    allowOverwrite: true,
     contentType: contentTypeForLogoFormat(format),
   });
   await Promise.all(

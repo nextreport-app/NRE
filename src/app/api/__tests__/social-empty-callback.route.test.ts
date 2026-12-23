@@ -15,7 +15,23 @@ it("does not save or announce a successful connection when Meta returns no Pages
 
 it("does not report business connection success when Meta ignores the business permission request",async()=>{
  m.verify.mockReturnValue({businessAccess:true});
- m.grant.mockResolvedValue({externalUserId:"123",scopes:["pages_show_list"],pages:[{id:"456"}]});
+ m.grant.mockResolvedValue({externalUserId:"123",scopes:["pages_show_list"],pages:[]});
  const res=await GET(new NextRequest("https://nextreport.net/api/social/meta/callback?code=test&state=test"));
  expect(res.headers.get("location")).toContain("social_error=business_access_required");expect(m.transaction).not.toHaveBeenCalled();
+});
+
+it("connects directly managed Pages when the optional business permission is absent",async()=>{
+ m.verify.mockReturnValue({businessAccess:true});
+ m.grant.mockResolvedValue({externalUserId:"123",scopes:["pages_show_list","pages_read_engagement","read_insights","instagram_basic","instagram_manage_insights"],pages:[{id:"456",name:"Managed Page",accessToken:"private-test-only"}]});
+ m.transaction.mockResolvedValue(undefined);
+ const res=await GET(new NextRequest("https://nextreport.net/api/social/meta/callback?code=test&state=test"));
+ expect(res.headers.get("location")).toContain("social_connected=1");
+ expect(m.transaction).toHaveBeenCalledTimes(1);
+});
+
+it("does not claim connection success if business permission was granted but no usable Pages exist",async()=>{
+ m.verify.mockReturnValue({businessAccess:true});
+ m.grant.mockResolvedValue({externalUserId:"123",scopes:["business_management"],pages:[]});
+ const res=await GET(new NextRequest("https://nextreport.net/api/social/meta/callback?code=test&state=test"));
+ expect(res.headers.get("location")).toContain("social_error=no_pages");expect(m.transaction).not.toHaveBeenCalled();
 });

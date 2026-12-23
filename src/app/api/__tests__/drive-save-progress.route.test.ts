@@ -7,7 +7,11 @@ const m = vi.hoisted(() => ({
   reportWrite: vi.fn(),
   save: vi.fn(),
   tx: vi.fn(),
+  reserve: vi.fn(),
+  release: vi.fn(),
+  read: vi.fn(),
 }));
+vi.mock("@/lib/drive-export-guard", () => ({ reserveDriveExport: m.reserve, releaseDriveExport: m.release }));
 vi.mock("@/lib/auth", () => ({ auth: m.auth }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
@@ -17,7 +21,7 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 vi.mock("@/lib/storage", () => ({
-  readReportFile: async () => Buffer.from("pptx"),
+  readReportFile: m.read,
 }));
 vi.mock("@/lib/google-drive", () => ({
   DEFAULT_DRIVE_FOLDER_NAME: "Drive Folder",
@@ -32,8 +36,13 @@ vi.mock("@/lib/client-provider-connections", () => ({
   }),
 }));
 import { POST } from "../reports/[id]/save-to-drive/route";
+import { ServiceError } from "@/lib/service-error";
+import { GoogleDriveUploadRejectedError } from "@/lib/google-drive-errors";
 beforeEach(() => {
   vi.clearAllMocks();
+  m.reserve.mockResolvedValue({ key: "local-lease", expiresAt: new Date("2099-01-01") });
+  m.release.mockResolvedValue(undefined);
+  m.read.mockResolvedValue(Buffer.from("pptx"));
   m.auth.mockResolvedValue({ user: { id: "owner" } });
   m.report.mockResolvedValue({
     id: "report",
@@ -122,4 +131,44 @@ it("rejects unapproved drafts and other owners before opening the provider", asy
   expect((await invoke()).status).toBe(409);
   expect((await invoke()).status).toBe(404);
   expect(m.save).not.toHaveBeenCalled();
+  expect(m.reserve).not.toHaveBeenCalled();
+});
+
+it("rejects overlapping exports before a second provider upload", async () => {
+  let held = false;
+  m.reserve.mockImplementation(async () => {
+    if (held) throw new ServiceError("Check Google Drive before trying again.", 409);
+    held = true;
+    return { key: "local-lease", expiresAt: new Date("2099-01-01") };
+  });
+  let finish!: () => void;
+  const completed = new Promise<void>(resolve => { finish = resolve; });
+  m.save.mockImplementation(async ({ onProgress }) => { onProgress?.(40); await completed; return { webViewLink: "https://slides.test/saved" }; });
+  const first = invoke(false);
+  try {
+    await vi.waitFor(() => expect(m.save).toHaveBeenCalledTimes(1));
+    expect((await invoke(false)).status).toBe(409);
+  } finally { finish(); }
+  expect((await first).status).toBe(200);
+  expect(m.save).toHaveBeenCalledTimes(1);
+  expect(m.release).not.toHaveBeenCalled();
+});
+
+it("allows a retry after a source read fails before the provider can create a file", async () => {
+  m.read.mockRejectedValueOnce(Error("Synthetic storage unavailable"));
+  expect((await invoke(false)).status).toBe(500);
+  expect(m.save).not.toHaveBeenCalled();
+  expect(m.release).toHaveBeenCalledTimes(1);
+});
+
+it("releases a definitively rejected upload but retains an ambiguous write guard", async () => {
+  m.save.mockImplementationOnce(async ({ onProgress }) => { onProgress?.(40); throw new GoogleDriveUploadRejectedError("Synthetic folder rejection", 403); });
+  expect((await invoke(false)).status).toBe(400);
+  expect(m.release).toHaveBeenCalledTimes(1);
+  m.release.mockClear();
+  m.save.mockImplementationOnce(async ({ onProgress }) => { onProgress?.(40); throw Error("Synthetic connection dropped after write started"); });
+  const uncertain = await invoke(false);
+  expect(uncertain.status).toBe(503);
+  expect((await uncertain.json()).message).toContain("Check your Drive folder");
+  expect(m.release).not.toHaveBeenCalled();
 });

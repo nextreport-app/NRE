@@ -1,4 +1,6 @@
 import { ServiceError } from "@/lib/service-error";
+import { reserveDriveExport, releaseDriveExport } from "@/lib/drive-export-guard";
+import { GoogleDriveUploadRejectedError } from "@/lib/google-drive-errors";
 import {
   clientProviderWriteWhere,
   resolveClientUser,
@@ -95,75 +97,90 @@ export async function POST(
     }
 
     const driveRefreshToken = user.googleRefreshToken;
+    const reservation = await reserveDriveExport({ userId: session.user.id, reportId: report.id, folderId: parsed.data.folderId, filePath: report.filePath, fileName: report.fileName });
     const run = async (onProgress: (value: number) => void) => {
-      const pptxBuffer = await readReportFile(report.filePath!);
-      onProgress(20);
-      const fileName =
-        report.fileName?.replace(/\.pptx$/i, "") || `NextReport - ${report.id}`;
-
-      // The upload attempt itself IS the folder-access check — a bad/deleted/
-      // inaccessible folder id surfaces as a thrown error here, mapped to one
-      // clear message rather than whatever raw text the Drive API returned.
-      let webViewLink: string;
+      let providerMayHaveWritten = false;
       try {
-        ({ webViewLink } = await saveReportToDriveFolder({
-          refreshToken: driveRefreshToken,
-          folderId: parsed.data.folderId,
-          fileName,
-          pptxBuffer,
-          onProgress,
-        }));
-      } catch (err) {
-        console.error("[api:reports:save-to-drive] folder upload failed:", err);
-        return NextResponse.json(
-          {
-            error: "folder_access_failed",
-            message: FOLDER_ACCESS_ERROR_MESSAGE,
-          },
-          { status: 400 },
-        );
-      }
+        const pptxBuffer = await readReportFile(report.filePath!);
+        onProgress(20);
+        const fileName =
+          report.fileName?.replace(/\.pptx$/i, "") || `NextReport - ${report.id}`;
 
-      const folderName = parsed.data.folderName || DEFAULT_DRIVE_FOLDER_NAME;
-      const saved = await prisma.$transaction(async (tx) => {
-        const destination = await tx.client.updateMany({
-          where: {
-            id: report.client.id,
-            userId: session.user.id,
-            ...clientProviderWriteWhere(user, "google-drive"),
-          },
-          data: {
-            lastDriveFolderId: parsed.data.folderId,
-            lastDriveFolderName: folderName,
-          },
-        });
-        if (!destination.count) return false;
-        const updated = await tx.report.updateMany({
-          where: {
-            id: report.id,
-            status: "COMPLETE",
-            filePath: report.filePath,
-            summaryJson: report.summaryJson,
-            ...(report.requiresApproval ? { approvedAt: { not: null } } : {}),
-          },
-          data: { slidesUrl: webViewLink },
-        });
-        if (!updated.count)
-          throw new ServiceError(
-            "The report changed during export. Review and export the current version again.",
-            409,
+        // The upload attempt itself IS the folder-access check — a bad/deleted/
+        // inaccessible folder id surfaces as a thrown error here, mapped to one
+        // clear message rather than whatever raw text the Drive API returned.
+        let webViewLink: string;
+        try {
+          ({ webViewLink } = await saveReportToDriveFolder({
+            refreshToken: driveRefreshToken,
+            folderId: parsed.data.folderId,
+            fileName,
+            pptxBuffer,
+            onProgress: value => {
+              // The Drive helper emits 40 immediately before starting the upload.
+              if (value >= 40) providerMayHaveWritten = true;
+              onProgress(value);
+            },
+          }));
+          providerMayHaveWritten = true;
+        } catch (err) {
+          if (err instanceof GoogleDriveUploadRejectedError && err.definitelyRejected) providerMayHaveWritten = false;
+          console.error("[api:reports:save-to-drive] folder upload failed:", err);
+          if (providerMayHaveWritten) return NextResponse.json({ error: "drive_save_unconfirmed", message: "We could not confirm the Drive save. Check your Drive folder before trying again." }, { status: 503 });
+          return NextResponse.json(
+            {
+              error: "folder_access_failed",
+              message: FOLDER_ACCESS_ERROR_MESSAGE,
+            },
+            { status: 400 },
           );
-        return true;
-      });
-      if (!saved)
-        return NextResponse.json(
-          {
-            error:
-              "This client's Drive profile changed while saving. Reload and choose a folder for the current profile.",
-          },
-          { status: 409 },
-        );
-      return NextResponse.json({ url: webViewLink, folderName });
+        }
+
+        const folderName = parsed.data.folderName || DEFAULT_DRIVE_FOLDER_NAME;
+        const saved = await prisma.$transaction(async (tx) => {
+          const destination = await tx.client.updateMany({
+            where: {
+              id: report.client.id,
+              userId: session.user.id,
+              ...clientProviderWriteWhere(user, "google-drive"),
+            },
+            data: {
+              lastDriveFolderId: parsed.data.folderId,
+              lastDriveFolderName: folderName,
+            },
+          });
+          if (!destination.count) return false;
+          const updated = await tx.report.updateMany({
+            where: {
+              id: report.id,
+              status: "COMPLETE",
+              filePath: report.filePath,
+              summaryJson: report.summaryJson,
+              ...(report.requiresApproval ? { approvedAt: { not: null } } : {}),
+            },
+            data: { slidesUrl: webViewLink },
+          });
+          if (!updated.count)
+            throw new ServiceError(
+              "The report changed during export. Review and export the current version again.",
+              409,
+            );
+          return true;
+        });
+        if (!saved)
+          return NextResponse.json(
+            {
+              error:
+                "This client's Drive profile changed while saving. Reload and choose a folder for the current profile.",
+            },
+            { status: 409 },
+          );
+        return NextResponse.json({ url: webViewLink, folderName });
+      } finally {
+        // Successful and ambiguous writes keep their short guard. Failures before
+        // any possible file creation can be retried immediately.
+        if (!providerMayHaveWritten) await releaseDriveExport(reservation).catch(() => {});
+      }
     };
     if (!req.headers.get("accept")?.includes("application/x-ndjson"))
       return await run(() => {});

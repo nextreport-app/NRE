@@ -64,7 +64,7 @@ export async function GET(req: Request) {
     try { coachCaptures = await runCoachCaptures(); } catch { console.error("[coach:capture] Queue unavailable; retry on next tick."); coachCaptures = { unavailable: true }; }
     try { coachReminders = await queueCoachReminders(); } catch { console.error("[coach:reminders] Queue unavailable; retry on next tick."); coachReminders = { unavailable: true }; }
     let compass: Awaited<ReturnType<typeof runCompassSchedules>> | { unavailable: true } | { skipped: true };
-    try { compass = Date.now()-started<90000 ? await runCompassSchedules() : {skipped:true}; }
+    try { compass = Date.now()-started<90000 ? await runCompassSchedules(new Date(),{deadlineAt:started+90000}) : {skipped:true}; }
     catch { console.error("[compass:daily] Queue unavailable; retry on next tick."); compass={unavailable:true}; }
     await prisma.reportSchedulerState.upsert({
       where: { id: "main" },

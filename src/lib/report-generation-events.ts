@@ -2,6 +2,7 @@ import { queueBlobDeletions } from "./blob-deletion-outbox";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./prisma";
 import { getSubscriptionStatus } from "./subscription";
+import { ServiceError } from "./service-error";
 export async function recordGenerationOutcome(
   tx: Prisma.TransactionClient,
   reportId: string,
@@ -59,6 +60,9 @@ export async function completeReportGeneration(args: {
         )
           await queueBlobDeletions(tx, [args.data.filePath]);
         return previous;
+      }
+      if (previous.status === "FAILED") {
+        throw new ServiceError("This generation has already failed. Start a new report to try again.", 409);
       }
       const now = new Date();
       // The row claim serializes concurrent completions and remains after receipts

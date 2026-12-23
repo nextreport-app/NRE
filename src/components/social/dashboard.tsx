@@ -62,7 +62,7 @@ const connectionErrors: Record<string, string> = {
   cancelled:
     "The Meta connection was cancelled. You can try again whenever you are ready.",
   missing_code: "Meta did not complete the connection. Please try again.",
-  business_access_required:"Facebook did not grant Business Portfolio access. Allow business_management in the Facebook dialog. If it is not offered, the Meta app’s login configuration must include it and have the required permission access level.",
+  business_access_required:"Facebook did not grant access to business-managed Pages. Reconnect and allow the requested access. If Facebook does not offer it, contact NextReport support.",
   no_pages: "Facebook returned no Page assets for this connection. Open Edit Page access, select NextReport Social in Facebook’s Business integrations, enable the relevant Pages, then use Refresh Pages.",
   connection_failed:
     "The social connection could not complete. Check your Page permissions and try again.",

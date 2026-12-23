@@ -96,6 +96,7 @@ import { findMetaMetricByKey } from "./meta-dictionary";
 import { detectAdNameColumn } from "./ad-level";
 import { buildCreativeReportSections, filterRawRowsToRange, type CreativeReportSections } from "./creative-report-data";
 import {
+  capCalendarRangeEndToData,
   capRangeToData,
   computeActualDataRangeInWindow,
   computeCreativeRangeIso,
@@ -1366,7 +1367,7 @@ export function buildReportData(input: BuildReportDataInput): ReportData {
   let globalWeekDateRange = "";
   let displayWeeklyRange: DateRangeIso | undefined;
   const displayCalendarRange = isCalendarSpanReport
-    ? capRangeToData(mtdCalendarRange, mtdDailyRows, now, timezone)
+    ? capCalendarRangeEndToData(mtdCalendarRange, mtdDailyRows, now, timezone)
     : undefined;
   if (isCalendarSpanReport && displayCalendarRange) {
     globalWeekDateRange = getDateRangeShortLabel(displayCalendarRange.startIso, displayCalendarRange.endIso);

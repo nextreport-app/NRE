@@ -36,3 +36,31 @@ it("keeps a failed preparation due for recovery with a bounded retry lease",asyn
 it("does not replay yesterday's missed briefing before today's chosen time",async()=>{
  const early=new Date("2026-12-21T06:00Z");vi.setSystemTime(early);m.find.mockResolvedValue([{...row(),nextDueAt:new Date("2026-12-20T12:00Z")}]);await runCompassSchedules(early);expect(m.queue).not.toHaveBeenCalled();expect(m.update).toHaveBeenLastCalledWith(expect.objectContaining({data:expect.objectContaining({nextDueAt:new Date("2026-12-21T12:00Z")})}));
 });
+
+it("drains a hundred due cached briefings in one tick instead of one per timer interval",async()=>{
+ const pending=new Set(Array.from({length:100},(_,index)=>`client-${index}`));
+ m.find.mockImplementation(async(args)=>[...pending].slice(0,args.take).map(id=>({...row(),clientId:id,client:{...client,id}})));
+ m.update.mockImplementation(async(args)=>{if(args.data.nextDueAt)pending.delete(args.where.clientId);return {count:1};});
+ m.count.mockImplementation(async()=>pending.size);
+ expect(await runCompassSchedules(now)).toMatchObject({checked:100,accepted:100,failed:0,remaining:0});
+ expect(new Set(m.queue.mock.calls.map(([intent])=>intent.key)).size).toBe(100);
+});
+
+it("limits concurrent evidence reads and leaves unstarted work due after the admission deadline",async()=>{
+ let active=0,peak=0;
+ const c=context();c.sources.forEach(source=>source.status="ready");
+ m.find.mockImplementation(async(args)=>Array.from({length:5},(_,index)=>({...row(),clientId:`client-${index}`})).slice(0,args.take));
+ m.context.mockImplementation(async()=>{active++;peak=Math.max(peak,active);await new Promise(resolve=>setTimeout(resolve,40000));active--;return c;});
+ m.count.mockResolvedValue(3);
+ const pending=runCompassSchedules(now);
+ await vi.runAllTimersAsync();
+ expect(await pending).toMatchObject({checked:2,accepted:2,remaining:3});
+ expect(peak).toBe(2);
+ expect(m.queue).toHaveBeenCalledTimes(2);
+});
+
+it("honors an exhausted shared tick budget without claiming or sending more work",async()=>{
+ m.count.mockResolvedValue(1);
+ expect(await runCompassSchedules(now,{deadlineAt:now.getTime()})).toMatchObject({checked:0,accepted:0,remaining:1});
+ expect(m.update).not.toHaveBeenCalled();expect(m.queue).not.toHaveBeenCalled();expect(m.context).not.toHaveBeenCalled();
+});

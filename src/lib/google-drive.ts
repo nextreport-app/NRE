@@ -25,6 +25,7 @@
  * calls, zero extra scope, zero verification requirement.
  */
 
+import { GoogleDriveUploadRejectedError } from "./google-drive-errors";
 import { preparePptxForGoogleSlides } from "./pptx/google-slides-compatibility";
 import { randomUUID } from "node:crypto";
 
@@ -173,7 +174,7 @@ export async function uploadPptxAsGoogleSlides(
     },
   );
   if (!res.ok) {
-    throw new Error(`Failed to upload file to Google Drive (${res.status}): ${await res.text()}`);
+    throw new GoogleDriveUploadRejectedError(`Failed to upload file to Google Drive (${res.status}): ${await res.text()}`, res.status);
   }
   return res.json();
 }

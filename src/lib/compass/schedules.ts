@@ -9,6 +9,11 @@ import { answerCompass } from "./model";
 import { buildCompassEmail } from "./briefing-email";
 import { compassScheduleSchema,nextCompassAt,compassDeliveryKey,type CompassScheduleSettings } from "./schedule-model";
 import { compassEvidenceDigest } from "./schedule-intent";
+import { mapConcurrent } from "../concurrent-work";
+
+const MAX_BRIEFINGS_PER_TICK = 100;
+const BRIEFING_CONCURRENCY = 2;
+const BRIEFING_ADMISSION_BUDGET_MS = 60_000;
 export async function ownedCompassSchedule(clientId:string,userId:string) {
   const client=await prisma.client.findFirst({where:{id:clientId,userId},include:{user:true,compassSchedule:true}});
   if(!client)throw new ServiceError("Client not found.",404);
@@ -38,13 +43,17 @@ async function refreshEvidence(clientId:string,userId:string,days:7|30,now:Date)
   await Promise.allSettled(jobs);
   return loadCompassContext(userId,clientId,days,new Date(Math.max(now.getTime(),Date.now())));
 }
-export async function runCompassSchedules(now=new Date()){
-  const rows=await prisma.compassSchedule.findMany({where:{enabled:true,nextDueAt:{lte:now},OR:[{leaseUntil:null},{leaseUntil:{lte:now}}]},include:{client:{include:{user:true}}},orderBy:{nextDueAt:"asc"},take:1});
+export async function runCompassSchedules(now=new Date(),options:{deadlineAt?:number}={}){
+  const deadlineAt=Math.min(Date.now()+BRIEFING_ADMISSION_BUDGET_MS,options.deadlineAt??Infinity);
+  const rows=await prisma.compassSchedule.findMany({where:{enabled:true,nextDueAt:{lte:now},OR:[{leaseUntil:null},{leaseUntil:{lte:now}}]},include:{client:{include:{user:true}}},orderBy:{nextDueAt:"asc"},take:MAX_BRIEFINGS_PER_TICK});
   let checked=0,failed=0,accepted=0;
-  for(const row of rows){
+  await mapConcurrent(rows,BRIEFING_CONCURRENCY,async row=>{
+    // Claim only work that can start in this tick. Unstarted rows stay due,
+    // without a lease, for the next worker; active work finishes normally.
+    if(Date.now()>=deadlineAt)return;
     const lease=new Date(now.getTime()+10*60000);
     const claim=await prisma.compassSchedule.updateMany({where:{clientId:row.clientId,enabled:true,cycleToken:row.cycleToken,nextDueAt:row.nextDueAt,OR:[{leaseUntil:null},{leaseUntil:{lte:now}}]},data:{leaseUntil:lease}});
-    if(!claim.count)continue;
+    if(!claim.count)return;
     checked++;
     try{
       const user=row.client.user;
@@ -66,7 +75,7 @@ export async function runCompassSchedules(now=new Date()){
       // Retain due time for recovery; a short lease prevents a hot error loop.
       await prisma.compassSchedule.updateMany({where:{clientId:row.clientId,cycleToken:row.cycleToken,leaseUntil:lease},data:{leaseUntil:new Date(now.getTime()+5*60000),lastRunAt:now,lastOutcome:"Briefing preparation failed; automatic retry pending."}});
     }
-  }
+  });
   const remaining=await prisma.compassSchedule.count({where:{enabled:true,nextDueAt:{lte:now},OR:[{leaseUntil:null},{leaseUntil:{lte:now}}]}});
   return {checked,failed,accepted,remaining};
 }

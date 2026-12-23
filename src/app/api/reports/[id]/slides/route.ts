@@ -3,6 +3,9 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { readReportFile } from "@/lib/storage";
 import { apiErrorResponse } from "@/lib/api-error";
+import { reserveDriveExport, releaseDriveExport } from "@/lib/drive-export-guard";
+import { GoogleDriveUploadRejectedError } from "@/lib/google-drive-errors";
+import { ServiceError } from "@/lib/service-error";
 import {
   GOOGLE_DRIVE_SCOPE,
   getFreshGoogleAccessToken,
@@ -45,20 +48,31 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
       );
     }
 
-    const accessToken = await getFreshGoogleAccessToken(googleAccount.refresh_token);
-    const pptxBuffer = await readReportFile(report.filePath);
-    const fileName = report.fileName?.replace(/\.pptx$/i, "") || `NextReport - ${report.id}`;
+    const reservation = await reserveDriveExport({ userId: session.user.id, reportId: report.id, folderId: "root", filePath: report.filePath, fileName: report.fileName });
+    let providerMayHaveWritten = false;
+    try {
+      const accessToken = await getFreshGoogleAccessToken(googleAccount.refresh_token);
+      const pptxBuffer = await readReportFile(report.filePath);
+      const fileName = report.fileName?.replace(/\.pptx$/i, "") || `NextReport - ${report.id}`;
 
-    const { id: fileId, webViewLink } = await uploadPptxAsGoogleSlides(accessToken, pptxBuffer, fileName);
-    await shareFilePublicly(accessToken, fileId);
+      providerMayHaveWritten = true;
+      const { id: fileId, webViewLink } = await uploadPptxAsGoogleSlides(accessToken, pptxBuffer, fileName);
+      await shareFilePublicly(accessToken, fileId);
 
-    const slidesUrl = webViewLink || `https://docs.google.com/presentation/d/${fileId}/edit`;
-    if(report.requiresApproval){
-      const updated=await prisma.report.updateMany({where:{id:report.id,filePath:report.filePath,summaryJson:report.summaryJson,approvedAt:{not:null}},data:{slidesUrl}});
-      if(!updated.count)return NextResponse.json({error:"The report changed during export. Review and export the current version again."},{status:409});
-    }else await prisma.report.update({where:{id:report.id},data:{slidesUrl}});
+      const slidesUrl = webViewLink || `https://docs.google.com/presentation/d/${fileId}/edit`;
+      if(report.requiresApproval){
+        const updated=await prisma.report.updateMany({where:{id:report.id,filePath:report.filePath,summaryJson:report.summaryJson,approvedAt:{not:null}},data:{slidesUrl}});
+        if(!updated.count)return NextResponse.json({error:"The report changed during export. Review and export the current version again."},{status:409});
+      }else await prisma.report.update({where:{id:report.id},data:{slidesUrl}});
 
-    return NextResponse.json({ url: slidesUrl });
+      return NextResponse.json({ url: slidesUrl });
+    } catch (error) {
+      if (error instanceof GoogleDriveUploadRejectedError && error.definitelyRejected) providerMayHaveWritten = false;
+      if (providerMayHaveWritten) throw new ServiceError("We could not confirm the Drive save. Check Google Drive before trying again.", 503);
+      throw error;
+    } finally {
+      if (!providerMayHaveWritten) await releaseDriveExport(reservation).catch(() => {});
+    }
   } catch (err) {
     return apiErrorResponse(err, "reports:slides");
   }

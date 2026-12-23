@@ -53,10 +53,15 @@ export async function createReportWithinCapacity(userId: string, args: { data: P
 export async function failReportGeneration(reportId: string, message: string) {
   return prisma.$transaction(async tx => {
     const report = await tx.report.findUnique({ where: { id: reportId }, include: { client: { select: { userId: true } } } });
-    if (!report || report.status === "COMPLETE") return;
-    const refunded = await tx.report.updateMany({ where: { id: reportId, trialCreditReserved: true, status: { not: "COMPLETE" } }, data: { trialCreditReserved: false } });
-    if (refunded.count) await tx.user.updateMany({ where: { id: report.client.userId, trialReportsUsed: { gt: 0 } }, data: { trialReportsUsed: { decrement: 1 } } });
-    await tx.report.update({ where: { id: reportId }, data: { status: "FAILED", errorMessage: message, jobPayload: null } });
+    if (!report || report.status === "COMPLETE" || (report.status === "FAILED" && !report.trialCreditReserved)) return;
+    // Finalize and consume the refund marker in the same conditional write. A
+    // completion committed after the initial read must never be overwritten.
+    const failed = await tx.report.updateMany({
+      where: { id: reportId, trialCreditReserved: report.trialCreditReserved, status: { not: "COMPLETE" } },
+      data: { status: "FAILED", trialCreditReserved: false, errorMessage: message, jobPayload: null },
+    });
+    if (!failed.count) return;
+    if (report.trialCreditReserved) await tx.user.updateMany({ where: { id: report.client.userId, trialReportsUsed: { gt: 0 } }, data: { trialReportsUsed: { decrement: 1 } } });
     await recordGenerationOutcome(tx, reportId, "FAILED");
   });
 }

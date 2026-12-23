@@ -43,7 +43,9 @@ export async function GET(req: NextRequest) {
         oauthAppOrigin(req.url),
       ).toString(),
       grant = await completeSocialOAuth(code, redirectUri);
-    if (connectionPurpose?.businessAccess && !grant.scopes.includes("business_management")) return finish("social_error=business_access_required");
+    // Directly managed Pages remain usable with their Page permissions. Business
+    // portfolio access is an additional discovery path, not a prerequisite for them.
+    if (!grant.pages.length && connectionPurpose?.businessAccess && !grant.scopes.includes("business_management")) return finish("social_error=business_access_required");
     if (!grant.pages.length) return finish("social_error=no_pages");
     await prisma.$transaction(async (tx) => {
       const connection = await tx.socialConnection.upsert({
