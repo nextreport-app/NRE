@@ -16,6 +16,7 @@ import {
 } from "@/lib/validators/client";
 import { CURRENCY_SYMBOLS } from "@/lib/nre/format";
 import { useToast } from "@/components/toast";
+import { clientLogoPreview, CLIENT_LOGO_TYPES } from "./client-logo-preview";
 
 export type ClientFormValues = {
   accountName: string;
@@ -28,8 +29,6 @@ export type ClientFormValues = {
 
 const CURRENCY_SYMBOL = CURRENCY_SYMBOLS;
 
-const ACCEPTED_LOGO_TYPES = "image/png,image/jpeg,image/webp,image/svg+xml";
-const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 const NOTES_MAX_LENGTH = 1000;
 
 function defaultFormValues(initial?: Partial<ClientFormValues>): ClientFormValues {
@@ -131,6 +130,11 @@ export function ClientForm({
   const [logoPreviewUrl, setLogoPreviewUrl] = useState<string | null>(null);
   const [removeLogo, setRemoveLogo] = useState(false);
   const [logoError, setLogoError] = useState<string | null>(null);
+  const logoInput = useRef<HTMLInputElement>(null);
+  const [checkingLogo, setCheckingLogo] = useState(false);
+  useEffect(() => {
+    if (logoPreviewUrl) return () => URL.revokeObjectURL(logoPreviewUrl);
+  }, [logoPreviewUrl]);
 
   // A newly-selected file's local preview takes priority; otherwise, on
   // edit, fall back to the already-saved logo (via the proxy route — Blob
@@ -149,34 +153,42 @@ export function ClientForm({
     setValues((v) => ({ ...v, [key]: value }));
   }
 
-  function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
-    setLogoError(null);
-    const file = e.target.files?.[0] ?? null;
+  async function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const input = e.currentTarget;
+    const file = input.files?.[0];
     if (!file) return;
-    if (file.size > MAX_LOGO_BYTES) {
-      setLogoError("Logo file must be 2MB or smaller.");
-      e.target.value = "";
-      return;
+    setLogoError(null);
+    setCheckingLogo(true);
+    try {
+      const url = await clientLogoPreview(file);
+      if (logoInput.current !== input) {
+        URL.revokeObjectURL(url);
+        return;
+      }
+      setLogoPreviewUrl(url);
+      setLogoFile(file);
+      setRemoveLogo(false);
+    } catch (error) {
+      input.value = "";
+      setLogoFile(null);
+      setLogoPreviewUrl(null);
+      setLogoError(error instanceof Error ? error.message : "Choose a different logo.");
+    } finally {
+      setCheckingLogo(false);
     }
-    setLogoFile(file);
-    setRemoveLogo(false);
-    setLogoPreviewUrl((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
-      return URL.createObjectURL(file);
-    });
   }
 
   function handleRemoveLogo() {
+    if (logoInput.current) logoInput.current.value = "";
+    setLogoError(null);
     setLogoFile(null);
-    setLogoPreviewUrl((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
-      return null;
-    });
-    setRemoveLogo(true);
+    setLogoPreviewUrl(null);
+    setRemoveLogo(hasLogo);
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (checkingLogo || loading) return;
     setError(null);
     setLoading(true);
 
@@ -249,6 +261,7 @@ export function ClientForm({
     showToast(savedMessage ?? (clientId ? "Client updated." : "Client created."));
     if (values.notes) setNotesEditing(false);
     setBaseline(formSnapshot(values));
+    if (logoInput.current) logoInput.current.value = "";
     setLogoFile(null);
     setRemoveLogo(false);
 
@@ -363,16 +376,21 @@ export function ClientForm({
 
       <div>
         <label htmlFor="client-logo-upload" className="mb-1 block text-sm text-dash-ink-secondary">Client logo — optional</label>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
           <input
             id="client-logo-upload" type="file"
-            accept={ACCEPTED_LOGO_TYPES}
+            ref={logoInput}
+            accept={CLIENT_LOGO_TYPES.join(",")}
+            disabled={loading || checkingLogo}
+            aria-invalid={!!logoError}
+            aria-describedby={logoError ? "client-logo-error" : undefined}
             onChange={handleLogoChange}
-            className="flex-1 text-sm text-dash-ink-secondary file:mr-3 file:rounded-md file:border-0 file:bg-dash-border file:px-3 file:py-2 file:text-sm file:text-dash-ink hover:file:bg-dash-card"
+            className="w-full min-w-0 max-w-full text-sm text-dash-ink-secondary sm:flex-1 file:mr-3 file:rounded-md file:border-0 file:bg-dash-border file:px-3 file:py-2 file:text-sm file:text-dash-ink hover:file:bg-dash-card"
           />
           {((hasLogo && !removeLogo) || logoFile) && (
             <button
               type="button"
+              disabled={loading || checkingLogo}
               onClick={handleRemoveLogo}
               className="rounded-md border border-dash-border px-3 py-2 text-sm text-dash-ink-secondary hover:bg-dash-border"
             >
@@ -390,7 +408,8 @@ export function ClientForm({
             className="mt-2 h-[60px] w-[120px] rounded border border-dash-border bg-dash-bg object-contain"
           />
         )}
-        {logoError && <p className="mt-1 text-sm text-dash-error">{logoError}</p>}
+        {checkingLogo && <p role="status" className="mt-1 text-sm">Checking logo…</p>}
+        {logoError && <p role="alert" id="client-logo-error" className="mt-1 text-sm text-dash-error">{logoError}</p>}
         <p className="mt-1 text-[13px] text-dash-ink-secondary">
           Recommended: 720 × 360 px (2:1). PNG or SVG with a transparent background, up to 2MB.
         </p>
@@ -448,7 +467,7 @@ export function ClientForm({
 
       <button
         type="submit"
-        disabled={loading || (saveMutedUntilDirty && !isDirty)}
+        disabled={loading || checkingLogo || (saveMutedUntilDirty && !isDirty)}
         className={
           saveMutedUntilDirty
             ? `rounded-md px-5 py-2.5 text-[14px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${submitFullWidth ? "w-full" : ""} ${
