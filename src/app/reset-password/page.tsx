@@ -6,6 +6,7 @@ import { getSession } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
 import { AuthFieldLabel, AuthPageShell, AuthPageLoading } from "@/components/auth/auth-page-shell";
 import { PasswordInput } from "@/components/auth/password-input";
+import { submitRecovery } from "@/lib/password-recovery-request";
 
 function ResetPasswordForm() {
   const params = useSearchParams();
@@ -28,24 +29,19 @@ function ResetPasswordForm() {
       return;
     }
     setLoading(true);
-    const res = await fetch("/api/auth/reset-password", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, password }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
+    const result = await submitRecovery({ token, password });
+    if (!result.ok) {
       setLoading(false);
-      setError(data.error || "Could not reset password.");
+      setError(result.error);
       return;
     }
-    const loginEmail =
-      typeof data.email === "string" && data.email.trim().length > 0
-        ? `&email=${encodeURIComponent(data.email.trim())}`
-        : "";
+    const loginEmail = result.email ? `&email=${encodeURIComponent(result.email)}` : "";
     // Let other tabs drop the revoked workspace, then leave the consumed
     // reset URL behind. The login page also verifies the session independently.
-    await getSession().catch(() => null);
+    await Promise.race([
+      getSession().catch(() => null),
+      new Promise<void>((resolve) => window.setTimeout(resolve, 3000)),
+    ]);
     window.location.replace(`/login?reset=1${loginEmail}`);
   }
 
@@ -102,7 +98,7 @@ function ResetPasswordForm() {
             placeholder="Repeat password"
           />
         </div>
-        {error ? <p className="text-sm text-red-400">{error}</p> : null}
+        {error ? <p role="alert" className="text-sm text-dash-error">{error}</p> : null}
         <button
           type="submit"
           disabled={loading}

@@ -58,7 +58,7 @@ export function AuthPageLoading() {
 }
 
 export const authInputClassName =
-  "w-full rounded-md border border-navy-border bg-navy px-3 py-2 text-sm text-ink outline-none focus:border-accent autofill:shadow-[inset_0_0_0px_1000px_#111f35]";
+  "w-full rounded-md border border-navy-border bg-navy px-3 py-2 text-sm text-ink outline-none focus:border-accent autofill:shadow-[inset_0_0_0_1000px_var(--nre-site-canvas)] autofill:[-webkit-text-fill-color:var(--nre-site-ink)] autofill:caret-ink";
 
 export function AuthFieldLabel({ htmlFor, children, action }: { htmlFor: string; children: ReactNode; action?: ReactNode }) {
   return (

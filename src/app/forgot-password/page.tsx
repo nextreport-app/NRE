@@ -3,12 +3,12 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { submitRecovery } from "@/lib/password-recovery-request";
 import { AuthFieldLabel, AuthPageShell, AuthPageLoading, authInputClassName } from "@/components/auth/auth-page-shell";
 
 function ForgotPasswordForm() {
   const params = useSearchParams();
-  const queryEmail = params.get("email")?.trim() ?? "";
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(() => params.get("email")?.trim() ?? "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -17,17 +17,12 @@ function ForgotPasswordForm() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    const address = email.trim() || queryEmail;
+    const address = email.trim();
     setLoading(true);
-    const res = await fetch("/api/auth/forgot-password", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: address }),
-    });
-    const data = await res.json().catch(() => ({}));
+    const result = await submitRecovery({ email: address });
     setLoading(false);
-    if (!res.ok) {
-      setError(data.error || "Something went wrong. Try again.");
+    if (!result.ok) {
+      setError(result.error);
       return;
     }
     setSubmittedEmail(address);
@@ -71,13 +66,13 @@ function ForgotPasswordForm() {
               type="email"
               required
               autoComplete="email"
-              value={email || queryEmail}
+              value={email}
               onChange={(e) => setEmail(e.target.value)}
               className={authInputClassName}
               placeholder="you@agency.com"
             />
           </div>
-          {error ? <p className="text-sm text-red-400">{error}</p> : null}
+          {error ? <p role="alert" className="text-sm text-dash-error">{error}</p> : null}
           <button
             type="submit"
             disabled={loading}
