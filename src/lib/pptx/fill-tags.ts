@@ -9,6 +9,7 @@ import { dailyHiddenColumns } from "../nre/daily-metric-selection";
 import { additionalMetricsHeading } from "../nre/available-metrics";
 import {
   buildCombinedTotalTableGrid,
+  redundantImpressionColumns,
   buildHistoricalComparisonTableGrid,
   shouldUseStackedCombinedTotalLayout,
   type CoverData,
@@ -821,7 +822,7 @@ export function buildHistoricalTableSlideXml(
 ): string {
   const grid = buildHistoricalComparisonTableGrid(rows, headers);
   const xml = fillCombinedTotalTable(template.xml, grid, {
-    hideColIndexes: headers.resultColumns.length <= 1 ? [8, 9] : [],
+    hideColIndexes: headers.resultColumns.length <= 1 ? [...redundantImpressionColumns(grid[0], grid.slice(1)), 8, 9] : [],
     isLightTemplate,
   });
   let out = forceRunStyle(xml, "MONTHLY CAMPAIGN PERFORMANCE OVERVIEW", {
@@ -926,7 +927,13 @@ export function buildTableSlideXml(
     stacked && !hidePeriodRow && !hideMtdRow ? 2 : stacked || hidePeriodRow || hideMtdRow ? undefined : 1;
   const xml = fillCombinedTotalTable(template.xml, grid, {
     hideRowIndexes: stacked ? [] : [...(hidePeriodRow ? [2] : []), ...(hideMtdRow ? [1] : [])],
-    hideColIndexes: stacked ? [6, 7, 8, 9] : headers.resultColumns.length <= 1 ? [8, 9] : [],
+    hideColIndexes: stacked ? [6, 7, 8, 9] : headers.resultColumns.length <= 1 ? [
+      ...redundantImpressionColumns(grid[0], [
+        ...(hideMtdRow ? [] : [grid[1]]),
+        ...(hidePeriodRow ? [] : [grid[2]]),
+      ]),
+      8, 9,
+    ] : [],
     isLightTemplate,
     periodHighlightRowIndex,
   });

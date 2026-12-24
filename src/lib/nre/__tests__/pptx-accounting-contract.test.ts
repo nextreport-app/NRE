@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import JSZip from "jszip";
 import { parseCsvText } from "../parse-csv";
-import { buildReportData } from "../report-data";
+import { defaultMetaSelection, splitMetricsForSlides } from "../available-metrics";
+import { buildReportData, redundantImpressionColumns } from "../report-data";
 import { renderPptx } from "../../pptx/render";
 
 const cases = [
@@ -47,8 +48,33 @@ describe.each(["dark.pptx", "meta-ads-light.pptx"])("source figures survive %s r
     }
     expect(tables).toHaveLength(1);
     const rows = [...tables[0].matchAll(/<a:tr\b[\s\S]*?<\/a:tr>/g)].map(match => [...match[0].matchAll(/<a:tc\b[\s\S]*?<\/a:tc>/g)].map(cell => [...cell[0].matchAll(/<a:t>([^<]*)<\/a:t>/g)].map(text => text[1]).join("")));
+    if (example.label === "IMPRESSIONS") {
+      const campaign = await zip.file("ppt/slides/slide2.xml")!.async("string");
+      expect(campaign.match(/<a:t>IMPRESSIONS<\/a:t>/gi)).toHaveLength(1);
+      expect(campaign).toContain(example.rate);
+      expect(rows[0].filter(cell => /^impressions$/i.test(cell))).toHaveLength(1);
+      expect(rows[0]).toHaveLength(7);
+      expect(rows[1][rows[0].indexOf("CPM")]).toBe(example.rate);
+    }
     expect(rows[0]).toContain(example.label);
     expect(rows[1]).toContain(example.results.toLocaleString("en-US"));
     expect(rows[1]).toContain(example.rate);
   }, 30_000);
+});
+
+
+it("keeps distinct denominators and mixed objectives in the browser and deck", () => {
+  const header = ["Month", "Spend", "Reach", "Impressions", "CTR", "CPC", "IMPRESSIONS", "CPM"];
+  const row = ["April", "$10", "5", "100", "2%", "$5", "100", "$100"];
+  expect(redundantImpressionColumns(header, [row])).toEqual([3]);
+  expect(redundantImpressionColumns(header, [row, [...row.slice(0, 6), "50", "$200"]])).toEqual([]);
+  expect(redundantImpressionColumns([...header, "LEADS", "CPL"], [row])).toEqual([]);
+});
+
+it("shows Impressions and CPM once for wizard defaults and saved Results aliases", () => {
+  const initial = defaultMetaSelection("IMPRESSIONS", "CPM", ["Amount spent (INR)", "Impressions", "Clicks (all)", "Reach"]);
+  expect(initial.map(m => m.key)).toContain("cpm");
+  expect(initial.filter(m => /^impressions$/i.test(m.label))).toHaveLength(1);
+  const alias = { ...initial[0], key: "results", label: "IMPRESSIONS" };
+  expect(splitMetricsForSlides([...initial, alias], [], "IMPRESSIONS").flat()).toEqual(initial);
 });

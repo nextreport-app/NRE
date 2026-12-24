@@ -431,6 +431,15 @@ export function buildMetaSlots(baseline: MetaSlotBaseline, rawRows: RawMetricRow
       slot8 = pickSlot([COST_PER_LINK_CLICK], usedKeys(slot4, slot5, slot7), v);
       break;
 
+    // The third card already carries the objective count. Use a distinct
+    // supporting metric and keep the objective's verified cost per thousand.
+    case "IMPRESSIONS":
+      slot4 = slot("cpc_all", "CPC (ALL)", "currency", v("cpc_all"));
+      slot5 = slot("cpm", "CPM", "currency", baseline.cprValue);
+      slot7 = pickSlot([LINK_CLICKS], usedKeys(slot4, slot5), v);
+      slot8 = pickSlot([COST_PER_LINK_CLICK], usedKeys(slot4, slot5, slot7), v);
+      break;
+
     case "REACH":
     case "UNIQUE REACH":
       slot4 = slot("frequency", "FREQUENCY", "ratio", v("frequency"));

@@ -229,8 +229,12 @@ export function padSparseContinuationSlide(
 export function splitMetricsForSlides(
   selected: SelectedMetric[], _available: AvailableMetric[] = [], _resultLabel?: string, _costLabel?: string,
 ): SelectedMetric[][] {
-  void _available; void _resultLabel; void _costLabel;
-  const unique = selected.filter((metric, index) => selected.findIndex(other => other.key === metric.key) === index);
+  void _available; void _costLabel;
+  // Previously saved Impressions selections also used the generic Results card.
+  const hasImpressions = _resultLabel?.toUpperCase() === "IMPRESSIONS" && selected.some(m => m.key === "impressions");
+  const unique = selected.filter((metric, index) =>
+    !(hasImpressions && metric.key === "results" && /^impressions$/i.test(metric.label)) &&
+    selected.findIndex(other => other.key === metric.key) === index);
   if (unique.length > MAX_TOTAL_METRICS) throw new Error(`Choose up to ${MAX_TOTAL_METRICS} metrics per campaign.`);
   return [unique.slice(0, MAX_METRICS_PER_SLIDE), ...paginateExtraMetrics(unique.slice(MAX_METRICS_PER_SLIDE))];
 }
@@ -637,6 +641,12 @@ export function defaultMetaSelection(resultLabel: string, resultCostLabel: strin
       slot7 = byKey("META", "link_clicks")!;
       slot8 = costPerLinkClick;
       break;
+    case "IMPRESSIONS":
+      slot4 = byKey("META", "cpc_all")!;
+      slot5 = byKey("META", "cpm")!;
+      slot7 = byKey("META", "link_clicks")!;
+      slot8 = costPerLinkClick;
+      break;
     case "REACH":
     case "UNIQUE REACH":
       slot4 = byKey("META", "frequency")!;
@@ -892,6 +902,8 @@ export function buildMultiObjectiveSelection(objectivePairs: ObjectivePair[], he
 
     if (primaryLabel === "REACH ONLY") {
       [slot4, slot5] = addPair(buildPair("REACH"));
+    } else if (primaryLabel === "IMPRESSIONS") {
+      [slot4, slot5] = addPair({ resultMetric: byKey("META", "cpc_all")!, costMetric: byKey("META", "cpm")! });
     } else if (primaryLabel) {
       [slot4, slot5] = addPair(buildPair(primaryLabel));
     }

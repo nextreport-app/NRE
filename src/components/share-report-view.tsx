@@ -8,6 +8,7 @@ import { paginateDayBreakdownRows } from "@/lib/nre/day-breakdown-report-data";
 import { dailySummaryMetrics } from "@/lib/nre/daily-summary-metrics";
 import {
   buildCombinedTotalTableGrid,
+  redundantImpressionColumns,
   buildHistoricalComparisonTableGrid,
   shouldUseStackedCombinedTotalLayout,
 } from "@/lib/nre/report-data";
@@ -650,6 +651,7 @@ function CombinedTotalTable({ data, compact = false }: { data: ShareReportData; 
   if (bodyRows.length === 0) return null;
 
   const headerRow = grid[0];
+  const hidden = redundantImpressionColumns(headerRow, bodyRows.map(row => row.cells));
 
   return (
     <div className={compact ? "print-combined-table overflow-x-auto rounded-lg border border-navy-border" : "overflow-x-auto rounded-lg border border-navy-border"}>
@@ -662,7 +664,7 @@ function CombinedTotalTable({ data, compact = false }: { data: ShareReportData; 
       >
         <thead>
           <tr className="bg-navy-border">
-            {headerRow.map((h, i) => (
+            {headerRow.map((h, i) => hidden.includes(i) ? null : (
               <th
                 key={i}
                 className={
@@ -679,7 +681,7 @@ function CombinedTotalTable({ data, compact = false }: { data: ShareReportData; 
         <tbody>
           {bodyRows.map((row, ri) => (
             <tr key={ri} className={row.isPeriod ? "bg-navy-panel" : "bg-navy"}>
-              {row.cells.map((cell, ci) => (
+              {row.cells.map((cell, ci) => hidden.includes(ci) ? null : (
                 <td
                   key={ci}
                   className={

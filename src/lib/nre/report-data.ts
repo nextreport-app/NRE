@@ -838,6 +838,14 @@ export const COMBINED_TOTAL_STATIC_HEADERS = [
   "CPC (All)",
 ] as const;
 
+/** Keep the objective count next to CPM. Mixed objectives can have a
+ * narrower denominator than the account total, even if values happen to tie. */
+export function redundantImpressionColumns(header: string[], visibleRows: string[][]): number[] {
+  return header.length === 8 && /^impressions$/i.test(header[3]) &&
+    /^impressions$/i.test(header[6]) && visibleRows.length > 0 &&
+    visibleRows.every(row => row[3] === row[6]) ? [3] : [];
+}
+
 /** At 4+ distinct objectives the horizontal table shrinks past readability — use stacked rows instead. */
 export const COMBINED_TOTAL_STACKED_OBJECTIVE_THRESHOLD = 4;
 
@@ -1771,6 +1779,7 @@ export function buildReportData(input: BuildReportDataInput): ReportData {
       baselineValues.messaging_conversations_started = baseline.resultValue;
       baselineValues.cost_per_conversation = baseline.cprValue;
     }
+    if (campaignObjective?.resultLabel === "IMPRESSIONS") baselineValues.cpm = baseline.cprValue;
     if (campaignObjective?.resultLabel === "REACH") baselineValues.cost_per_1k_reached = baseline.cprValue;
     // Step 4 Section B — a user-edited campaign gets its own explicit metric
     // list as a HARD REPLACEMENT of the automatic per-objective narrowing
