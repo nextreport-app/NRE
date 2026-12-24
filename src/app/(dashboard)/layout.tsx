@@ -9,6 +9,7 @@ import { PerformanceCacheProvider } from "@/components/performance-cache-provide
 import { Nav } from "@/components/nav";
 import { TrialBanner } from "@/components/trial-banner";
 import { ToastProvider } from "@/components/toast";
+import { WorkspaceSessionBoundary } from "@/components/workspace-session-boundary";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getSubscriptionStatus } from "@/lib/subscription";
@@ -35,21 +36,20 @@ export default async function DashboardLayout({
     : null;
   const status = user ? getSubscriptionStatus(user) : null;
   return (
-    <ToastProvider>
-      <PerformanceCacheProvider
-        key={session.user.id}
-        viewerId={session.user.id}
-      >
-        <ConnectionWorkflow viewerId={session.user.id} />
-        <div className={`${APP_SHELL_CLASS} flex min-h-screen flex-1 flex-col`}>
-          <Nav admin={isVerifiedAdminAccount(user, session.user.email)} />
-          {user && !user.emailVerified && <EmailVerificationBanner />}
-          {status && <TrialBanner status={status} />}
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
-            {children}
-          </main>
-        </div>
-      </PerformanceCacheProvider>
-    </ToastProvider>
+    <WorkspaceSessionBoundary key={session.user.id} viewerId={session.user.id}>
+      <ToastProvider>
+        <PerformanceCacheProvider viewerId={session.user.id}>
+          <ConnectionWorkflow viewerId={session.user.id} />
+          <div className={`${APP_SHELL_CLASS} flex min-h-screen flex-1 flex-col`}>
+            <Nav admin={isVerifiedAdminAccount(user, session.user.email)} />
+            {user && !user.emailVerified && <EmailVerificationBanner />}
+            {status && <TrialBanner status={status} />}
+            <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+              {children}
+            </main>
+          </div>
+        </PerformanceCacheProvider>
+      </ToastProvider>
+    </WorkspaceSessionBoundary>
   );
 }
