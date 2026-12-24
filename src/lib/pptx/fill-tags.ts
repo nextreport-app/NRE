@@ -799,6 +799,16 @@ export function buildPausedSlideXml(
  * too in that case would leave zero data rows on the slide.
  */
 
+function addReachFootnote(xml: string, colorHex: string): string {
+  if (!xml.includes("CAMPAIGN REACH*") || !xml.includes("</p:spTree>")) return xml;
+  resetShapeIdCounter(3000);
+  return insertShapeBeforeSpTreeClose(xml, textBox({
+    x: 40, y: 495, w: 880, h: 30,
+    text: "* Reach can be estimated from daily data. Combined reach is unavailable when campaign audiences may overlap.",
+    sizePt: 11, colorHex, align: "l",
+  }));
+}
+
 /** Multi-Month Historical — one row per calendar month on the Combined Total template. */
 export function buildHistoricalTableSlideXml(
   template: TemplateSlide,
@@ -806,6 +816,8 @@ export function buildHistoricalTableSlideXml(
   headers: TableHeaderLabels,
   isLightTemplate = false,
   _platform: Platform = "META",
+  page = 1,
+  pageCount = 1,
 ): string {
   const grid = buildHistoricalComparisonTableGrid(rows, headers);
   const xml = fillCombinedTotalTable(template.xml, grid, {
@@ -817,8 +829,9 @@ export function buildHistoricalTableSlideXml(
     sizePt: REPORT_HEADER_SIZE_PT,
     color: reportHeaderColor(isLightTemplate),
   });
-  out = replaceLiteralText(out, "MONTHLY CAMPAIGN PERFORMANCE OVERVIEW", "MULTI-MONTH PERFORMANCE OVERVIEW");
-  return out;
+  const suffix = pageCount > 1 ? ` (${page}/${pageCount})` : "";
+  out = replaceLiteralText(out, "MONTHLY CAMPAIGN PERFORMANCE OVERVIEW", `MULTI-MONTH PERFORMANCE OVERVIEW${suffix}`);
+  return addReachFootnote(out, reportHeaderColor(isLightTemplate));
 }
 
 /** Day-by-Day — account totals per calendar day on the Combined Total template. */
@@ -941,7 +954,5 @@ export function buildTableSlideXml(
       }),
     );
   }
-  resetShapeIdCounter(3000);
-  if (out.includes("</p:spTree>")) out=insertShapeBeforeSpTreeClose(out,textBox({x:40,y:495,w:880,h:30,text:"* Reach can be estimated from daily data.",sizePt:11,colorHex:headerColor,align:"l"}));
-  return out;
+  return addReachFootnote(out, headerColor);
 }

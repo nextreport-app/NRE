@@ -174,7 +174,11 @@ describe("client-readable chart identity and metric contracts", () => {
     expect(fractional.resultBars.map(bar => bar.valueLabel)).toEqual(["2.5", "1.5"]);
     expect(fractional.summaryLine).toContain("$30.00");
     const reach = buildVisualChartSlideModel(chart([campaign("A", 20, 2000, "REACH", "COST PER 1K REACH"), campaign("B", 60, 3000, "REACH", "COST PER 1K REACH")]), "$");
-    expect(reach.summaryLine).toContain("$16.00");
+    expect(reach.summaryLine).toContain("Campaign audiences may overlap");
+    expect(reach.summaryLine).not.toContain("$16.00");
+    expect(reach.resultBars.map(bar => bar.costLine).sort()).toEqual(["$10.00 per 1K reached", "$20.00 per 1K reached"]);
+    const impressions = buildVisualChartSlideModel(chart([campaign("A", 20, 2000, "IMPRESSIONS", "CPM"), campaign("B", 60, 3000, "IMPRESSIONS", "CPM")]), "$");
+    expect(impressions.summaryLine).toContain("$16.00");
     const singleReach = buildVisualChartSlideModel(chart([campaign("Only reach", 20, 2000, "REACH", "COST PER 1K REACH")]), "$");
     expect(singleReach.summaryLine).toContain("$10.00");
   });

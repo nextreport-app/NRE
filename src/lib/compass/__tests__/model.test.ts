@@ -33,3 +33,19 @@ it("filters highlights and concerns without claiming that no warnings means heal
  const c=context();c.sources[0].metrics=[];
  expect(answerCompass(c,"attention").text).toContain("does not prove everything is healthy");
 });
+
+it.each([
+  [3, 3, "Unchanged from the previous period."],
+  [0, 0, "Unchanged from the previous period."],
+  [10001, 10000, "Less than 0.1% higher"],
+  [9999, 10000, "Less than 0.1% lower"],
+  [1, 0, "previous value was zero"],
+] as const)("describes %i versus %i without inventing a direction or precision", (current, previous, expected) => {
+  const sample = context();
+  sample.sources[0].metrics = [{ label: "Clicks", current, previous }];
+  const [finding] = compassFindings(sample);
+  expect(finding.evidence).toContain(expected);
+  expect(finding.evidence).not.toMatch(/\b0\.0% (higher|lower)/);
+  if (previous === 0) expect(finding.evidence).toContain("not defined");
+  expect(finding.tone).toBe("neutral");
+});

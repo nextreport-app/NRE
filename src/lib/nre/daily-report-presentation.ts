@@ -1,3 +1,4 @@
+import { hasMultipleCampaigns } from "./reach-aggregation";
 import { dailyPeriodReach } from "./daily-period-reach";
 import { fmtNumber } from "./format";
 import { buildHistoricalComparisonTableGrid } from "./report-data";
@@ -128,7 +129,8 @@ export function buildDailyPresentation(input: {
       summary.push({ key, label, value });
   };
   add("spend", "AD SPEND", input.summaryRow.spend);
-  const periodReach = dailyPeriodReach([...input.byDay.values()].flat());
+  const rows = [...input.byDay.values()].flat();
+  const periodReach = dailyPeriodReach(rows);
   if (!excluded.includes("reach") && periodReach === null) uniqueUnavailable = true;
   add("reach", periodReach === null ? "REACH" : "REACH (EST.)", periodReach === null ? "N/A" : fmtNumber(periodReach));
   add("impressions", "IMPRESSIONS", input.summaryRow.impressions);
@@ -152,7 +154,6 @@ export function buildDailyPresentation(input: {
       add(costKey, column.costLabel, column.cprValue);
     }
   }
-  const rows = [...input.byDay.values()].flat();
   const eligible = new Set(
     dailyOptionalMetrics(
       input.headers,
@@ -187,7 +188,9 @@ export function buildDailyPresentation(input: {
   }
   return {
     summaryPages: paginateExtraMetrics(summary),
-    note: uniqueUnavailable
+    note: uniqueUnavailable && hasMultipleCampaigns(rows)
+      ? "Combined reach is unavailable because campaign audiences can overlap."
+      : uniqueUnavailable
       ? "N/A indicates that a period total is unavailable."
       : "Figures cover the selected reporting period.",
   };

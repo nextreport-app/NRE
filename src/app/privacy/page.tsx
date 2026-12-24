@@ -26,7 +26,7 @@ export default async function PrivacyPage() {
       </Link>
 
       <h1 className="mt-6 text-3xl font-semibold text-white">Privacy Policy</h1>
-      <p className="mt-2 text-sm text-ink-muted">Effective date: December 3, 2026</p>
+      <p className="mt-2 text-sm text-ink-muted">Last updated December 24, 2026</p>
 
       <div className="mt-8 space-y-8 text-sm leading-relaxed text-ink-secondary">
         <p>
@@ -158,13 +158,15 @@ export default async function PrivacyPage() {
               generate. We do not modify your Analytics configuration.
             </li>
             <li>
-              <span className="text-white">Connect Google Search Console</span> — with your consent we request <span className="text-white">https://www.googleapis.com/auth/webmasters.readonly</span>, plus openid and email. We list sites your Google login can access and read search clicks, impressions, CTR, average position, queries, pages, country and device breakdowns for the site you select per client. We do not verify or modify sites, submit sitemaps, request indexing, or change search settings. This connection is separate from Google Analytics and Drive. Refresh tokens are encrypted at rest. Cached search rows, including queries and page URLs, are private to your account; they are replaced on refresh and removed when the site is unlinked or its connection is changed/disconnected, or the client/account is deleted. This integration does not publish search queries through public report links.
+              <span className="text-white">Connect Google Search Console</span> — with your consent we request <span className="text-white">https://www.googleapis.com/auth/webmasters.readonly</span>, plus openid and email. We list sites your Google login can access and read search clicks, impressions, CTR, average position, queries, pages, country and device breakdowns for the site you select per client. We do not verify or modify sites, submit sitemaps, request indexing, or change search settings. This connection is separate from Google Analytics and Drive. Refresh tokens are encrypted at rest.
+              The dashboard cache is private to your account. Unlinking a site, changing or disconnecting its connection, or deleting the client or account removes the corresponding cached rows.
+              Search queries are off by default in new reports. Selecting Top search queries includes those terms in the browser report and the PPTX. Older reports may already include queries. Changing the connection does not change previously generated reports.
             </li>
           </ul>
           <p className="mt-2">
             OAuth access and refresh tokens for Google Ads, Search Console and GA4 are stored in our database and
-            are used only to perform the actions above on your behalf until you disconnect in
-            Account settings or revoke access in your{" "}
+            are used only to perform the actions above on your behalf until you disconnect the integration
+            or revoke access in your{" "}
             <a
               href="https://myaccount.google.com/permissions"
               className="text-accent hover:underline"
@@ -190,6 +192,9 @@ export default async function PrivacyPage() {
             We disclose or transfer data only in these circumstances:
           </p>
           <ul className="mt-2 list-inside list-disc space-y-1.5">
+            <li>
+              <span className="text-white">Report links</span> — anyone with a published report link can view the report and download the PPTX without signing in. Review the selected sections, including page URLs and any search queries, before sharing. Recipients can forward the link or keep downloaded copies.
+            </li>
             <li>
               <span className="text-white">Service providers (processors)</span> — companies that
               host and operate NextReport on our behalf, including Hostinger (application hosting),
@@ -281,8 +286,10 @@ export default async function PrivacyPage() {
         <section>
           <h2 className="mb-2 text-lg font-medium text-white">8. Data retention and deletion</h2>
           <p>
-            We retain your account data and generated reports for as long as your
-            account is active. You may request deletion of your account and all
+            We retain account data while your account is active. Report storage defaults to 7 days.
+            Your plan determines which retention periods you can select in Account settings.
+            Saved delivery copies have their own retention window. Expiry does not remove copies
+            already downloaded or saved to Google Drive. You may request deletion of your account and all
             associated data at any time by emailing us at{" "}
             <a href="mailto:hello@nextreport.net" className="text-accent hover:underline">
               hello@nextreport.net
@@ -307,7 +314,7 @@ export default async function PrivacyPage() {
           <h2 className="mb-2 text-lg font-medium text-white">10. Changes to this policy</h2>
           <p>
             We may update this Privacy Policy from time to time. If we make material
-            changes, we will update the effective date above.
+            changes, we will update the date above.
           </p>
         </section>
 

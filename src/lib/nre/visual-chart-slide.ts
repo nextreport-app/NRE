@@ -58,7 +58,7 @@ export interface VisualResultBar {
   valueLabel?: string;
   /** Supporting spend and per-unit cost, distinct from the bar value/scale. */
   statLine: string;
-  resultsSharePct: number;
+  resultsSharePct: number | null;
   barPct: number;
 }
 
@@ -215,6 +215,11 @@ function clientCost(cpr: number, label: string, currency: string, hasResults: bo
   return `${fmtCurrency2dp(cpr, currency)} / ${unit}`;
 }
 
+function totalChartResults(rows: { resLabel: string; results: number }[]): number | null {
+  if (rows.length > 1 && rows.some(row => /^(UNIQUE )?REACH$/i.test(row.resLabel))) return null;
+  return rows.reduce((sum, row) => sum + row.results, 0);
+}
+
 function buildResultBars(
   rows: {
     name: string;
@@ -242,7 +247,7 @@ function buildResultBars(
 ): VisualResultBar[] {
   const defaultNameMax = options.campaignNameMax ?? CHART_CAMPAIGN_DISPLAY_MAX;
   const barScale = options.barScale ?? "spend";
-  const totalResults = rows.reduce((sum, row) => sum + row.results, 0);
+  const totalResults = totalChartResults(rows);
   const maxSpend = Math.max(1, ...rows.map((r) => r.spend));
   const maxResults = Math.max(1, ...rows.map((r) => r.results));
   return rows
@@ -256,7 +261,7 @@ function buildResultBars(
       const costLine = formatCostLine(row.cpr, row.cprLabel, currencySymbol, row.results > 0);
       const spendLabel = fmtCurrencyAdaptive(row.spend, currencySymbol);
       const compactCost = clientCost(row.cpr, row.cprLabel, currencySymbol, row.results > 0);
-      const resultsShareLabel = options.includeResultsShare
+      const resultsShareLabel = options.includeResultsShare && totalResults !== null
         ? formatResultsShareLabel(row.results, totalResults)
         : "";
       const barPct =
@@ -291,7 +296,7 @@ function buildResultBars(
           resultsShareLabel,
           includeSpend: options.includeSpend,
         }),
-        resultsSharePct: formatResultsSharePct(row.results, totalResults),
+        resultsSharePct: totalResults === null ? null : formatResultsSharePct(row.results, totalResults),
         barPct,
       };
     });
@@ -301,17 +306,19 @@ function buildSummarySingle(
   chart: ChartSlideData,
   currencySymbol: string,
   primaryLabel: string,
-  primaryResults: number,
-  primaryCpr: number,
+  rows: ChartCampaignData[],
   primaryCprLabel: string,
 ): string {
+  const primaryResults = totalChartResults(rows);
+  if (primaryResults === null) {
+    return `Total Spend: ${preciseChartMoney(chart.totalAllSpend, currencySymbol)} · Campaign audiences may overlap. Reach is shown per campaign.`;
+  }
   const parts = [
     `Total Spend: ${preciseChartMoney(chart.totalAllSpend, currencySymbol)}`,
     `Total ${toTitleCaseChartLabel(primaryLabel)}: ${primaryResults.toLocaleString("en-US")}`,
   ];
   if (primaryResults > 0) {
-    const cpr =
-      primaryCpr > 0 ? primaryCpr : objectiveRate(chart.totalAllSpend, primaryResults, primaryLabel) ?? 0;
+    const cpr = objectiveRate(chart.totalAllSpend, primaryResults, primaryLabel) ?? 0;
     if (cpr > 0) {
       parts.push(
         `${toTitleCaseChartLabel(primaryCprLabel)}: ${fmtCurrency2dp(cpr, currencySymbol)}`,
@@ -425,7 +432,6 @@ export function buildVisualChartSlideModel(chart: ChartSlideData, currencySymbol
       displayLabels: labels, showValues: true, compactStats: !mixedCampaignObjectives,
       campaignLabelWidthPt: nameLayout.labelWidthPt, campaignNameFontSizePt: nameLayout.nameSizePt,
     });
-    const primaryResults = ordered.reduce((sum, c) => sum + c.results, 0);
     return {
       title, isMultiObjective: mixedCampaignObjectives, useSplitPanel: true,
       panelHeading: rightHeading, panelSubheading, leftHeading: "Spend by Objective", rightHeading,
@@ -433,8 +439,7 @@ export function buildVisualChartSlideModel(chart: ChartSlideData, currencySymbol
       resultBars,
       summaryLine: mixedCampaignObjectives
         ? `Total Spend: ${preciseChartMoney(chart.totalAllSpend, currencySymbol)} · Results use each campaign's own goal; reach may be estimated`
-        : buildSummarySingle(chart, currencySymbol, primaryResLabel, primaryResults,
-          objectiveRate(chart.totalAllSpend, primaryResults, primaryResLabel) ?? 0, ordered[0]!.cprLabel),
+        : buildSummarySingle(chart, currencySymbol, primaryResLabel, ordered, ordered[0]!.cprLabel),
     };
   }
 
@@ -520,9 +525,6 @@ export function buildVisualChartSlideModel(chart: ChartSlideData, currencySymbol
     },
   );
 
-  const primaryResults = chart.campaigns.reduce((s, c) => s + c.results, 0);
-  const primaryCpr = objectiveRate(chart.totalAllSpend, primaryResults, primaryResLabel) ?? 0;
-
   return {
     title,
     isMultiObjective: false,
@@ -539,8 +541,7 @@ export function buildVisualChartSlideModel(chart: ChartSlideData, currencySymbol
       chart,
       currencySymbol,
       primaryResLabel,
-      primaryResults,
-      primaryCpr,
+      chart.campaigns,
       chart.campaigns[0]?.cprLabel ?? chart.snapshot.primaryCprLabel,
     ),
   };

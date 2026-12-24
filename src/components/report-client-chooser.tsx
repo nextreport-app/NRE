@@ -17,6 +17,8 @@ export function ReportClientChooser({
 }) {
   const [query, setQuery] = useState("");
   const [activeOnly, setActiveOnly] = useState(false);
+  const scheduledClients = clients.filter((c) => c.activeSchedules > 0).length;
+  const schedules = clients.reduce((n, c) => n + c.activeSchedules, 0);
   const shown = clients.filter(
     (c) =>
       c.accountName.toLowerCase().includes(query.trim().toLowerCase()) &&
@@ -36,15 +38,15 @@ export function ReportClientChooser({
         <div className="nre-schedule-summary">
           <span>
             <strong>
-              {clients.filter((c) => c.activeSchedules > 0).length}
+              {scheduledClients}
             </strong>{" "}
-            clients with active schedules
+            client{scheduledClients === 1 ? "" : "s"} with active schedules
           </span>
           <span>
             <strong>
-              {clients.reduce((n, c) => n + c.activeSchedules, 0)}
+              {schedules}
             </strong>{" "}
-            active schedules
+            active schedule{schedules === 1 ? "" : "s"}
           </span>
         </div>
       )}
@@ -70,7 +72,7 @@ export function ReportClientChooser({
         )}
       </div>
       <p className="mt-3 text-xs text-dash-ink-secondary">
-        {shown.length} of {clients.length} clients
+        {shown.length} of {clients.length} client{clients.length === 1 ? "" : "s"}
       </p>
       <ul className="mt-4 divide-y divide-dash-border">
         {shown.map((c) => (

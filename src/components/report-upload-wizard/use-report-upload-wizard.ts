@@ -1470,6 +1470,7 @@ export function useReportUploadWizard({
         campaignMetricOverrides: currentCampaignMetricOverridesPayload(), csvAlignResults,
       };
       metricsFetchedKeyRef.current = null;
+      metricsFetchInFlightRef.current = null;
       setMetricsFetchedForSelection(null);
     }
     setApiSyncStatus("idle");
@@ -1678,43 +1679,23 @@ export function useReportUploadWizard({
    * here, in a function invoked from a later user click, is always the
    * fully-committed value.
    */
-  async function fetchObjectivesAndMetrics(
-    selectionKey: string,
-    options?: {
-      selectedCampaignsOverride?: string[];
-      skipResetTouched?: boolean;
-      platformOverride?: "META" | "GOOGLE" | "TIKTOK";
-    },
-  ): Promise<{
-    ok: boolean;
-    perCampaignSelection?: Record<string, SelectedMetric[]>;
-    requiresConfirmation?: Map<string, boolean>;
-  }> {
-    if (!mtdFile && !uploadSessionId) return { ok: false };
+  async function fetchObjectivesAndMetrics(isCurrent: () => boolean) {
     setMetricsStatus("loading");
-    if (!options?.skipResetTouched) {
-      setTouchedObjectiveCampaigns(new Set());
-    }
+    setTouchedObjectiveCampaigns(new Set());
     setPerCampaignMinWarning(null);
-
-    const campaignsForRequest = options?.selectedCampaignsOverride ?? Array.from(selectedCampaigns);
-    const platformForRequest = options?.platformOverride ?? platform;
 
     const res = await fetchWizardUpload(`/api/clients/${clientId}/reports/metrics`, {
       method: "POST",
       body: buildUploadFormData(
         mtdFile,
-        { platform: platformForRequest, selectedCampaigns: campaignsForRequest, reportType },
+        { platform, selectedCampaigns: Array.from(selectedCampaigns), reportType },
         uploadSessionId,
       ),
     }).catch(() => null);
     const json = await res?.json().catch(() => null);
 
-    // Ignore stale responses when the user changed selection mid-fetch.
-    const requestKey = options?.selectedCampaignsOverride
-      ? [...options.selectedCampaignsOverride].sort().join("\0")
-      : selectedCampaignsKey();
-    if (requestKey !== selectionKey) return { ok: false };
+    // Selection keys can repeat after a re-upload or a quick A → B → A.
+    if (!isCurrent()) return { ok: false };
 
     if (json?.uploadSessionExpired) {
       handleUploadSessionExpired(json.error);
@@ -1723,12 +1704,7 @@ export function useReportUploadWizard({
     }
 
     if (!res?.ok || !json || json.error) {
-      // Objectives/Metrics are a nice-to-have preview, not a hard
-      // requirement — a failure here shouldn't strand the wizard. Fall
-      // through with an empty selection (the engine's automatic
-      // assignment) and an empty objective map (Confirm Objectives falls
-      // back to RESULTS for every campaign in that case) and let the user
-      // continue past Step 2 regardless.
+      // Keep the campaign choice, but never treat missing metrics as a valid selection.
       setMetricsStatus("error");
       setPerCampaignMetrics(new Map());
       setPerCampaignAvailablePool(new Map());
@@ -1767,11 +1743,7 @@ export function useReportUploadWizard({
     setCampaignRequiresConfirmation(requiresConfirmation);
     setCampaignCsvResultTypes(new Map(Object.entries(json.campaignCsvResultTypes || {})));
     setMetricsStatus("idle");
-    return {
-      ok: true,
-      perCampaignSelection: json.perCampaignSelection || {},
-      requiresConfirmation,
-    };
+    return { ok: true };
   }
 
   /** After a successful analyze, always continue to campaign selection. */
@@ -1810,14 +1782,19 @@ export function useReportUploadWizard({
       return metricsFetchInFlightRef.current.promise;
     }
 
-    const promise = fetchObjectivesAndMetrics(key)
-      .then(() => {
-        if (selectedCampaignsKey() !== key) return;
-        metricsFetchedKeyRef.current = key;
+    setMetricsFetchedForSelection(null);
+    const promise: Promise<void> = fetchObjectivesAndMetrics(
+      () => metricsFetchInFlightRef.current?.promise === promise,
+    )
+      .then(({ ok }) => {
+        if (metricsFetchInFlightRef.current?.promise !== promise) return;
+        // Record that the attempt finished to stop the prefetch effect. Only
+        // successful selections are cached, so an explicit retry always runs.
+        metricsFetchedKeyRef.current = ok ? key : null;
         setMetricsFetchedForSelection(key);
       })
       .finally(() => {
-        if (metricsFetchInFlightRef.current?.key === key) {
+        if (metricsFetchInFlightRef.current?.promise === promise) {
           metricsFetchInFlightRef.current = null;
         }
       });
@@ -1839,7 +1816,7 @@ export function useReportUploadWizard({
 
   // ── Step 2: Campaigns + Objectives -> Metric Cards ──────────────────────
   async function handleCampaignsContinue() {
-    if (campaignSpendLoading) return;
+    if (campaignSpendLoading || (!reportSelection && metricsStatus !== "idle")) return;
     void saveSelection({ campaigns, selectedCampaigns: Array.from(selectedCampaigns),
       ...(supportsAdSetSlides(reportType) && uploadSessionId ? { uploadSessionId, selectedAdSets: Array.from(selectedAdSets) } : {}),
     });
@@ -1847,7 +1824,7 @@ export function useReportUploadWizard({
     if(reportSelection){setStep(4);return;}
     await ensureObjectivesForSelection(selectionKey);
 
-    if (hasBlockingObjectives()) return;
+    if (metricsFetchedKeyRef.current !== selectionKey || hasBlockingObjectives()) return;
     setStep(3);
   }
 
@@ -1877,7 +1854,7 @@ export function useReportUploadWizard({
     if (target === 2) return true;
     if (!selectedCampaigns.size || campaignSpendLoading || metricsStatus === "loading" || hasBlockingObjectives()) return false;
     if (reportSelection) return true;
-    if (metricsFetchedForSelection !== selectedCampaignsKey()) return false;
+    if (metricsStatus === "error" || metricsFetchedForSelection !== selectedCampaignsKey()) return false;
     if (target === 3 || reportSelection || reportType === "COMPARISON" || reportType === "DAY_BREAKDOWN") return true;
     return campaigns.filter(name => selectedCampaigns.has(name)).every(name => {
       const count = perCampaignMetrics.get(normalizeCampaignName(name))?.length ?? 0;
@@ -2796,6 +2773,8 @@ export function useReportUploadWizard({
     setPerCampaignMetrics(new Map());
     setPerCampaignAvailablePool(new Map());
     setMetricsStatus("idle");
+    metricsFetchedKeyRef.current = null;
+    metricsFetchInFlightRef.current = null;
     setMetricsFetchedForSelection(null);
     setPerCampaignMinWarning(null);
     setCampaignRequiresConfirmation(new Map());

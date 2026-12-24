@@ -215,6 +215,17 @@ export async function POST(
       { error: "Choose valid dashboard dates and report sections." },
       { status: 400 },
     );
+  // Older tabs initially selected every available section, including queries.
+  if (
+    parsed.data.source === "search-console" &&
+    parsed.data.sections.includes("queries") &&
+    parsed.data.confirmQuerySharing !== true
+  ) {
+    return NextResponse.json(
+      { error: "Reload this page and select Top search queries to include them in the shared report and PPTX." },
+      { status: 400 },
+    );
+  }
   let reportId: string | undefined;
   try {
     const { id } = await params,

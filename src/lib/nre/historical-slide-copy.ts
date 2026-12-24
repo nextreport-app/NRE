@@ -35,6 +35,9 @@ export function buildHistoricalSlideCopy(slide: CampaignSlideData | AdSetSlideDa
   const insights = observations.join("\n");
 
   if (slide.kind === "campaign" && slide.isMonthTotal) {
+    if (!available(results)) {
+      return { summary: `Combined ad spend for ${monthLabel} was ${spend}. Campaign audiences can overlap, so combined reach is unavailable.`, insights };
+    }
     return {
       summary: `Combined across all campaigns, ${monthLabel} delivered ${spend} in ad spend and ${results} ${resultLabel}${cprPart}.`,
       insights,

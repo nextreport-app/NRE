@@ -1,4 +1,4 @@
-> Google and TikTok reporting are deferred for the Meta-only launch. Retained implementation/setup notes do not indicate public availability. Google sign-in and Drive export remain available.
+> Search Console and GA4 reports start from their dashboards. Google Ads and TikTok Ads remain deferred in the ad report wizard.
 
 # Google Search Console integration
 
@@ -6,7 +6,7 @@
 
 Performance → **SEO (Search Console)** lists clients, linked sites first. An unconfigured client opens **Client settings → Connections for this client → Google Search Console**. Users connect the Google login that can access the site, load their accessible sites, select the exact Domain (`sc-domain:example.com`) or URL-prefix property, and save it. Unchanged sites do not need re-saving. The same section contains View SEO performance. Starting with no clients uses `/clients/new?task=search-console`; after creation it returns directly to site setup, rather than the Meta report wizard. Inside a selected client, its name/site is fixed; All search properties returns to the portfolio. Meta Ads, GA4 and SEO tabs preserve the client.
 
-Account → Google Search Console manages the agency default. Each client can instead choose its own Google login. Connecting/replacing a client grant clears only that client's site/cache. Choosing Use agency login removes only its override and requires site selection again. Replacing/disconnecting the agency default clears inherited site assignments/cache and preserves client-specific grants. This never disconnects GA4, Google Ads or Drive. Local disconnection removes saved credentials; it does not revoke other integrations' Google grants.
+Manage the connection in the relevant client's settings. Connecting or replacing a client grant clears that client's site and cache. Choose **Disconnect login** to remove its separate login. Existing sites linked to an agency grant can continue working. Replacing or disconnecting that grant clears inherited site assignments and caches while preserving client-specific grants. Local disconnection leaves other integrations' Google grants alone.
 
 The dashboard contains current/previous clicks, impressions, average CTR and average position; daily charts; top 20 queries/pages; top 10 country codes; device breakdown. Data is for Google **Web Search**, not Discover, Google News or all search types. Tables are current-period top rows, not exhaustive exports. Google anonymizes some queries; query/page rows cannot be assumed to sum to headline totals. Search clicks differ from GA4 sessions, CTR is Google's rate and average position is not a single fixed ranking. Lower position is better. Zero-impression periods have unavailable CTR/position rather than invented zero rank. Successful empty responses are shown as empty, separately from request failures.
 
@@ -14,7 +14,7 @@ Default Last 30 days ends three Pacific calendar days before today to allow norm
 
 ## Deployment setup required before live acceptance
 
-1. Deploy migration `20261125170000_search_console` with the generated Prisma client. The normal production build runs `prisma migrate deploy`. This adds three User fields, Client.gscSiteUrl and a cascading SearchConsoleSnapshot table. No existing client assignments or grants are migrated or overwritten.
+1. Confirm migration `20261125170000_search_console` is applied. Hostinger checks migration status without applying migrations during deployment. Follow [the shipping guide](HOW_TO_SHIP_A_CHANGE.md) for a pending migration. The schema adds three User fields, Client.gscSiteUrl and a cascading SearchConsoleSnapshot table.
 2. In the Google Cloud project owning the chosen OAuth Web client, enable **Google Search Console API** (`searchconsole.googleapis.com`). Listing sites alone is not enough to validate reporting.
 3. Register the exact authorized redirect URI: `https://nextreport.net/api/gsc/callback` for production, and the appropriate HTTPS host for review/staging. No wildcard callbacks. Configure the authorized application domains and existing privacy policy URL.
 4. Set both `GSC_CLIENT_ID` and `GSC_CLIENT_SECRET` in the deployment environment. If both are absent, the code can reuse the complete GA4 OAuth client pair, then the complete Google Ads pair. It never mixes an ID from one pair with a secret from another. Reusing a client configuration does not reuse its GA4/Ads refresh token or change their requested scopes.
@@ -28,7 +28,9 @@ Google Cloud/consent configuration and live Google permissions cannot be complet
 
 Only authenticated owners can read clients, site options, saved snapshots or refresh data. Selecting a site verifies membership against Google's accessible site list (excluding unverified access). Background/async writes match the same owner, site and exact credential row/token; a concurrent connection/site replacement cannot publish results under the new assignment. Domain identifiers and URL prefixes are encoded on a fixed Google API host; user values never become fetch destinations.
 
-Only read-only Search Console scope is requested. This integration does not verify sites, submit sitemaps, change settings, request indexing, publish reports, send emails or share queries with an AI service. Search query/page caches stay private. Changing/unlinking a site or its applicable connection deletes those caches; client/account deletion cascades. Old snapshots are retained visibly on refresh failure and hidden after credential/site replacement.
+Only read-only Search Console scope is requested. This integration does not verify sites, submit sitemaps, change settings, request indexing or share queries with an AI service. Search query/page caches stay private. Changing or unlinking a site or its applicable connection deletes those caches. Client and account deletion cascade. Old snapshots are retained visibly on refresh failure and hidden after credential or site replacement.
+
+The dashboard report builder creates a separate, shareable snapshot. Anyone with the report link can view and download the selected data without signing in. The **Top search queries** checkbox starts unchecked. A new generation request that includes the query section must also confirm sharing, so owners with an older tab must reload and choose it deliberately. Existing reports and previously downloaded copies can still include queries. Reconnecting a source or refreshing the design leaves the stored report contents unchanged.
 
 Each client holds at most three cache slots (7, 30 and the latest custom window), bounded top rows and a five-minute refresh cooldown. A lease prevents concurrent refresh work; requests are batched at most three at once, with timeouts. GET reads cache only and never calls Google. Fresh snapshots are bound to their site's current grant. HTTP errors return safe diagnostics, including disabled API, expired authorization, access denied and quota, without exposing raw Google error bodies or credentials.
 

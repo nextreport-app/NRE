@@ -78,7 +78,7 @@ it.each([
 it("escapes account names and sends reminders only to the owner, with manage/generate links", () => {
   const email = buildReminderEmail(
     { id: "c", accountName: '<img src=x> "Account"' },
-    reminder as never,
+    { ...reminder, reportPlatform: "META", reportType: "MONTHLY" } as never,
     "owner@example.test",
     now,
   );
@@ -86,7 +86,19 @@ it("escapes account names and sends reminders only to the owner, with manage/gen
   expect(email.html).not.toContain("<img src=x>");
   expect(email.html).toContain("&lt;img src=x&gt;");
   expect(email.text).toContain("/reports?tab=todo&client=c");
-  expect(email.text).toContain("/clients/c/reports/new");
+  expect(email.text).toContain("/clients/c/reports/new?routine=1");
+  expect(email.html).toContain('href="https://nextreport.net/clients/c/reports/new?routine=1"');
+});
+it("keeps retired workflows on the client task instead of starting an unrelated report", () => {
+  const email = buildReminderEmail(
+    { id: "c", accountName: "Demo" },
+    { ...reminder, reportPlatform: "GA4", reportType: "WEBSITE" } as never,
+    "owner@example.test",
+    now,
+  );
+  expect(email.text).toContain("Review task: https://nextreport.net/reports?tab=todo&client=c");
+  expect(email.html).toContain('href="https://nextreport.net/reports?tab=todo&amp;client=c"');
+  expect(email.html).not.toContain("/reports/new");
 });
 
 it("does not cancel the current scoped reminder because an unrelated report was sent",async()=>{

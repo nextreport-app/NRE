@@ -103,7 +103,7 @@ function Pagination({
         </PageButton>
       </div>
       <p className="text-[14px] text-dash-ink-secondary">
-        Showing {rangeStart}–{rangeEnd} of {totalCount} clients
+        Showing {rangeStart}–{rangeEnd} of {totalCount} client{totalCount === 1 ? "" : "s"}
       </p>
     </nav>
   );

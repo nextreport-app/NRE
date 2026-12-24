@@ -15,6 +15,18 @@ export type Finding = { id: string; sourceId: Source["id"]; title: string; evide
 export type CompassAnswer = { topic: CompassTopic; method: "guided" | "AI-assisted"; text: string; findings: Finding[]; nextSteps: string[]; limitations: string[]; context: CompassContext };
 const valid = (v: number | null) => v !== null && Number.isFinite(v) && v >= 0;
 const number = (v: number, unit: Metric["unit"], currency: string) => new Intl.NumberFormat("en", { maximumFractionDigits: 2, ...(unit === "money" ? { style: "currency", currency } : {}) }).format(v);
+function describeMovement(current: number, previous: number, change: number | null): string {
+  if (previous === 0) {
+    const unchanged = current === 0 ? "Unchanged from the previous period. " : "";
+    return unchanged + "A percentage change is not defined because the previous value was zero.";
+  }
+  if (current === previous) return "Unchanged from the previous period.";
+  if (change === null) return "Percentage change cannot be calculated reliably for these values.";
+  const rounded = Math.abs(change).toFixed(1);
+  const magnitude = rounded === "0.0" ? "Less than 0.1%" : `${rounded}%`;
+  return `${magnitude} ${current < previous ? "lower" : "higher"} than the previous period.`;
+}
+
 /** Interpretation stays tied to the source; higher activity is not proof of better business outcomes. */
 function meaning(source: Source, metric: Metric, lowVolume: boolean) {
   if (source.id === "crm") return metric.unit === "money"
@@ -43,7 +55,7 @@ export function compassFindings(context: CompassContext): Finding[] {
     const change = ratio !== null && Number.isFinite(ratio) ? ratio : null;
     const lowVolume = metric.unit !== "money" && Math.min(current, previous) < 20;
     const tone = metric.outcome && current === 0 && previous >= 20 ? "attention" : metric.unit === "money" || lowVolume || change === null || Math.abs(change) < 10 ? "neutral" : change > 0 ? "positive" : "attention";
-    const movement = change === null ? previous === 0 ? "A percentage change is not defined because the previous value was zero." : "Percentage change cannot be calculated reliably for these values." : `${Math.abs(change).toFixed(1)}% ${change < 0 ? "lower" : "higher"} than the previous period.`;
+    const movement = describeMovement(current, previous, change);
     const action = source.id === "meta" ? metric.unit === "money" ? "Review spending alongside the same campaign outcome; spending alone does not establish value." : "Review the contributing campaigns and verify outcome quality before changing budget."
       : source.id === "ga4" ? "Review landing pages and key-event definitions before treating website activity as enquiries or sales."
       : "Inspect search queries and landing pages to understand which searches changed.";

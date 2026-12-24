@@ -3,6 +3,7 @@ const m = vi.hoisted(() => ({ send: vi.fn() }));
 vi.mock("../email", () => ({ FROM_ADDRESS: "NextReport <hello@nextreport.net>", getResendClient: () => ({ emails: { send: m.send } }) }));
 import { notifyBillingNewSubscription } from "../inbound-notifications";
 import { notifyAdminNewSignup } from "../admin-signup-notification";
+import { sendPasswordResetEmail } from "../password-reset-email";
 afterEach(() => { vi.clearAllMocks(); vi.unstubAllEnvs(); });
 it.each(["signup", "billing"])("keeps account names as plain text in the %s notification", async kind => {
   vi.stubEnv("RESEND_API_KEY", "audit-mocked-mail"); m.send.mockResolvedValue({ data: { id: "audit" }, error: null });
@@ -14,4 +15,17 @@ it.each(["signup", "billing"])("keeps account names as plain text in the %s noti
   expect(payload.html).toContain("&lt;a href=&quot;https://example.test&quot;&gt;Audit &amp; team&lt;/a&gt;");
   expect(payload.html).not.toContain('<a href="https://example.test">');
   expect(payload.text).toContain(name); expect(payload.replyTo).toBe(email);
+});
+it("renders the reset greeting and link safely while preserving the plain-text message", async () => {
+  vi.stubEnv("RESEND_API_KEY", "audit-mocked-mail");
+  m.send.mockResolvedValue({ data: { id: "audit" }, error: null });
+  const name = "Morgan <North> & Partners";
+  const resetUrl = "https://example.test/reset-password?token=test&source=email";
+  await sendPasswordResetEmail({ to: "audit@example.test", name, resetUrl, expiresMinutes: 60 });
+  expect(m.send).toHaveBeenCalledTimes(1);
+  const payload = m.send.mock.calls[0][0];
+  expect(payload.html).toContain("Hi Morgan &lt;North&gt; &amp; Partners,");
+  expect(payload.html).toContain('href="https://example.test/reset-password?token=test&amp;source=email"');
+  expect(payload.text).toContain(name);
+  expect(payload.text).toContain(resetUrl);
 });

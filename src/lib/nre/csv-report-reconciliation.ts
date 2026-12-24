@@ -1144,6 +1144,29 @@ export function reconcileComparisonReportWithCsv(input: ReconcileComparisonRepor
     input.campaignObjectives,
   );
 
+  // The CSV has no deduplicated cross-campaign audience. Verify spend
+  // and explicitly reject invented combined reach, result or cost totals.
+  if (input.report.campaigns.length > 1 && input.report.campaigns.some(c => /^(UNIQUE )?REACH$/i.test(c.objective))) {
+    for (const [scope, rows, totals] of [
+      [input.report.periodALabel, rowsA, input.report.totals.metricsA],
+      [input.report.periodBLabel, rowsB, input.report.totals.metricsB],
+    ] as const) {
+      const spend = sumSpend(rows);
+      checks.push({
+        metric: "Amount spent", scope, reportDisplay: totals.spend.formatted, csvDisplay: fmtCurrency(spend, input.currencySymbol),
+        status: closeEnough(totals.spend.value, spend, SPEND_AMOUNT_TOLERANCE) ? "ok" : "mismatch",
+      });
+      for (const key of ["reach", "results", "cpr"] as const) {
+        checks.push({
+          metric: key, scope, reportDisplay: totals[key].formatted, csvDisplay: "N/A",
+          status: totals[key].value === null && totals[key].formatted === "N/A" ? "ok" : "mismatch",
+          note: "Campaign audiences may overlap. No combined unique audience or cost is available.",
+        });
+      }
+    }
+    return finalizeVerificationResult({ checks, primaryResultLabel: "Reach", canAlignRef, countingMode });
+  }
+
   const csvA = sumComparisonPeriodFromRawRows(rowsA, objectiveMap, countingMode);
   const csvB = sumComparisonPeriodFromRawRows(rowsB, objectiveMap, countingMode);
   const csvStdA = sumComparisonPeriodFromRawRows(rowsA, objectiveMap, "standard");
@@ -1172,6 +1195,10 @@ export function reconcileComparisonReportWithCsv(input: ReconcileComparisonRepor
   ];
 
   for (const period of periodScopes) {
+    if (period.report.results.value === null || period.report.cpr.value === null) {
+      checks.push({ metric: resultMetric, scope: period.scope, status: "mismatch", reportDisplay: "N/A", csvDisplay: String(period.csv.results) });
+      continue;
+    }
     checks.push(
       ...scopedChecks({
         scope: period.scope,

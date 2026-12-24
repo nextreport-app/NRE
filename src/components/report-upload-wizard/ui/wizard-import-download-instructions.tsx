@@ -130,7 +130,7 @@ export function WizardImportDownloadInstructions({
   return (
     <section className="text-sm leading-relaxed text-dash-ink-secondary" aria-labelledby="wizard-download-instructions-heading">
       <div className="rounded-lg border border-[#63b3ed]/30 nre-wizard-panel px-4 py-3">
-        <div className="flex items-center gap-2">
+        <div className="relative flex items-center gap-2">
         {!reportSelection && platform === "META" ? <WizardMetaCsvImportTooltip monthly={["MONTHLY", "HISTORICAL"].includes(reportType)} /> : null}
         <button
           type="button"

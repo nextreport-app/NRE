@@ -49,15 +49,37 @@ export async function createReportWithinCapacity(userId: string, args: { data: P
   });
 }
 
+/** Inline website reports have no payload to redispatch after a process restart. */
+export function abandonedWebsiteFilter(before: Date): Prisma.ReportWhereInput {
+  return {
+    status: "GENERATING",
+    reportType: "WEBSITE",
+    jobPayload: null,
+    completedAt: null,
+    filePath: null,
+    summaryJson: null,
+    createdAt: { lt: before },
+    processingStartedAt: { lt: before },
+    updatedAt: { lt: before },
+  };
+}
+
 /** Failure refunds a reserved trial credit exactly once, even when retry paths race. */
-export async function failReportGeneration(reportId: string, message: string) {
+export async function failReportGeneration(reportId: string, message: string, abandonedWebsiteBefore?: Date) {
   return prisma.$transaction(async tx => {
     const report = await tx.report.findUnique({ where: { id: reportId }, include: { client: { select: { userId: true } } } });
     if (!report || report.status === "COMPLETE" || (report.status === "FAILED" && !report.trialCreditReserved)) return;
     // Finalize and consume the refund marker in the same conditional write. A
     // completion committed after the initial read must never be overwritten.
     const failed = await tx.report.updateMany({
-      where: { id: reportId, trialCreditReserved: report.trialCreditReserved, status: { not: "COMPLETE" } },
+      where: {
+        id: reportId,
+        trialCreditReserved: report.trialCreditReserved,
+        // Recheck the lease, activity and outputs at write time as well as during discovery.
+        ...(abandonedWebsiteBefore
+          ? abandonedWebsiteFilter(abandonedWebsiteBefore)
+          : { status: { not: "COMPLETE" as const } }),
+      },
       data: { status: "FAILED", trialCreditReserved: false, errorMessage: message, jobPayload: null },
     });
     if (!failed.count) return;

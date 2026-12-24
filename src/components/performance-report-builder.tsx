@@ -21,6 +21,7 @@ import { safePerformanceHref } from "@/lib/performance-navigation";
 import { useEffect, useState } from "react";
 import { PerformanceReportView } from "./performance-report-view";
 import {
+  defaultPerformanceSections,
   reportRange,
   type PerformanceReport,
   type PerformanceReportRequest,
@@ -63,10 +64,7 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
         const v = await r.json();
         if (!r.ok) throw Error(v.error ?? "Report could not load.");
         setData(v.data);
-        setChosen([
-          ...v.data.sections.map((s: { key: string }) => s.key),
-          ...(v.data.trend ? ["trend"] : []),
-        ]);
+        setChosen(v.result ? [] : defaultPerformanceSections(v.data));
         setResult(v.result ?? null);
         setFolder(
           v.folderId
@@ -125,6 +123,7 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
         end: data.current.endIso,
         checkedAt: data.checkedAt,
         sections: chosen as PerformanceReportRequest["sections"],
+        confirmQuerySharing: chosen.includes("queries"),
       };
       const r = await fetch(endpoint, {
           method: "POST",
@@ -339,7 +338,9 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
                       Share browser report
                     </h3>
                     <p className="text-sm text-dash-ink-secondary">
-                      Anyone with this link can view the report.
+                      Anyone with this link can view and download the report.
+                      {data.sections.some((s) => s.key === "queries") &&
+                        " This report includes search queries."}
                     </p>
                     <div className="flex flex-wrap gap-2">
                       <div className="flex min-w-0 flex-1 items-center rounded-lg border border-dash-border bg-dash-card px-3 py-3 font-mono text-xs text-dash-accent">
@@ -493,6 +494,7 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
                     <input
                       type="checkbox"
                       disabled={busy}
+                      aria-describedby={s.key === "queries" ? "query-sharing-notice" : undefined}
                       checked={chosen.includes(s.key)}
                       onChange={(e) =>
                         setChosen(
@@ -506,6 +508,14 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
                   </label>
                 ))}
               </div>
+              <p className="mt-4 text-sm text-dash-ink-secondary">
+                Anyone with the report link can view the selected sections and download the PPTX.
+                {data.sections.some((s) => s.key === "queries") && (
+                  <span id="query-sharing-notice">
+                    {" "}Select Top search queries only if you want to include the search terms in both copies.
+                  </span>
+                )}
+              </p>
               <button
                 className="nre-report-action-primary mt-5"
                 disabled={busy || !chosen.length}

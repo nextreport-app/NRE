@@ -5,13 +5,19 @@ import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "../prisma";
 import { createReportWithinCapacity, failReportGeneration } from "../report-capacity";
 import { completeReportGeneration } from "../report-generation-events";
+import { retryStuckReportGenerations } from "../nre/retry-stuck-report-generations";
+import { dispatchReportGenerationJob } from "../nre/dispatch-report-generation-job";
+vi.mock("../nre/dispatch-report-generation-job", () => ({ dispatchReportGenerationJob: vi.fn() }));
 const url = process.env.LAUNCH_TEST_DATABASE_URL;
 const owners: string[] = [];
-async function report() {
+async function report(website = false) {
   const id = `terminal_${randomUUID()}`; owners.push(id);
   await prisma.user.create({ data: { id, email: `${id}@example.test`, emailVerified: new Date() } });
   const client = await prisma.client.create({ data: { userId: id, accountName: "Synthetic generation race" } });
-  const created = await createReportWithinCapacity(id, { data: { clientId: client.id, status: "GENERATING" } });
+  const created = await createReportWithinCapacity(id, { data: {
+    clientId: client.id, status: "GENERATING",
+    ...(website ? { reportType: "WEBSITE" as const, platform: "GA4" as const } : {}),
+  } });
   return { userId: id, id: created.id };
 }
 describe.skipIf(!url)("terminal generation outcomes on real PostgreSQL", () => {
@@ -49,5 +55,37 @@ describe.skipIf(!url)("terminal generation outcomes on real PostgreSQL", () => {
     expect((await prisma.report.findUniqueOrThrow({ where: { id: current.id } })).errorMessage).toBe("Synthetic final failure");
     expect((await prisma.user.findUniqueOrThrow({ where: { id: current.userId } })).trialReportsUsed).toBe(0);
     expect(await prisma.reportGenerationEvent.count({ where: { reportId: current.id, outcome: "COMPLETE" } })).toBe(0);
+  });
+  it("refunds an interrupted inline website report once and leaves recent, active and finished reports intact", async () => {
+    const interrupted = await report(true);
+    const old = new Date(Date.now() - 2 * 3600000);
+    const age = async (id: string, started = old) => prisma.report.update({
+      where: { id }, data: { createdAt: old, updatedAt: old, processingStartedAt: started },
+    });
+    await age(interrupted.id);
+    const active = await report(true);
+    await age(active.id, new Date());
+    const fresh = await report(true);
+    const done = await report(true);
+    await completeReportGeneration({ where: { id: done.id }, data: {} });
+    await age(done.id);
+    const statuses = async (id: string) => prisma.report.findUniqueOrThrow({
+      where: { id }, select: { status: true, trialCreditReserved: true },
+    });
+    const usage = async (id: string) => (await prisma.user.findUniqueOrThrow({ where: { id } })).trialReportsUsed;
+    expect(await usage(interrupted.userId)).toBe(1);
+    await Promise.all([retryStuckReportGenerations(), retryStuckReportGenerations()]);
+    // A cleanup process that read the row before a lease renewal must recheck it.
+    await failReportGeneration(active.id, "Stale cleanup candidate", new Date(Date.now() - 3600000));
+    expect(await statuses(interrupted.id)).toEqual({ status: "FAILED", trialCreditReserved: false });
+    expect(await usage(interrupted.userId)).toBe(0);
+    expect(await prisma.reportGenerationEvent.count({ where: { reportId: interrupted.id, outcome: "FAILED" } })).toBe(1);
+    expect((await statuses(done.id)).status).toBe("COMPLETE");
+    expect(await usage(done.userId)).toBe(1);
+    for (const current of [active, fresh]) {
+      expect(await statuses(current.id)).toEqual({ status: "GENERATING", trialCreditReserved: true });
+      expect(await usage(current.userId)).toBe(1);
+    }
+    expect(dispatchReportGenerationJob).not.toHaveBeenCalled();
   });
 });

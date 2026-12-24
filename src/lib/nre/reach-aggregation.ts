@@ -129,21 +129,21 @@ export function aggregateReach(rows: MetricRow[], opts?: ReachAggregationOptions
   return estimatePeriodReach(rows, opts);
 }
 
-/** Account- or table-wide reach — sum per-campaign estimates (never sum ad sets raw). */
-export function aggregateReachAcrossCampaigns(rows: MetricRow[], opts?: ReachAggregationOptions): number {
-  if (!rows.length) return 0;
-  const campaigns = new Set(rows.map((r) => String(r.campaign_name || "").trim()).filter(Boolean));
-  if (campaigns.size === 0) return aggregateReach(rows, opts);
+/** Different campaigns can reach the same people. Neither per-campaign API
+ * counts nor estimates establish a deduplicated audience across campaigns. */
+export function hasMultipleCampaigns(rows: readonly MetricRow[]): boolean {
+  if (rows.length < 2) return false;
+  const name = (row: MetricRow) => String(row.campaign_name ?? row._raw?.["Campaign name"] ?? "").trim().toLowerCase();
+  const first = name(rows[0]);
+  return rows.some(row => name(row) !== first);
+}
 
-  let total = 0;
-  for (const campaign of campaigns) {
-    const campRows = rows.filter((r) => String(r.campaign_name || "").trim() === campaign);
-    total += aggregateReach(campRows, {
-      ...opts,
-      scope: opts?.scope ?? "campaign",
-    });
+export function aggregateReachAcrossCampaigns(rows: MetricRow[], opts?: ReachAggregationOptions): number | null {
+  if (hasMultipleCampaigns(rows)) {
+    // The legacy Google engine uses this field for additive clicks.
+    if (!observedSourceRows(rows).every(row => row._sourcePlatform === "GOOGLE")) return null;
   }
-  return total;
+  return aggregateReach(rows, opts);
 }
 
 /** Normalize keys on a flat campaign → reach map from the client. */

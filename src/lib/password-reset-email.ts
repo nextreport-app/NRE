@@ -1,4 +1,5 @@
 import { FROM_ADDRESS, getResendClient } from "@/lib/email";
+import { escapeHtml } from "./html";
 
 export async function sendPasswordResetEmail(input: {
   to: string;
@@ -26,9 +27,9 @@ export async function sendPasswordResetEmail(input: {
     "— NextReport",
   ].join("\n");
 
-  const html = `<p>${greeting}</p>
+  const html = `<p>${escapeHtml(greeting)}</p>
 <p>We received a request to reset the password for your <strong>NextReport</strong> account.</p>
-<p><a href="${input.resetUrl}">Reset your password</a> <span style="color:#64748b;">(expires in ${input.expiresMinutes} minutes)</span></p>
+<p><a href="${escapeHtml(input.resetUrl)}">Reset your password</a> <span style="color:#64748b;">(expires in ${input.expiresMinutes} minutes)</span></p>
 <p style="color:#64748b;font-size:13px;">If you did not request this, ignore this email — your password will not change.</p>`;
 
   const { error } = await getResendClient().emails.send({

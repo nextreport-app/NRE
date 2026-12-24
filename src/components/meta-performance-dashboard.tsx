@@ -149,7 +149,7 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
             shown as —.
           </p>
         )}
-        {!campaigns.length && <p className="mt-4 text-sm text-dash-ink-secondary">No campaigns had spend in the selected period.</p>}
+        {!campaigns.length && <p className="mt-4 text-sm text-dash-ink-secondary">No campaigns had spend in the selected period. Change the Meta Ads date range above to compare another period.</p>}
         {campaigns.map((campaign, index) => {
           const state = comparisonCampaignState(campaign);
           const cards = campaignHighlightMetrics(campaign).filter(m=>includeMetric(m,metricKeys));
@@ -194,7 +194,7 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
           );
         })}
       </section>
-      <MetaPerformanceInsights onRefreshComparison={onRefreshComparison} clientId={c.id} currency={c.currency} timezone={c.timezone} checkedAt={sourceCheckedAt} campaignIds={scope==="Account totals"?null:sourceFacts.campaigns.map(row=>row.id!).filter(Boolean)} metricKeys={metricKeys} sourceCurrent={c.performanceFresh&&sourceCheckedAt===c.performance?.checkedAt} period={facts.periodA} kinds={["trends","placements","creatives"]} campaigns={campaigns.flatMap(row=>row.id&&/^\d+$/.test(row.id)?[{id:row.id,name:row.name}]:[])}/>
+      {campaigns.length > 0 && <MetaPerformanceInsights onRefreshComparison={onRefreshComparison} clientId={c.id} currency={c.currency} timezone={c.timezone} checkedAt={sourceCheckedAt} campaignIds={scope==="Account totals"?null:sourceFacts.campaigns.map(row=>row.id!).filter(Boolean)} metricKeys={metricKeys} sourceCurrent={c.performanceFresh&&sourceCheckedAt===c.performance?.checkedAt} period={facts.periodA} kinds={["trends","placements","creatives"]} campaigns={campaigns.flatMap(row=>row.id&&/^\d+$/.test(row.id)?[{id:row.id,name:row.name}]:[])}/>}
     </div>
   );
 }

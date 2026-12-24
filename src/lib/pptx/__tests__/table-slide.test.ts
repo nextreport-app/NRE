@@ -74,6 +74,15 @@ describe("fillCombinedTotalTable", () => {
     expect(() => fillCombinedTotalTable(xml, grid3x10(() => "x").slice(0, 1))).toThrow(/header row plus one or more data rows/);
   });
 
+  it("removes the unused template row on the last page with one observation", () => {
+    const xml = buildFixtureTable().replace("R2C0", "{{MTD_MONTH}}");
+    const grid = grid3x10((r, c) => `V${r}-${c}`).slice(0, 2);
+    const out = fillCombinedTotalTable(xml, grid);
+    expect(out.match(/<a:tr\b/g)).toHaveLength(2);
+    expect(out).not.toMatch(/\{\{|R2C\d+/);
+    expect(out).toContain("<a:t>V1-9</a:t>");
+  });
+
   it("grows the template table when the grid has more rows than the template", () => {
     const xml = buildFixtureTable(2, NATIVE_COLS);
     const header = [...COMBINED_TOTAL_STATIC_HEADERS, "WEBSITE LEADS", "COST PER WEBSITE LEAD"];

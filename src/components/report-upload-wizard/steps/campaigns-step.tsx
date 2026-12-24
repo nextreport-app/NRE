@@ -139,6 +139,7 @@ export function WizardCampaignsStep() {
 
   const showAdSetOptions = !w.reportSelection && supportsAdSetSlides(w.reportType);
 
+  const objectivesFailed = !w.reportSelection && objectivesReady && metricsStatus === "error";
   const objectivesLoading = selectedCampaigns.size > 0 && (metricsStatus === "loading" || !objectivesReady);
 
   const blockingCount = campaigns.filter((name) => {
@@ -339,7 +340,15 @@ export function WizardCampaignsStep() {
             </div>
           ) : null}
 
-          {objectivesLoading ? (
+          {objectivesFailed ? (
+            <div role="alert" className="rounded-lg border border-dash-border p-3 text-sm text-dash-ink">
+              <p>Campaign objectives and metrics could not load. Your campaign selection is saved on this screen.</p>
+              <button type="button" className="mt-2 min-h-11 font-semibold text-dash-accent underline"
+                onClick={() => void ensureObjectives(selectionKey)}>
+                Retry loading metrics
+              </button>
+            </div>
+          ) : objectivesLoading ? (
             <p className="text-[14px] text-dash-ink-secondary">Loading objectives…</p>
           ) : (
             <ul className="divide-y divide-dash-border overflow-hidden rounded-lg border border-dash-border">
@@ -434,7 +443,7 @@ export function WizardCampaignsStep() {
         </button>
         <button
           onClick={() => void handleCampaignsContinue()}
-          disabled={selectedCampaigns.size === 0 || objectivesLoading || campaignSpendLoading || (!w.reportSelection && hasBlockingObjectives())}
+          disabled={selectedCampaigns.size === 0 || objectivesFailed || objectivesLoading || campaignSpendLoading || (!w.reportSelection && hasBlockingObjectives())}
           className="rounded-md bg-dash-accent px-4 py-2 text-[14px] font-medium text-dash-ink hover:bg-dash-accent-hover disabled:opacity-50"
         >
           {objectivesLoading ? copy.loading : (w.reportSelection ? "Continue to review" : copy.continueToMetrics)}
@@ -449,7 +458,7 @@ export function WizardCampaignsStep() {
         backLabel={copy.back}
         primaryLabel={objectivesLoading ? copy.loading : (w.reportSelection ? "Continue to review" : copy.continueToMetrics)}
         onPrimary={() => void handleCampaignsContinue()}
-        primaryDisabled={selectedCampaigns.size === 0 || objectivesLoading || campaignSpendLoading || (!w.reportSelection && hasBlockingObjectives())}
+        primaryDisabled={selectedCampaigns.size === 0 || objectivesFailed || objectivesLoading || campaignSpendLoading || (!w.reportSelection && hasBlockingObjectives())}
         primaryLoading={objectivesLoading}
       />
     </div>

@@ -12,7 +12,7 @@ All amounts below are checkout totals. Match invoicing/tax configuration to thes
 
 Internal IDs for the original tiers stay unchanged. User.planId is a text field, so no database migration is required. Client limits are enforced on the server, including duplicate-client creation. Agency Plus has the same paid reporting safeguards as the other tiers and the Agency tier's retention options (up to 90 days).
 
-The $20 cap refers to monthly USD pricing. INR is regional pricing, not a live exchange-rate conversion. India defaults to INR; other countries default to USD; explicit visitor choices persist. Report currencies remain independent of subscription currencies.
+The $20 cap refers to monthly USD pricing. INR is regional pricing, not a live exchange-rate conversion. Pricing and new checkouts use INR for India and USD for every other or unknown location. The current request country takes precedence over old browser preferences. If the country changes during checkout, reload Pricing. Recorded payments retain their original currency. Report currencies remain independent of subscription currencies.
 
 ## 1. Create twelve new Razorpay plans
 
@@ -20,7 +20,7 @@ In Razorpay Dashboard → Subscriptions → Plans, create **new** plans using th
 
 Use period **Monthly, interval 1** for MONTHLY rows and **Yearly, interval 1** for ANNUAL rows. Annual is one full-year charge, not a monthly instalment. The dashboard normally asks for major-unit amounts (₹399 / $5); the API uses the minor units shown separately.
 
-| Vercel environment variable | Currency | Dashboard amount | API minor units |
+| Hostinger environment variable | Currency | Dashboard amount | API minor units |
 |---|---|---:|---:|
 | `RAZORPAY_PLAN_STARTER_INR_MONTHLY` | INR | 399 | 39900 |
 | `RAZORPAY_PLAN_STARTER_INR_ANNUAL` | INR | 3990 | 399000 |
@@ -37,15 +37,15 @@ Use period **Monthly, interval 1** for MONTHLY rows and **Yearly, interval 1** f
 
 Confirm USD recurring subscriptions and international payments are enabled for your Razorpay account. Code cannot enable account-specific payment capabilities. If Razorpay does not support USD subscriptions for your account, ask Razorpay to enable them; do not put an INR plan ID into a USD setting. The existing one-time Orders checkout can be used for an unconfigured option if the account supports that currency, and explicitly does not auto-renew.
 
-## 2. Update Vercel and deploy together
+## 2. Coordinate Hostinger configuration with the approved release
 
-1. Test the PR preview with Razorpay **Test Mode** keys and Test Mode plan IDs. Keep test settings scoped to Preview (and Development if needed).
-2. For production, create the same twelve plans in Razorpay **Live Mode**. Copy their `plan_…` IDs into the twelve variables above in Vercel → Project → Settings → Environment Variables → **Production**. Replace the eight original variables and add the four AGENCY_PLUS variables. Match every row by currency, period and amount; trim whitespace.
-3. Keep `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `NEXT_PUBLIC_RAZORPAY_KEY_ID` and `RAZORPAY_WEBHOOK_SECRET` unchanged if the existing Live Mode setup is correct. Never put test plans beside live keys or vice versa. No new credentials are required by this PR.
-4. Coordinate the environment update with merging/deploying the pricing PR. Saved Vercel environment changes apply to a **new deployment**; they do not update an already running deployment. Do not redeploy old code with the new IDs or promote new code with old IDs, because prices will fail the provider validation.
-5. After approval, merge/deploy and smoke-test all three tiers in both currencies and both intervals. A local/test build does not verify Live Mode payments. Use Test Mode for the full payment matrix; any live charge requires the owner's decision.
+1. In an isolated test environment, use only Razorpay Test Mode keys, plans and webhook settings. Exercise all twelve combinations, including cancellation and webhook replay.
+2. For production, confirm the twelve **Live Mode** plans match the table. The authorized operator manages their IDs in Hostinger's private production environment. Keep ID values private, trim whitespace and retain the previous mapping for rollback.
+3. Verify that `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `NEXT_PUBLIC_RAZORPAY_KEY_ID` and `RAZORPAY_WEBHOOK_SECRET` belong to the intended environment. Never mix test and live credentials.
+4. Coordinate the mapping with the [Hostinger release procedure](HOW_TO_SHIP_A_CHANGE.md). Editing an environment file does not change an already running process. Align build-time public settings and runtime configuration. A mismatched plan will fail validation.
+5. After an approved release, check the active revision and verify displayed options in both regions. Reconcile a legitimate existing payment to confirm live settlement. A new charge requires explicit owner authorization.
 
-No cache purge, database cleanup or migration is needed for pricing. No external account changes or production deployment were performed by this code change.
+Pricing changes alone do not require a database migration, cache purge or cancellation of existing paid subscriptions.
 
 ## 3. Webhooks and verification
 
@@ -71,7 +71,7 @@ An unpaid old checkout may still be open at the provider. If the application rep
 
 For rollback, restore the prior application deployment **and** prior environment plan-ID mapping together. Preserve old provider plans for existing subscribers and rollback.
 
-## Local verification for this change
+## Historical local verification of the pricing rollout
 
 - 95 pricing, signature/provider-plan, checkout-route, entitlement and retention unit/integration tests passed (provider requests mocked).
 - 14 local PostgreSQL guard tests passed, including concurrent creation into the 100th slot and old-price renewal after provider plan IDs change.
@@ -101,7 +101,9 @@ Both verified checkout callbacks and signed captured-payment webhooks queue the 
 a webhook queue-write failure returns an error so the signed webhook can retry without
 applying payment twice. Owner-alert failures never change successful browser checkout verification into an error. Once queued, provider failures use the existing email-delivery
 retry queue (including the daily trial-lifecycle recovery job). Activation/authorization
-alone never sends a payment alert. Provider acceptance is shown separately from inbox
+alone never sends a payment alert. A verified older capture from the same active
+subscription is recorded with its own period end if received after a newer renewal.
+It does not change current access or send another plan-change confirmation. Provider acceptance is shown separately from inbox
 delivery; “Sent to email provider” does not prove Gmail delivery. The email links to the
 private payment-history page. No historical alert batch is sent on deployment.
 

@@ -101,3 +101,16 @@ it("runs opted-in Compass work and exposes its failures without suppressing exis
  vi.mocked(runCompassSchedules).mockResolvedValueOnce({checked:1,accepted:0,failed:1,remaining:3});
  const response=await GET(request());const body=await response.json();expect(body.compass.checked).toBe(1);expect(body.failures).toBe(1);expect(body.remaining).toBe(3);expect(prisma.reportSchedulerState.upsert).toHaveBeenCalled();
 });
+
+it.each([0, 1])("reports failed email retries alongside %i Compass failures without losing the tick heartbeat", async (failed) => {
+  const emailRetries = { checked: 3, accepted: 1, failed: 2 };
+  vi.mocked(retryPendingEmails).mockResolvedValueOnce(emailRetries);
+  vi.mocked(runCompassSchedules).mockResolvedValueOnce({
+    checked: 1, accepted: 1 - failed, failed, remaining: 0,
+  });
+  const response = await GET(request());
+  expect(await response.json()).toMatchObject({
+    ok: true, emailRetries, failures: 2 + failed,
+  });
+  expect(prisma.reportSchedulerState.upsert).toHaveBeenCalledOnce();
+});

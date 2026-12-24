@@ -492,7 +492,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
               Across your search properties
             </h2>
             <p className="mt-2 text-sm text-dash-ink-secondary">
-              {view.clients.length} clients ·{" "}
+              {view.clients.length} client{view.clients.length === 1 ? "" : "s"} ·{" "}
               {view.clients.filter((c) => c.siteUrl).length} with a linked
               Search Console site
             </p>

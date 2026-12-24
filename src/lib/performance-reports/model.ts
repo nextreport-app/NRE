@@ -30,6 +30,7 @@ export const reportRequestSchema = z.object({
   start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   end: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   checkedAt: z.string().datetime(),
+  confirmQuerySharing: z.boolean().optional(),
   sections: z
     .array(
       z.enum([
@@ -93,6 +94,14 @@ export const performanceReportSchema = z.object({
     .optional(),
 });
 export type PerformanceReport = z.infer<typeof performanceReportSchema>;
+
+/** Preview data is private. Search queries require a deliberate choice on each new report. */
+export function defaultPerformanceSections(data: PerformanceReport) {
+  const selected = data.sections.map((section) => section.key).filter((key) => key !== "queries");
+  if (data.trend) selected.push("trend");
+  return selected;
+}
+
 export const isPerformanceReport = (v: unknown): v is PerformanceReport =>
   performanceReportSchema.safeParse(v).success;
 export const reportTitle = (source: PerformanceReportRequest["source"]) =>

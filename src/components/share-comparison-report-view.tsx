@@ -39,8 +39,8 @@ function MetricComparisonRow({
   valueKey,
 }: {
   label: string;
-  metricsA: ComparisonMetricSet;
-  metricsB: ComparisonMetricSet;
+  metricsA: ComparisonMetricSet<number | null>;
+  metricsB: ComparisonMetricSet<number | null>;
   change: ComparisonChange;
   valueKey: keyof ComparisonMetricSet;
 }) {

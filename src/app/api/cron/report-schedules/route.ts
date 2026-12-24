@@ -76,7 +76,13 @@ export async function GET(req: Request) {
       compass,
       coachCaptures,
       coachReminders,
-      failures: Number("unavailable" in coachCaptures) + Number("unavailable" in coachReminders) + Number("unavailable" in compass) + ("failed" in compass ? compass.failed : 0),
+      // The Hostinger runner checks the top-level counter, independent of tick liveness.
+      failures:
+        emailRetries.failed +
+        Number("unavailable" in coachCaptures) +
+        Number("unavailable" in coachReminders) +
+        Number("unavailable" in compass) +
+        ("failed" in compass ? compass.failed : 0),
       emailRetries,
       enqueued,
       processed,

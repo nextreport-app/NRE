@@ -48,7 +48,7 @@ export function reportTypeLabel(data: ShareReportData): string {
   if(data.metaContent?.title)return data.metaContent.title;
   if (data.reportType === "HISTORICAL") return "Multi-Month Performance Report";
   if (data.reportType === "DAY_BREAKDOWN") return "Day-by-Day Table Report";
-  if (data.reportType === "DAILY") return "Yesterday Performance Report";
+  if (data.reportType === "DAILY") return "Single-Day Performance Report";
   if (data.reportType === "MONTHLY") return "Monthly Performance Report";
   return "Weekly Performance Report";
 }
@@ -365,7 +365,7 @@ function VisualResultBar({
   valueLabel?: string;
   fullName?: string;
   barPct: number;
-  resultsSharePct: number;
+  resultsSharePct: number | null;
   compact?: boolean;
   barHeight: number;
 }) {
@@ -521,6 +521,7 @@ function CombinedTotalTable({ data, compact = false }: { data: ShareReportData; 
       : buildCombinedTotalTableGrid(displayPeriodRow, data.mtdRow, data.tableHeaderLabels, tableOptions);
 
   const grid = data.reportType === "DAY_BREAKDOWN" ? projectDailyGrid(rawGrid, data.tableHeaderLabels.resultColumns, data.dailyExcludedMetricKeys) : rawGrid;
+  if (data.reportType === "DAILY") grid[0][0] = "Date";
 
   const stacked = !isHistoricalMultiMonth && shouldUseStackedCombinedTotalLayout(data.tableHeaderLabels.resultColumns.length);
 
@@ -916,9 +917,13 @@ export function ShareReportView({
 
         {showCombinedTotal && visibleData.reportType !== "DAY_BREAKDOWN" && (
           <section className={slideClass}><SlideCard>
-            <h2 className="mb-4 text-[22px] font-bold text-ink sm:text-[28px]">Monthly Campaign Performance Overview</h2>
+            <h2 className="mb-4 text-[22px] font-bold text-ink sm:text-[28px]">
+              {visibleData.reportType === "DAILY" ? "Single-Day Performance Totals"
+                : visibleData.reportType === "HISTORICAL" ? "Multi-Month Performance Overview"
+                  : "Monthly Campaign Performance Overview"}
+            </h2>
             <CombinedTotalTable data={visibleData} compact={isPrint} />
-            {visibleData.platform !== "GOOGLE" && <p className="mt-2 text-sm text-ink-muted">Reach can be estimated from daily data; campaign audiences can overlap.</p>}
+            {visibleData.platform !== "GOOGLE" && <p className="mt-2 text-sm text-ink-muted">Reach can be estimated from daily data. Campaign audiences can overlap, so combined reach may be unavailable.</p>}
           </SlideCard></section>
         )}
 

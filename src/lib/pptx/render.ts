@@ -509,16 +509,23 @@ export async function renderHistoricalPptx(input: RenderHistoricalPptxInput): Pr
     }
 
     if (input.shareVisibility?.combinedTotal !== false && data.comparisonRows.length > 0) {
-      slides.push({
-        xml: buildHistoricalTableSlideXml(
-          template.table,
-          data.comparisonRows,
-          data.tableHeaderLabels,
-          isLightTemplate,
-          data.platform,
-        ),
-        rels: template.table.rels,
-      });
+      // The template fits one header and six 51-point rows above the reach note.
+      const rowsPerPage = 6;
+      const pageCount = Math.ceil(data.comparisonRows.length / rowsPerPage);
+      for (let page = 0; page < pageCount; page++) {
+        slides.push({
+          xml: buildHistoricalTableSlideXml(
+            template.table,
+            data.comparisonRows.slice(page * rowsPerPage, (page + 1) * rowsPerPage),
+            data.tableHeaderLabels,
+            isLightTemplate,
+            data.platform,
+            page + 1,
+            pageCount,
+          ),
+          rels: template.table.rels,
+        });
+      }
     }
   }
 

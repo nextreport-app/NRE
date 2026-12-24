@@ -178,8 +178,7 @@ export function AgencyOverview({
             Load your client accounts to get started
           </h2>
           <p className="mt-2 text-sm text-dash-ink-secondary">
-            {clients.filter((c) => c.linked).length} of {clients.length} clients
-            have an ad account selected. Choose a client below, select its ad
+            Ad account selected for {clients.filter((c) => c.linked).length} of {clients.length} client{clients.length === 1 ? "" : "s"}. Choose a client below, select its ad
             account if needed, then load performance.
           </p>
           <div className="mt-4 grid gap-3 text-sm sm:grid-cols-3">

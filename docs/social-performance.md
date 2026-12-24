@@ -50,8 +50,11 @@ place for the normal connection. If unset, business login uses the saved NextRep
 configuration remains unchanged. No app secret, user token or
 Page token should be pasted into the browser or shared in support messages.
 
-The encrypted OAuth state records the requested connection purpose. A business
-callback without `business_management` is rejected without changing saved assets,
-even when Meta silently reduces the configuration's scopes. The connection check
+The encrypted OAuth state records the requested connection purpose. If Meta omits
+`business_management`, NextReport can still accept a usable directly managed
+Page with the required Page permissions. If no usable direct Page is available
+and the business permission is absent, the business callback rejects the grant
+without replacing saved assets. Direct access does not establish portfolio
+discovery. The connection check
 compares actual token permissions rather than relying on Business Integration UI
 toggles, which can show a broader saved authorization than the issued token.

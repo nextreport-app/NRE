@@ -1,7 +1,7 @@
 import { beforeEach, it, expect, vi } from "vitest";
 import { ServiceError } from "@/lib/service-error";
 import { buildPerformanceReport } from "@/lib/performance-reports/model";
-import { website } from "@/lib/performance-reports/__tests__/fixtures";
+import { search, website } from "@/lib/performance-reports/__tests__/fixtures";
 const m = vi.hoisted(() => ({
   auth: vi.fn(),
   guard: vi.fn(),
@@ -200,8 +200,6 @@ it("resumes a completed report without reading or refreshing source snapshots", 
 });
 
 it("registers Search Console exports as search reports in the website report family", async () => {
-  const { search } =
-    await import("@/lib/performance-reports/__tests__/fixtures");
   m.snapshot.mockResolvedValue({
     client: { id: "client", accountName: "Client", template: "LIGHT" },
     data: buildPerformanceReport(search, "search-console", "Client", [
@@ -223,6 +221,33 @@ it("registers Search Console exports as search reports in the website report fam
       }),
     }),
   );
+});
+
+it("requires explicit consent before an older open tab can include search queries", async () => {
+  const response = await POST(
+    request({ ...body, source: "search-console", sections: ["overview", "queries"] }),
+    params,
+  );
+  expect(response.status).toBe(400);
+  expect((await response.json()).error).toContain("search queries");
+  expect(m.snapshot).not.toHaveBeenCalled();
+  expect(m.create).not.toHaveBeenCalled();
+});
+
+it("includes explicitly selected queries in the same document used for the PPTX and browser link", async () => {
+  const data = buildPerformanceReport(search, "search-console", "Client", ["queries"]);
+  m.snapshot.mockResolvedValue({
+    client: { id: "client", accountName: "Client", template: "LIGHT" },
+    data,
+  });
+  const response = await POST(
+    request({ ...body, source: "search-console", sections: ["queries"], confirmQuerySharing: true }),
+    params,
+  );
+  expect(response.status).toBe(200);
+  expect(m.snapshot).toHaveBeenCalledWith("owner", "client", expect.objectContaining({ sections: ["queries"] }));
+  expect(m.render).toHaveBeenCalledWith(data, "LIGHT");
+  expect(JSON.parse(m.complete.mock.calls[0][0].data.summaryJson)).toEqual(data);
 });
 
 it("refreshes an existing deck from frozen data without another generation credit or source fetch", async () => {

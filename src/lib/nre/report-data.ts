@@ -561,9 +561,8 @@ export function compactSameMonthRangeLabel(rawStart: string, rawEnd: string, mon
  * MTD") so it reads clearly as a partial, still-in-progress month rather
  * than a completed one like the Period row's.
  *
- * Reach uses aggregateReachAcrossCampaigns — Sainsbury period estimation
- * per ad set plus overlap correction across parallel ad sets, so daily
- * breakdown exports align with Ads Manager campaign view. CTR/CPC are
+ * Reach uses a campaign-level observation or estimate. Cross-campaign
+ * audience overlap cannot be determined from these rows. CTR/CPC are
  * recalculated from combined totals (see impliedClicks below).
  */
 /** Per-row date for period labels — daily rows use Day/Date; monthly totals use Reporting starts/ends (date_start/date_end), never campaign Starts. */
@@ -711,7 +710,7 @@ function computeTableRow(
   // never earn a zero-count-but-spend column the way a genuine objective
   // (Website Leads, Reach, ...) does; a stray untagged row with some spend
   // attached is noise, not an objective a client would recognize.
-  const activeGroups = allGroupsRaw.filter((g) => g.count > 0 || (g.totalSpend > 0 && g.label !== "RESULTS"));
+  const activeGroups = allGroupsRaw.filter((g) => g.count === null || g.count > 0 || (g.totalSpend > 0 && g.label !== "RESULTS"));
   // Every group had literally zero spend and zero results (shouldn't
   // happen with real data) — fall back to the unfiltered list rather than
   // leaving the table with zero result-column pairs, which
@@ -765,12 +764,17 @@ function computeTableRow(
     // own data at a time).
     sameMonthAsCurrentMTD: false,
     spend: fmtCurrency(totalSpend, currencySymbol),
-    reach: fmtNumber(totalReach),
+    reach: totalReach === null ? "N/A" : fmtNumber(totalReach),
     impressions: fmtNumber(totalImpr),
     ctr: combinedCtr > 0 ? fmtPercent(combinedCtr) : "—",
     cpc: combinedCpc > 0 ? fmtCurrency2dp(combinedCpc, currencySymbol) : "—",
-    accounting: Object.fromEntries(allGroups.map(g => [g.label, { spendBasis: g.totalSpend, resultCount: g.count, rate: g.count > 0 ? g.avgCpr : null }])),
+    accounting: Object.fromEntries(allGroups.flatMap(g => g.count === null ? [] : [
+      [g.label, { spendBasis: g.totalSpend, resultCount: g.count, rate: g.count > 0 ? g.avgCpr : null }],
+    ])),
     resultColumns: allGroups.map((g) => {
+      if (g.count === null || g.avgCpr === null) {
+        return { label: g.label, costLabel: g.costLabel, value: "N/A", cprValue: "N/A" };
+      }
       // g.avgCpr is already this objective's own spend divided by its own
       // count (or, for an uncounted Reach objective — real Reach campaigns
       // rarely populate a `results` count — its own spend × 1000 / its own
@@ -2229,17 +2233,17 @@ export function buildPreviousMonthSummaryReportData(input: BuildPreviousMonthSum
 // chart slide rendering.
 
 /** One metric's raw numeric value alongside its already-formatted display string — comparison-slides.ts renders `formatted`; buildComparisonReportData's own % change math (see computeChange) uses `value`. */
-export interface ComparisonMetricValue {
+export interface ComparisonMetricValue<T extends number | null = number> {
   estimated?: boolean;
-  value: number;
+  value: T;
   formatted: string;
 }
 
-export interface ComparisonMetricSet {
+export interface ComparisonMetricSet<T extends number | null = number> {
   spend: ComparisonMetricValue;
-  reach: ComparisonMetricValue;
-  results: ComparisonMetricValue;
-  cpr: ComparisonMetricValue;
+  reach: ComparisonMetricValue<T>;
+  results: ComparisonMetricValue<T>;
+  cpr: ComparisonMetricValue<T>;
 }
 
 export type ComparisonDirection = "up" | "down" | "flat" | "new";
@@ -2288,8 +2292,8 @@ export interface ComparisonReportData {
   periodBLabel: string;
   campaigns: ComparisonCampaignData[];
   totals: {
-    metricsA: ComparisonMetricSet;
-    metricsB: ComparisonMetricSet;
+    metricsA: ComparisonMetricSet<number | null>;
+    metricsB: ComparisonMetricSet<number | null>;
     changes: ComparisonChanges;
   };
 }
@@ -2519,26 +2523,35 @@ export function buildComparisonReportData(input: BuildComparisonReportDataInput)
     };
   });
 
-  let totalSpendA = 0;
-  let totalSpendB = 0;
-  let totalReachA = 0;
-  let totalReachB = 0;
-  let totalResultsA = 0;
-  let totalResultsB = 0;
-  campaigns.forEach((c) => {
-    totalSpendA += c.metricsA.spend.value;
-    totalSpendB += c.metricsB.spend.value;
-    totalReachA += c.metricsA.reach.value;
-    totalReachB += c.metricsB.reach.value;
-    totalResultsA += c.metricsA.results.value;
-    totalResultsB += c.metricsB.results.value;
-  });
-  const totalCprA = totalResultsA > 0 ? totalSpendA / totalResultsA : 0;
-  const totalCprB = totalResultsB > 0 ? totalSpendB / totalResultsB : 0;
+  // Campaign-specific audience estimates are useful on their own, but even
+  // exact counts cannot be combined without an account-level observation.
+  const acrossCampaigns = !isGoogle && campaigns.length > 1;
+  const overlappingResults = acrossCampaigns && campaigns.some(c => /^(UNIQUE )?REACH$/i.test(c.objective));
+  function accountMetrics(key: "metricsA" | "metricsB"): ComparisonMetricSet<number | null> {
+    if (campaigns.length === 1) return { ...campaigns[0][key] };
+    const spend = campaigns.reduce((sum, c) => sum + c[key].spend.value, 0);
+    const reach = acrossCampaigns ? null : campaigns.reduce((sum, c) => sum + c[key].reach.value, 0);
+    const results = overlappingResults ? null : campaigns.reduce((sum, c) => sum + c[key].results.value, 0);
+    const cpr = results === null ? null : results > 0 ? spend / results : 0;
+    return {
+      spend: { value: spend, formatted: fmtCurrency(spend, currencySymbol) },
+      reach: { value: reach, formatted: reach === null ? "N/A" : fmtNumber(reach) },
+      results: { value: results, formatted: results === null ? "N/A" : fmtNumber(results) },
+      cpr: { value: cpr, formatted: cpr === null ? "N/A" : cpr > 0 ? fmtCurrency2dp(cpr, currencySymbol) : "—" },
+    };
+  }
+  const metricsA = accountMetrics("metricsA");
+  const metricsB = accountMetrics("metricsB");
+  function accountChange(key: keyof ComparisonMetricSet): ComparisonChange {
+    const a = metricsA[key].value;
+    const b = metricsB[key].value;
+    if (a === null || b === null || (key === "cpr" && (!a || !b))) return { percent: null, direction: "flat" };
+    return computeChange(a, b);
+  }
 
   campaigns.forEach(campaign => { campaign.narrative = comparisonClientNarrative(campaign); });
   return {
-    isPaused: totalSpendA === 0 && totalSpendB === 0,
+    isPaused: metricsA.spend.value === 0 && metricsB.spend.value === 0,
     accountName,
     reportDate: formatCoverReportDate(campaignFilteredRows, now, timezone),
     ...comparisonPeriodDescription(periodA, periodB, now, timezone),
@@ -2546,13 +2559,13 @@ export function buildComparisonReportData(input: BuildComparisonReportDataInput)
     periodBLabel: getComparisonPeriodLabel(periodB.startIso, periodB.endIso),
     campaigns,
     totals: {
-      metricsA: comparisonMetricSet(totalSpendA, totalReachA, totalResultsA, totalCprA, currencySymbol, campaigns.some(campaign => campaign.metricsA.reach.estimated)),
-      metricsB: comparisonMetricSet(totalSpendB, totalReachB, totalResultsB, totalCprB, currencySymbol, campaigns.some(campaign => campaign.metricsB.reach.estimated)),
+      metricsA,
+      metricsB,
       changes: {
-        spend: computeChange(totalSpendA, totalSpendB),
-        reach: computeChange(totalReachA, totalReachB),
-        results: computeChange(totalResultsA, totalResultsB),
-        cpr: totalCprA > 0 && totalCprB > 0 ? computeChange(totalCprA, totalCprB) : { percent: null, direction: "flat" },
+        spend: accountChange("spend"),
+        reach: accountChange("reach"),
+        results: accountChange("results"),
+        cpr: accountChange("cpr"),
       },
     },
   };

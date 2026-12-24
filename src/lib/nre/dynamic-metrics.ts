@@ -11,7 +11,7 @@ import type { MetricFormat } from "./meta-dictionary";
 import { formatMetricValue, parseCellNum } from "./format";
 import { META_METRIC_DICTIONARY } from "./meta-dictionary";
 import { GOOGLE_METRIC_DICTIONARY } from "./google-dictionary";
-import { aggregateReach } from "./reach-aggregation";
+import { aggregateReach, hasMultipleCampaigns } from "./reach-aggregation";
 import {
   blendedCostPerLinkClickFromRawRows,
   combinedCtrCpcFromRawRows,
@@ -191,6 +191,7 @@ export function aggregateDynamicMetrics<T extends RawMetricRow>(
     return rows.reduce((sum, r) => sum + parseCellNum(r._raw?.[actualHeader]), 0);
   };
 
+  const multipleCampaigns = platform === "meta" && hasMultipleCampaigns(rows);
   const spendKey = platform === "google" ? "cost" : "spend";
   let totalSpend: number | null = null;
 
@@ -206,6 +207,10 @@ export function aggregateDynamicMetrics<T extends RawMetricRow>(
     const perUnitScale = metric.perUnitScale ?? definition?.perUnitScale ?? 1;
     const numeratorKey = metric.numeratorKey ?? definition?.numeratorKey;
     const denominatorKey = metric.denominatorKey ?? definition?.denominatorKey;
+    if (multipleCampaigns && (metric.key === "reach" || metric.key === "frequency" || perUnitOf === "reach" || denominatorKey === "reach")) {
+      result[metric.key] = NaN;
+      continue;
+    }
     // CPC can be reconstructed from exported per-row rates when its count
     // column is omitted. Do not let the generic ratio guard discard it first.
     if (CPC_METRIC_KEYS.has(metric.key)) {

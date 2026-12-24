@@ -599,8 +599,9 @@ export function resolveObjective(
 export interface ResultGroup {
   label: string;
   costLabel: string;
-  count: number;
-  avgCpr: number;
+  /** A combined Reach objective has no unique audience or unit cost. */
+  count: number | null;
+  avgCpr: number | null;
   /** This objective's own campaigns' spend total — never the account's combined spend across every objective. Exposed for callers (e.g. report-data.ts's Combined Total table) that need to rank objectives by spend or distinguish "spend but zero results" from "no activity at all", neither of which avgCpr alone can answer (it's 0 in both cases). */
   totalSpend: number;
 }
@@ -609,7 +610,7 @@ interface ObjectiveBucket {
   costLabel: string;
   count: number;
   totalSpend: number;
-  totalReach: number;
+  totalReach: number | null;
   rows?: MetricRow[];
 }
 
@@ -617,11 +618,14 @@ interface ObjectiveBucket {
 function buildResultGroups(groups: Record<string, ObjectiveBucket>): ResultGroup[] {
   return Object.entries(groups)
     .map(([label, g]) => {
+      if (label === "REACH" && g.totalReach === null) {
+        return { label, costLabel: g.costLabel, count: null, avgCpr: null, totalSpend: g.totalSpend };
+      }
       const count = g.count;
-      const denominator = label === "REACH" ? g.totalReach : count;
+      const denominator = label === "REACH" ? g.totalReach ?? 0 : count;
       return { label, costLabel: g.costLabel, count, avgCpr: objectiveRate(g.totalSpend, denominator, label) ?? 0, totalSpend: g.totalSpend };
     })
-    .sort((a, b) => b.count - a.count);
+    .sort((a, b) => (b.count ?? 0) - (a.count ?? 0));
 }
 
 /**
@@ -1758,7 +1762,6 @@ export function groupResultsByCampaignObjective(
     const label = objective.resultLabel;
     if (!groups[label]) groups[label] = { costLabel: objective.costLabel, count: 0, totalSpend: 0, totalReach: 0 };
     let campaignValueSum = 0;
-    let campaignReachAdded = false;
     campRows.forEach((row) => {
       const value = resultValueForObjective(row, label, resultCountingMode);
       groups[label].count += value;
@@ -1775,9 +1778,9 @@ export function groupResultsByCampaignObjective(
     const campaignPeriodSpend = sumAllRowSpendInPeriod(campRows);
     if (campaignPeriodSpend > 0 || campaignValueSum > 0) {
       groups[label].totalSpend += campaignPeriodSpend;
-      if (!campaignReachAdded && campRows.length > 0) {
-        groups[label].totalReach += aggregateReach(campRows, reachOpts);
-        campaignReachAdded = true;
+      if (label === "REACH") {
+        const reachRows = groups[label].rows ??= [];
+        for (const row of campRows) reachRows.push(row);
       }
     }
     if (debugLabel) {
@@ -1785,7 +1788,11 @@ export function groupResultsByCampaignObjective(
     }
   });
 
-  for (const [label, group] of Object.entries(groups)) if (label === "REACH") group.count = group.totalReach;
+  const reach = groups.REACH;
+  if (reach) {
+    reach.totalReach = aggregateReachAcrossCampaigns(reach.rows ?? [], reachOpts);
+    if (reach.totalReach !== null) reach.count = reach.totalReach;
+  }
   return buildResultGroups(groups);
 }
 
@@ -1805,8 +1812,8 @@ export function getGroupedResultDisplay(campRows: MetricRow[], currencySymbol: s
   return {
     resultLabel: g1.label,
     costLabel: g1.costLabel,
-    resultValue: g1.count > 0 ? fmtNumber(g1.count) : "0",
-    cprValue: g1.avgCpr > 0 ? fmtCurrency2dp(g1.avgCpr, currencySymbol) : "—",
+    resultValue: g1.count === null ? "N/A" : g1.count > 0 ? fmtNumber(g1.count) : "0",
+    cprValue: g1.avgCpr === null ? "N/A" : g1.avgCpr > 0 ? fmtCurrency2dp(g1.avgCpr, currencySymbol) : "—",
   };
 }
 

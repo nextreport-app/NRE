@@ -203,8 +203,8 @@ export function AgencyTemplateLibrary() {
             </span>
           </div>
           <p className="mt-1 text-xs text-dash-ink-secondary">
-            {asset._count.clients} clients · {asset._count.reports} saved
-            reports
+            {asset._count.clients} client{asset._count.clients === 1 ? "" : "s"} · {asset._count.reports} saved
+            report{asset._count.reports === 1 ? "" : "s"}
           </p>
           {asset.status === "READY" && (
             <div className="mt-3 flex flex-wrap gap-3">

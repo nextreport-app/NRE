@@ -262,8 +262,8 @@ describe("buildReportData — multi-campaign integration", () => {
       // CSV's earliest row is later — totals still reflect rows present.
       monthLabel: "Jul 13 - 19",
       spend: "₹2,450",
-      // Deduplicated period reach (Sainsbury estimator) — see dedicated reach test below.
-      reach: "44,326",
+      // Campaign audiences may overlap. One Reach objective still has a valid campaign estimate.
+      reach: "N/A",
       impressions: "140,000",
       // Recalculated from combined totals (bug fix), not averaged across
       // the 3 campaigns' own per-row CTR/CPC: implied clicks per day are
@@ -294,9 +294,9 @@ describe("buildReportData — multi-campaign integration", () => {
     });
   });
 
-  it("estimates deduplicated period reach in the MTD row (Meta reach is not additive across days)", () => {
-    // Sainsbury estimator per campaign: Brand ~37,692 + Shoes ~6,634 = 44,326.
-    expect(data.mtdRow.reach).toBe("44,326");
+  it("never sums campaign audience estimates in the MTD row", () => {
+    expect(data.mtdRow.reach).toBe("N/A");
+    expect(data.campaignSlides.map(s => s.metrics.reach)).toEqual(expect.arrayContaining(["37,692", "6,634"]));
   });
 });
 
@@ -521,7 +521,7 @@ describe("buildReportData — ad set filtering (report upload wizard's Ad Sets s
 
     expect(data.periodRow.hasData).toBe(true);
     expect(data.periodRow.spend).toBe("$800");
-    expect(data.periodRow.reach).toBe("3,000");
+    expect(data.periodRow.reach).toBe("N/A");
     expect(data.periodRow.impressions).toBe("6,000");
     expect(data.periodRow.resultColumns.find((c) => c.label === "PURCHASES")?.value).toBe("15");
   });
@@ -2907,9 +2907,8 @@ describe("buildReportData — Leads (form) + Website subscriptions campaigns", (
     });
   });
 
-  it("estimates deduplicated period reach in the MTD row for this scenario too", () => {
-    // leadsForm + websiteSubs: Sainsbury estimate per campaign, not a raw daily sum.
-    expect(data.mtdRow.reach).toBe("26,385");
+  it("keeps multi-campaign reach unavailable for leads and subscriptions", () => {
+    expect(data.mtdRow.reach).toBe("N/A");
   });
 });
 
@@ -4425,7 +4424,7 @@ describe("buildPreviousMonthSummaryReportData — no current-period data, Previo
     const data = buildSummary();
     expect(data.periodRow.hasData).toBe(true);
     expect(data.periodRow.spend).toBe("$800"); // 500 + 300
-    expect(data.periodRow.reach).toBe("3,000"); // 2000 + 1000
+    expect(data.periodRow.reach).toBe("N/A"); // Campaign audiences can overlap.
   });
 
   it("forces the MTD row to be hidden downstream — sameMonthAsCurrentMTD is always true, and the MTD row itself never has real data", () => {

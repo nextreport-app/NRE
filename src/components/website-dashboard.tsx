@@ -380,7 +380,7 @@ function WebsiteDashboardView({
           <div className="rounded-2xl border border-dash-border bg-dash-card p-5">
             <h2 className="text-lg font-semibold">Across your websites</h2>
             <p className="mt-2 text-sm text-dash-ink-secondary">
-              {view.clients.length} clients ·{" "}
+              {view.clients.length} client{view.clients.length === 1 ? "" : "s"} ·{" "}
               {view.clients.filter((c) => c.propertyId).length} with a linked
               GA4 property
             </p>

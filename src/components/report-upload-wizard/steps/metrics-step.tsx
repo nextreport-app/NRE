@@ -42,6 +42,17 @@ export function WizardMetricsStep() {
     setStep,
   } = w;
 
+  if (metricsStatus === "error") {
+    return (
+      <div role="alert" className="space-y-3 rounded-lg border border-dash-border p-4 text-dash-ink">
+        <p>Return to your campaigns to reload the metrics and confirm your objectives.</p>
+        <button type="button" className="min-h-11 text-dash-accent underline" onClick={() => setStep(2)}>
+          Back to campaigns
+        </button>
+      </div>
+    );
+  }
+
   const hasInvalidSelection = activeCampaigns.some(name => {
     const count = perCampaignMetrics.get(normalizeCampaignName(name))?.length ?? 0;
     return count < MIN_SELECTED_METRICS || count > MAX_TOTAL_METRICS;
@@ -95,12 +106,6 @@ export function WizardMetricsStep() {
 
   return (
     <div className="nre-wizard-step-content nre-wizard-metrics space-y-4 rounded-xl border border-dash-border bg-dash-card p-5 shadow-sm pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:pb-5">
-      {metricsStatus === "error" && (
-        <div className="rounded-md border border-amber-900 bg-amber-950/30 p-3 text-[14px] text-amber-200">
-          Couldn&apos;t load the full metric list — continuing with the engine&apos;s automatic selection.
-        </div>
-      )}
-
       <p className="text-sm leading-relaxed text-dash-ink-secondary">Metrics are selected from {w.dataSourceMode === "api" ? "Meta API" : "your CSV"}. Review and customize the metrics below.</p>
       {activeCampaigns.length > 1 ? (
         <p className="text-[14px] text-dash-ink-secondary">

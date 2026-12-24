@@ -336,6 +336,11 @@ export function fillCombinedTotalTable(
   const nativeRowsBeforeGrow = findSpans(newTbl, /<a:tr[^>]*>[\s\S]*?<\/a:tr>/g);
   if (grid.length > nativeRowsBeforeGrow.length) {
     newTbl = cloneLastTableRows(newTbl, grid.length - nativeRowsBeforeGrow.length);
+  } else if (grid.length < nativeRowsBeforeGrow.length) {
+    // A final page with one date or month needs only one of the two body rows.
+    // Remove the unused template cells before formatting so no raw tags survive.
+    const unused = nativeRowsBeforeGrow.slice(grid.length).map((_, index) => grid.length + index);
+    newTbl = removeSpans(newTbl, nativeRowsBeforeGrow, unused);
   }
 
   const nativeRows = findSpans(newTbl, /<a:tr[^>]*>[\s\S]*?<\/a:tr>/g);

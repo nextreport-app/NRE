@@ -119,3 +119,12 @@ it('keeps insight paragraphs inside campaign cards and removes the retired secti
  expect(html.indexOf('Campaign summary')).toBeGreaterThan(html.indexOf('aria-label="Campaign results"'));
  for(const text of ['Performance insights','Experiments &amp; business outcomes','Funnel playbook','Instant Form Leads'])expect(html).not.toContain(text);
 });
+
+it("does not mount campaign analysis or an impossible retry without campaigns", () => {
+  const snapshot = { ...client.performance!, facts: { ...client.performance!.facts!, campaigns: [], empty: true } };
+  const html = renderToStaticMarkup(<MetaPerformanceDashboard client={{...client, performance: snapshot}}/>);
+  expect(html).toContain("No campaigns had spend");
+  expect(html).toContain("Change the Meta Ads date range");
+  expect(html).not.toContain("Daily performance trends");
+  expect(html).not.toContain("Creative explorer");
+});

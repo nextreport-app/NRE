@@ -101,6 +101,9 @@ export function dailyClientCopy(
     insights.push(
       `Total ${missing.join(" and ")} ${missing.length > 1 ? "are" : "is"} unavailable for this period.`,
     );
+  if (reach && !available(reach.value) && days.some(day => day.reach === "N/A")) {
+    insights.push("The same person may see more than one campaign, so campaign audiences can overlap.");
+  }
   if (!insights.length)
     insights.push(
       "The figures shown cover your selected campaigns and reporting dates.",

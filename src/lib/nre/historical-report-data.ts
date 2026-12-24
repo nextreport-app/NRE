@@ -18,7 +18,6 @@ import {
   computeCsvDateBounds,
 } from "./date-range";
 import { aggregateRows } from "./aggregate";
-import { getGroupedResultDisplayForObjective } from "./objective";
 import { buildMetaSlots, buildSlotsFromSelection } from "./slot-assignment";
 import { parseCellNum, fmtCurrency2dp } from "./format";
 import {
@@ -158,8 +157,8 @@ function buildMonthTotalSlide(
     value: "0",
     cprValue: "—",
   };
-  const campaignObjective = { resultLabel: primaryCol.label, costLabel: primaryCol.costLabel };
-  const { resultValue, cprValue } = getGroupedResultDisplayForObjective(allAgg, campaignObjective, currencySymbol);
+  // Keep the exact objective scope and unavailable values used in the table.
+  const { value: resultValue, cprValue } = primaryCol;
 
   let totalSpend = 0;
   let totalImpr = 0;
@@ -193,6 +192,8 @@ function buildMonthTotalSlide(
     ctr: metrics.ctr,
     resultValue,
     cprValue,
+    results: resultValue,
+    cost_per_result: cprValue,
   };
 
   const dynamicMetrics =

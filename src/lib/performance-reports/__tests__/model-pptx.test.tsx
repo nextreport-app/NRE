@@ -4,6 +4,8 @@ import JSZip from "jszip";
 import { XMLValidator } from "fast-xml-parser";
 import {
   buildPerformanceReport,
+  defaultPerformanceSections,
+  reportRequestSchema,
   chartGeometry,
   dashboardReportHref,
   reportChange,
@@ -15,6 +17,38 @@ import { website, search } from "./fixtures";
 import fs from "node:fs";
 
 describe("dashboard report accuracy and delivery", () => {
+  it("keeps search terms out of the default shared document and file, even when the private preview has them", async () => {
+    const fixture = { ...search, queries: [{ ...search.queries[0], name: "SyntheticQueryMarker" }] };
+    const available = buildPerformanceReport(fixture, "search-console", "Client", [
+      "overview", "pages", "queries", "trend",
+    ]);
+    const selection = defaultPerformanceSections(available);
+    expect(selection).toEqual(["overview", "pages", "trend"]);
+    const input = reportRequestSchema.parse({
+      source: available.source,
+      start: available.current.startIso,
+      end: available.current.endIso,
+      checkedAt: available.checkedAt,
+      sections: selection,
+    });
+    const report = buildPerformanceReport(fixture, input.source, "Client", input.sections);
+    expect(JSON.stringify(report)).not.toContain("SyntheticQueryMarker");
+    const html = (data: typeof report) => renderToStaticMarkup(
+      <PerformanceReportView data={data} shareToken="example" />,
+    );
+    expect(html(report)).not.toContain("SyntheticQueryMarker");
+    expect(html(available)).toContain("SyntheticQueryMarker");
+    const { buffer } = await renderPerformancePptx(report, "LIGHT");
+    const deck = await JSZip.loadAsync(buffer);
+    const xml = await Promise.all(deck.file(/\.xml$/).map(file => file.async("string")));
+    expect(xml.join("").includes("SyntheticQueryMarker")).toBe(false);
+  });
+
+  it("preserves the available GA4 sections by default", () => {
+    const ga = buildPerformanceReport(website, "ga4", "Client", ["overview", "channels", "trend"]);
+    expect(defaultPerformanceSections(ga)).toEqual(["overview", "channels", "trend"]);
+  });
+
   it("preserves the applied snapshot and rate deltas without fetching or inventing missing days", () => {
     const report = buildPerformanceReport(website, "ga4", "Client", [
       "overview",

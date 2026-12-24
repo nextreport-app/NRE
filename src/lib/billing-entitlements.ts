@@ -62,9 +62,12 @@ export async function applyCapturedPayment(paymentId: string, checkoutId: string
     const capturedAt = new Date(Number(payment.created_at) * 1000);
     // An old proof never creates a fresh month at replay time.
     const paidThrough = providerEnd ?? billingPeriodEnd(capturedAt, interval);
+    // A late capture still belongs in payment history. Keep the invoice's own
+    // end date and let the payment-keyed owner alert reconcile it once, without
+    // replacing newer account access or sending a new-plan confirmation.
+    await tx.billingPayment.create({ data: { id: paymentId, userId: checkout.userId, checkoutId, paidThrough } });
     if (user.subscribedAt && user.subscribedAt > capturedAt) return { planId: user.planId, paidThrough: user.paidThrough ?? paidThrough, newlyApplied: false };
     const effectiveEnd = user.planId === checkout.planId && user.paidThrough && user.paidThrough > paidThrough ? user.paidThrough : paidThrough;
-    await tx.billingPayment.create({ data: { id: paymentId, userId: checkout.userId, checkoutId, paidThrough } });
     await tx.user.update({ where: { id: checkout.userId }, data: {
       planId: checkout.planId, subscribedAt: capturedAt, paidThrough: effectiveEnd,
       ...(checkout.kind === "subscription" ? { razorpaySubscriptionId: checkoutId } : {}),
