@@ -8,11 +8,17 @@ describe("lifecycle email clarity",()=>{
     await sendWelcomeTrialEmail({to:"test@example.test",trialEndsAt:new Date("2030-01-01T00:00:00Z"),requiresEmailVerification:false});
     const content=vi.mocked(queueEmail).mock.calls.at(-1)![0].payload.text;
     expect(content).toContain("Google has verified your email");
+    expect(content).toContain("/login?from=welcome");
     expect(content).not.toContain("verification link in your inbox");
   });
   it("keeps verification instructions for password signups",async()=>{
     await sendWelcomeTrialEmail({to:"test@example.test",trialEndsAt:new Date("2030-01-01T00:00:00Z")});
-    expect(vi.mocked(queueEmail).mock.calls.at(-1)![0].payload.text).toContain("verification link in your inbox");
+    const { text, html } = vi.mocked(queueEmail).mock.calls.at(-1)![0].payload;
+    expect(text).toContain("verification link in your inbox");
+    for (const part of [text, html]) {
+      expect(part).toContain("/login?from=welcome");
+      expect(part).not.toContain("test@example.test");
+    }
   });
   it("escapes recipient names and uses an explicit trial-end timezone",()=>{
     const email=formatLifecycleEmail({to:"test@example.test",name:'<img src=x onerror="bad">',title:"Test",lines:["<unsafe>"],action:"Open",path:"/clients"});

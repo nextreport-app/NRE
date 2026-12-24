@@ -31,3 +31,32 @@ for (const [label, page] of [["Login", LoginPage], ["Signup", SignupPage]] as co
       .rejects.toThrow("redirect:" + path);
   });
 }
+
+it.each([{ from: "welcome" }, { from: "verification" }, { reset: "1" }])(
+  "requires a deliberate account choice for a link from an inbox %j",
+  async (params) => {
+    session.mockResolvedValueOnce({ user: { id: "owner", email: "current@example.test" } });
+    const html = renderToStaticMarkup(await LoginPage({
+      searchParams: Promise.resolve({ ...params, callbackUrl: "/reports" }),
+    }));
+    expect(html).toContain("current@example.test");
+    expect(html).toContain("Sign out and use another account");
+    expect(html).not.toContain('href="/reports"');
+    if ("reset" in params) {
+      expect(html).toContain("Password updated");
+      expect(html).not.toContain('href="/clients"');
+    } else {
+      expect(html).toContain("Continue with the signed-in account");
+    }
+  },
+);
+
+it.each([{ from: "welcome" }, { from: "verification" }, { reset: "1" }])(
+  "keeps the login form usable with no current session %j",
+  async (params) => {
+    session.mockResolvedValueOnce(null);
+    const html = renderToStaticMarkup(await LoginPage({ searchParams: Promise.resolve(params) }));
+    expect(html).toContain("<form>Login</form>");
+    expect(html).not.toContain("Sign out");
+  },
+);

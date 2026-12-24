@@ -2,8 +2,8 @@
 import { safeAuthRedirect } from "@/lib/safe-auth-redirect";
 
 import { useState } from "react";
-import { signIn, signOut } from "next-auth/react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { getSession, signIn, signOut } from "next-auth/react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { messageForAuthSignInError } from "@/lib/auth-sign-in-errors";
 import { GoogleAuthNotice } from "@/components/auth/google-auth-notice";
@@ -15,6 +15,8 @@ import {
   authInputClassName,
 } from "@/components/auth/auth-page-shell";
 import { PasswordInput } from "@/components/auth/password-input";
+import { SwitchAccountButton } from "@/components/auth/switch-account-button";
+import { loginIdentity } from "@/lib/login-identity";
 import { normalizeAuthEmail } from "@/lib/normalize-auth-email";
 
 export function LoginForm({
@@ -26,7 +28,6 @@ export function LoginForm({
   currentEmail?: string | null;
   needsVerification?: boolean;
 }) {
-  const router = useRouter();
   const params = useSearchParams();
   const requestedCallback = safeAuthRedirect(params.get("callbackUrl"));
   const callbackUrl = admin
@@ -38,6 +39,10 @@ export function LoginForm({
   const authErrorCodeDetail = params.get("code");
   const passwordResetOk = params.get("reset") === "1";
   const prefilledEmail = params.get("email")?.trim() ?? "";
+  // A hint is never proof of identity. Keep it visible after recovery so a
+  // saved login cannot silently replace the intended account.
+  const resetEmail = passwordResetOk && !admin ? prefilledEmail : "";
+  const [otherSession, setOtherSession] = useState(false);
 
   const [email, setEmail] = useState(prefilledEmail);
   const [password, setPassword] = useState("");
@@ -49,18 +54,22 @@ export function LoginForm({
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setFormError(null);
     setLoading(true);
     try {
-      const normalizedEmail = normalizeAuthEmail(email);
+      const normalizedEmail = normalizeAuthEmail(String(new FormData(e.currentTarget).get("email") ?? ""));
+      if (resetEmail && normalizeAuthEmail(resetEmail) !== normalizedEmail) {
+        setFormError("The email changed. Use the account you just reset or choose a different account.");
+        return;
+      }
       const res = await signIn("credentials", {
         email: normalizedEmail,
         password,
         redirect: false,
+        redirectTo: callbackUrl,
       });
-      setLoading(false);
       if (res?.error) {
         const hintRes = await fetch("/api/auth/account-login-hint", {
           method: "POST",
@@ -85,12 +94,35 @@ export function LoginForm({
         );
         return;
       }
-      router.push(callbackUrl);
+      const session = res?.ok ? await getSession() : null;
+      const identity = loginIdentity(normalizedEmail, session?.user);
+      if (identity === "different") {
+        setPassword("");
+        setOtherSession(true);
+        return;
+      }
+      if (identity === "unconfirmed") {
+        setFormError("We couldn’t confirm your sign-in. Check your connection and try again.");
+        return;
+      }
+      // Load a fresh workspace without reusing a prior viewer’s router cache.
+      window.location.replace(callbackUrl);
     } catch {
       setFormError("Could not reach the server. Please try again.");
     } finally {
       setLoading(false);
     }
+  }
+
+  if (otherSession) {
+    return (
+      <AuthPageShell title="Check your account" subtitle="This browser is signed in to a different account.">
+        <p role="alert" className="mb-4 text-sm text-ink-secondary">
+          To continue with the email you entered, sign out here or log in in a private window.
+        </p>
+        <SwitchAccountButton keepReset={Boolean(resetEmail)} />
+      </AuthPageShell>
+    );
   }
 
   const forgotHref =
@@ -167,8 +199,10 @@ export function LoginForm({
             id="email"
             type="email"
             required
-            autoComplete="email"
-            value={email}
+            name="email"
+            autoComplete="username"
+            readOnly={Boolean(resetEmail)}
+            value={resetEmail || email}
             onChange={(e) => setEmail(e.target.value)}
             className={authInputClassName}
             placeholder="you@agency.com"
@@ -196,7 +230,7 @@ export function LoginForm({
             placeholder="Your password"
           />
         </div>
-        {error ? <p className="text-sm text-red-400">{error}</p> : null}
+        {error ? <p role="alert" className="text-sm text-dash-error">{error}</p> : null}
         <button
           type="submit"
           disabled={loading || googleLoading}
@@ -206,27 +240,40 @@ export function LoginForm({
         </button>
       </form>
 
-      <div className="my-5 flex items-center gap-3 text-xs text-ink-muted">
-        <div className="h-px flex-1 bg-navy-border" />
-        or
-        <div className="h-px flex-1 bg-navy-border" />
-      </div>
+      {resetEmail ? (
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => window.location.replace("/login")}
+          className="mt-5 w-full text-center text-sm font-medium text-accent hover:underline"
+        >
+          Use a different account{isGoogleSignInEnabled() ? " or sign in with Google" : ""}
+        </button>
+      ) : (
+        <>
+          <div className="my-5 flex items-center gap-3 text-xs text-ink-muted">
+            <div className="h-px flex-1 bg-navy-border" />
+            or
+            <div className="h-px flex-1 bg-navy-border" />
+          </div>
 
-      <GoogleSignInButton
-        callbackUrl={callbackUrl}
-        disabled={loading}
-        loading={googleLoading}
-        onError={(message) => {
-          setGoogleLoading(false);
-          setFormError(message);
-        }}
-        onStart={() => {
-          setFormError(null);
-          setGoogleLoading(true);
-        }}
-      />
+          <GoogleSignInButton
+            callbackUrl={callbackUrl}
+            disabled={loading}
+            loading={googleLoading}
+            onError={(message) => {
+              setGoogleLoading(false);
+              setFormError(message);
+            }}
+            onStart={() => {
+              setFormError(null);
+              setGoogleLoading(true);
+            }}
+          />
 
-      {isGoogleSignInEnabled() ? <GoogleAuthNotice /> : null}
+          {isGoogleSignInEnabled() ? <GoogleAuthNotice /> : null}
+        </>
+      )}
     </AuthPageShell>
   );
 }

@@ -3,7 +3,11 @@ import { auth } from "@/lib/auth";
 import { safeAuthRedirect } from "@/lib/safe-auth-redirect";
 
 export type EntryPageProps = {
-  searchParams: Promise<{ callbackUrl?: string | string[] }>;
+  searchParams: Promise<{
+    callbackUrl?: string | string[];
+    reset?: string | string[];
+    from?: string | string[];
+  }>;
 };
 
 // A signed token may predate a password reset. Only the server session checks

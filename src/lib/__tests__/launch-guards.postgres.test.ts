@@ -87,6 +87,22 @@ describe.skipIf(!enabled)("launch guards with real PostgreSQL", () => {
     const result=await Promise.all(Array.from({length:12},()=>takeRateLimit("local-test",randomSubject,3,60)));
     expect(result.filter(Boolean)).toHaveLength(3);
   });
+  it.each(["matching", "different", "signed-out"])("verifies only the token owner with a %s browser session", async (expected) => {
+    const { user: owner } = await account("trial", 0);
+    const { user: other } = await account("trial", 0);
+    await prisma.user.updateMany({ where: { id: { in: [owner.id, other.id] } }, data: { emailVerified: null } });
+    const token = randomUUID();
+    await prisma.verificationToken.create({ data: {
+      identifier: `verify-email:${owner.id}`,
+      token: createHash("sha256").update(token).digest("hex"),
+      expires: new Date(Date.now() + 60000),
+    } });
+    const viewer = expected === "matching" ? owner.id : expected === "different" ? other.id : undefined;
+    expect(await verifyEmailToken(token, viewer)).toBe(expected);
+    expect(await verifyEmailToken(token, viewer)).toBe(false);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: owner.id } })).emailVerified).toBeInstanceOf(Date);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: other.id } })).emailVerified).toBeNull();
+  });
   it("consumes an email-verification token only once under a race", async () => {
     const {user}=await account();await prisma.user.update({where:{id:user.id},data:{emailVerified:null}});
     const token=randomUUID(); await prisma.verificationToken.create({data:{identifier:`verify-email:${user.id}`,token:createHash("sha256").update(token).digest("hex"),expires:new Date(Date.now()+10000)}});

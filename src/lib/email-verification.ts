@@ -20,13 +20,19 @@ export async function sendVerificationEmail(userId: string) {
   if (error) throw new ServiceError("Could not send verification email. Please retry or contact support.", 503);
 }
 
-export async function verifyEmailToken(token: string): Promise<boolean> {
+export type VerificationSession = "matching" | "different" | "signed-out";
+
+// Only the token determines whose email is verified. The current browser
+// session informs the next step, and must never be changed by verification.
+export async function verifyEmailToken(token: string, viewerId?: string): Promise<VerificationSession | false> {
   return prisma.$transaction(async tx => {
     const row = await tx.verificationToken.findUnique({ where: { token: hash(token) } });
     if (!row || !row.identifier.startsWith("verify-email:") || row.expires <= new Date()) return false;
     const consumed = await tx.verificationToken.deleteMany({ where: { token: row.token, expires: { gt: new Date() } } });
     if (!consumed.count) return false;
-    await tx.user.update({ where: { id: row.identifier.slice("verify-email:".length) }, data: { emailVerified: new Date() } });
-    return true;
+    const ownerId = row.identifier.slice("verify-email:".length);
+    await tx.user.update({ where: { id: ownerId }, data: { emailVerified: new Date() } });
+    if (!viewerId) return "signed-out";
+    return viewerId === ownerId ? "matching" : "different";
   });
 }

@@ -26,7 +26,7 @@ export async function sendWelcomeTrialEmail(input: LifecycleRecipient & { trialE
         ? "Google has verified your email. Add a client, upload a day-wise Meta Ads CSV, and generate your report."
         : "First, verify your email using the verification link in your inbox. Then add a client, upload a day-wise Meta Ads CSV, and generate your report.",
       "Account setup, ad-account connections and Google Drive are optional for your first CSV report. Review the slides before sharing with your client."],
-    action: "Open your workspace", path: "/clients",
+    action: "Open your workspace", path: "/login?from=welcome",
   }));
 }
 export async function sendSubscriptionConfirmedEmail(input: LifecycleRecipient & { planId: string; paymentId?: string }) {
