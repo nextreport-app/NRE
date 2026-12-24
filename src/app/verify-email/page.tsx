@@ -17,8 +17,10 @@ function VerifyForm({ token }: { token: string | null }) {
   const [session, setSession] = useState<VerificationSession | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [unusable, setUnusable] = useState(!token);
 
   async function verify() {
+    if (busy || unusable || session) return;
     setBusy(true);
     setError("");
     try {
@@ -27,6 +29,11 @@ function VerifyForm({ token }: { token: string | null }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token }),
       });
+      // A rejected single-use link cannot be retried. Keep retry available for transient failures.
+      if (res.status === 400) {
+        setUnusable(true);
+        return;
+      }
       const body = await res.json();
       if (!res.ok || !body.ok) {
         setError(body.error || "Could not verify your email.");
@@ -41,15 +48,29 @@ function VerifyForm({ token }: { token: string | null }) {
     }
   }
 
+  if (unusable) {
+    return (
+      <AuthPageShell
+        title={token ? "This link is no longer valid" : "This link is incomplete"}
+        subtitle="Check Account settings in the browser where you signed up."
+      >
+        <p role="status" className="mb-4 text-sm text-ink-secondary">
+          If your email is already verified, you’re done. Otherwise, open the newest verification email or request a new link from that account.
+        </p>
+        <Link href="/login?from=verification" prefetch={false} className="font-medium text-accent hover:underline">Log in →</Link>
+      </AuthPageShell>
+    );
+  }
+
   return (
     <AuthPageShell
       title={session ? "Email verified" : "Verify your email"}
       subtitle={session ? "You can now add clients and create reports." : "Confirm your email to start creating client reports."}
     >
       <p role="status" className="mb-4 text-sm text-ink-secondary">
-        {session ? success[session] : token ? error : "This link is incomplete. Open the newest verification email or log in to request another."}
+        {session ? success[session] : error}
       </p>
-      {!session && token && (
+      {!session && (
         <button type="button" disabled={busy} onClick={verify}
           className="w-full rounded-md bg-accent px-4 py-3 font-medium text-navy disabled:opacity-50">
           {busy ? "Verifying…" : "Verify email"}
@@ -59,7 +80,7 @@ function VerifyForm({ token }: { token: string | null }) {
       {session === "matching" && (
         <Link href="/clients" prefetch={false} className="font-medium text-accent hover:underline">Continue to your workspace →</Link>
       )}
-      {(session === "signed-out" || error || !token) && (
+      {(session === "signed-out" || error) && (
         <Link href="/login?from=verification" prefetch={false} className="mt-4 block font-medium text-accent hover:underline">Log in →</Link>
       )}
     </AuthPageShell>
