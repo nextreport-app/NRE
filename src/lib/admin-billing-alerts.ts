@@ -3,6 +3,7 @@ import { OWNER_ADMIN_EMAILS } from "./admin-accounts";
 import { queueEmail, deliverQueuedEmail } from "./email-delivery";
 import { getPlanDisplayName } from "./plan-labels";
 import { appBaseUrl } from "./app-base-url";
+import type { PaymentReview } from "./billing-entitlements";
 
 export const adminPaymentAlertKey = (paymentId: string) =>
   `admin-payment:${paymentId}`;
@@ -57,7 +58,30 @@ export function adminPaymentEmail(input: {
     html: `<div style="font-family:Arial,sans-serif;color:#142d4e;max-width:600px"><h1 style="font-size:22px">Payment received</h1>${lines.map((line) => `<p>${escape(line)}</p>`).join("")}<p><a href="${escape(url)}">View subscription payments →</a></p></div>`,
   };
 }
-/** Only recorded, verified payments create alerts. Stable keys recover safely on webhook/browser replay. */
+/** Separate from purchase receipts. The durable owner queue also retries these alerts. */
+export async function sendAdminPaymentReview(review: PaymentReview) {
+  const key = `admin-payment-review:${review.paymentId}`;
+  const subject = "Review a captured payment on an inactive subscription";
+  const lines = [
+    `Payment ID: ${review.paymentId}`,
+    `Subscription ID: ${review.checkoutId}`,
+    `Provider status at verification: ${review.status}`,
+    "This capture had no matching payment record. No access was granted by this check.",
+    "Check the latest ledger and provider invoice, settlement and refund status before taking action.",
+  ];
+  const to = subscriptionAlertRecipients();
+  if (!to.length) throw Error("No payment review recipient configured.");
+  await queueEmail({
+    key, kind: "ADMIN_PAYMENT", userId: review.userId,
+    payload: {
+      to, subject, text: lines.join("\n"),
+      html: `<h1>${subject}</h1>${lines.map(line => `<p>${escape(line)}</p>`).join("")}`,
+    },
+  });
+  return deliverQueuedEmail(key);
+}
+
+/** Only recorded, verified payments create receipts. Stable keys recover safely on webhook/browser replay. */
 export async function sendAdminPaymentAlert(paymentId: string) {
   const payment = await prisma.billingPayment.findUnique({
     where: { id: paymentId },

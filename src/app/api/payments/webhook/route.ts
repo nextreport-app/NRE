@@ -1,4 +1,4 @@
-import { sendAdminPaymentAlert } from "@/lib/admin-billing-alerts";
+import { sendAdminPaymentAlert, sendAdminPaymentReview } from "@/lib/admin-billing-alerts";
 import { sendSubscriptionConfirmedEmail } from "@/lib/billing-user-emails";
 import { ServiceError } from "@/lib/service-error";
 import { NextResponse } from "next/server";
@@ -30,6 +30,13 @@ export async function POST(req: Request) {
       const checkout = await prisma.billingCheckout.findUnique({ where: { id: checkoutId } });
       if (checkout) {
         const entitlement = await applyCapturedPayment(paymentId, checkoutId);
+        if (entitlement.review) {
+          await sendAdminPaymentReview(entitlement.review);
+          // Halted subscriptions may resume. Allow a retry to apply a verified
+          // invoice after recovery. Completed and cancelled ones need review.
+          if (entitlement.review.status === "halted") throw new ServiceError("Subscription is halted. Please retry.", 409);
+          return NextResponse.json({ received: true, reviewRequired: true });
+        }
         if (entitlement.newlyApplied) {
           const user = await prisma.user.findUnique({ where: { id: checkout.userId }, select: { email: true, name: true } });
           if (user) {

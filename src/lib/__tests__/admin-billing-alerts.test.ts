@@ -19,6 +19,7 @@ vi.mock("../email-delivery", () => ({
 }));
 import {
   sendAdminPaymentAlert,
+  sendAdminPaymentReview,
   subscriptionAlertRecipients,
   adminPaymentEmail,
 } from "../admin-billing-alerts";
@@ -44,6 +45,18 @@ beforeEach(() => {
   m.deliver.mockResolvedValue({ accepted: true });
 });
 afterEach(() => vi.unstubAllEnvs());
+it("uses a stable, separate review key and avoids a receipt or entitlement claim", async () => {
+  const review = { paymentId: "p", checkoutId: "<sub>", status: "halted", userId: "buyer" } as const;
+  await sendAdminPaymentReview(review);
+  await sendAdminPaymentReview({ ...review, status: "cancelled" });
+  expect(m.queue.mock.calls.map(([intent]) => intent.key)).toEqual(["admin-payment-review:p", "admin-payment-review:p"]);
+  const first = m.queue.mock.calls[0][0];
+  expect(first).toMatchObject({ kind: "ADMIN_PAYMENT", userId: "buyer", payload: { to: subscriptionAlertRecipients() } });
+  expect(first.payload.html).toContain("&lt;sub&gt;");
+  expect(first.payload.text).toContain("No access was granted");
+  expect(first.payload.text).not.toContain("Paid through");
+  expect(m.deliver).toHaveBeenCalledWith(first.key);
+});
 it("defaults to the owner inbox and deduplicates configured recipients", () => {
   expect(subscriptionAlertRecipients()).toEqual(["nextreport.net@gmail.com"]);
   vi.stubEnv(

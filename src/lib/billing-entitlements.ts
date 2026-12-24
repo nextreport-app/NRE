@@ -3,6 +3,13 @@ import { isBillingInterval, isPlanId, isPricingCurrency, getRazorpayPlanId, razo
 import { isSupportedCheckoutAmount } from "./plan-pricing";
 import { ServiceError } from "./service-error";
 
+export type PaymentReview = {
+  paymentId: string;
+  checkoutId: string;
+  userId: string;
+  status: "cancelled" | "completed" | "halted";
+};
+
 /** Calendar billing period, clamped at month-end rather than spilling into the next month. */
 export function billingPeriodEnd(start: Date, interval: "monthly" | "annual"): Date {
   const end = new Date(start);
@@ -21,14 +28,16 @@ export async function applyCapturedPayment(paymentId: string, checkoutId: string
   if (!isPlanId(checkout.planId) || !isPricingCurrency(checkout.currency) || !isBillingInterval(checkout.interval)) throw new ServiceError("Invalid billing configuration.", 409);
   const interval = checkout.interval;
   const payment = await razorpayClient().payments.fetch(paymentId);
+  if (payment.id !== undefined && payment.id !== paymentId) throw new ServiceError("Payment reference does not match.", 409);
   if (payment.status !== "captured" || payment.currency !== checkout.currency || Number(payment.amount) !== checkout.amount) throw new ServiceError("Payment is not captured for the expected amount and currency.", 409);
   if (!isSupportedCheckoutAmount(checkout.planId, checkout.currency, checkout.interval, checkout.amount)) throw new ServiceError("Checkout price no longer matches the catalogue. Contact support.", 409);
 
   let providerEnd: Date | null = null;
+  let review: PaymentReview | undefined;
   if (checkout.kind === "subscription") {
     const sub = await razorpayClient().subscriptions.fetch(checkoutId);
+    if (sub.id !== undefined && sub.id !== checkoutId) throw new ServiceError("Subscription reference does not match.", 409);
     const expectedPlan = getRazorpayPlanId(checkout.planId, checkout.currency, checkout.interval);
-    if (!["active", "pending"].includes(sub.status)) throw new ServiceError("Subscription is not active for the expected plan.", 409);
     if (sub.plan_id !== expectedPlan) {
       // Environment IDs change for new prices; existing subscriptions retain their original provider plan.
       const plan = await razorpayClient().plans.fetch(sub.plan_id);
@@ -38,12 +47,20 @@ export async function applyCapturedPayment(paymentId: string, checkoutId: string
     }
     // A payment from another subscription must never renew this entitlement.
     if (!payment.invoice_id) throw new ServiceError("Subscription invoice is not available yet. Please retry.", 409);
-    const invoice = await razorpayClient().invoices.fetch(payment.invoice_id) as { subscription_id?: string; billing_end?: number | null };
+    const invoice = await razorpayClient().invoices.fetch(payment.invoice_id) as { id?: string; subscription_id?: string; billing_end?: number | null };
+    if (invoice.id !== undefined && invoice.id !== payment.invoice_id) throw new ServiceError("Invoice reference does not match.", 409);
     if (invoice.subscription_id !== checkoutId) throw new ServiceError("Payment is for a different subscription.", 403);
-    if (!sub.current_end) throw new ServiceError("Subscription billing period is not available yet.", 409);
-    const paidAt = new Date(Number(payment.created_at) * 1000);
-    const invoiceEnd = invoice.billing_end ? new Date(invoice.billing_end * 1000) : billingPeriodEnd(paidAt, interval);
-    providerEnd = new Date(Math.min(Number(sub.current_end) * 1000, invoiceEnd.getTime()));
+    if (sub.status === "cancelled" || sub.status === "completed" || sub.status === "halted") {
+      // A late notification may be for an already applied invoice. The provider
+      // can clear current_end when billing stops. Never infer new access here.
+      review = { paymentId, checkoutId, userId: checkout.userId, status: sub.status };
+    } else {
+      if (!["active", "pending"].includes(sub.status)) throw new ServiceError("Subscription is not active for the expected plan.", 409);
+      if (!sub.current_end) throw new ServiceError("Subscription billing period is not available yet.", 409);
+      const paidAt = new Date(Number(payment.created_at) * 1000);
+      const invoiceEnd = invoice.billing_end ? new Date(invoice.billing_end * 1000) : billingPeriodEnd(paidAt, interval);
+      providerEnd = new Date(Math.min(Number(sub.current_end) * 1000, invoiceEnd.getTime()));
+    }
   } else {
     if (payment.order_id !== checkoutId) throw new ServiceError("Payment is for a different order.", 403);
     const order = await razorpayClient().orders.fetch(checkoutId);
@@ -58,6 +75,9 @@ export async function applyCapturedPayment(paymentId: string, checkoutId: string
       if (applied.userId !== checkout.userId || applied.checkoutId !== checkoutId) throw new ServiceError("Payment has already been applied elsewhere.", 403);
       return { planId: checkout.planId, paidThrough: applied.paidThrough, newlyApplied: false };
     }
+    // Keep unconfirmed access out of the applied-payment ledger so an active
+    // subscription can still reconcile the same payment on a subsequent retry.
+    if (review) return { newlyApplied: false, review };
     if (user.razorpaySubscriptionId && user.razorpaySubscriptionId !== checkoutId && user.paidThrough && user.paidThrough > new Date()) throw new ServiceError("A different subscription is already active. Contact support before changing plans.", 409);
     const capturedAt = new Date(Number(payment.created_at) * 1000);
     // An old proof never creates a fresh month at replay time.

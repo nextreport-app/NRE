@@ -5,7 +5,7 @@ import { applyCapturedPayment } from "@/lib/billing-entitlements";
 import { isPlanId, verifyPaymentSignature, verifySubscriptionPaymentSignature } from "@/lib/razorpay";
 import { apiErrorResponse } from "@/lib/api-error";
 import { sendSubscriptionConfirmedEmail } from "@/lib/billing-user-emails";
-import { sendAdminPaymentAlert } from "@/lib/admin-billing-alerts";
+import { sendAdminPaymentAlert, sendAdminPaymentReview } from "@/lib/admin-billing-alerts";
 
 /**
  * The only place a user's plan actually changes. The frontend reporting a
@@ -71,6 +71,12 @@ export async function POST(req: Request) {
   try {
     const entitlement = await applyCapturedPayment(razorpay_payment_id,
       isSubscriptionFlow ? razorpay_subscription_id : razorpay_order_id, session.user.id);
+    if (entitlement.review) {
+      await sendAdminPaymentReview(entitlement.review);
+      return NextResponse.json({
+        error: "Your payment was captured but the subscription is inactive. Contact support before paying again.",
+      }, { status: 409 });
+    }
 
     const email = session.user.email ?? "unknown";
     if (entitlement.newlyApplied && email !== "unknown") {

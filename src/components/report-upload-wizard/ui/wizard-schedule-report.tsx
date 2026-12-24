@@ -3,7 +3,7 @@ import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useWizardContext } from "../wizard-context";
-import { hasReportAutomation } from "@/lib/report-schedules/offer";
+import { canOfferReportAutomation, hasReportAutomation } from "@/lib/report-schedules/offer";
 import { localDate, nextScheduledAt } from "@/lib/report-schedules/calendar";
 import { WizardDatePicker } from "./wizard-date-picker";
 const dayCount = (p: { startIso: string; endIso: string } | null) =>
@@ -70,22 +70,17 @@ export function WizardScheduleReport({
   const [reviewed, setReviewed] = useState(false),
     [waitingForService, setWaitingForService] = useState(false);
   const offerKey = `${w.clientId}:${w.reportType}`;
+  const supported = canOfferReportAutomation(w.platform, w.reportType, w.reportSelection);
   const [offer, setOffer] = useState<{key:string; status:"available" | "existing" | "error"} | null>(null);
   useEffect(() => {
-    if (!afterGeneration) return;
+    if (!afterGeneration || !supported) return;
     const controller = new AbortController();
     void fetchWithTimeout(`/api/clients/${encodeURIComponent(w.clientId)}/report-schedules`, {cache:"no-store", signal:controller.signal})
       .then(async r => {if (!r.ok) throw Error(); return r.json();})
       .then(data => {if (!controller.signal.aborted) setOffer({key:`${w.clientId}:${w.reportType}`,status:hasReportAutomation(w.reportType, data.schedules) ? "existing" : "available"});})
       .catch(() => {if (!controller.signal.aborted) setOffer({key:`${w.clientId}:${w.reportType}`,status:"error"});});
     return () => controller.abort();
-  }, [afterGeneration, w.clientId, w.reportType]);
-  const supported = [
-    "WEEKLY",
-    "MONTHLY",
-    "DAY_BREAKDOWN",
-    "COMPARISON",
-  ].includes(w.reportType);
+  }, [afterGeneration, supported, w.clientId, w.reportType]);
   const configuration = afterGeneration
     ? w.automationReportConfiguration
     : w.schedulingConfiguration();

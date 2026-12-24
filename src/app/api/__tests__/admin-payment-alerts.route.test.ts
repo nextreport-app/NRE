@@ -3,6 +3,7 @@ const m = vi.hoisted(() => ({
   auth: vi.fn(),
   apply: vi.fn(),
   alert: vi.fn(),
+  review: vi.fn(),
   confirmation: vi.fn(),
   fetchPayment: vi.fn(),
   checkout: vi.fn(),
@@ -18,6 +19,7 @@ vi.mock("@/lib/billing-entitlements", () => ({
 }));
 vi.mock("@/lib/admin-billing-alerts", () => ({
   sendAdminPaymentAlert: m.alert,
+  sendAdminPaymentReview: m.review,
 }));
 vi.mock("@/lib/billing-user-emails", () => ({
   sendSubscriptionConfirmedEmail: m.confirmation,
@@ -47,6 +49,7 @@ beforeEach(() => {
   m.verify.mockReturnValue(true);
   m.apply.mockResolvedValue({ newlyApplied: false, planId: "starter" });
   m.alert.mockResolvedValue({ accepted: true });
+  m.review.mockResolvedValue({ accepted: true });
   m.confirmation.mockResolvedValue({ accepted: true });
   m.fetchPayment.mockResolvedValue({ order_id: "order" });
   m.checkout.mockResolvedValue({ userId: "buyer" });
@@ -75,6 +78,33 @@ it("recovers the alert for an already applied webhook payment without granting a
   expect((await webhook(event("payment.captured"))).status).toBe(200);
   expect(m.alert).toHaveBeenCalledWith("pay");
   expect(m.confirmation).not.toHaveBeenCalled();
+});
+it.each(["cancelled", "completed", "halted"])("routes an unrecorded %s capture to review only", async (status) => {
+  const review = { paymentId: "pay", checkoutId: "sub", userId: "buyer", status };
+  m.apply.mockResolvedValue({ newlyApplied: false, review });
+  const callback = await verify(verification());
+  expect(callback.status).toBe(409);
+  expect((await callback.json()).error).toMatch(/before paying again/);
+  for (const name of ["subscription.charged", "payment.captured"]) {
+    const result = await webhook(event(name));
+    expect(result.status).toBe(status === "halted" ? 409 : 200);
+  }
+  expect(m.review).toHaveBeenCalledTimes(3);
+  expect(m.review).toHaveBeenCalledWith(review);
+  expect(m.alert).not.toHaveBeenCalled();
+  expect(m.confirmation).not.toHaveBeenCalled();
+});
+it("does not acknowledge a new terminal capture if the review cannot be persisted", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    m.apply.mockResolvedValue({ newlyApplied: false, review: { status: "completed" } });
+    m.review.mockRejectedValueOnce(Error("queue unavailable"));
+    expect((await webhook(event("subscription.charged"))).status).toBe(500);
+    expect((await webhook(event("subscription.charged"))).status).toBe(200);
+    expect(m.alert).not.toHaveBeenCalled();
+  } finally {
+    log.mockRestore();
+  }
 });
 it("also recovers the alert through browser verification replay", async () => {
   expect((await verify(verification())).status).toBe(200);
