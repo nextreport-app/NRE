@@ -1,3 +1,4 @@
+import { oauthAppOrigin } from "@/lib/app-base-url";
 import { updateReviewReport } from "@/lib/report-schedules/review-update";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
@@ -10,7 +11,7 @@ export async function POST(request: Request, {params}: {params: Promise<{id:stri
   const session=await auth();
   if (!session?.user?.id) return NextResponse.json({error:"Unauthorized"},{status:401});
   const origin=request.headers.get("origin");
-  if (origin && origin!==new URL(request.url).origin) return NextResponse.json({error:"Invalid origin"},{status:403});
+  if (origin && origin!==oauthAppOrigin(request.url)) return NextResponse.json({error:"Invalid origin"},{status:403});
   const body=await request.json().catch(()=>null);
   if (!body || !["disable","reset"].includes(body.action)) return NextResponse.json({error:"Choose disable or reset."},{status:400});
   try {

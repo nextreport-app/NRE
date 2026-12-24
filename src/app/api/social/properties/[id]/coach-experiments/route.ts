@@ -1,3 +1,4 @@
+import { oauthAppOrigin } from "@/lib/app-base-url";
 import { capturedPost, ensureCoachCapture } from "@/lib/social/coach-capture";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
@@ -78,7 +79,7 @@ type Context = { params: Promise<{ id: string }> };
 function origin(req: Request) {
   if (
     req.headers.get("origin") &&
-    req.headers.get("origin") !== new URL(req.url).origin
+    req.headers.get("origin") !== oauthAppOrigin(req.url)
   )
     throw new ServiceError("Invalid origin", 403);
 }

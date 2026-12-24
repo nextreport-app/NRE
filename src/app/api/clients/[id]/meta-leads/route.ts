@@ -1,3 +1,4 @@
+import { oauthAppOrigin } from "@/lib/app-base-url";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -68,7 +69,7 @@ export async function POST(
     );
   try {
     const origin = req.headers.get("origin");
-    if (origin && origin !== new URL(req.url).origin)
+    if (origin && origin !== oauthAppOrigin(req.url))
       throw new ServiceError("Invalid origin", 403);
     if (!req.headers.get("content-type")?.startsWith("application/json"))
       throw new ServiceError("Send JSON lead filters.", 415);

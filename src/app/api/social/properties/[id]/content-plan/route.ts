@@ -1,3 +1,4 @@
+import { oauthAppOrigin } from "@/lib/app-base-url";
 import { recentCoachLessons } from "@/lib/social/coach-store";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -46,7 +47,7 @@ export async function POST(
   try {
     if (
       req.headers.get("origin") &&
-      req.headers.get("origin") !== new URL(req.url).origin
+      req.headers.get("origin") !== oauthAppOrigin(req.url)
     )
       throw new ServiceError(
         "Open this tool from your NextReport account.",

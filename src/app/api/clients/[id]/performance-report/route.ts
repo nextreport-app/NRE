@@ -1,3 +1,4 @@
+import { oauthAppOrigin } from "@/lib/app-base-url";
 import { randomUUID } from "node:crypto";
 import { queueBlobDeletions } from "@/lib/blob-deletion-outbox";
 import { PERFORMANCE_REPORT_DESIGN_VERSION } from "@/lib/performance-reports/design";
@@ -126,7 +127,7 @@ export async function POST(
   if (!session?.user?.id)
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const origin = req.headers.get("origin");
-  if (origin && origin !== new URL(req.url).origin)
+  if (origin && origin !== oauthAppOrigin(req.url))
     return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
   const guard = await requireActiveSubscription(session.user.id);
   if (guard) return guard;

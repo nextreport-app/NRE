@@ -1,3 +1,4 @@
+import { oauthAppOrigin } from "@/lib/app-base-url";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -114,7 +115,7 @@ async function write(req: Request, context: Context, review: boolean) {
   try {
     if (
       req.headers.get("origin") &&
-      req.headers.get("origin") !== new URL(req.url).origin
+      req.headers.get("origin") !== oauthAppOrigin(req.url)
     )
       throw new ServiceError("Invalid origin", 403);
     if (!req.headers.get("content-type")?.startsWith("application/json"))

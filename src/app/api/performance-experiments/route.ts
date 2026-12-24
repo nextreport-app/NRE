@@ -1,3 +1,4 @@
+import { oauthAppOrigin } from "@/lib/app-base-url";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
@@ -25,7 +26,7 @@ const headers = { "Cache-Control": "private, no-store" };
 const today = () => new Date().toISOString().slice(0, 10);
 function validOrigin(req: Request) {
   const origin = req.headers.get("origin");
-  if (origin && origin !== new URL(req.url).origin)
+  if (origin && origin !== oauthAppOrigin(req.url))
     throw new ServiceError("Invalid origin", 403);
   if (!req.headers.get("content-type")?.startsWith("application/json"))
     throw new ServiceError("Send JSON experiment data.", 415);
