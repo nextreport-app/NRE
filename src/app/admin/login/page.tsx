@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { adminAccess } from "@/lib/admin-access";
 import { safeAuthRedirect } from "@/lib/safe-auth-redirect";
 import { LoginForm } from "@/components/auth/login-form";
+import { AuthPageLoading } from "@/components/auth/auth-page-shell";
 export const metadata = {
   title: "Admin sign in",
   robots: { index: false, follow: false },
@@ -24,7 +25,7 @@ export default async function AdminLoginPage({
   if (access === "allowed") redirect(target);
   return (
     <div className="nre-app-shell min-h-screen">
-      <Suspense fallback={null}>
+      <Suspense fallback={<AuthPageLoading />}>
         <LoginForm
           admin
           currentEmail={session?.user?.email}

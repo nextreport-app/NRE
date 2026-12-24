@@ -119,11 +119,11 @@ it.each(["/clients", "/admin"])("keeps signed-out %s redirects on the public hos
   expect(location.origin).toBe("https://nextreport.net");
   expect(location.searchParams.get("callbackUrl")).toBe(path);
 });
-it("keeps signed-in login returns on the public host without accepting an external callback",()=>{
+it("passes signed-in login returns to the server page without generating an absolute redirect",()=>{
   vi.stubEnv("NEXTAUTH_URL", "https://nextreport.net");
   const req = new NextRequest("https://localhost:3001/login?callbackUrl=https://untrusted.example/");
   Object.defineProperty(req,"auth",{value:{user:{id:"owner"}}});
-  expect(new URL(guard(req).headers.get("location")!).origin).toBe("https://nextreport.net");
+  expect(guard(req).headers.get("location")).toBeNull();
 });
 
 it.each(['/api/google-ads/connect','/api/tiktok/connect','/api/clients/one/connections/google-ads','/api/clients/one/connections/tiktok','/api/clients/one/website-report/analyze'])('gates deferred reporting without invoking an external provider: %s',async path=>{

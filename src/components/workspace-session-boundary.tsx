@@ -26,7 +26,7 @@ export function WorkspaceSessionBoundary({
       </p>
       <button
         type="button"
-        className="min-h-11 rounded-lg bg-blue-700 px-5 py-2 text-white"
+        className="min-h-11 rounded-lg bg-blue-700 px-5 py-2 text-[#fff]"
         onClick={() => window.location.replace("/clients")}
       >
         Reopen My Clients

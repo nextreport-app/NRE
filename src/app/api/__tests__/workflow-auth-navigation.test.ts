@@ -25,17 +25,10 @@ describe("workflow entry and login context", () => {
     expect(location.pathname).toBe("/login");
     expect(location.searchParams.get("callbackUrl")).toBe(path);
   });
-  it("uses My Clients by default and honors safe callback context for an existing login", () => {
-    expect(
-      new URL(invoke("/login", true).headers.get("location")!).pathname,
-    ).toBe("/clients");
-    const url = new URL(
-      invoke(
-        "/login?callbackUrl=%2Fperformance%2Fgoogle-analytics%3Fclient%3Dexpress",
-        true,
-      ).headers.get("location")!,
-    );
-    expect(url.pathname + url.search).toBe("/performance/google-analytics?client=express");
+  it.each(["/login", "/signup"])("lets %s validate even a signed token against the account", (path) => {
+    const response = invoke(path, true);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-middleware-next")).toBe("1");
   });
   it.each([
     "//evil.test",

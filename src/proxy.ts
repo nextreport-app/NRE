@@ -1,6 +1,5 @@
 import { isDeferredReportingPath, DEFERRED_LAUNCH_NOTICE } from "@/lib/meta-launch-scope";
 import { oauthAppOrigin } from "@/lib/app-base-url";
-import { safeAuthRedirect } from "@/lib/safe-auth-redirect";
 import NextAuth, { type NextAuthRequest } from "next-auth";
 import { NextResponse, type NextMiddleware, type NextFetchEvent } from "next/server";
 import { withoutSessionRefresh } from "@/lib/passive-session";
@@ -104,10 +103,8 @@ const checkAccess = auth((req: NextAuthRequest, _event: NextFetchEvent) => {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (req.auth && (pathname === "/login" || pathname === "/signup")) {
-    return NextResponse.redirect(new URL(safeAuthRedirect(req.nextUrl.searchParams.get("callbackUrl")), oauthAppOrigin(req.url)));
-  }
-
+  // Login and signup check the current server session before redirecting.
+  // This proxy cannot detect tokens revoked by a password reset.
   return NextResponse.next();
 });
 

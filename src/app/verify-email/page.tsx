@@ -2,7 +2,7 @@
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { AuthPageShell } from "@/components/auth/auth-page-shell";
+import { AuthPageLoading, AuthPageShell } from "@/components/auth/auth-page-shell";
 function VerifyForm() {
   const token = useSearchParams().get("token");
   const [message, setMessage] = useState("");
@@ -23,4 +23,4 @@ function VerifyForm() {
     {!done && <button type="button" disabled={busy || !token} onClick={() => void verify()} className="w-full rounded-md bg-accent px-4 py-3 font-medium text-[#0d1b2e] disabled:opacity-50">{busy ? "Verifying…" : "Verify email"}</button>}
   </AuthPageShell>;
 }
-export default function VerifyEmailPage() { return <Suspense><VerifyForm /></Suspense>; }
+export default function VerifyEmailPage() { return <Suspense fallback={<AuthPageLoading />}><VerifyForm /></Suspense>; }

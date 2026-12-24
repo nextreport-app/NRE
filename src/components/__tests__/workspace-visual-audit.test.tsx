@@ -368,14 +368,9 @@ it("renders workspace and public routes with safe fixtures for palette review", 
         params: Promise.resolve({ id: item.name === "wizard" ? "example-client" : "client", reportId: "report" }),
         searchParams: Promise.resolve({}),
       };
-      const raw =
-        item.name === "public-signup"
-          ? React.createElement(item.page as React.ComponentType)
-          : await (
-              item.page as unknown as (
-                pageProps: typeof props,
-              ) => Promise<React.ReactNode>
-            )(props);
+      const raw = await (
+        item.page as unknown as (pageProps: typeof props) => Promise<React.ReactNode>
+      )(props);
       const resolveAsync = async (
         node: React.ReactNode,
       ): Promise<React.ReactNode> => {

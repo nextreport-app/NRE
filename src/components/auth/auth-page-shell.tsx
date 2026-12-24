@@ -14,7 +14,7 @@ export function AuthPageShell({
   footer?: ReactNode;
 }) {
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-[420px] flex-col justify-center px-4 py-10">
+    <main className="mx-auto flex min-h-screen w-full max-w-[420px] flex-col justify-center px-4 py-10">
       <div className="mb-6 text-center">
         <Link href="/" prefetch={false} className="inline-flex items-center justify-center gap-2">
           <BrandWordmark className="h-8 w-auto text-ink" />
@@ -44,13 +44,17 @@ export function AuthPageShell({
           Support
         </Link>
       </p>
-    </div>
+    </main>
   );
 }
 
 /** Reserve the form's viewport while URL-dependent fields hydrate. */
 export function AuthPageLoading() {
-  return <div role="status" className="flex min-h-screen w-full items-center justify-center px-4 text-sm text-ink-muted">Loading…</div>;
+  return (
+    <main className="flex min-h-screen w-full items-center justify-center px-4 text-sm text-ink-muted">
+      <span role="status">Loading…</span>
+    </main>
+  );
 }
 
 export const authInputClassName =

@@ -28,5 +28,6 @@ it.each([
   const html = render(state);
   expect(html).not.toContain("Private client list");
   expect(html).toContain("Reopen My Clients");
+  expect(html).toMatch(/<button[^>]*bg-blue-700[^>]*text-\[#fff\][^>]*>Reopen My Clients/);
   expect(html.match(/<main\b/g)).toHaveLength(1);
 });

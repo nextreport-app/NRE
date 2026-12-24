@@ -2,12 +2,12 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { getSession } from "next-auth/react";
+import { useSearchParams } from "next/navigation";
 import { AuthFieldLabel, AuthPageShell, AuthPageLoading } from "@/components/auth/auth-page-shell";
 import { PasswordInput } from "@/components/auth/password-input";
 
 function ResetPasswordForm() {
-  const router = useRouter();
   const params = useSearchParams();
   const token = params.get("token") ?? "";
 
@@ -34,8 +34,8 @@ function ResetPasswordForm() {
       body: JSON.stringify({ token, password }),
     });
     const data = await res.json().catch(() => ({}));
-    setLoading(false);
     if (!res.ok) {
+      setLoading(false);
       setError(data.error || "Could not reset password.");
       return;
     }
@@ -43,7 +43,10 @@ function ResetPasswordForm() {
       typeof data.email === "string" && data.email.trim().length > 0
         ? `&email=${encodeURIComponent(data.email.trim())}`
         : "";
-    router.push(`/login?reset=1${loginEmail}`);
+    // Let other tabs drop the revoked workspace, then leave the consumed
+    // reset URL behind. The login page also verifies the session independently.
+    await getSession().catch(() => null);
+    window.location.replace(`/login?reset=1${loginEmail}`);
   }
 
   if (!token) {

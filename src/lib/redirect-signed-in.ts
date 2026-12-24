@@ -1,0 +1,17 @@
+import { redirect } from "next/navigation";
+import { auth } from "@/lib/auth";
+import { safeAuthRedirect } from "@/lib/safe-auth-redirect";
+
+export type EntryPageProps = {
+  searchParams: Promise<{ callbackUrl?: string | string[] }>;
+};
+
+// A signed token may predate a password reset. Only the server session checks
+// the current account version, just as it does in the workspace layout.
+export async function redirectSignedIn({ searchParams }: EntryPageProps) {
+  const session = await auth();
+  if (!session?.user?.id) return;
+  const { callbackUrl } = await searchParams;
+  // A relative path stays on the public origin behind the reverse proxy.
+  redirect(safeAuthRedirect(Array.isArray(callbackUrl) ? callbackUrl[0] : callbackUrl));
+}

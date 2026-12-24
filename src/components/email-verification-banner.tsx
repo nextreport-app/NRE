@@ -8,7 +8,7 @@ export function EmailVerificationBanner() {
     try {
       const res = await fetch("/api/auth/resend-verification", { method: "POST" });
       const body = await res.json();
-      setMessage(res.ok ? "Verification email sent. Check your inbox and spam folder." : body.error || "Could not send email.");
+      setMessage(res.ok ? "Verification email sent. Only the newest link works. Check your inbox and spam folder." : body.error || "Could not send email.");
     } catch { setMessage("Could not reach the server. Please try again."); }
     finally { setBusy(false); }
   }
