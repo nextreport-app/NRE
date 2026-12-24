@@ -24,3 +24,16 @@ it("supports the empty and default-client entry states", async () => {
   m.clients.mockResolvedValue([]);
   expect(renderToStaticMarkup(await Page({ searchParams: Promise.resolve({}) })) ).toContain("Revenue for ");
 });
+it("opens the owned client slug preserved by the global dashboard switcher", async () => {
+  const { performanceHref } = await import("@/lib/performance-navigation");
+  const href = performanceHref("/performance/revenue", "?client=test-business&period=7");
+  expect(href).toBe("/performance/revenue?client=test-business");
+  const client = new URL(href, "https://example.test").searchParams.get("client")!;
+  expect(renderToStaticMarkup(await Page({ searchParams: Promise.resolve({ client }) }))).toContain("Revenue for one");
+  expect(m.clients).toHaveBeenCalledTimes(1);
+});
+it("distinguishes duplicate business names and rejects ambiguous bookmarks", async () => {
+  m.clients.mockResolvedValue([{ id: "two", accountName: "Café" }, { id: "one", accountName: "Cafe" }]);
+  expect(renderToStaticMarkup(await Page({ searchParams: Promise.resolve({ client: "cafe-one" }) }))).toContain("Revenue for one");
+  await expect(Page({ searchParams: Promise.resolve({ client: "cafe" }) })).rejects.toThrow("NOT_FOUND");
+});
