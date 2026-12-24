@@ -101,7 +101,7 @@ export function ShareWebsiteReportView({
       data-report-theme={reportThemeFromData(data)}
       className="nre-client-report min-h-screen bg-[#0b1220] text-slate-100"
     >
-      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
         <section className="print-slide mb-8 break-inside-avoid rounded-xl border border-slate-700/60 bg-[#0f172a] p-8">
           <p className="text-xs uppercase tracking-[0.2em] text-slate-400">Website Traffic Report</p>
           <h1 className="mt-2 text-3xl font-bold text-white">{data.accountName}</h1>
@@ -319,7 +319,7 @@ export function ShareWebsiteReportView({
               (brandingDisplay.showNextReportLogo ? `Shared via NextReport · ${shareToken.slice(0, 6)}…` : null)}
           </p>
         ) : null}
-      </main>
+      </div>
     </div>
   );
 }

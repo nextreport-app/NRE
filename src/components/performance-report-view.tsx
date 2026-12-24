@@ -80,7 +80,7 @@ export function PerformanceReportView({
           }
         />
       )}
-      <main className="mx-auto max-w-[1120px] space-y-6 px-3 py-4 sm:px-6 sm:py-6">
+      <div className="mx-auto max-w-[1120px] space-y-6 px-3 py-4 sm:px-6 sm:py-6">
         <header
           className="relative isolate overflow-hidden rounded-xl border border-navy-border bg-navy-panel px-5 py-7 text-center shadow-[0_8px_32px_rgba(0,0,0,0.2)] sm:px-8 sm:py-8"
           style={{
@@ -363,7 +363,7 @@ export function PerformanceReportView({
             {display.footerPrimary}
           </footer>
         )}
-      </main>
+      </div>
     </div>
   );
 }

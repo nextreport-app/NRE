@@ -803,7 +803,7 @@ export function ShareReportView({
         />
       ) : null}
 
-      <main className={isPrint ? "mx-auto max-w-[960px] px-6 py-4" : "mx-auto max-w-[1120px] px-3 py-4 sm:px-6 sm:py-6"}>
+      <div className={isPrint ? "mx-auto max-w-[960px] px-6 py-4" : "mx-auto max-w-[1120px] px-3 py-4 sm:px-6 sm:py-6"}>
         {/* Cover slide replica */}
         {showCover ? (
         <section className={coverSlideClass}>
@@ -934,7 +934,7 @@ export function ShareReportView({
           <MetricGuideSection metricGuide={metricGuide} platform={visibleData.platform} />
         </section>
         )}
-      </main>
+      </div>
 
       {!isPrint && visibleData.dataImportNote ? (
         <p

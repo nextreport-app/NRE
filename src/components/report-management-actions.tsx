@@ -4,11 +4,14 @@ import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 export function ReportManagementActions({
   clientId,
   reportId,
+  linkEnabled,
 }: {
   clientId: string;
   reportId: string;
+  // Scheduled reports use a separate approval and delivery workflow.
+  linkEnabled?: boolean;
 }) {
-  const [mode, setMode] = useState<"rename" | "delete" | null>(null),
+  const [mode, setMode] = useState<"rename" | "delete" | "disable" | "reset" | null>(null),
     [name, setName] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -16,24 +19,35 @@ export function ReportManagementActions({
     if (busy || !mode || (mode === "rename" && !name.trim())) return;
     setBusy(true);
     setError("");
+    const changingLink = mode === "disable" || mode === "reset";
+    const updateError = changingLink
+      ? "Could not confirm the link change. Refresh the Library to check its status."
+      : "Could not confirm the update. Reload to check the report before retrying.";
     try {
-      const response = await fetchWithTimeout(
-        `/api/clients/${encodeURIComponent(clientId)}/reports/${encodeURIComponent(reportId)}`,
-        {
-          method: mode === "delete" ? "DELETE" : "PATCH",
-          ...(mode === "rename"
-            ? {
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ displayName: name.trim() }),
-              }
-            : {}),
-        },
-      );
-      if (!response.ok)
-        throw Error("The report could not be updated. Please try again.");
+      const id = encodeURIComponent(reportId);
+      const response = changingLink
+        ? await fetchWithTimeout(`/api/reports/${id}/share-link`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: mode }),
+          })
+        : await fetchWithTimeout(
+            `/api/clients/${encodeURIComponent(clientId)}/reports/${id}`,
+            mode === "delete" ? { method: "DELETE" } : {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ displayName: name.trim() }),
+            },
+          );
+      if (!response.ok || response.redirected) throw Error(updateError);
+      if (changingLink) {
+        const result = await response.json().catch(() => null);
+        if (mode === "disable" ? result?.shareToken !== null : !result?.shareToken)
+          throw Error(updateError);
+      }
       window.location.reload();
     } catch (e) {
-      setError(requestErrorMessage(e, "Could not confirm the update. Reload to check the report before retrying."));
+      setError(changingLink ? updateError : requestErrorMessage(e, updateError));
       setBusy(false);
     }
   }
@@ -44,6 +58,11 @@ export function ReportManagementActions({
           <button type="button" onClick={() => setMode("rename")}>
             Rename
           </button>
+          {linkEnabled !== undefined && (
+            <button type="button" onClick={() => setMode(linkEnabled ? "disable" : "reset")}>
+              {linkEnabled ? "Disable public link" : "Create public link"}
+            </button>
+          )}
           <button type="button" className="text-dash-error" onClick={() => setMode("delete")}>
             Delete report
           </button>
@@ -67,13 +86,23 @@ export function ReportManagementActions({
                 className="ml-2 min-h-11 rounded-lg border border-dash-border bg-dash-bg px-3"
               />
             </label>
+          ) : mode === "disable" ? (
+            <p className="text-sm">
+              The current link will stop opening this report and its download.
+              Files already downloaded and saved copies remain available.
+            </p>
+          ) : mode === "reset" ? (
+            <p className="text-sm">
+              Anyone with the new link can view and download this report.
+              Previous links will stay disabled.
+            </p>
           ) : (
             <p className="text-sm">
               Delete this report? This cannot be undone.
             </p>
           )}
           <button type="submit" disabled={busy}>
-            {mode === "rename" ? "Save name" : "Confirm delete"}
+            {{ rename: "Save name", delete: "Confirm delete", disable: "Disable link", reset: "Create link" }[mode]}
           </button>
           <button
             type="button"

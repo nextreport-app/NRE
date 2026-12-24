@@ -117,7 +117,11 @@ export function ReportLibraryActions({
               </a>
             )}
           {!pending && (
-            <ReportManagementActions clientId={clientId} reportId={reportId} />
+            <ReportManagementActions
+              clientId={clientId}
+              reportId={reportId}
+              linkEnabled={scheduled ? undefined : Boolean(shareToken)}
+            />
           )}
         </div>
       </details>

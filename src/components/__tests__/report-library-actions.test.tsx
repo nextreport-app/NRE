@@ -16,6 +16,8 @@ it("opens the published report for reading and keeps editing explicit", () => {
   expect(html).toContain("Download PPTX");
   expect(html).toContain('aria-label="Manage report"');
   expect(html).toContain('aria-label="Copy report link"');
+  expect(html).toContain("Disable public link");
+  expect(html).not.toContain("Create public link");
   expect(html).toContain("Edit browser report");
   expect(html).not.toContain("Open report");
   expect(html).toContain("View report");
@@ -30,6 +32,14 @@ it("keeps private drafts on an authenticated preview path without public sharing
   expect(html).not.toContain("/r/SECRET");
   expect(html).not.toContain('aria-label="Copy report link"');
   expect(html).not.toContain("Download PPTX");
+  expect(html).not.toMatch(/(Create|Disable) public link/);
+});
+it("offers a new link for a private manual report without exposing a public URL", () => {
+  const html = renderToStaticMarkup(<ReportLibraryActions {...props} shareToken={null} />);
+  expect(html).toContain("Create public link");
+  expect(html).not.toContain("Disable public link");
+  expect(html).not.toContain('aria-label="Copy report link"');
+  expect(html).toContain("/reports/report/view?back=");
 });
 it("does not offer unsupported comparison editing or unsafe Drive destinations", () => {
   const html = renderToStaticMarkup(
@@ -45,5 +55,6 @@ it("does not offer unsupported comparison editing or unsafe Drive destinations",
 
 it("keeps approved scheduled reports on their approval-aware send path",()=>{
  const html=renderToStaticMarkup(<ReportLibraryActions {...props} scheduled/>);
+ expect(html).not.toMatch(/(Create|Disable) public link/);
  expect(html).toContain('href="/reports?tab=scheduled&amp;client=one"');expect(html).toContain("Review &amp; send");
 });

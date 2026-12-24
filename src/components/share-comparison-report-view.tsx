@@ -158,7 +158,7 @@ export function ShareComparisonReportView({
         />
       ) : null}
 
-      <main className={isPrint ? "mx-auto max-w-[960px] px-6 py-4" : "mx-auto max-w-[960px] px-3 py-4 sm:px-6 sm:py-6"}>
+      <div className={isPrint ? "mx-auto max-w-[960px] px-6 py-4" : "mx-auto max-w-[960px] px-3 py-4 sm:px-6 sm:py-6"}>
         <section className="mb-8 break-inside-avoid rounded-xl border border-navy-border bg-navy-panel px-4 py-6 text-center sm:px-8 sm:py-9">
           <div
             className="mx-auto inline-flex items-center gap-2 rounded-full"
@@ -210,7 +210,7 @@ export function ShareComparisonReportView({
             </section>
           </>
         )}
-      </main>
+      </div>
 
       {!isPrint && (brandingDisplay.footerPrimary || brandingDisplay.showGeneratedDate) ? (
         <footer style={{ textAlign: "center", padding: "32px 24px", borderTop: "1px solid #1e3a5f", marginTop: "40px" }}>
