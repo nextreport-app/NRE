@@ -12,8 +12,8 @@ spec=importlib.util.spec_from_file_location('activate_net',ROOT/'hostinger-activ
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 
 def historical_backup():
-    # Reconstruct the historical input; the cutover's original checksum remains immutable.
-    return (ROOT/'hostinger-backup.py').read_bytes().replace(b" Path('/etc/nginx/sites-available/nextreport-net'), Path('/etc/ssl/nextreport-net'),", b'')
+    # Keep the cutover's fixed input independent of current retention changes.
+    return (ROOT/'tests/fixtures/backup-before-net.txt').read_bytes()
 
 class ActivationTests(unittest.TestCase):
     def test_redirects_keep_path_query_and_explicit_machine_callbacks(self):
@@ -29,8 +29,10 @@ class ActivationTests(unittest.TestCase):
 
     def test_backup_upgrade_is_byte_guarded_and_includes_both_domain_certificates(self):
         original=historical_backup();new=m.backup_upgrade(original)
-        self.assertEqual(new,(ROOT/'hostinger-backup.py').read_bytes())
-        for value in [b"Path('/etc/ssl/nextreport-net')",b"Path('/etc/ssl/nextreport')",b"Path('/etc/nginx/sites-available/nextreport-net')"]:self.assertIn(value,new)
+        self.assertEqual(m.digest(new),'d13848551952432ab35521a2b951913a090fcc35c2e7aaeb1c82410ed5933547')
+        for value in [b"Path('/etc/ssl/nextreport-net')",b"Path('/etc/ssl/nextreport')",b"Path('/etc/nginx/sites-available/nextreport-net')"]:
+            self.assertIn(value,new)
+            self.assertIn(value,(ROOT/'hostinger-backup.py').read_bytes())
         with self.assertRaises(m.CutoverError):m.backup_upgrade(original+b'\n#unreviewed')
 
     def simulate(self, failure=None):
@@ -47,7 +49,8 @@ class ActivationTests(unittest.TestCase):
         (release/'.next').mkdir();(release/'.next/BUILD_ID').write_text('rehearsal')
         (release/'scripts/deploy').mkdir(parents=True)
         for source,(target,_) in m.OPERATIONS.items():
-            (release/'scripts/deploy'/source).write_bytes((ROOT/source).read_bytes());(ops/target).write_text('old helper')
+            original = ROOT/'tests/fixtures/wait-ready-at-net.txt' if source == 'hostinger-wait-ready.py' else ROOT/source
+            (release/'scripts/deploy'/source).write_bytes(original.read_bytes());(ops/target).write_text('old helper')
         (ops/'backup.py').write_bytes(historical_backup())
         override=base/'release.conf';override.write_text('old override')
         expected={'id':'owner-id','authVersion':2,'clients':1,'reports':4,'googleIdentities':1,'emailVerified':None}

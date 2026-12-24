@@ -6,7 +6,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 import tarfile
 import tempfile
@@ -96,16 +95,15 @@ def main():
             with output.open('rb') as data:
                 upload = subprocess.run(['/usr/sbin/runuser', '-u', 'nextreport', '--', NODE, str(OPS / 'backup-store.mjs'), live, 'nextreport-backups/' + output.name, digest], stdin=data, stdout=subprocess.PIPE, stderr=log, env=upload_env, timeout=600, check=True)
             receipt = json.loads(upload.stdout)
-            if receipt.get('verified') is not True or receipt.get('sha256') != digest:
+            if (receipt.get('verified') is not True or receipt.get('sha256') != digest
+                    or receipt.get('pathname') != 'nextreport-backups/' + output.name
+                    or receipt.get('bytes') != output.stat().st_size or not receipt.get('etag')):
                 raise RuntimeError('Off-server verification failed.')
-            manifest.update(encryptedSha256=digest, encryptedBytes=output.stat().st_size, offServerVerified=True, blobPath=receipt['pathname'], blobUrl=receipt['url'])
+            manifest.update(encryptedSha256=digest, encryptedBytes=output.stat().st_size, offServerVerified=True, blobEtag=receipt['etag'], blobPath=receipt['pathname'], blobUrl=receipt['url'])
             output.with_suffix('.json').write_text(json.dumps(manifest, indent=2) + '\n')
             (BACKUPS / 'latest.json').write_text(json.dumps({'file':str(output),**manifest}, indent=2) + '\n')
             publish_health({'createdAt':datetime.datetime.now(datetime.timezone.utc).isoformat(), 'encryptedSha256':digest, 'offServerVerified':True, 'restoreVerified':False})
-            candidates = sorted(p for p in BACKUPS.glob('nextreport-*.tar.enc') if re.fullmatch(r'nextreport-\d{8}T\d{6}Z\.tar\.enc', p.name))
-            for old in candidates[:-14]:
-                old.unlink()
-                old.with_suffix('.json').unlink(missing_ok=True)
+            # Only the successful restore post-step may retire a snapshot.
             print('BACKUP SUCCEEDED: database/config encrypted and off-server ciphertext verified.')
             print('Local encrypted archive: ' + str(output))
         except Exception:

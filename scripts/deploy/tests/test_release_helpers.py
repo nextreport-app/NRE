@@ -16,10 +16,28 @@ class ReleaseTests(unittest.TestCase):
     def test_readiness_uses_local_listener_and_public_host_without_credentials(self):
         m=load('hostinger-wait-ready.py')
         response=MagicMock();response.__enter__.return_value.status=200
-        with patch.object(m.urllib.request,'urlopen',return_value=response) as request:
+        with patch.object(m.urllib.request.OpenerDirector,'open',return_value=response) as request:
             self.assertTrue(m.wait_ready())
         self.assertEqual([x.args[0].full_url for x in request.call_args_list],['http://127.0.0.1:3001/','http://127.0.0.1:3001/login'])
         self.assertTrue(all(x.args[0].get_header('Host')=='nextreport.net' for x in request.call_args_list))
+
+    def test_readiness_rejects_redirect_to_healthy_home(self):
+        from io import BytesIO
+        from urllib.response import addinfourl
+        from email.message import Message
+        m=load('hostinger-wait-ready.py')
+        def reply(request):
+            headers=Message()
+            redirect=request.selector=='/login'
+            if redirect:
+                headers['Location']='/'
+            response=addinfourl(BytesIO(b''),headers,request.full_url,302 if redirect else 200)
+            response.msg='Found' if redirect else 'OK'
+            return response
+        with patch.object(m.urllib.request.HTTPHandler,'http_open',side_effect=reply) as http, \
+             patch.object(m.time,'monotonic',side_effect=[0,0,2]), patch.object(m.time,'sleep'):
+            self.assertFalse(m.wait_ready(timeout=1))
+        self.assertEqual([call.args[0].selector for call in http.call_args_list],['/','/login'])
 
     def test_activation_config_keeps_runtime_unprivileged_service_and_loopback_port(self):
         m=load('hostinger-activate-release.py')

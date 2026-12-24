@@ -178,6 +178,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     await captureCsvQualityIncident({ userId: session.user.id, contextKey: recoveryContextKey(`${id}:${fileHash ?? uploadSessionId ?? "preview"}`, formData, client.timezone, client), clientId: id, diagnostics: buildPrivateDiagnostics(mtdParsed.rows, mtdParsed.colMap, csvVerification), recheckIncidentId: typeof formData?.get("recoveryIncidentId") === "string" ? String(formData.get("recoveryIncidentId")) : undefined, platform, reportType: parsedReportType ?? "WEEKLY" }, csvVerification);
 
+    // The wizard carries csvVerification through preview refresh and recheck.
+    const metricWarnings = comparisonWarnings.filter(w => w.field === "metrics").map(w => w.message);
+    if (metricWarnings.length) csvVerification.metricWarnings = Array.from(new Set(metricWarnings));
+
     return NextResponse.json({
       valid: true,
       errors: [],

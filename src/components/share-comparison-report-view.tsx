@@ -4,7 +4,7 @@ import { ClientNarrativeView } from "./client-narrative-view";
 import { ReportDownloadLink } from "@/components/report-download-link";
 import { formatClientTimestamp } from "@/lib/client-date-format";
 
-import { comparisonTone, comparisonPercent } from "@/lib/nre/comparison-presentation";
+import { comparisonTone, comparisonPercent, comparisonUnits, isComparisonReach } from "@/lib/nre/comparison-presentation";
 import type { ComparisonChange, ComparisonCampaignData, ComparisonMetricSet } from "@/lib/nre/report-data";
 import type { ShareComparisonReportData } from "@/lib/nre/share-comparison-report";
 import { sharePlatformBadge } from "@/lib/nre/platform-reporting";
@@ -94,7 +94,7 @@ function CampaignComparisonSection({
       <div className="mt-4 space-y-3">
         <MetricComparisonRow label="Ad Spend" metricsA={campaign.metricsA} metricsB={campaign.metricsB} change={campaign.changes.spend} valueKey="spend" />
         <MetricComparisonRow label={campaign.metricsA.reach.estimated || campaign.metricsB.reach.estimated ? "Reach (est.)" : "Reach"} metricsA={campaign.metricsA} metricsB={campaign.metricsB} change={campaign.changes.reach} valueKey="reach" />
-        <MetricComparisonRow label={campaign.objective} metricsA={campaign.metricsA} metricsB={campaign.metricsB} change={campaign.changes.results} valueKey="results" />
+        {!isComparisonReach(campaign.objective) && <MetricComparisonRow label={campaign.objective} metricsA={campaign.metricsA} metricsB={campaign.metricsB} change={campaign.changes.results} valueKey="results" />}
         <MetricComparisonRow label={campaign.costLabel} metricsA={campaign.metricsA} metricsB={campaign.metricsB} change={campaign.changes.cpr} valueKey="cpr" />
       </div>
       {!!campaign.additionalMetrics?.length && <div className="mt-6 overflow-x-auto"><h3 className="mb-3 text-sm font-semibold text-ink">Additional comparison metrics</h3><table className="w-full text-left text-sm text-ink"><thead className="text-xs text-ink-muted"><tr><th className="p-2">Metric</th><th className="p-2">{periodATitle}</th><th className="p-2">{periodBTitle}</th><th className="p-2">Change</th></tr></thead><tbody>{campaign.additionalMetrics.map(metric => <tr key={metric.key} className="border-t border-navy-border"><td className="p-2">{metric.label}</td><td className="p-2">{metric.formattedA}</td><td className="p-2">{metric.formattedB}</td><td className="p-2"><span className={`rounded px-2 py-1 ${trendClass(metric.key, metric.label, metric.percent)}`}>{comparisonPercent(metric.percent)}</span></td></tr>)}</tbody></table></div>}
@@ -114,11 +114,9 @@ export function ShareComparisonReportView({
   shareToken?: string;
   isPrint?: boolean;
 }) {
-  const mixedObjectives = new Set(data.campaigns.map(campaign => campaign.objective.trim().toUpperCase())).size > 1;
   const multipleCampaigns = data.campaigns.length > 1;
-  const overlappingReach = multipleCampaigns && data.campaigns.some(campaign => ["REACH", "UNIQUE REACH"].includes(campaign.objective));
-  const comparableResults = !mixedObjectives && !overlappingReach;
-  const comparableCost = comparableResults && !(multipleCampaigns && /(?:1k|1,?000|thousand)/i.test(data.campaigns[0]?.costLabel ?? ""));
+  const { comparableResults, comparableCost } = comparisonUnits(data.campaigns);
+  const singleReach = data.campaigns.length === 1 && isComparisonReach(data.campaigns[0].objective);
   const account = data.campaigns.length === 1 ? data.campaigns[0] : data.totals;
   const branding = reportBrandingFromShareJson(data);
   const brandingDisplay = resolveShareBrandingDisplay(branding);
@@ -203,9 +201,10 @@ export function ShareComparisonReportView({
               <div className="mt-4 space-y-3">
                 <MetricComparisonRow label="Ad Spend" metricsA={account.metricsA} metricsB={account.metricsB} change={account.changes.spend} valueKey="spend" />
                 {!multipleCampaigns && <MetricComparisonRow label={account.metricsA.reach.estimated || account.metricsB.reach.estimated ? "Reach (est.)" : "Reach"} metricsA={account.metricsA} metricsB={account.metricsB} change={account.changes.reach} valueKey="reach" />}
-                {comparableResults && <MetricComparisonRow label="Results" metricsA={account.metricsA} metricsB={account.metricsB} change={account.changes.results} valueKey="results" />}
-                {comparableCost && <MetricComparisonRow label="Cost per result" metricsA={account.metricsA} metricsB={account.metricsB} change={account.changes.cpr} valueKey="cpr" />}
+                {comparableResults && !singleReach && <MetricComparisonRow label={data.campaigns[0]?.objective ?? "Results"} metricsA={account.metricsA} metricsB={account.metricsB} change={account.changes.results} valueKey="results" />}
+                {comparableCost && <MetricComparisonRow label={data.campaigns[0]?.costLabel ?? "Cost per result"} metricsA={account.metricsA} metricsB={account.metricsB} change={account.changes.cpr} valueKey="cpr" />}
                 {!comparableResults && <p className="text-sm text-ink-muted">Results and cost per result are shown per campaign because objectives differ or campaign reach can overlap.</p>}
+                {comparableResults && !comparableCost && <p className="text-sm text-ink-muted">Costs per thousand are shown per campaign.</p>}
                 {multipleCampaigns && <p className="text-sm text-ink-muted">Reach is shown per campaign because audiences can overlap.</p>}
               </div>
             </section>

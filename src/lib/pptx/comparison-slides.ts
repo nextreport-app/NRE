@@ -10,7 +10,7 @@
  * layout for.
  */
 
-import { comparisonTone, comparisonPercent } from "../nre/comparison-presentation";
+import { comparisonTone, comparisonPercent, comparisonUnits, isComparisonReach } from "../nre/comparison-presentation";
 import { setShapeExtCx, setShapeWrap, insertShapeBeforeSpTreeClose } from "./ooxml";
 import { backgroundImage, buildBlankSlideXml, rectangle, resetShapeIdCounter, roundedCard, textBox } from "./shapes";
 import type { TemplateBackgroundImage, TemplateSlide } from "./package";
@@ -109,10 +109,10 @@ export function buildComparisonCampaignSlideXml(
   const rows: ComparisonMetricRow[] = [
     { key: "spend", label: "AD SPEND", valueA: campaign.metricsA.spend.formatted, valueB: campaign.metricsB.spend.formatted, change: campaign.changes.spend },
     { key: "reach", label: campaign.metricsA.reach.estimated || campaign.metricsB.reach.estimated ? "REACH (EST.)" : "REACH", valueA: campaign.metricsA.reach.formatted, valueB: campaign.metricsB.reach.formatted, change: campaign.changes.reach },
-    { key: "results", label: campaign.objective === "REACH" && (campaign.metricsA.reach.estimated || campaign.metricsB.reach.estimated) ? "REACH (EST.)" : campaign.objective, valueA: campaign.metricsA.results.formatted, valueB: campaign.metricsB.results.formatted, change: campaign.changes.results },
+    { key: "results", label: isComparisonReach(campaign.objective) && (campaign.metricsA.reach.estimated || campaign.metricsB.reach.estimated) ? "REACH (EST.)" : campaign.objective, valueA: campaign.metricsA.results.formatted, valueB: campaign.metricsB.results.formatted, change: campaign.changes.results },
     { key: "cpr", label: campaign.costLabel, valueA: campaign.metricsA.cpr.formatted, valueB: campaign.metricsB.cpr.formatted, change: campaign.changes.cpr },
   ];
-  return buildComparisonMetricSlideXml(campaign.campaignName, campaign.objective === "REACH" ? rows.filter(row => row.key !== "reach") : rows, periodALabel, periodBLabel, background, isLightTemplate, undefined, periodTitles);
+  return buildComparisonMetricSlideXml(campaign.campaignName, isComparisonReach(campaign.objective) ? rows.filter(row => row.key !== "reach") : rows, periodALabel, periodBLabel, background, isLightTemplate, undefined, periodTitles);
 }
 
 export function buildComparisonMetricSlideXml(
@@ -260,19 +260,16 @@ export function buildComparisonSummarySlideXml(
   shapes.push(textBox({ x: 40, y: 56, w: 880, h: 24, text: `Selected: ${comparison.periodALabel}   vs   Comparison: ${comparison.periodBLabel}`, sizePt: 16, colorHex: palette.label }));
   const campaigns = options?.campaigns ?? comparison.campaigns;
   const includeTotal = options?.includeTotal ?? true;
-  const objectives = new Set(comparison.campaigns.map(campaign => campaign.objective.trim().toUpperCase()));
-  const sameObjective = objectives.size <= 1;
-  const overlappingReach = comparison.campaigns.length > 1 && [...objectives].some(objective => objective === "REACH" || objective === "UNIQUE REACH");
-  const comparableResultsTotal = sameObjective && !overlappingReach;
-  const scaledCostTotal = comparison.campaigns.length > 1 && /(?:1k|1,?000|thousand)/i.test(comparison.campaigns[0]?.costLabel ?? "");
+  const { sameObjective, overlappingReach, perThousand, comparableResults, comparableCost } = comparisonUnits(comparison.campaigns);
   const totalSource = comparison.campaigns.length === 1 ? comparison.campaigns[0] : comparison.totals;
   const sections = [
     { key: "spend" as const, label: "AD SPEND" },
     { key: "results" as const, label: sameObjective ? comparison.campaigns[0]?.objective ?? "RESULTS" : "RESULTS" },
-    { key: "cpr" as const, label: sameObjective ? comparison.campaigns[0]?.costLabel ?? "COST PER RESULT" : "COST PER RESULT" },
+    { key: "cpr" as const, label: sameObjective ? comparison.campaigns[0]?.costLabel ?? "COST PER RESULT" : "COST BY CAMPAIGN" },
   ];
   const columns = [{ x: 40, w: 400, align: "l" as const }, { x: 440, w: 180, align: "ctr" as const }, { x: 620, w: 180, align: "ctr" as const }, { x: 800, w: 120, align: "ctr" as const }];
-  const rowHeight = 30;
+  // Three sections of three rows must stay above the template folio at y=511.
+  const rowHeight = 29;
   const rowCount = campaigns.length + (includeTotal ? 1 : 0);
   if (rowCount > 3) throw new Error("Paginate comparison summaries before rendering more than three rows.");
   const sectionHeight = 20 + 26 + rowCount * rowHeight + 8;
@@ -291,10 +288,24 @@ export function buildComparisonSummarySlideXml(
       const values = [name.length > 40 ? name.slice(0, 23) + "…" + name.slice(-15) : name, comparable ? a : "N/A", comparable ? b : "N/A", comparable ? deltaText(change) : "N/A"];
       values.forEach((value, column) => cell(column, y, rowHeight, value, fill, column === 3 && comparable ? deltaColor(change, palette, section.key) : palette.text, total || column > 0));
     };
-    campaigns.forEach((campaign, row) => draw(!sameObjective && section.key !== "spend" ? `${campaign.campaignName.slice(0, Math.max(12, 45 - campaign.objective.slice(0, 24).length))} · ${campaign.objective.slice(0, 24)}` : campaign.campaignName, campaign.metricsA[section.key].formatted, campaign.metricsB[section.key].formatted, campaign.changes[section.key], row, false));
-    if (includeTotal) draw("TOTAL — ALL CAMPAIGNS", totalSource.metricsA[section.key].formatted, totalSource.metricsB[section.key].formatted, totalSource.changes[section.key], campaigns.length, true, section.key === "spend" || (comparableResultsTotal && (section.key !== "cpr" || !scaledCostTotal)));
+    campaigns.forEach((campaign, row) => {
+      let name = campaign.campaignName;
+      if (!sameObjective && section.key !== "spend") {
+        // Preserve the unit even if the campaign name must be shortened.
+        const unit = section.key === "cpr" ? campaign.costLabel : campaign.objective;
+        const room = Math.max(4, 37 - unit.length);
+        name = (name.length > room ? name.slice(0, room - 1) + "…" : name) + " · " + unit;
+      }
+      draw(name, campaign.metricsA[section.key].formatted, campaign.metricsB[section.key].formatted, campaign.changes[section.key], row, false);
+    });
+    if (includeTotal) draw("TOTAL — ALL CAMPAIGNS", totalSource.metricsA[section.key].formatted, totalSource.metricsB[section.key].formatted, totalSource.changes[section.key], campaigns.length, true, section.key === "spend" || (section.key === "cpr" ? comparableCost : comparableResults));
   });
-  const note = !sameObjective ? "Different campaign objectives: combined results and cost per result are not comparable." : overlappingReach ? "Campaign reach can overlap; combined reach results and cost per result are not comparable." : scaledCostTotal ? "Combined cost per result is unavailable for this cost unit; refer to each campaign’s cost above." : options && options.pages > 1 ? "Account totals appear on the final summary page." : "Cost per result = spend ÷ results. Lower costs are favourable; spend changes are neutral.";
+  let note = "Cost per result = spend ÷ results. Lower costs are favourable. Spend changes are neutral.";
+  if (!sameObjective) note = "Different campaign objectives. See each campaign’s cost unit. Combined results and costs are unavailable.";
+  else if (overlappingReach) note = "Campaign reach can overlap. Combined reach and cost per thousand are unavailable.";
+  else if (!comparableCost) note = "Costs per thousand are shown per campaign.";
+  else if (perThousand) note = "Cost per thousand = spend × 1,000 ÷ results. Lower costs are favourable. Spend changes are neutral.";
+  else if (options && options.pages > 1) note = "Account totals appear on the final summary page.";
   shapes.push(textBox({ x: 40, y: 521, w: 800, h: 15, text: note, sizePt: 11, colorHex: palette.label }));
   return buildBlankSlideXml(shapes);
 }

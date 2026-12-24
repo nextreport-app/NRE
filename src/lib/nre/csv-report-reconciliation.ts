@@ -68,6 +68,8 @@ export interface CsvVerificationResult {
   checks: CsvVerificationCheck[];
   /** Source completeness is separate from agreement with the available rows. */
   coverageWarnings?: CsvCoverageWarning[];
+  /** Comparison import advisories, even when all available totals match. */
+  metricWarnings?: string[];
   primaryResultLabel?: string;
   canAlignWithCsvExport?: boolean;
   alignedWithCsvExport?: boolean;
@@ -1149,6 +1151,7 @@ export function reconcileComparisonReportWithCsv(input: ReconcileComparisonRepor
   const single = input.report.campaigns.length === 1 ? input.report.campaigns[0] : null;
   if (single) {
     const reachGoal = /^(UNIQUE )?REACH$/i.test(single.objective);
+    const impressionGoal = single.objective === "IMPRESSIONS";
     for (const [key, scope, rows] of [
       ["metricsA", input.report.periodALabel, rowsA],
       ["metricsB", input.report.periodBLabel, rowsB],
@@ -1166,18 +1169,21 @@ export function reconcileComparisonReportWithCsv(input: ReconcileComparisonRepor
       };
       const label = reach === null ? "N/A" : fmtNumber(reach);
       check("reach", reach, label);
-      if (!reachGoal) continue;
-      // A reach objective uses period estimates and a cost per thousand.
-      // Neither a sum of daily results nor an ordinary unit cost is comparable.
-      const cost = reach === null ? null : reach > 0 ? spend * 1000 / reach : 0;
+      if (!reachGoal && !impressionGoal) continue;
+      // Both objectives use a cost per thousand. Only impressions are additive.
+      const objective = reachGoal ? "REACH" : "IMPRESSIONS";
+      const results = reachGoal ? reach : sumResultsForLabelFromRawDailyRows(selected, objectiveMap, objective, countingMode);
+      const cost = results === null ? null : objectiveRate(spend, results, objective) ?? 0;
       checks.push({
         metric: "Amount spent", scope, reportDisplay: totals.spend.formatted, csvDisplay: fmtCurrency(spend, input.currencySymbol),
         status: closeEnough(totals.spend.value, spend, SPEND_AMOUNT_TOLERANCE) ? "ok" : "mismatch",
       });
-      check("results", reach, label);
+      check("results", results, results === null ? "N/A" : fmtNumber(results));
       check("cpr", cost, cost === null ? "N/A" : cost > 0 ? fmtCurrency2dp(cost, input.currencySymbol) : "—");
     }
-    if (reachGoal) return finalizeVerificationResult({ checks, primaryResultLabel: "Reach", canAlignRef, countingMode });
+    if (reachGoal || impressionGoal) {
+      return finalizeVerificationResult({ checks, primaryResultLabel: reachGoal ? "Reach" : "Impressions", canAlignRef, countingMode });
+    }
   }
 
   // The CSV has no deduplicated cross-campaign audience. Verify spend

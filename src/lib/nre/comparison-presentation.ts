@@ -19,3 +19,22 @@ export function comparisonPercent(percent: number | null): string {
   const amount = Math.abs(percent);
   return `${sign}${amount < 0.1 ? "<0.1" : amount < 1 ? amount.toFixed(1) : String(Math.round(amount))}%`;
 }
+
+export function isComparisonReach(objective: string): boolean {
+  return /^(UNIQUE )?REACH$/i.test(objective.trim());
+}
+
+/** The web report and slides must interpret the same stored totals.
+ * A single campaign carries its own cost unit. Multi-campaign rates were
+ * calculated per result and must never be presented as a per-thousand rate. */
+export function comparisonUnits(campaigns: readonly { objective: string; costLabel: string }[]) {
+  const sameObjective = new Set(campaigns.map(c => c.objective.trim().toUpperCase())).size <= 1;
+  const multiple = campaigns.length > 1;
+  const overlappingReach = multiple && campaigns.some(c => isComparisonReach(c.objective));
+  const perThousand = campaigns.some(c =>
+    isComparisonReach(c.objective) || /^IMPRESSIONS$/i.test(c.objective) || /(?:\bCPM\b|1k|1,?000|thousand)/i.test(c.costLabel),
+  );
+  const comparableResults = sameObjective && !overlappingReach;
+  const comparableCost = comparableResults && !(multiple && perThousand);
+  return { sameObjective, overlappingReach, perThousand, comparableResults, comparableCost };
+}

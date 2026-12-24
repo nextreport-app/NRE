@@ -107,7 +107,14 @@ export function buildGenerateStepReadinessItems(input: {
   }
 
   const v = input.csvVerification;
-  if (v?.status === "ok" && v.coverageWarnings?.length) {
+  if (v?.status === "ok" && v.metricWarnings?.length) {
+    items.push({
+      id: "csv",
+      label: v.coverageWarnings?.length ? "Review metrics and date coverage" : "Review comparison metrics",
+      status: "warning",
+      detail: v.metricWarnings.join(" "),
+    });
+  } else if (v?.status === "ok" && v.coverageWarnings?.length) {
     items.push({
       id: "csv",
       label: "Source totals match; review date coverage",

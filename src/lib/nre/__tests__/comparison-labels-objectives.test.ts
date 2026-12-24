@@ -93,3 +93,60 @@ describe.each(["dark.pptx", "meta-ads-light.pptx"])("comparison labels in actual
     expect(new Set(coverIds).size).toBe(coverIds.length);
   }, 30_000);
 });
+
+describe("comparison impression costs", () => {
+  const rows = [
+    "Amber,2026-12-23,100,10000,Impressions,10000,500",
+    "Amber,2026-12-22,50,5000,Impressions,5000,500",
+  ];
+
+  function fixture(campaigns: string[]) {
+    const parsed = parseCsvText([
+      "Campaign name,Day,Amount spent (INR),Results,Result type,Impressions,Reach",
+      ...campaigns,
+    ].join("\n"));
+    const input = {
+      accountName: "Demo", timezone: "UTC", currencySymbol: "₹",
+      mtdDailyRows: parsed.rows, csvHeaders: parsed.headers,
+      periodA: { startIso: "2026-12-23", endIso: "2026-12-23" },
+      periodB: { startIso: "2026-12-22", endIso: "2026-12-22" },
+    };
+    const report = buildComparisonReportData(input);
+    const verify = () => reconcileComparisonReportWithCsv({ ...input, report, selectedCampaigns: null }).status;
+    return { report, verify };
+  }
+
+  it("verifies both periods in thousands and rejects per-impression amounts", () => {
+    const { report, verify } = fixture(rows);
+    expect(report.campaigns[0]).toMatchObject({ objective: "IMPRESSIONS", costLabel: "CPM" });
+    expect(report.totals.metricsA.cpr.value).toBe(10);
+    expect(report.totals.metricsB.cpr.value).toBe(10);
+    expect(verify()).toBe("ok");
+    report.totals.metricsA.cpr = { value: 0.01, formatted: "₹0.01" };
+    expect(verify()).toBe("mismatch");
+  });
+
+  it.each([1, 2])("does not relabel a per-impression total as CPM with %i campaigns", async count => {
+    const { report, verify } = fixture(count === 1 ? rows : [...rows, ...rows.map(row => row.replace("Amber", "Blue"))]);
+    expect(verify()).toBe("ok");
+    const text = (s: string) => s.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    const account = text(renderToStaticMarkup(createElement(ShareComparisonReportView, {
+      data: buildShareComparisonReportData(report, "META", {}), isPrint: true,
+    }))).split("Account totals")[1];
+    const zip = await JSZip.loadAsync(await renderComparisonPptx({
+      templateBuffer: readFileSync("templates/dark.pptx"), data: report,
+    }));
+    const slides = await Promise.all(zip.file(/^ppt\/slides\/slide\d+\.xml$/).map(slide => slide.async("string")));
+    const summary = text(slides.find(s => s.includes("CAMPAIGN COMPARISON SUMMARY"))!);
+    expect(summary).toContain("Amber ₹10.00 ₹10.00");
+    expect(summary).not.toContain("₹0.01");
+    expect(account).not.toContain("₹0.01");
+    if (count === 1) {
+      expect(account).toContain("CPM ₹10.00");
+      expect(summary).toContain("TOTAL — ALL CAMPAIGNS ₹10.00 ₹10.00");
+    } else {
+      expect(account).toContain("Costs per thousand are shown per campaign");
+      expect(summary).toContain("TOTAL — ALL CAMPAIGNS N/A N/A N/A");
+    }
+  });
+});

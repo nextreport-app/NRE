@@ -144,3 +144,63 @@ describe("Meta comparison reach", () => {
     expect(slides.join(" ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")).toContain("REACH N/A REACH N/A N/A");
   });
 });
+
+describe.each(["dark.pptx", "meta-ads-light.pptx"])("comparison cost units in %s", template => {
+  const reach = [
+    "Amber,2026-12-23,100,500,Reach,600,500",
+    "Amber,2026-12-22,50,500,Reach,650,500",
+  ];
+
+  async function render(rows: string[]) {
+    const parsed = parseCsvText([
+      "Campaign name,Day,Amount spent (INR),Results,Result type,Impressions,Reach",
+      ...rows,
+    ].join("\n"));
+    const report = buildComparisonReportData({
+      accountName: "Demo", timezone: "UTC", currencySymbol: "₹",
+      mtdDailyRows: parsed.rows, csvHeaders: parsed.headers,
+      periodA: { startIso: "2026-12-23", endIso: "2026-12-23" },
+      periodB: { startIso: "2026-12-22", endIso: "2026-12-22" },
+    });
+    const text = (s: string) => s.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    const html = text(renderToStaticMarkup(createElement(ShareComparisonReportView, {
+      data: buildShareComparisonReportData(report, "META", {}), isPrint: true,
+    })));
+    const zip = await JSZip.loadAsync(await renderComparisonPptx({
+      templateBuffer: readFileSync("templates/" + template), data: report, isLightTemplate: template.includes("light"),
+    }));
+    const slides = await Promise.all(zip.file(/^ppt\/slides\/slide\d+\.xml$/).map(slide => slide.async("string")));
+    const summary = text(slides.find(s => s.includes("CAMPAIGN COMPARISON SUMMARY"))!);
+    return { html, account: html.split("Account totals")[1], summary };
+  }
+
+  it("shows one audience row per section and the same per-thousand rate on both surfaces", async () => {
+    const { html, account, summary } = await render(reach);
+    expect(html.match(/reach 500/gi)).toHaveLength(4);
+    expect(account).not.toContain("Results 500");
+    expect(account).toContain("COST PER 1K REACH ₹200.00 +100% ↑ COST PER 1K REACH ₹100.00");
+    expect(summary).toContain("TOTAL — ALL CAMPAIGNS ₹200.00 ₹100.00");
+    expect(summary).toContain("spend × 1,000 ÷ results");
+    expect(summary).not.toContain("Cost per result = spend ÷ results");
+  });
+
+  it("keeps units on individual rows for mixed objectives and omits a blended rate", async () => {
+    const { account, summary } = await render([...reach,
+      "Blue,2026-12-23,65,4,Leads (form),800,0",
+      "Blue,2026-12-22,40,2,Leads (form),500,",
+    ]);
+    expect(summary).toContain("Amber · COST PER 1K REACH ₹200.00 ₹100.00");
+    expect(summary).toContain("Blue · COST PER LEAD ₹16.25 ₹20.00");
+    expect(summary.match(/TOTAL — ALL CAMPAIGNS N\/A N\/A N\/A/g)).toHaveLength(2);
+    expect(account).toContain("Ad Spend ₹165");
+    expect(account).not.toContain("₹200.00");
+  });
+
+  it("keeps overlapping Reach objectives separate", async () => {
+    const { account, summary } = await render([...reach, ...reach.map(row => row.replace("Amber", "Blue"))]);
+    expect(account).toContain("Ad Spend ₹200 ");
+    expect(account).not.toContain("COST PER 1K REACH");
+    expect(summary).toContain("Campaign reach can overlap");
+    expect(summary.match(/TOTAL — ALL CAMPAIGNS N\/A N\/A N\/A/g)).toHaveLength(2);
+  });
+});

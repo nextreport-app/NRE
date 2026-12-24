@@ -11,7 +11,7 @@ import urllib.request
 
 HASHES = {
   "hostinger-backup.py": {
-    "sha256": "d13848551952432ab35521a2b951913a090fcc35c2e7aaeb1c82410ed5933547",
+    "sha256": "a538ccd8351f251260dd205d1b45babd33d48e19a1a1e9cd53162dcaf02b89c6",
     "target": "backup.py"
   },
   "hostinger-backup-crypto.cjs": {
@@ -19,11 +19,11 @@ HASHES = {
     "target": "backup-crypto.cjs"
   },
   "hostinger-backup-store.mjs": {
-    "sha256": "a21b6d62288907fccbd746b1f6fbf9dd9cdfe91d76c3163282026591e7b9d78d",
+    "sha256": "745a2a0a0edec80f25dc5c31b67c66338df8ba43f5c90d25e1c6e49a27d1f6df",
     "target": "backup-store.mjs"
   },
   "hostinger-backup-restore.py": {
-    "sha256": "a675f7b1ad028851a1af217f747d74a63e8355a97770b272799fbd9954d4d66b",
+    "sha256": "8c21c810a88010647230f73ce5b5b15d4e549d209386c212df7a3611397f1369",
     "target": "backup-restore.py"
   },
   "hostinger-backup-gate.py": {

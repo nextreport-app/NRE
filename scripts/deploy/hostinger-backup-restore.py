@@ -7,7 +7,9 @@ import json
 import os
 from pathlib import Path
 import pwd
+import re
 import shutil
+import stat
 import subprocess
 import tarfile
 import tempfile
@@ -23,6 +25,73 @@ def local_environment(socket):
     return {'PATH':'/usr/bin:/bin', 'HOME':'/opt/nextreport/home', 'LANG':'C.UTF-8',
             'PGHOST':str(socket), 'PGPORT':'55432', 'PGUSER':'nextreport_restore',
             'PGDATABASE':'nextreport_restore_check', 'PGSSLMODE':'disable', 'PGCONNECT_TIMEOUT':'10'}
+
+
+KEEP = 14
+ARCHIVE = re.compile(r'nextreport-\d{8}T\d{6}Z\.tar\.enc')
+
+
+def private_file(path):
+    info = path.lstat()
+    return (stat.S_ISREG(info.st_mode) and info.st_uid == os.geteuid()
+            and (info.st_mode & 0o077) == 0 and info.st_nlink == 1)
+
+
+def retention_inventory(checksum):
+    rows = []
+    for archive in sorted(BACKUPS.glob('nextreport-*.tar.enc')):
+        receipt = archive.with_suffix('.json')
+        if not ARCHIVE.fullmatch(archive.name) or not receipt.exists():
+            continue
+        if not private_file(archive) or not private_file(receipt):
+            raise RuntimeError('Unsafe backup or receipt permissions.')
+        data = json.loads(receipt.read_text())
+        if 'restoredSha256' not in data:
+            continue  # Legacy or unverified. Preserve without counting.
+        pathname = 'nextreport-backups/' + archive.name
+        size = archive.stat().st_size
+        if (data.get('blobPath') != pathname or data.get('offServerVerified') is not True
+                or data.get('encryptedBytes') != size or not data.get('blobEtag')
+                or data.get('encryptedSha256') != data['restoredSha256']
+                or data['restoredSha256'] != checksum(archive)):
+            raise RuntimeError('Backup retention receipt mismatch.')
+        rows.append({'pathname': pathname, 'size': size, 'etag': data['blobEtag']})
+    return rows
+
+
+def retain_restored(module, latest, log):
+    # Caller holds backup.lock and has already verified the local digest,
+    # remote readback and public-schema restore of this exact archive.
+    current = Path(latest['file'])
+    if not ARCHIVE.fullmatch(current.name) or current.parent != BACKUPS or not private_file(current):
+        raise RuntimeError('Invalid restored archive.')
+    receipt = current.with_suffix('.json')
+    if not private_file(receipt):
+        raise RuntimeError('Unsafe backup receipt.')
+    with tempfile.NamedTemporaryFile(dir=BACKUPS, mode='w', delete=False) as temp:
+        json.dump({**latest, 'restoredSha256': latest['encryptedSha256']}, temp)
+    os.replace(temp.name, receipt)
+    rows = retention_inventory(module.sha256)
+    if not rows or rows[-1]['pathname'] != latest['blobPath']:
+        raise RuntimeError('Newest verified snapshot does not match this restore.')
+    expired = [row['pathname'] for row in rows[:-KEEP]]
+    if not expired:
+        return
+    # Send only minimal object metadata via stdin. Never pass private receipt
+    # paths, configuration or database credentials to the storage client.
+    env = {'PATH': '/opt/nextreport/node/bin:/usr/bin:/bin',
+           'BLOB_READ_WRITE_TOKEN': module.configuration()['BLOB_READ_WRITE_TOKEN']}
+    result = subprocess.run(['/usr/sbin/runuser', '-u', 'nextreport', '--', NODE,
+                             str(OPS / 'backup-store.mjs'), latest['release'], '--prune-restored'],
+                            input=json.dumps(rows).encode(), stdout=subprocess.PIPE, stderr=log,
+                            timeout=180, check=True, env=env)
+    if json.loads(result.stdout).get('pruned') != expired:
+        raise RuntimeError('Backup retirement acknowledgement mismatch.')
+    # Derive local paths solely from our validated inventory, never child output.
+    for pathname in expired:
+        archive = BACKUPS / Path(pathname).name
+        archive.unlink()
+        archive.with_suffix('.json').unlink()
 
 
 def main():
@@ -82,6 +151,9 @@ def main():
             state = json.loads(Path('/var/lib/nextreport-backup/status.json').read_text())
             if state.get('encryptedSha256') != latest['encryptedSha256']:
                 raise RuntimeError('Backup changed during restore rehearsal.')
+            local([BIN / 'pg_ctl', '-D', data, '-m', 'fast', '-w', 'stop'])
+            started = False
+            retain_restored(module, latest, log)
             state.update(restoreVerified=True, restoredSha256=latest['encryptedSha256'])
             module.publish_health(state)
             print('RESTORE CHECK PASSED: application public schema restored into an isolated local database.')

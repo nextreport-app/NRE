@@ -62,3 +62,22 @@ describe("verification presentation separates numeric mismatches from source cov
     expect(html).not.toContain("Source coverage");
   });
 });
+
+describe("comparison import advisories", () => {
+  it.each(["Some rows have no Reach value.", "Check Reach. This export has no positive values."])("keeps %s visible before the collapsed totals", message => {
+    const verification = { ...matching, metricWarnings: [message] };
+    const html = render(verification);
+    expect(html).toContain(message);
+    expect(html.indexOf(message)).toBeLessThan(html.indexOf("<details"));
+    expect(html).not.toContain("Source data checks passed");
+    const items = buildGenerateStepReadinessItems({ campaignsSelected: 1, previewStatus: "idle", generateStepPreviewReady: true, csvVerification: verification, previewRefreshing: false, reportTypeLabel: "Comparison" });
+    expect(items.find(item => item.id === "csv")).toMatchObject({ status: "warning", detail: message });
+  });
+
+  it("hides outdated advice during refresh and clears it for a complete import", () => {
+    const verification = { ...matching, metricWarnings: ["Previous file"] };
+    const html = renderToStaticMarkup(<SiteThemeProvider><CsvVerificationPanel verification={verification} refreshing /></SiteThemeProvider>);
+    expect(html).not.toContain("Previous file");
+    expect(render(matching)).not.toContain("Review comparison metrics");
+  });
+});
