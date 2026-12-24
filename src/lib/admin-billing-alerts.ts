@@ -60,12 +60,16 @@ export function adminPaymentEmail(input: {
 }
 /** Separate from purchase receipts. The durable owner queue also retries these alerts. */
 export async function sendAdminPaymentReview(review: PaymentReview) {
-  const key = `admin-payment-review:${review.paymentId}`;
-  const subject = "Review a captured payment on an inactive subscription";
+  const overlap = review.status === "overlap";
+  const key = overlap ? `admin-payment-overlap:${review.paymentId}` : `admin-payment-review:${review.paymentId}`;
+  const subject = overlap
+    ? "Review a captured payment overlapping current access"
+    : "Review a captured payment on an inactive subscription";
   const lines = [
     `Payment ID: ${review.paymentId}`,
-    `Subscription ID: ${review.checkoutId}`,
-    `Provider status at verification: ${review.status}`,
+    `${overlap ? "Checkout" : "Subscription"} ID: ${review.checkoutId}`,
+    overlap ? "Existing paid access was preserved. Check both checkouts for overlapping charges and renewals."
+      : `Provider status at verification: ${review.status}`,
     "This capture had no matching payment record. No access was granted by this check.",
     "Check the latest ledger and provider invoice, settlement and refund status before taking action.",
   ];

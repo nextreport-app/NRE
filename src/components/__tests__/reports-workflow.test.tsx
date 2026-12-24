@@ -275,3 +275,11 @@ it("pages by client and keeps one latest report per client on a bounded page",as
  expect(m.latestClients).toHaveBeenCalledWith(expect.objectContaining({where:{userId:"owner",id:{in:["client-20"]}},select:expect.objectContaining({reports:expect.objectContaining({take:1})})}));
  expect(html).toContain("21 reports across 21 clients");expect(html).toContain("Business 20");expect(html).toContain("Page 2 of 2");
 });
+
+it("lists Website & search and restricts the Library query to its shared type", async () => {
+  const html = await renderPage({ tab: "library", type: "WEBSITE" });
+  expect(html).toContain('value="WEBSITE" selected="">Website &amp; search</option>');
+  expect(m.groups).toHaveBeenCalledWith(expect.objectContaining({
+    where: expect.objectContaining({ reportType: "WEBSITE" }),
+  }));
+});

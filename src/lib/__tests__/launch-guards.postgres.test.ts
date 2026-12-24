@@ -167,6 +167,31 @@ describe.skipIf(!enabled)("launch guards with real PostgreSQL", () => {
     const recovered = await Promise.all([applyCapturedPayment(unseen, sub), applyCapturedPayment(unseen, sub)]);
     expect(recovered.filter(result => result.newlyApplied)).toHaveLength(1);
   });
+  it.each(["linked", "nonrenewing", "order", "same-tier"])("preserves an overlapping %s checkout when another subscription resumes", async (kind) => {
+    const { user } = await account();
+    const sub = `sub_${randomUUID()}`, other = `other_${randomUUID()}`, payment = `pay_${randomUUID()}`;
+    const now = Math.floor(Date.now() / 1000);
+    const paidThrough = new Date((now + 365 * 86400) * 1000);
+    const planId = kind === "same-tier" ? "starter" : "professional";
+    const link = kind === "linked" ? other : null;
+    await prisma.billingCheckout.createMany({ data: [
+      { id: sub, userId: user.id, kind: "subscription", planId: "starter", amount: 500, currency: "USD", interval: "monthly" },
+      { id: other, userId: user.id, kind: kind === "order" ? "order" : "subscription", planId, amount: 12000, currency: "USD", interval: "annual" },
+    ] });
+    await prisma.billingPayment.create({ data: { id: `paid_${randomUUID()}`, checkoutId: other, userId: user.id, paidThrough } });
+    const entitlement = { planId, paidThrough, subscribedAt: new Date((now - 15) * 1000), razorpaySubscriptionId: link };
+    await prisma.user.update({ where: { id: user.id }, data: entitlement });
+    vi.stubEnv("RAZORPAY_PLAN_STARTER_USD_MONTHLY", "plan_current");
+    provider.subscriptions.fetch.mockResolvedValue({ id: sub, plan_id: "plan_current", status: "active", current_end: now + 30 * 86400 });
+    provider.payments.fetch.mockResolvedValue({ id: payment, status: "captured", amount: 500, currency: "USD", invoice_id: "invoice", created_at: now });
+    provider.invoices.fetch.mockResolvedValue({ id: "invoice", subscription_id: sub, billing_end: now + 30 * 86400 });
+    const results = await Promise.all([applyCapturedPayment(payment, sub), applyCapturedPayment(payment, sub, user.id)]);
+    for (const result of results) expect(result).toEqual({
+      newlyApplied: false, review: { status: "overlap", paymentId: payment, userId: user.id, checkoutId: sub },
+    });
+    expect(await prisma.billingPayment.count({ where: { userId: user.id } })).toBe(1);
+    expect(await prisma.user.findUnique({ where: { id: user.id } })).toMatchObject(entitlement);
+  });
   it("does not cancel a paid subscription when starting another checkout", async () => {
     const {user} = await account("starter");
     await prisma.user.update({where:{id:user.id},data:{razorpaySubscriptionId:"sub_existing"}});

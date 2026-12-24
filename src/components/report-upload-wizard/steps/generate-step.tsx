@@ -167,7 +167,7 @@ export function WizardGenerateStep() {
           generatedWithCsvMismatch={generatedWithCsvMismatch}
           generatedWithCsvVerifySkipped={generatedWithCsvVerifySkipped}
           reportId={reportId}
-          reportTitle={w.reportSelection ? metaReportTitle(w.reportSelection) : defaultReportTitleFor(reportType)}
+          reportTitle={w.recoveredReport?.title ?? (w.reportSelection ? metaReportTitle(w.reportSelection) : defaultReportTitleFor(reportType))}
           reportType={reportType}
           reportTypeLabel={reportTypeLabel()}
           wizardSharePlatformLabel={wizardSharePlatformLabel()}

@@ -70,7 +70,7 @@ export function WizardScheduleReport({
   const [reviewed, setReviewed] = useState(false),
     [waitingForService, setWaitingForService] = useState(false);
   const offerKey = `${w.clientId}:${w.reportType}`;
-  const supported = canOfferReportAutomation(w.platform, w.reportType, w.reportSelection);
+  const supported = !w.recoveredReport?.standalone && canOfferReportAutomation(w.platform, w.reportType, w.reportSelection);
   const [offer, setOffer] = useState<{key:string; status:"available" | "existing" | "error"} | null>(null);
   useEffect(() => {
     if (!afterGeneration || !supported) return;
@@ -87,13 +87,13 @@ export function WizardScheduleReport({
   if (w.platform !== "META") return null;
   if (afterGeneration && !supported) return null;
   if (afterGeneration && !saved && (offer?.key !== offerKey || offer.status !== "available")) return null;
-  if (afterGeneration && w.dataSourceMode !== "api")
+  if (afterGeneration && (w.dataSourceMode !== "api" || w.recoveredReport))
     return (
       <section className="nre-automation-offer nre-automation-offer-compact">
         <div>
           <h2>Want to automate this report next time?</h2>
           <p>
-            Connect Meta Ads to refresh data automatically.
+            {w.recoveredReport ? "Choose the data source and settings for this report." : "Connect Meta Ads to refresh data automatically."}
           </p>
         </div>
         <Link

@@ -7,7 +7,7 @@ export type PaymentReview = {
   paymentId: string;
   checkoutId: string;
   userId: string;
-  status: "cancelled" | "completed" | "halted";
+  status: "cancelled" | "completed" | "halted" | "overlap";
 };
 
 /** Calendar billing period, clamped at month-end rather than spilling into the next month. */
@@ -78,7 +78,22 @@ export async function applyCapturedPayment(paymentId: string, checkoutId: string
     // Keep unconfirmed access out of the applied-payment ledger so an active
     // subscription can still reconcile the same payment on a subsequent retry.
     if (review) return { newlyApplied: false, review };
-    if (user.razorpaySubscriptionId && user.razorpaySubscriptionId !== checkoutId && user.paidThrough && user.paidThrough > new Date()) throw new ServiceError("A different subscription is already active. Contact support before changing plans.", 409);
+    // Stopping renewal clears the provider link, not the paid entitlement.
+    // An older subscription may recover after a replacement checkout. Legacy
+    // same-plan renewals can lack both a provider link and a prior ledger row.
+    if (user.paidThrough && user.paidThrough > new Date()) {
+      const overlaps = user.razorpaySubscriptionId
+        ? user.razorpaySubscriptionId !== checkoutId
+        : checkout.kind !== "subscription" || user.planId !== checkout.planId ||
+          await tx.billingPayment.findFirst({
+            where: { userId: user.id, checkoutId: { not: checkoutId }, paidThrough: user.paidThrough },
+            select: { id: true },
+          });
+      if (overlaps) {
+        const conflict: PaymentReview = { paymentId, checkoutId, userId: user.id, status: "overlap" };
+        return { newlyApplied: false, review: conflict };
+      }
+    }
     const capturedAt = new Date(Number(payment.created_at) * 1000);
     // An old proof never creates a fresh month at replay time.
     const paidThrough = providerEnd ?? billingPeriodEnd(capturedAt, interval);

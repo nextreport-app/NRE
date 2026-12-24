@@ -1,4 +1,4 @@
-import { LIBRARY_REPORT_SELECT } from "@/lib/report-library/model";
+import { LIBRARY_REPORT_SELECT, LIBRARY_REPORT_TYPES } from "@/lib/report-library/model";
 import { REPORT_COPY_MANAGEMENT_ENABLED } from "@/lib/report-archives/features";
 import {ReportArchives} from "@/components/report-archives";
 import { ReportingDesk } from "@/components/reporting-desk";
@@ -68,18 +68,7 @@ export default async function ReportsPage({
   const activeClient = clients.find((c) => c.id === selectedClient);
   if (selectedClient && !activeClient) notFound();
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 100) : "";
-  const types = [
-    "WEEKLY",
-    "MONTHLY",
-    "DAILY",
-    "COMPARISON",
-    "DAY_BREAKDOWN",
-    "HISTORICAL",
-    "CREATIVE",
-    "BREAKDOWN",
-    "QUARTER",
-    "YTD",
-  ] as const;
+  const types = LIBRARY_REPORT_TYPES;
   const type = types.find(
     (t) => t === (sp.type === "DAY_BREAKDOWN" ? "DAILY" : sp.type),
   );

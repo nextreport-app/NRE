@@ -9,7 +9,7 @@ vi.mock("@/lib/auth.config", () => ({ default: {} }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     reportSchedulerState: { upsert: vi.fn() },
-    scheduledReportRun: { findMany: vi.fn().mockResolvedValue([]) },
+    scheduledReportRun: { count: vi.fn().mockResolvedValue(0), findMany: vi.fn().mockResolvedValue([]) },
   },
 }));
 vi.mock("@/lib/report-schedules/service", () => ({

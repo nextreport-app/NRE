@@ -12,7 +12,7 @@ import { beforeEach, afterEach, describe, it, expect, vi } from "vitest";
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     reportSchedulerState: { upsert: vi.fn() },
-    scheduledReportRun: { findMany: vi.fn() },
+    scheduledReportRun: { count: vi.fn().mockResolvedValue(0), findMany: vi.fn() },
   },
 }));
 vi.mock("@/lib/report-schedules/service", () => ({
@@ -113,4 +113,32 @@ it.each([0, 1])("reports failed email retries alongside %i Compass failures with
     ok: true, emailRetries, failures: 2 + failed,
   });
   expect(prisma.reportSchedulerState.upsert).toHaveBeenCalledOnce();
+});
+
+it("signals failed and quarantined runs even on a healthy timer tick", async () => {
+  vi.mocked(prisma.scheduledReportRun.findMany).mockResolvedValueOnce([
+    { id: "draft", status: "GENERATING" },
+    { id: "mail", status: "SENDING" },
+  ] as never);
+  vi.mocked(prisma.scheduledReportRun.count).mockResolvedValueOnce(2);
+  const response = await GET(request());
+  expect(await response.json()).toMatchObject({ processed: 2, failures: 2, remaining: 0 });
+  expect(prisma.scheduledReportRun.count).toHaveBeenCalledWith({
+    where: { id: { in: ["draft", "mail"] }, status: { in: ["FAILED", "REVIEW"] } },
+  });
+  expect(prisma.reportSchedulerState.upsert).toHaveBeenCalledOnce();
+});
+
+it("counts eligible runs beyond the fetched batch after processing", async () => {
+  const pending = Array.from({ length: 15 }, (_, i) => ({ id: String(i), status: "PENDING" }));
+  vi.mocked(prisma.scheduledReportRun.findMany).mockResolvedValueOnce(pending as never);
+  vi.mocked(prisma.scheduledReportRun.count).mockResolvedValueOnce(0).mockResolvedValueOnce(1);
+  const result = await GET(request());
+  expect(await result.json()).toMatchObject({ failures: 0, remaining: 1, processed: 15 });
+  expect(prisma.scheduledReportRun.count).toHaveBeenLastCalledWith({
+    where: { OR: [{ status: "SENDING" }, expect.objectContaining({
+      status: { in: ["PENDING", "PREPARING", "GENERATING"] },
+      OR: expect.arrayContaining([{ leaseUntil: { lte: expect.any(Date) } }]),
+    })] },
+  });
 });

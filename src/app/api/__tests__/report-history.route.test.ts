@@ -23,3 +23,13 @@ it("rejects malformed cursors/filters and rate-limits repeated reads",async()=>{
  expect(m.reports).not.toHaveBeenCalled();m.limit.mockResolvedValue(new Response(null,{status:429}));expect((await GET(request(),params)).status).toBe(429);expect(m.reports).not.toHaveBeenCalled();
 });
 it("redacts any unexpectedly unapproved share token",async()=>{m.reports.mockResolvedValue([{...record(1),requiresApproval:true,approvedAt:null,shareToken:"PRIVATE_DRAFT_TOKEN"}]);const body=await(await GET(request(),params)).json();expect(body.reports[0].shareToken).toBeNull();});
+
+it("keeps the Website & search type when expanding a filtered Library group", async () => {
+  m.reports.mockResolvedValue([{ ...record(1), reportType: "WEBSITE", platform: "GA4" }]);
+  const response = await GET(request("&type=WEBSITE"), params);
+  expect(response.status).toBe(200);
+  expect(m.reports.mock.calls[0][0].where).toMatchObject({
+    clientId: "client", client: { userId: "owner" }, status: "COMPLETE", reportType: "WEBSITE",
+  });
+  expect((await response.json()).reports).toMatchObject([{ reportType: "WEBSITE" }]);
+});

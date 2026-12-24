@@ -1,3 +1,4 @@
+import type { Prisma } from "@/generated/prisma/client";
 import { runCompassSchedules } from "@/lib/compass/schedules";
 import { runCoachCaptures } from "@/lib/social/coach-capture";
 import { queueCoachReminders } from "@/lib/social/coach-mailer";
@@ -29,20 +30,22 @@ export async function GET(req: Request) {
   try {
     const started = Date.now();
     const enqueued = await enqueueDueSchedules();
+    const eligibleRuns = (): Prisma.ScheduledReportRunWhereInput => ({
+      OR: [
+        { status: "SENDING" },
+        {
+          status: { in: ["PENDING", "PREPARING", "GENERATING"] },
+          OR: [
+            { leaseUntil: null },
+            { leaseUntil: { lte: new Date() } },
+            { report: { status: { in: ["COMPLETE", "FAILED"] } } },
+          ],
+        },
+      ],
+    });
     const pending = await prisma.scheduledReportRun.findMany({
-      where: {
-        OR: [
-          { status: "SENDING" },
-          {
-            status: { in: ["PENDING", "PREPARING", "GENERATING"] },
-            OR: [
-              { leaseUntil: null },
-              { leaseUntil: { lte: new Date() } },
-              { report: { status: { in: ["COMPLETE", "FAILED"] } } },
-            ],
-          },
-        ],
-      },
+      where: eligibleRuns(),
+      select: { id: true, status: true },
       orderBy: { updatedAt: "asc" },
       take: 15,
     });
@@ -66,6 +69,18 @@ export async function GET(req: Request) {
     let compass: Awaited<ReturnType<typeof runCompassSchedules>> | { unavailable: true } | { skipped: true };
     try { compass = Date.now()-started<90000 ? await runCompassSchedules(new Date(),{deadlineAt:started+90000}) : {skipped:true}; }
     catch { console.error("[compass:daily] Queue unavailable; retry on next tick."); compass={unavailable:true}; }
+    // A healthy timer can still leave a failed draft or a delivery requiring
+    // review. Count final states only for attempted runs, and measure the
+    // eligible queue again without the 15-row processing limit.
+    const [reportFailures, remainingRuns] = await Promise.all([
+      processed ? prisma.scheduledReportRun.count({
+        where: {
+          id: { in: pending.slice(0, processed).map(run => run.id) },
+          status: { in: ["FAILED", "REVIEW"] },
+        },
+      }) : 0,
+      prisma.scheduledReportRun.count({ where: eligibleRuns() }),
+    ]);
     await prisma.reportSchedulerState.upsert({
       where: { id: "main" },
       create: { id: "main", checkedAt: new Date() },
@@ -78,6 +93,7 @@ export async function GET(req: Request) {
       coachReminders,
       // The Hostinger runner checks the top-level counter, independent of tick liveness.
       failures:
+        reportFailures +
         emailRetries.failed +
         Number("unavailable" in coachCaptures) +
         Number("unavailable" in coachReminders) +
@@ -86,7 +102,7 @@ export async function GET(req: Request) {
       emailRetries,
       enqueued,
       processed,
-      remaining: pending.length - processed + ("remaining" in compass ? compass.remaining : 0),
+      remaining: remainingRuns + ("remaining" in compass ? compass.remaining : 0),
     });
   } catch (error) {
     return apiErrorResponse(error, "cron:report-schedules");

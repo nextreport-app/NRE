@@ -4,8 +4,8 @@ import {z} from "zod";
 import {auth} from "@/lib/auth";
 import {prisma} from "@/lib/prisma";
 import {apiErrorResponse} from "@/lib/api-error";
-import {LIBRARY_REPORT_SELECT,libraryReportDto} from "@/lib/report-library/model";
-const schema=z.object({before:z.iso.datetime(),beforeId:z.string().min(1).max(120),q:z.string().max(100).optional(),type:z.enum(["WEEKLY","MONTHLY","DAILY","COMPARISON","DAY_BREAKDOWN","HISTORICAL","CREATIVE","BREAKDOWN","QUARTER","YTD"]).optional(),from:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),to:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()}).strict();
+import {LIBRARY_REPORT_SELECT,LIBRARY_REPORT_TYPES,libraryReportDto} from "@/lib/report-library/model";
+const schema=z.object({before:z.iso.datetime(),beforeId:z.string().min(1).max(120),q:z.string().max(100).optional(),type:z.enum(LIBRARY_REPORT_TYPES).optional(),from:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),to:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()}).strict();
 export async function GET(req:Request,{params}:{params:Promise<{id:string}>}){
  const session=await auth();if(!session?.user?.id)return NextResponse.json({error:"Unauthorized"},{status:401});
  try{

@@ -45,6 +45,14 @@ beforeEach(() => {
   m.deliver.mockResolvedValue({ accepted: true });
 });
 afterEach(() => vi.unstubAllEnvs());
+it("distinguishes overlapping paid access from an inactive subscription", async () => {
+  await sendAdminPaymentReview({ paymentId: "p", checkoutId: "<order>", status: "overlap", userId: "buyer" });
+  const intent = m.queue.mock.calls[0][0];
+  expect(intent.key).toBe("admin-payment-overlap:p");
+  expect(intent.payload.text).toContain("Existing paid access was preserved");
+  expect(intent.payload.text).not.toContain("Provider status");
+  expect(intent.payload.html).toContain("&lt;order&gt;");
+});
 it("uses a stable, separate review key and avoids a receipt or entitlement claim", async () => {
   const review = { paymentId: "p", checkoutId: "<sub>", status: "halted", userId: "buyer" } as const;
   await sendAdminPaymentReview(review);

@@ -79,7 +79,7 @@ it("recovers the alert for an already applied webhook payment without granting a
   expect(m.alert).toHaveBeenCalledWith("pay");
   expect(m.confirmation).not.toHaveBeenCalled();
 });
-it.each(["cancelled", "completed", "halted"])("routes an unrecorded %s capture to review only", async (status) => {
+it.each(["cancelled", "completed", "halted", "overlap"])("routes an unrecorded %s capture to review only", async (status) => {
   const review = { paymentId: "pay", checkoutId: "sub", userId: "buyer", status };
   m.apply.mockResolvedValue({ newlyApplied: false, review });
   const callback = await verify(verification());

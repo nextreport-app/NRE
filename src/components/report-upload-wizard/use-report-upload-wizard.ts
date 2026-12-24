@@ -1,4 +1,5 @@
 "use client";
+import { recoveredWizardReport } from "@/lib/nre/recovered-wizard-report";
 import { wizardReportResumeUrl } from "@/lib/nre/wizard-generate-snapshot";
 import { fetchWithTimeout } from "@/lib/browser-request";
 import type { DriveConnectionStatus } from "@/lib/drive-connection-status";
@@ -552,6 +553,7 @@ export function useReportUploadWizard({
   const clientMessageCopyInFlightRef = useRef(false);
 
   const resumeReportId = automationCadence ? null : searchParams.get("resumeReport");
+  const [recoveredReport, setRecoveredReport] = useState<ReturnType<typeof recoveredWizardReport>>(null);
   const [resumeBootstrapping, setResumeBootstrapping] = useState(() => !!resumeReportId);
   const [scheduleSaved,setScheduleSaved] = useState(false);
   const [pendingLeaveHref, setPendingLeaveHref] = useState<string | null>(null);
@@ -813,6 +815,7 @@ export function useReportUploadWizard({
   /** Resets everything the Preview/Generate/Download screen (step 6) owns — shared by every place a fresh preview or a full wizard reset needs to guarantee no stale generate/Drive state survives. */
   function resetGenerateState() {
     pendingGenerationRef.current = null;
+    setRecoveredReport(null);
     setGenerateStatus("idle");
     setGenerateMessage(null);
     setReportId(null);
@@ -931,6 +934,7 @@ export function useReportUploadWizard({
       Pick<WizardGenerateSnapshot, "driveView" | "driveSaveUrl" | "rememberedFolder" | "publishedAt" | "automationReportConfiguration">
     >,
   ) {
+    if (recoveredReport && reportId === core.reportId) return;
     saveWizardGenerateSnapshot(clientId, buildGenerateSnapshot(core, extras));
     if (!automationCadence)
       window.history.replaceState(window.history.state, "", wizardReportResumeUrl(window.location.href, core.reportId));
@@ -941,6 +945,7 @@ export function useReportUploadWizard({
   const restoreGeneratedReport = useEffectEvent(async (id: string, signal: AbortSignal) => {
     const snapshot = loadWizardGenerateSnapshot(clientId, id);
     if (snapshot) {
+      setRecoveredReport(null);
       applyGenerateSnapshot(snapshot);
       setStepState(4);
       setVisitedSteps(new Set([1, 2, 3, 4]));
@@ -952,33 +957,29 @@ export function useReportUploadWizard({
       const res = await fetchWithTimeout(`/api/clients/${clientId}/reports/${id}`, { signal });
       const json = await res.json().catch(() => null);
       if (signal.aborted) return;
-      if (!res.ok || !json?.ok) {
+      const recovered = recoveredWizardReport(json?.share);
+      if (!res.ok || !json?.ok || json.reportStatus !== "COMPLETE" || !recovered) {
         showToast("Could not restore the generate screen. Your report is in history.", "error");
         router.replace(`/clients/${clientId}/reports`);
         setResumeBootstrapping(false);
         return;
       }
 
+      // Do not overwrite a different report's saved setup with current form defaults.
+      setRecoveredReport(recovered);
+      setReportType(recovered.reportType);
+      setReportSelection(null);
+      setAutomationReportConfiguration(null);
       setReportId(id);
       setDownloadUrl(`/api/reports/${id}/download`);
       setShareToken(json.shareToken ?? null);
       setPublishedAt(json.publishedAt ?? null);
       setGenerateStatus("done");
       setGenerateMessage(null);
-      persistGenerateSnapshot(
-        {
-          reportId: id,
-          downloadUrl: `/api/reports/${id}/download`,
-          shareToken: json.shareToken ?? null,
-        },
-        {
-          publishedAt: json.publishedAt ?? null,
-        },
-      );
       setStepState(4);
       setVisitedSteps(new Set([1, 2, 3, 4]));
       setResumeBootstrapping(false);
-      showToast("Download links restored. Open report history if the full screen looks incomplete.");
+      showToast("Report links restored. The original import settings are unavailable.");
     } catch {
       if (signal.aborted) return;
       showToast("Could not restore the generate screen. Your report is in history.", "error");
@@ -2847,6 +2848,7 @@ export function useReportUploadWizard({
    * "Label: value" line, varying by report type.
    */
   function reportTypeLabel(): string {
+    if (recoveredReport) return recoveredReport.title ?? wizardReportTypePickerLabel(recoveredReport.reportType);
     if(reportSelection)return metaReportTitle(reportSelection);
     if (previewKind === "comparison" || reportType === "COMPARISON") {
       return wizardReportTypePickerLabel("COMPARISON");
@@ -3044,6 +3046,7 @@ export function useReportUploadWizard({
   }
 
   function driveDateRangeLabel(): string {
+    if (recoveredReport) return recoveredReport.range;
     if (reportSelection && customStart && customEnd) return formatIsoRange({startIso: customStart, endIso: customEnd});
     if (previewKind === "comparison" && comparisonData) return `${comparisonData.periodALabel} vs ${comparisonData.periodBLabel}`;
     if (previewKind === "historical" && historicalData) return historicalData.monthsLabel;
@@ -3059,6 +3062,7 @@ export function useReportUploadWizard({
 
   /** Report Summary card's "Estimated slides" line: cover (1) + one slide per campaign + one slide per selected ad set + the MTD chart (1) + the combined-total table (1) + the metric guide (1) — matches the actual slide types the PPTX generator emits for a normal (non-comparison) report. Comparison reports have their own different slide shape (no ad set/chart/table/guide slides), so this only counts the cover + one slide per compared campaign there. */
   function estimatedSlideCount(): number {
+    if (recoveredReport) return 0;
     if (previewKind === "comparison") {
       return 1 + (comparisonData?.campaigns.filter(c => (c.metricsA.spend.value > 0 || c.metricsB.spend.value > 0)).length ?? summaryCampaignNames().length) + (comparisonData?.campaigns.filter(c => (c.metricsA.spend.value > 0 || c.metricsB.spend.value > 0) && c.narrative).length ?? 0) + comparisonSummaryPages(comparisonData?.campaigns ?? []).length + 1 + (comparisonData?.campaigns.filter(c => (c.metricsA.spend.value > 0 || c.metricsB.spend.value > 0)).reduce((sum, campaign) => sum + paginateComparisonMetrics(campaign.additionalMetrics ?? []).length, 0) ?? 0);
     }
@@ -3364,6 +3368,7 @@ export function useReportUploadWizard({
     handleSaveToFolderLink,
     handleCopyLink,
     handleGenerateAnother,
+    recoveredReport,
     resumeBootstrapping,
     spanDays,
     needsLongRangeConfirm,
