@@ -87,6 +87,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
     async session({ session, token }) {
       if (session.user && token.id) session.user.id = token.id as string;
+      // Report the signed token's expiry, since passive reads no longer roll it.
+      if (typeof token.exp === "number") {
+        return { ...session, expires: new Date(token.exp * 1000).toISOString() };
+      }
       return session;
     },
   },

@@ -1,8 +1,9 @@
 import { isDeferredReportingPath, DEFERRED_LAUNCH_NOTICE } from "@/lib/meta-launch-scope";
 import { oauthAppOrigin } from "@/lib/app-base-url";
 import { safeAuthRedirect } from "@/lib/safe-auth-redirect";
-import NextAuth from "next-auth";
-import { NextResponse } from "next/server";
+import NextAuth, { type NextAuthRequest } from "next-auth";
+import { NextResponse, type NextMiddleware, type NextFetchEvent } from "next/server";
+import { withoutSessionRefresh } from "@/lib/passive-session";
 import authConfig from "@/lib/auth.config";
 import { isCronBearerAuthorized, isInternalWorkerPath } from "@/lib/internal-cron-auth";
 
@@ -38,7 +39,7 @@ const PUBLIC_PATHS = [
 
 const { auth } = NextAuth(authConfig);
 
-export default auth((req) => {
+const checkAccess = auth((req: NextAuthRequest, _event: NextFetchEvent) => {
   const { pathname } = req.nextUrl;
 
   if (isDeferredReportingPath(pathname)) {
@@ -109,6 +110,16 @@ export default auth((req) => {
 
   return NextResponse.next();
 });
+
+// Filter the wrapper's session refresh after Auth.js builds the response.
+// The downstream auth handlers still issue and remove their own cookies.
+const proxy: NextMiddleware = (request, event) => {
+  const result = checkAccess(request, event);
+  return result instanceof Promise
+    ? result.then(withoutSessionRefresh)
+    : withoutSessionRefresh(result);
+};
+export default proxy;
 
 export const config = {
   matcher: [
