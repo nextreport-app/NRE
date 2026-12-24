@@ -1,3 +1,4 @@
+import { hasCompleteComparisonReach } from "./csv-metric-evidence";
 import { detectCsvCurrency } from "./csv-currency";
 import { prepareMonthlyCsvFacts } from "./monthly-csv-grain";
 /**
@@ -303,7 +304,22 @@ export function validateMtdDailyCsv(
 
   if (platform === "META") {
     const blankMetrics = detectBlankCsvMetricLabels(colMap, rows, platform);
-    if (blankMetrics.length > 0) {
+    if (reportType === "COMPARISON") {
+      const incompleteReach = !hasCompleteComparisonReach(rows);
+      if (incompleteReach) {
+        warnings.push({
+          field: "metrics",
+          message: "Some rows have no Reach value. The comparison shows N/A for reach in affected campaigns and periods. Include Reach for every row to compare it.",
+        });
+      }
+      const review = blankMetrics.filter(label => label !== "Reach" || !incompleteReach);
+      if (review.length) {
+        warnings.push({
+          field: "metrics",
+          message: `Check ${review.join(", ")} in ${manager}. The export shows delivery but has no positive values in these columns.`,
+        });
+      }
+    } else if (blankMetrics.length > 0) {
       warnings.push({
         field: "metrics",
         message:

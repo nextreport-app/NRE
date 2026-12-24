@@ -1,4 +1,4 @@
-import { hasNumericCsvValue, numericMetricHeaders } from "./csv-metric-evidence";
+import { hasCompleteComparisonReach, hasNumericCsvValue, numericMetricHeaders } from "./csv-metric-evidence";
 import { listSelectableMetrics, objectiveMetricKeys, type MetricPlatform, type SelectedMetric } from "./available-metrics";
 import { aggregateDynamicMetrics } from "./dynamic-metrics";
 import { formatMetricValue } from "./format";
@@ -57,6 +57,9 @@ export function buildComparisonExtraMetrics(input: { rowsA: NreRow[]; rowsB: Nre
       // A missing observation is not evidence of zero. Preserve real exported zeros.
       const observed = rows.some(row => Object.entries(row._raw ?? {}).some(([header, cell]) => header.trim().toLowerCase() === metric.csvName.trim().toLowerCase() && hasNumericCsvValue(cell)));
       if (!observed) return null;
+      // A single exported rate can stand alone. Multiple rows need a complete denominator.
+      if (input.platform === "META" && rows.length > 1 && (metric.key === "frequency" || metric.perUnitOf === "reach") &&
+          !hasCompleteComparisonReach(rows)) return null;
       const aggregate = aggregateDynamicMetrics(rows, [metric], input.platform === "GOOGLE" ? "google" : "meta")[metric.key];
       return Number.isFinite(aggregate) ? aggregate : null;
     };

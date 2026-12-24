@@ -16,6 +16,11 @@ export function hasNumericCsvValue(value: unknown): boolean {
   if (/^\(.*\)$/.test(text)) text=`-${text.slice(1,-1)}`;
   return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)%?$/.test(text) && Number.isFinite(Number(text.replace(/%$/,"")));
 }
+/** Aggregated rows fold omitted reach into zero. Check all original observations first. */
+export function hasCompleteComparisonReach(rows: readonly NreRow[]): boolean {
+  return rows.length > 0 && rows.every(row => hasNumericCsvValue(row.reach));
+}
+
 export function numericMetricHeaders(headers: readonly string[], rows: readonly NreRow[]): string[] {
   const observed=new Set<string>();
   for (const row of rows) for (const [header,value] of Object.entries(row._raw ?? {})) { const key=header.trim().toLowerCase(); if (!observed.has(key) && hasNumericCsvValue(value)) observed.add(key); }

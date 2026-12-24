@@ -77,6 +77,35 @@ describe("report review boundary", () => {
     expect(response.status).toBe(200);
     expect((await response.json()).share).toBeNull();
   });
+  const comparison = {
+    version: 1, kind: "comparison", platform: "META",
+    campaigns: [{ name: "Private campaign" }], periodALabel: "Week 2", periodBLabel: "Week 1",
+  };
+  const savedComparison = {
+    ...report, platform: "META", reportType: "COMPARISON", summaryJson: JSON.stringify(comparison),
+  };
+  it("resumes a completed comparison without making it editable", async () => {
+    vi.mocked(prisma.report.findUnique).mockResolvedValue(savedComparison as never);
+    const response = await GET(new Request("http://localhost/review"), params);
+    const body = await response.json();
+    expect(body).toMatchObject({ share: null, campaigns: [], adSets: [], canSyncPpt: false });
+    expect(body.resume).toEqual({
+      platform: "META", reportType: "COMPARISON", cover: { dateRange: "Week 2 vs Week 1" },
+    });
+    expect(JSON.stringify(body)).not.toContain("Private campaign");
+  });
+  it.each([
+    { status: "PENDING" }, { platform: "GOOGLE" }, { reportType: "WEEKLY" },
+    { summaryJson: "{" },
+    { summaryJson: JSON.stringify({ ...comparison, periodALabel: " " }) },
+    { summaryJson: JSON.stringify({ ...comparison, platform: "GOOGLE" }) },
+    { summaryJson: JSON.stringify({ ...comparison, periodBLabel: null }) },
+  ])("does not return invalid comparison metadata for %j", async (override) => {
+    vi.mocked(prisma.report.findUnique).mockResolvedValue({ ...savedComparison, ...override } as never);
+    const response = await GET(new Request("http://localhost/review"), params);
+    expect(response.status).toBe(200);
+    expect(await response.json()).not.toHaveProperty("resume");
+  });
   it("does not expose another owner's report", async () => {
     vi.mocked(auth).mockResolvedValue({ user: { id: "other" } } as never);
     expect(

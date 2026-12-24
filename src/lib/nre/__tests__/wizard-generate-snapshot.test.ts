@@ -65,6 +65,14 @@ describe("wizard-generate-snapshot", () => {
     clearWizardGenerateSnapshot(clientId);
   });
 
+  it("falls back to the completed report for legacy links-only Weekly defaults", () => {
+    saveWizardGenerateSnapshot(clientId, {
+      ...snapshot, dateBounds: null, weeklyOptions: null, selectedCampaigns: [],
+      reportSelection: null, automationReportConfiguration: null,
+    });
+    expect(loadWizardGenerateSnapshot(clientId, snapshot.reportId)).toBeNull();
+  });
+
   it("round-trips a snapshot for the same report id", () => {
     saveWizardGenerateSnapshot(clientId, snapshot);
     expect(loadWizardGenerateSnapshot(clientId, "report-1")).toEqual(snapshot);

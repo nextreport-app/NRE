@@ -1,3 +1,5 @@
+import { hasCompleteComparisonReach } from "./csv-metric-evidence";
+import { aggregateReach } from "./reach-aggregation";
 import { dailyPeriodReach } from "./daily-period-reach";
 import { dailyObjectiveMetricKey } from "./daily-metric-selection";
 /**
@@ -1143,6 +1145,40 @@ export function reconcileComparisonReportWithCsv(input: ReconcileComparisonRepor
     buildCampaignObjectiveMap(aggregateRows([...rowsA, ...rowsB])),
     input.campaignObjectives,
   );
+
+  const single = input.report.campaigns.length === 1 ? input.report.campaigns[0] : null;
+  if (single) {
+    const reachGoal = /^(UNIQUE )?REACH$/i.test(single.objective);
+    for (const [key, scope, rows] of [
+      ["metricsA", input.report.periodALabel, rowsA],
+      ["metricsB", input.report.periodBLabel, rowsB],
+    ] as const) {
+      const selected = rows.filter(row => (row.campaign_name || "Unknown Campaign").trim() === single.campaignName);
+      const reach = hasCompleteComparisonReach(selected) ? aggregateReach(aggregateRows(selected)) : null;
+      const spend = sumSpend(rows);
+      const totals = input.report.totals[key];
+      const check = (metric: "reach" | "results" | "cpr", expected: number | null, display: string) => {
+        const matches = [single[key][metric], totals[metric]].every(value =>
+          value.formatted === display && (expected === null ? value.value === null :
+            value.value !== null && closeEnough(value.value, expected, 0.0051)),
+        );
+        checks.push({ metric, scope, reportDisplay: totals[metric].formatted, csvDisplay: display, status: matches ? "ok" : "mismatch" });
+      };
+      const label = reach === null ? "N/A" : fmtNumber(reach);
+      check("reach", reach, label);
+      if (!reachGoal) continue;
+      // A reach objective uses period estimates and a cost per thousand.
+      // Neither a sum of daily results nor an ordinary unit cost is comparable.
+      const cost = reach === null ? null : reach > 0 ? spend * 1000 / reach : 0;
+      checks.push({
+        metric: "Amount spent", scope, reportDisplay: totals.spend.formatted, csvDisplay: fmtCurrency(spend, input.currencySymbol),
+        status: closeEnough(totals.spend.value, spend, SPEND_AMOUNT_TOLERANCE) ? "ok" : "mismatch",
+      });
+      check("results", reach, label);
+      check("cpr", cost, cost === null ? "N/A" : cost > 0 ? fmtCurrency2dp(cost, input.currencySymbol) : "—");
+    }
+    if (reachGoal) return finalizeVerificationResult({ checks, primaryResultLabel: "Reach", canAlignRef, countingMode });
+  }
 
   // The CSV has no deduplicated cross-campaign audience. Verify spend
   // and explicitly reject invented combined reach, result or cost totals.

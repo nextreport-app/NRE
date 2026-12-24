@@ -81,6 +81,11 @@ export function loadWizardGenerateSnapshot(clientId: string, reportId: string): 
     if (!raw) return null;
     const snapshot = parseSnapshot(raw);
     if (!snapshot || snapshot.reportId !== reportId) return null;
+    // Older links-only restores stored a new import's defaults under the
+    // completed report ID. Recover these from the owner's report instead.
+    if (!snapshot.selectedCampaigns?.length && !snapshot.reportSelection &&
+        !snapshot.data && !snapshot.comparisonData && !snapshot.dayBreakdownData &&
+        !snapshot.historicalData && !snapshot.automationReportConfiguration) return null;
     return snapshot;
   } catch {
     return null;

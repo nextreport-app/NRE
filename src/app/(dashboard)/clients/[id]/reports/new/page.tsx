@@ -103,9 +103,13 @@ export default async function NewReportPage({
   if (resumeReport) {
     const previousReport = await prisma.report.findFirst({
       where: { id: resumeReport, clientId: id },
-      select: { reportType: true },
+      select: { reportType: true, status: true, platform: true },
     });
-    if (previousReport && !isLaunchReportTypeEnabled(previousReport.reportType))
+    // These are persisted names for completed Meta sections, not additional
+    // report engines. The original selection or share determines the layout.
+    const standalone = previousReport?.status === "COMPLETE" && previousReport.platform === "META" &&
+      (previousReport.reportType === "CREATIVE" || previousReport.reportType === "BREAKDOWN");
+    if (previousReport && !standalone && !isLaunchReportTypeEnabled(previousReport.reportType))
       redirect(`/clients/${id}/reports`);
   }
 

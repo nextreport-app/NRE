@@ -607,7 +607,9 @@ export function useReportUploadWizard({
 
   useEffect(() => {
     clientPrefsHydratedRef.current = false;
-    if (automationCadence) return;
+    // Connection state can settle after the completed report has been restored.
+    // Applying new-import defaults then would silently change its type to Weekly.
+    if (automationCadence || resumeReportId) return;
     const prefs = readClientWizardPreferences(clientId);
     // Explicit Reporting Desk preparation overrides fresh defaults, not resumed reports.
     const requested=requestedReportingTask;
@@ -635,7 +637,7 @@ export function useReportUploadWizard({
     let cancelled = false;
     queueMicrotask(() => { if (!cancelled) clientPrefsHydratedRef.current = true; });
     return () => { cancelled = true; clientPrefsHydratedRef.current = false; };
-  }, [clientId, userId, apiSyncEnabled, automationCadence, metaConfigured, metaConnected, initialLinkedMetaAdAccountId, requestedReportingTask]);
+  }, [clientId, userId, apiSyncEnabled, automationCadence, metaConfigured, metaConnected, initialLinkedMetaAdAccountId, requestedReportingTask, resumeReportId]);
 
   useEffect(() => {
     if (!clientPrefsHydratedRef.current) return;
@@ -957,7 +959,7 @@ export function useReportUploadWizard({
       const res = await fetchWithTimeout(`/api/clients/${clientId}/reports/${id}`, { signal });
       const json = await res.json().catch(() => null);
       if (signal.aborted) return;
-      const recovered = recoveredWizardReport(json?.share);
+      const recovered = recoveredWizardReport(json?.share ?? json?.resume);
       if (!res.ok || !json?.ok || json.reportStatus !== "COMPLETE" || !recovered) {
         showToast("Could not restore the generate screen. Your report is in history.", "error");
         router.replace(`/clients/${clientId}/reports`);

@@ -6,7 +6,8 @@ import type { MetaPerformanceRow, MetaContentOptions } from "./meta-report-conte
 /** One factual contract for both exported slides and browser reports. No causal or forecast claims. */
 export interface ClientNarrative { summary: string; insights: string[] }
 const short = (name: string) => name.length > 55 ? `${name.slice(0, 52)}…` : name;
-const usable = (value: {value: number; formatted: string}) => Number.isFinite(value.value) && /\d/.test(value.formatted);
+const usable = (value: {value: number | null; formatted: string}): value is {value: number; formatted: string} =>
+  Number.isFinite(value.value) && /\d/.test(value.formatted);
 const tie = (size: number) => size > 1 ? ` (tied across ${size})` : "";
 
 export function metaClientNarrative(input: {
@@ -72,7 +73,7 @@ export function comparisonClientNarrative(campaign: ComparisonCampaignData): Cli
     : `${label} ${av === bv ? "was unchanged" : `${av > bv ? "increased" : "decreased"} by ${comparisonPercent(Math.abs((av - bv) / bv * 100)).replace(/^\+/, "")}`} in Period A versus Period B.`;
   insights.push(change("Spend", a.spend.value, b.spend.value));
   if (usable(a.results) && usable(b.results)) insights.push(change(estimatedReach ? `${objective} (estimated)` : objective, a.results.value, b.results.value));
-  if (usable(a.cpr) && usable(b.cpr) && a.results.value > 0 && b.results.value > 0) {
+  if (usable(a.cpr) && usable(b.cpr) && usable(a.results) && usable(b.results) && a.results.value > 0 && b.results.value > 0) {
     insights.push(`${change(costLabel, a.cpr.value, b.cpr.value).replace(/\.$/, "")} (${a.cpr.formatted} versus ${b.cpr.formatted}).`);
   } else insights.push(`${costLabel} cannot be compared when a period has no recorded results or its cost is unavailable.`);
   return {summary, insights};

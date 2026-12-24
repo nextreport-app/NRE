@@ -1,3 +1,4 @@
+import { hasCompleteComparisonReach } from "./csv-metric-evidence";
 import { comparisonClientNarrative } from "./report-client-narrative";
 import { isLaunchReportTypeEnabled } from "../meta-launch-scope";
 import { apiQueryCoverage } from "./api-query-coverage";
@@ -2249,11 +2250,8 @@ export interface ComparisonMetricSet<T extends number | null = number> {
 export type ComparisonDirection = "up" | "down" | "flat" | "new";
 
 /**
- * `percent` is null exactly when Period B's value was 0 (and Period A's
- * wasn't) — comparison-slides.ts renders that as "NEW" instead of a
- * percentage, per spec. Both periods at 0 for a metric is treated as "flat"
- * (0%), not "New" — there's nothing to call new about a metric that stayed
- * at zero.
+ * A null percentage with "new" indicates a known zero baseline and a positive
+ * current value. Null with "flat" means unavailable. Two observed zeros give 0%.
  */
 export interface ComparisonChange {
   percent: number | null;
@@ -2273,8 +2271,8 @@ export interface ComparisonCampaignData {
   /** The campaign's own resultLabel (e.g. "PURCHASES") — Period A's detected objective wins when Period A has any rows for this campaign, since that's the more current/relevant period; falls back to Period B's when Period A is empty (a campaign that ran only in the earlier period). */
   objective: string;
   costLabel: string;
-  metricsA: ComparisonMetricSet;
-  metricsB: ComparisonMetricSet;
+  metricsA: ComparisonMetricSet<number | null>;
+  metricsB: ComparisonMetricSet<number | null>;
   changes: ComparisonChanges;
   narrative?: import("./report-client-narrative").ClientNarrative;
 }
@@ -2381,17 +2379,21 @@ function comparisonObjectiveTotals(
   return { count, cpr };
 }
 
-function comparisonMetricSet(spend: number, reach: number, results: number, cpr: number, currencySymbol: string, estimatedReach = false): ComparisonMetricSet {
+function comparisonMetricSet(
+  spend: number, reach: number | null, results: number | null, cpr: number | null,
+  currencySymbol: string, estimatedReach = false,
+): ComparisonMetricSet<number | null> {
   return {
     spend: { value: spend, formatted: fmtCurrency(spend, currencySymbol) },
-    reach: { value: reach, formatted: fmtNumber(reach), ...(estimatedReach ? { estimated: true } : {}) },
-    results: { value: results, formatted: fmtNumber(results) },
-    cpr: { value: cpr, formatted: cpr > 0 ? fmtCurrency2dp(cpr, currencySymbol) : "—" },
+    reach: { value: reach, formatted: reach === null ? "N/A" : fmtNumber(reach), ...(reach !== null && estimatedReach ? { estimated: true } : {}) },
+    results: { value: results, formatted: results === null ? "N/A" : fmtNumber(results) },
+    cpr: { value: cpr, formatted: cpr === null ? "N/A" : cpr > 0 ? fmtCurrency2dp(cpr, currencySymbol) : "—" },
   };
 }
 
 /** `change = ((A - B) / B) * 100`, with the product spec's two documented special cases: B = 0 (and A != 0) reads "New" (percent: null); both zero reads flat/0%, not "New" (see ComparisonChange's own doc comment). Positive = improvement (green ↑) and negative = decline (red ↓) for every metric uniformly, including COST PER RESULT — a literal reading of the spec, not a domain-aware "lower cost is better" adjustment. */
-function computeChange(a: number, b: number): ComparisonChange {
+function computeChange(a: number | null, b: number | null): ComparisonChange {
+  if (a === null || b === null) return { percent: null, direction: "flat" };
   if (b === 0) {
     if (a === 0) return { percent: 0, direction: "flat" };
     return { percent: null, direction: "new" };
@@ -2484,8 +2486,11 @@ export function buildComparisonReportData(input: BuildComparisonReportDataInput)
 
     const spendA = sumField(campRowsA, "spend");
     const spendB = sumField(campRowsB, "spend");
-    const reachA = aggregateReach(campRowsA);
-    const reachB = aggregateReach(campRowsB);
+    const rawA = byCampaignRawA[campaignName] ?? [];
+    const rawB = byCampaignRawB[campaignName] ?? [];
+    // Google uses this legacy field for additive clicks.
+    const reachA = isGoogle || hasCompleteComparisonReach(rawA) ? aggregateReach(campRowsA) : null;
+    const reachB = isGoogle || hasCompleteComparisonReach(rawB) ? aggregateReach(campRowsB) : null;
 
     const googleKey = googleCampaignTypeMap?.get(campaignName) ?? googleFileObjectiveKey ?? "search";
     const campaignObjective = isGoogle
@@ -2496,29 +2501,28 @@ export function buildComparisonReportData(input: BuildComparisonReportDataInput)
         };
     const objective = campaignObjective.resultLabel;
     const costLabel = campaignObjective.costLabel;
-    const totalsA = isGoogle
-      ? googleComparisonObjectiveTotals(byCampaignRawA![campaignName] ?? [], googleKey, spendA)
-      : comparisonObjectiveTotals(campRowsA, campaignObjective);
-    const totalsB = isGoogle
-      ? googleComparisonObjectiveTotals(byCampaignRawB![campaignName] ?? [], googleKey, spendB)
-      : comparisonObjectiveTotals(campRowsB, campaignObjective);
-    const resultsA = totalsA.count;
-    const resultsB = totalsB.count;
-    const cprA = totalsA.cpr;
-    const cprB = totalsB.cpr;
+    function periodResults(raw: NreRow[], rows: AggRow[], spend: number, reach: number | null) {
+      if (isGoogle) return googleComparisonObjectiveTotals(raw, googleKey, spend);
+      if (/^(UNIQUE )?REACH$/i.test(objective)) {
+        return { count: reach, cpr: reach === null ? null : reach > 0 ? spend * 1000 / reach : 0 };
+      }
+      return comparisonObjectiveTotals(rows, campaignObjective);
+    }
+    const { count: resultsA, cpr: cprA } = periodResults(rawA, campRowsA, spendA, reachA);
+    const { count: resultsB, cpr: cprB } = periodResults(rawB, campRowsB, spendB, reachB);
 
     return {
       campaignName,
-      additionalMetrics: buildComparisonExtraMetrics({ rowsA: byCampaignRawA[campaignName] ?? [], rowsB: byCampaignRawB[campaignName] ?? [], keys: comparisonMetricKeys, headers: csvHeaders ?? Object.keys(mtdDailyRows[0]?._raw ?? {}), platform, currencySymbol, objective, costLabel }),
+      additionalMetrics: buildComparisonExtraMetrics({ rowsA: rawA, rowsB: rawB, keys: comparisonMetricKeys, headers: csvHeaders ?? Object.keys(mtdDailyRows[0]?._raw ?? {}), platform, currencySymbol, objective, costLabel }),
       objective,
       costLabel,
-      metricsA: comparisonMetricSet(spendA, reachA, resultsA, cprA, currencySymbol, !isGoogle && isEstimatedReach(campRowsA.flatMap<MetricRow>(row => row.sourceRows ?? [row]))),
-      metricsB: comparisonMetricSet(spendB, reachB, resultsB, cprB, currencySymbol, !isGoogle && isEstimatedReach(campRowsB.flatMap<MetricRow>(row => row.sourceRows ?? [row]))),
+      metricsA: comparisonMetricSet(spendA, reachA, resultsA, cprA, currencySymbol, !isGoogle && isEstimatedReach(rawA)),
+      metricsB: comparisonMetricSet(spendB, reachB, resultsB, cprB, currencySymbol, !isGoogle && isEstimatedReach(rawB)),
       changes: {
         spend: computeChange(spendA, spendB),
         reach: computeChange(reachA, reachB),
         results: computeChange(resultsA, resultsB),
-        cpr: cprA > 0 && cprB > 0 ? computeChange(cprA, cprB) : { percent: null, direction: "flat" },
+        cpr: cprA !== null && cprB !== null && cprA > 0 && cprB > 0 ? computeChange(cprA, cprB) : { percent: null, direction: "flat" },
       },
     };
   });
@@ -2530,15 +2534,19 @@ export function buildComparisonReportData(input: BuildComparisonReportDataInput)
   function accountMetrics(key: "metricsA" | "metricsB"): ComparisonMetricSet<number | null> {
     if (campaigns.length === 1) return { ...campaigns[0][key] };
     const spend = campaigns.reduce((sum, c) => sum + c[key].spend.value, 0);
-    const reach = acrossCampaigns ? null : campaigns.reduce((sum, c) => sum + c[key].reach.value, 0);
-    const results = overlappingResults ? null : campaigns.reduce((sum, c) => sum + c[key].results.value, 0);
+    function sumObserved(metric: "reach" | "results") {
+      let sum = 0;
+      for (const campaign of campaigns) {
+        const value = campaign[key][metric].value;
+        if (value === null) return null;
+        sum += value;
+      }
+      return sum;
+    }
+    const reach = acrossCampaigns || !campaigns.length ? null : sumObserved("reach");
+    const results = overlappingResults ? null : sumObserved("results");
     const cpr = results === null ? null : results > 0 ? spend / results : 0;
-    return {
-      spend: { value: spend, formatted: fmtCurrency(spend, currencySymbol) },
-      reach: { value: reach, formatted: reach === null ? "N/A" : fmtNumber(reach) },
-      results: { value: results, formatted: results === null ? "N/A" : fmtNumber(results) },
-      cpr: { value: cpr, formatted: cpr === null ? "N/A" : cpr > 0 ? fmtCurrency2dp(cpr, currencySymbol) : "—" },
-    };
+    return comparisonMetricSet(spend, reach, results, cpr, currencySymbol);
   }
   const metricsA = accountMetrics("metricsA");
   const metricsB = accountMetrics("metricsB");

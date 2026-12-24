@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { updateReviewReport } from "@/lib/report-schedules/review-update";
 import { restoreHistoricalShareCharts } from "@/lib/nre/share-report";
+import { isShareComparisonReportData } from "@/lib/nre/share-comparison-report";
 import { countVisibleSlides } from "@/lib/nre/share-visibility";
 import { enforceRateLimit } from "@/lib/usage-rate-limit";
 import { after } from "next/server";
@@ -155,6 +156,26 @@ function parseShareJson(raw: string | null): ShareReportWithArchive | null {
   }
 }
 
+// Comparison is read-only in the review editor. Return only the metadata
+// needed to resume a completed report, never its payload as an editable share.
+function comparisonResume(raw: string | null) {
+  if (!raw) return null;
+  try {
+    const data: unknown = JSON.parse(raw);
+    if (!isShareComparisonReportData(data) || data.platform !== "META") return null;
+    const { periodALabel, periodBLabel } = data;
+    if (typeof periodALabel !== "string" || !periodALabel.trim() ||
+        typeof periodBLabel !== "string" || !periodBLabel.trim()) return null;
+    return {
+      platform: data.platform,
+      reportType: "COMPARISON",
+      cover: { dateRange: `${periodALabel} vs ${periodBLabel}` },
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string; reportId: string }> }) {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -167,7 +188,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     }
     const share = parseShareJson(report.summaryJson);
     if (!share) {
-      return NextResponse.json({ ok: true, share: null, campaigns: [], adSets: [], visibility: null, shareToken: report.shareToken, reportStatus: report.status, canSyncPpt: false });
+      const resume = report.status === "COMPLETE" && report.platform === "META" && report.reportType === "COMPARISON"
+        ? comparisonResume(report.summaryJson) : null;
+      return NextResponse.json({
+        ok: true, share: null, campaigns: [], adSets: [], visibility: null,
+        shareToken: report.shareToken, reportStatus: report.status, canSyncPpt: false,
+        ...(resume ? { resume } : {}),
+      });
     }
     const visibility = share.visibility ?? defaultShareVisibility(share);
     return NextResponse.json({
