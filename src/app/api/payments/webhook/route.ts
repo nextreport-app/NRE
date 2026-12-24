@@ -4,6 +4,7 @@ import { ServiceError } from "@/lib/service-error";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { razorpayClient, verifyWebhookSignature } from "@/lib/razorpay";
+import { reconcileProcessedRefund } from "@/lib/billing-refunds";
 import { applyCapturedPayment } from "@/lib/billing-entitlements";
 import { apiErrorResponse } from "@/lib/api-error";
 
@@ -17,6 +18,11 @@ export async function POST(req: Request) {
   try {
     const body = JSON.parse(raw);
     const paymentId = body.payload?.payment?.entity?.id;
+    if (body.event === "refund.processed") {
+      const refund = body.payload?.refund?.entity;
+      await reconcileProcessedRefund(refund?.id, refund?.payment_id, paymentId);
+      return NextResponse.json({ received: true });
+    }
     const subscriptionId = body.payload?.subscription?.entity?.id;
     if ((body.event === "payment.captured" || body.event === "subscription.charged") && typeof paymentId === "string") {
       const payment = await razorpayClient().payments.fetch(paymentId);
@@ -29,6 +35,15 @@ export async function POST(req: Request) {
       // Ignore unrelated payments in a shared Razorpay account, but log for reconciliation.
       const checkout = await prisma.billingCheckout.findUnique({ where: { id: checkoutId } });
       if (checkout) {
+        // A delayed capture after a full refund cannot activate paid access.
+        if (payment.status === "refunded") {
+          const total = await prisma.billingRefund.aggregate({
+            where: { paymentId, checkoutId }, _sum: { amount: true },
+          });
+          if (total._sum.amount !== checkout.amount)
+            throw new ServiceError("Awaiting processed refund records.", 503);
+          return NextResponse.json({ received: true, refunded: true });
+        }
         const entitlement = await applyCapturedPayment(paymentId, checkoutId);
         if (entitlement.review) {
           await sendAdminPaymentReview(entitlement.review);

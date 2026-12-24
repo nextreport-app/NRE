@@ -71,7 +71,7 @@ export default async function AdminSubscriptionsPage({
       select: { email: true, planId: true },
     }),
   ]);
-  const [users, checkouts, alerts] = await Promise.all([
+  const [users, checkouts, alerts, refunds, recentRefunds] = await Promise.all([
     prisma.user.findMany({
       where: { id: { in: payments.map((payment) => payment.userId) } },
       select: { id: true, email: true, name: true },
@@ -87,7 +87,17 @@ export default async function AdminSubscriptionsPage({
       },
       select: { key: true, status: true },
     }),
+    prisma.billingRefund.groupBy({
+      by: ["paymentId"],
+      where: { paymentId: { in: payments.map((payment) => payment.id) } },
+      _sum: { amount: true },
+    }),
+    prisma.billingRefund.findMany({
+      orderBy: [{ recordedAt: "desc" }, { id: "desc" }],
+      take: 25,
+    }),
   ]);
+  const refundedByPayment = new Map(refunds.map(row => [row.paymentId, row._sum.amount ?? 0]));
   const customer = new Map(users.map((user) => [user.id, user]));
   const checkout = new Map(checkouts.map((row) => [row.id, row]));
   const delivery = new Map(alerts.map((row) => [row.key, row.status]));
@@ -157,6 +167,23 @@ export default async function AdminSubscriptionsPage({
         )}
       </aside>
       {await AdminSubscriptionAccounts({ query })}
+      {recentRefunds.length > 0 && (
+        <details className="mt-6 rounded-2xl border border-dash-border bg-dash-card p-4">
+          <summary className="cursor-pointer font-semibold">Recent processed refunds</summary>
+          <p className="my-2 text-sm text-dash-ink-secondary">
+            Latest 25 recorded refunds, including those received before payment confirmation.
+            Review access and renewal separately. Recording a refund does not cancel a subscription.
+          </p>
+          <ul className="divide-y divide-dash-border text-sm">
+            {recentRefunds.map(refund => (
+              <li key={refund.id} className="break-words py-2">
+                {billingAmount(refund.amount, refund.currency)} · {date(refund.recordedAt)}
+                <p className="break-all">{refund.id} · {refund.paymentId} · {refund.checkoutId}</p>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       <section
         id="payment-history"
         className="mt-6 scroll-mt-6 rounded-2xl border border-dash-border bg-dash-card p-4 sm:p-5"
@@ -199,6 +226,7 @@ export default async function AdminSubscriptionsPage({
               </thead>
               <tbody>
                 {payments.map((payment) => {
+                  const refunded = refundedByPayment.get(payment.id) ?? 0;
                   const user = customer.get(payment.userId),
                     purchase = checkout.get(payment.checkoutId),
                     status = delivery.get(adminPaymentAlertKey(payment.id));
@@ -232,6 +260,12 @@ export default async function AdminSubscriptionsPage({
                         {purchase
                           ? billingAmount(purchase.amount, purchase.currency)
                           : "—"}
+                        {purchase && refunded > 0 && (
+                          <div className="mt-1 text-xs text-dash-ink-secondary">
+                            <p>{refunded === purchase.amount ? "Fully refunded" : "Partially refunded"} · {billingAmount(refunded, purchase.currency)}</p>
+                            <p>After refunds · {billingAmount(purchase.amount - refunded, purchase.currency)}</p>
+                          </div>
+                        )}
                       </td>
                       <td className="px-3 py-4">{date(payment.createdAt)}</td>
                       <td className="px-3 py-4">{date(payment.paidThrough)}</td>

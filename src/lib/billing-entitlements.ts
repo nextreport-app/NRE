@@ -70,11 +70,18 @@ export async function applyCapturedPayment(paymentId: string, checkoutId: string
   return prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${checkout.userId} FOR UPDATE`;
     const user = await tx.user.findUniqueOrThrow({ where: { id: checkout.userId } });
+    // A refund may have been recorded since the provider lookup above.
+    await tx.$queryRaw`SELECT "id" FROM "BillingCheckout" WHERE "id" = ${checkout.id} FOR UPDATE`;
     const applied = await tx.billingPayment.findUnique({ where: { id: paymentId } });
     if (applied) {
       if (applied.userId !== checkout.userId || applied.checkoutId !== checkoutId) throw new ServiceError("Payment has already been applied elsewhere.", 403);
       return { planId: checkout.planId, paidThrough: applied.paidThrough, newlyApplied: false };
     }
+    const refunds = await tx.billingRefund.aggregate({
+      where: { paymentId, checkoutId }, _sum: { amount: true },
+    });
+    if ((refunds._sum.amount ?? 0) >= checkout.amount)
+      throw new ServiceError("This payment was refunded. No access was added.", 409);
     // Keep unconfirmed access out of the applied-payment ledger so an active
     // subscription can still reconcile the same payment on a subsequent retry.
     if (review) return { newlyApplied: false, review };

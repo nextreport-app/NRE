@@ -708,8 +708,23 @@ model SupportTicket {
   @@index([createdAt])
 }
 
+// One immutable record per processed provider refund. A refund may be
+// delivered before its capture webhook, so only the checkout is required.
+model BillingRefund {
+  id String @id
+  paymentId String
+  checkoutId String
+  checkout BillingCheckout @relation(fields: [checkoutId], references: [id], onDelete: Restrict)
+  amount Int
+  currency String
+  recordedAt DateTime @default(now())
+  @@index([paymentId])
+  @@index([checkoutId])
+}
+
 // Server-created checkout metadata binds provider proofs to owner, tier and price.
 model BillingCheckout {
+  refunds BillingRefund[]
   id String @id
   userId String
   kind String

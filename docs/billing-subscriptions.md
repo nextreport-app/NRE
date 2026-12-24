@@ -49,9 +49,10 @@ Pricing changes alone do not require a database migration, cache purge or cancel
 
 ## 3. Webhooks and verification
 
-Keep the existing webhook URL `https://nextreport.net/api/payments/webhook` and secret. Verify these events remain enabled:
+Keep the production webhook URL `https://nextreport.net/api/payments/webhook` and secret private. For Test Mode, use an isolated test origin with the same route path and a distinct signing secret. Verify the following events on the matching environment.
 
 - `payment.captured`
+- `refund.processed` (after migration and application rollout)
 - `subscription.authenticated`
 - `subscription.activated`
 - `subscription.charged`
@@ -60,6 +61,16 @@ Keep the existing webhook URL `https://nextreport.net/api/payments/webhook` and 
 - `subscription.halted`
 
 Check successful signature verification, exactly one payment application on callback/webhook replay, paid-through date, correct plan name, and client limit (10/50/100). Test cancellation stops renewal while preserving already paid access. The application fetches authoritative provider state and rejects an amount, currency or billing-period mismatch.
+
+### Processed refunds
+
+Apply the additive migration `20261224233000_billing_refunds` to the target database before using the updated application. Deploying the application alone is insufficient. During rollback keep the ledger and reconcile any events received by the old application.
+
+The webhook verifies the signature and retrieves the refund, payment and checkout association from Razorpay. Each processed refund ID can be recorded once. A refund may arrive before payment confirmation. A fully refunded payment cannot open new paid access. Partial refunds keep the original purchase amount and show the remaining balance in Admin → Subscriptions → Payment history. **Recent processed refunds** includes the latest 25 records, including early events. These amounts exclude provider fees and represent the recorded events only.
+
+A refund and a renewal cancellation have separate effects. Recording a refund preserves access already granted and any subsequent subscription. Confirm the policy for existing access with the owner. If the customer also requests cancellation, follow the cancellation flow separately and confirm provider status.
+
+For acceptance, use one test order and one test subscription. Compare payment IDs, amounts, currency and invoice against the provider ledger. Process a partial refund and replay its signed event, then refund the remaining balance. Verify one entry per refund, zero remaining balance, unchanged prior paid-through dates and no duplicate purchase email. Confirm a failed or pending refund changes no amounts. Check the provider's webhook delivery history for non-2xx results. Investigate any unmatched payments and retry after checkout metadata becomes available. Reconcile historical refunds and any missed events against the provider export, requesting delivery replay where supported. This migration does not backfill earlier events.
 
 ## 4. Existing subscriptions and pending checkouts
 
