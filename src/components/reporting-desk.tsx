@@ -248,7 +248,7 @@ export async function ReportingDesk({
   };
   const returnHref = href({ view, ...(page > 1 ? { page: String(page) } : {}) });
   return (
-    <main className="nre-reports-page nre-reporting-desk mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
+    <div className="nre-reports-page nre-reporting-desk mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
       <ReportAreaNavigation current="todo" />
       <div className="mb-6">
         <h1 className="text-2xl font-bold">Report Desk</h1>
@@ -558,6 +558,6 @@ export async function ReportingDesk({
           </div>
         </section>
       )}
-    </main>
+    </div>
   );
 }

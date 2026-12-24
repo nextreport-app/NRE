@@ -85,6 +85,8 @@ it("shows grouped client tasks with a matching ready report and separate library
   const html = renderToStaticMarkup(
     await ReportingDesk({ userId: "owner", search: {} }),
   );
+  // The dashboard layout supplies the page's main landmark.
+  expect(html).not.toMatch(/<main\b|role="main"/);
   expect(html).toContain("Yesterday · Overdue");
   expect(html).toContain("Review report");
   expect(html).toContain("ready-report/view");
