@@ -1,8 +1,8 @@
 "use client";
 import { ReportManagementActions } from "./report-management-actions";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { buildShareReportAbsoluteUrl } from "@/lib/report-share-url";
+import { copyReportLink, useReportLinkStatus } from "./report-link-copy";
 import { reportPreviewHref } from "@/lib/report-workflow";
 export function ReportLibraryActions({
   clientId,
@@ -25,8 +25,8 @@ export function ReportLibraryActions({
   editable?: boolean;
   scheduled?:boolean;
 }) {
-  const [copied, setCopied] = useState(false),
-    [error, setError] = useState(false);
+  const status = useReportLinkStatus(reportId);
+  const copied = status === "copied";
   const menuRef = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const outside = (event: PointerEvent) => {
@@ -55,7 +55,13 @@ export function ReportLibraryActions({
     <div className="nre-report-library-actions">
       {!pending && shareToken ? <div className="nre-report-split-action">
         <a href={primary} target="_blank" rel="noopener noreferrer" className="nre-report-split-view">View report</a>
-        <button type="button" className="nre-report-split-copy" aria-label={copied?"Report link copied":"Copy report link"} title={copied?"Link copied":"Copy report link"} onClick={async()=>{try{await navigator.clipboard.writeText(buildShareReportAbsoluteUrl(shareToken));setCopied(true);setError(false);}catch{setError(true);}}}>
+        <button
+          type="button"
+          className="nre-report-split-copy"
+          aria-label={copied ? "Report link copied" : "Copy report link"}
+          title={copied ? "Link copied" : "Copy report link"}
+          onClick={() => copyReportLink(reportId, shareToken)}
+        >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">{copied?<path d="m5 12 4 4L19 6"/>:<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/>}</svg><span className="sr-only" role="status">{copied?"Link copied":""}</span>
         </button>
       </div> : (
@@ -115,7 +121,7 @@ export function ReportLibraryActions({
           )}
         </div>
       </details>
-      {error && <span role="status">Could not copy. Open the report to copy its address.</span>}
+      {status === "failed" && <span role="status">Could not copy. Open the report to copy its address.</span>}
     </div>
   );
 }

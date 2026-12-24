@@ -28,6 +28,7 @@ import {
 } from "@/lib/performance-reports/model";
 import { extractDriveFolderIdFromLink } from "@/lib/drive-link";
 import { OperationProgressRing } from "./operation-progress-ring";
+import { copyReportLink, useReportLinkStatus } from "./report-link-copy";
 import { ReportDownloadLink } from "./report-download-link";
 type Result = {
   reportId: string;
@@ -44,11 +45,11 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [saving, setSaving] = useState(false),
-    [copied, setCopied] = useState(false),
     [folder, setFolder] = useState(""),
     [connected, setConnected] = useState(false),
     [inputBack, setInputBack] = useState<string | null>(null),
     [designNotice, setDesignNotice] = useState("");
+  const linkStatus = useReportLinkStatus(result?.reportId);
   const endpoint = `/api/clients/${encodeURIComponent(clientId)}/performance-report`;
   useEffect(() => {
     const controller = new AbortController();
@@ -342,24 +343,7 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
                       {data.sections.some((s) => s.key === "queries") &&
                         " This report includes search queries."}
                     </p>
-                    <div className="flex flex-wrap gap-2">
-                      <div className="flex min-w-0 flex-1 items-center rounded-lg border border-dash-border bg-dash-card px-3 py-3 font-mono text-xs text-dash-accent">
-                        <span className="break-all">
-                          {buildShareReportAbsoluteUrl(
-                            result.shareToken,
-                          ).replace(/^https?:\/\//, "")}
-                        </span>
-                      </div>
-                      <a
-                        className="nre-report-action-primary"
-                        href={`/r/${result.shareToken}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        View browser report
-                        <ReportExternalIcon />
-                      </a>
-                    </div>
+                    <PerformanceReportAddress shareToken={result.shareToken} />
                     <div className="flex flex-wrap gap-2">
                       <a
                         className={`${WIZARD_REPORT_ACTIONS.chip} nre-share-whatsapp`}
@@ -404,20 +388,16 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
                       <button
                         type="button"
                         className={`${WIZARD_REPORT_ACTIONS.chip} nre-share-copy`}
-                        onClick={async () => {
-                          try {
-                            await navigator.clipboard.writeText(
-                              buildShareReportAbsoluteUrl(result.shareToken!),
-                            );
-                            setCopied(true);
-                          } catch {
-                            setError("Could not copy the browser link.");
-                          }
-                        }}
+                        aria-live="polite"
+                        aria-label={linkStatus === "copied" ? "Link copied" : "Copy browser link"}
+                        onClick={() => copyReportLink(result.reportId, result.shareToken!)}
                       >
                         <CopyIcon />
-                        {copied ? "Link copied ✓" : "Copy browser link"}
+                        {linkStatus === "copied" ? "Link copied ✓" : "Copy browser link"}
                       </button>
+                      {linkStatus === "failed" && (
+                        <span role="status">Could not copy. Open the report to copy its address.</span>
+                      )}
                     </div>
                   </section>
                 )}
@@ -544,6 +524,27 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
           )}
         </>
       )}
+    </div>
+  );
+}
+
+export function PerformanceReportAddress({ shareToken }: { shareToken: string }) {
+  return (
+    <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="flex min-w-0 items-center rounded-lg border border-dash-border bg-dash-card px-3 py-3 font-mono text-xs text-dash-accent">
+        <span className="min-w-0 break-all">
+          {buildShareReportAbsoluteUrl(shareToken).replace(/^https?:\/\//, "")}
+        </span>
+      </div>
+      <a
+        className="nre-report-action-primary"
+        href={`/r/${encodeURIComponent(shareToken)}`}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        View browser report
+        <ReportExternalIcon />
+      </a>
     </div>
   );
 }
