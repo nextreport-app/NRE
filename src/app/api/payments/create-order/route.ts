@@ -34,7 +34,7 @@ export async function POST(req: Request) {
       const pending = await tx.billingCheckout.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "desc" } });
       if (pending?.kind === "subscription") {
         const remote = await razorpayClient().subscriptions.fetch(pending.id);
-        if (["created", "authenticated", "active", "pending"].includes(remote.status)) throw new ServiceError("A recurring checkout is already open. Contact support before changing checkout type.", 409);
+        if (["created", "authenticated", "active", "pending", "halted", "paused"].includes(remote.status)) throw new ServiceError("A recurring checkout is already open. Contact support before changing checkout type.", 409);
       }
       if (pending?.kind === "order" && !(await tx.billingPayment.findFirst({ where: { checkoutId: pending.id } }))) {
         if (pending.planId !== planId || pending.currency !== currency || pending.interval !== interval || pending.amount !== amountForCurrency(planId, currency, interval)) throw new ServiceError("A checkout is already open for a different plan. Contact support before starting another purchase.", 409);

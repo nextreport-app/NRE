@@ -64,7 +64,8 @@ export async function POST(req: Request) {
     }
     if (["subscription.cancelled", "subscription.completed", "subscription.halted"].includes(body.event) && typeof subscriptionId === "string") {
       const live = await razorpayClient().subscriptions.fetch(subscriptionId);
-      if (["cancelled", "completed", "halted"].includes(live.status)) {
+      // A halted mandate can recover. Keep the owner’s stop control available.
+      if (live.id === subscriptionId && ["cancelled", "completed", "expired"].includes(live.status)) {
         // A cancellation for an older checkout cannot clobber a newer subscription.
         // Keep already paid access until paidThrough; no new renewal is granted here.
         await prisma.user.updateMany({ where: { razorpaySubscriptionId: subscriptionId }, data: { razorpaySubscriptionId: null } });

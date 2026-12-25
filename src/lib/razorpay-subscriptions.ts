@@ -21,6 +21,7 @@ export async function createRazorpaySubscription(params: { userId: string; email
     if (pending?.kind === "order" && !(await tx.billingPayment.findFirst({ where: { checkoutId: pending.id } }))) throw new ServiceError("A one-time checkout is already open. Contact support before changing checkout type.", 409);
     if (pending?.kind === "subscription") {
       const remote = await razorpayClient().subscriptions.fetch(pending.id);
+      if (["halted", "paused"].includes(remote.status)) throw new ServiceError("Your existing subscription can resume. Stop auto-renewal in Billing or contact support before starting another.", 409);
       if (["created", "authenticated", "active", "pending"].includes(remote.status)) {
         if (pending.planId !== params.planId || pending.currency !== params.currency || pending.interval !== params.interval || pending.amount !== amount || remote.plan_id !== plan) throw new ServiceError("A checkout is already open for another plan. Contact support before starting another subscription.", 409);
         return { subscriptionId: pending.id, planId: params.planId, interval: params.interval, currency: params.currency };

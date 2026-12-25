@@ -253,9 +253,35 @@ describe.skipIf(!enabled)("launch guards with real PostgreSQL", () => {
     expect(provider.subscriptions.cancel).not.toHaveBeenCalled();
     expect((await prisma.user.findUniqueOrThrow({where:{id:user.id}})).razorpaySubscriptionId).toBe("sub_existing");
   });
+  it("keeps a halted renewal cancellable and prevents a second mandate", async () => {
+    const { user } = await account("starter");
+    const sub = "sub_" + randomUUID();
+    await prisma.user.update({ where: { id: user.id }, data: { razorpaySubscriptionId: sub, paidThrough: new Date(0) } });
+    await prisma.billingCheckout.create({ data: {
+      id: sub, userId: user.id, kind: "subscription", planId: "starter", amount: 39900, currency: "INR", interval: "monthly",
+    } });
+    vi.stubEnv("RAZORPAY_WEBHOOK_SECRET", "local-webhook-secret");
+    vi.stubEnv("RAZORPAY_PLAN_STARTER_INR_MONTHLY", "plan_current");
+    provider.plans.fetch.mockResolvedValueOnce({ item: { amount: 39900, currency: "INR" }, period: "monthly", interval: 1 });
+    provider.subscriptions.fetch.mockResolvedValue({ id: sub, status: "halted" });
+    const body = JSON.stringify({ event: "subscription.halted", payload: { subscription: { entity: { id: sub } } } });
+    const res = await billingWebhook(new Request("http://localhost/api/payments/webhook", {
+      method: "POST", body, headers: { "x-razorpay-signature": createHmac("sha256", "local-webhook-secret").update(body).digest("hex") },
+    }));
+    expect(res.status).toBe(200);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).razorpaySubscriptionId).toBe(sub);
+    await expect(createRazorpaySubscription({
+      userId: user.id, email: user.email, planId: "starter", currency: "INR", interval: "monthly",
+    })).rejects.toThrow(/can resume/);
+    provider.subscriptions.cancel.mockResolvedValueOnce({ id: sub, status: "cancelled" });
+    await stopRenewal(user.id);
+    expect(await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).toMatchObject({
+      razorpaySubscriptionId: null, paidThrough: new Date(0),
+    });
+  });
   it("ignores an old subscription cancellation and retries transient webhook failures", async () => {
     const {user}=await account("starter");await prisma.user.update({where:{id:user.id},data:{razorpaySubscriptionId:"sub_new"}});
-    vi.stubEnv("RAZORPAY_WEBHOOK_SECRET","local-webhook-secret");provider.subscriptions.fetch.mockResolvedValue({status:"cancelled"});
+    vi.stubEnv("RAZORPAY_WEBHOOK_SECRET","local-webhook-secret");provider.subscriptions.fetch.mockResolvedValue({id:"sub_old",status:"cancelled"});
     const call=async (body:unknown)=>{const text=JSON.stringify(body);return billingWebhook(new Request("http://localhost/api/payments/webhook",{method:"POST",body:text,headers:{"x-razorpay-signature":createHmac("sha256","local-webhook-secret").update(text).digest("hex")}}))};
     expect((await call({event:"subscription.cancelled",payload:{subscription:{entity:{id:"sub_old"}}}})).status).toBe(200);
     expect((await prisma.user.findUniqueOrThrow({where:{id:user.id}})).razorpaySubscriptionId).toBe("sub_new");
