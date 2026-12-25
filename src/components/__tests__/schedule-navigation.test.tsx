@@ -93,6 +93,7 @@ describe("Scheduling navigation and ownership", () => {
 it("renders one named, owner-scoped automation workspace without report-library navigation",async()=>{
  const result=await AutomationPage({params:Promise.resolve({clientName:"Example"}),searchParams:Promise.resolve({client:client.id})});
  const html=renderToStaticMarkup(result);
+ expect(html).toContain('<header class="nre-automation-hero nre-keep-dark-surface">');
  expect(html).toContain("Example");expect(html).toContain("Schedule form");expect(html).toContain("Report library");expect(html).not.toContain("Create report");
  expect(mocks.findFirst).toHaveBeenCalledWith({where:{id:client.id,userId:"owner-1"},select:{id:true,accountName:true,reports:{where:{status:"COMPLETE",platform:"META"},take:1,select:{id:true}}}});
 });

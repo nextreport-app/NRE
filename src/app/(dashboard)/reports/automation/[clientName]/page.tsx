@@ -37,7 +37,7 @@ export default async function AutomationPage({
       >
         ← All automations
       </Link>
-      <header className="nre-automation-hero">
+      <header className="nre-automation-hero nre-keep-dark-surface">
         <p className="text-xs font-semibold uppercase tracking-widest">
           Automate reports
         </p>
