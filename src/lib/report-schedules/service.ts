@@ -1,3 +1,4 @@
+import { buildScheduleNotice, NO_META_DELIVERY } from "./notice-email";
 import {queueArchivedScheduledEmail} from "../report-archives/queue";
 import {reportEmailCopy} from "../report-delivery/content";
 import { randomUUID } from "node:crypto";
@@ -57,9 +58,6 @@ import {
 import { generateShareToken } from "../share-token";
 import { queueEmail, deliverQueuedEmail } from "../email-delivery";
 import { reportApprovalDigest } from "./approval";
-const escape = (text: string) =>
-  text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-
 export async function saveReportSchedule(
   clientId: string,
   userId: string,
@@ -387,7 +385,6 @@ async function notifyOwner(runId: string) {
   });
   if (!run || !["READY", "FAILED"].includes(run.status)) return;
   const client = run.schedule.client;
-  const text = `${client.accountName}: ${run.status === "READY" ? "your scheduled report draft is ready for review" : "your scheduled report draft needs attention"}.\n${run.error ?? "Nothing has been sent to the client. Review the report and recipients, then click Send."}\nhttps://nextreport.net/clients/${client.id}/schedules`;
   const key = `schedule-notice:${run.id}:${run.status}`;
   await queueEmail({
     key,
@@ -395,9 +392,14 @@ async function notifyOwner(runId: string) {
     userId: client.userId,
     payload: {
       to: [client.user.email],
-      subject: `NextReport draft — ${client.accountName}`,
-      text,
-      html: `<pre style="white-space:pre-wrap">${escape(text)}</pre>`,
+      ...buildScheduleNotice({
+        clientId: client.id,
+        clientName: client.accountName,
+        ready: run.status === "READY",
+        error: run.error,
+        settingsJson: run.settingsJson,
+        dueAt: run.dueAt,
+      }),
     },
   });
   await deliverQueuedEmail(key);
@@ -575,9 +577,7 @@ export async function processScheduledRun(runId: string) {
       now: run.dueAt,
     });
     if (!source.rowCount)
-      throw new ServiceError(
-        "Meta returned no delivery rows for this report window. Prepare a manual report or review the account/date selection.",
-      );
+      throw new ServiceError(NO_META_DELIVERY);
     const parsed = parseCsvText(source.csvText);
     if (type !== "DAY_BREAKDOWN") {
       // Persist the same unique reach windows used by the report, anchored to its occurrence.
