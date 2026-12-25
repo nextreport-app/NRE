@@ -74,6 +74,7 @@ export async function POST(req: Request) {
     if (entitlement.review) {
       await sendAdminPaymentReview(entitlement.review);
       return NextResponse.json({
+        needsReview: true,
         error: entitlement.review.status === "overlap"
           ? "Your payment was captured and needs review. We kept your current access. Contact support before paying again."
           : "Your payment was captured but the subscription is inactive. Contact support before paying again.",

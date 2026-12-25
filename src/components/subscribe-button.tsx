@@ -8,6 +8,8 @@ import { getPlanDisplayName, type BillablePlanId } from "@/lib/plan-labels";
 
 import { loadRazorpayCheckout } from "@/lib/razorpay-checkout";
 
+const UNCONFIRMED_PAYMENT = "We couldn’t confirm your payment yet. Don’t pay again. Check Billing and contact support if your plan hasn’t updated.";
+
 const PLAN_NAMES: Record<BillablePlanId, string> = {
   starter: getPlanDisplayName("starter"),
   professional: getPlanDisplayName("professional"),
@@ -73,6 +75,8 @@ export function SubscribeButton({
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [confirmationPending, setConfirmationPending] = useState(false);
 
   async function handleClick() {
     if (!loggedIn) {
@@ -156,13 +160,19 @@ export function SubscribeButton({
           });
           const verifyData = await verifyRes.json();
           if (!verifyRes.ok || !verifyData.success) {
-            setError(verifyData.error || "Payment verification failed. Please contact support before trying again.");
+            // An e-mandate authorization can precede the invoice payment.
+            // Never infer access from the browser or invite a second purchase.
+            setConfirmationPending(true);
+            setError(verifyRes.status === 409 && verifyData.needsReview === true
+              ? verifyData.error
+              : UNCONFIRMED_PAYMENT);
             setLoading(false);
             return;
           }
           router.push("/dashboard");
         } catch {
-          setError("Payment succeeded but we could not verify it. Please contact support.");
+          setConfirmationPending(true);
+          setError(UNCONFIRMED_PAYMENT);
           setLoading(false);
         }
       },
@@ -200,14 +210,14 @@ export function SubscribeButton({
     <div>
       <button
         type="button"
-        onClick={handleClick}
+        onClick={confirmationPending ? () => router.push("/billing") : handleClick}
         disabled={loading}
         aria-busy={loading || undefined}
         className={className ?? "rounded-md bg-dash-accent px-5 py-2.5 text-sm font-medium text-dash-ink hover:bg-dash-accent-hover disabled:opacity-60"}
       >
-        {loading ? (loadingLabel ?? "Redirecting…") : (label ?? `Subscribe to ${PLAN_NAMES[planId]}`)}
+        {confirmationPending ? "Check billing status" : loading ? (loadingLabel ?? "Redirecting…") : (label ?? `Subscribe to ${PLAN_NAMES[planId]}`)}
       </button>
-      {error && <p role="alert" className="mt-2 text-[13px] text-red-400">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-[13px] text-red-700 dark:text-red-300">{error}</p>}
     </div>
   );
 }
