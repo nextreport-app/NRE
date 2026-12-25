@@ -60,6 +60,8 @@ Keep the production webhook URL `https://nextreport.net/api/payments/webhook` an
 - `subscription.completed`
 - `subscription.halted`
 
+Stop auto-renewal requests immediate cancellation at Razorpay. NextReport clears only the matching renewal link after confirmation and keeps the plan and paid-through date. If confirmation fails, check the provider before assuming renewal has stopped. Review earlier cycle-end requests separately, including subscriptions already unlinked locally.
+
 Check successful signature verification, exactly one payment application on callback/webhook replay, paid-through date, correct plan name, and client limit (10/50/100). Test cancellation stops renewal while preserving already paid access. The application fetches authoritative provider state and rejects an amount, currency or billing-period mismatch.
 
 ### Mandate authorization and paid invoices

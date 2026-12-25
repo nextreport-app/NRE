@@ -11,6 +11,8 @@ import { prisma } from "../prisma";
 import { createClientWithinCapacity } from "../atomic-client-create";
 import { createReportWithinCapacity, claimReportGeneration, failReportGeneration } from "../report-capacity";
 import { takeRateLimit } from "../usage-rate-limit";
+import { stopRenewal } from "../stop-renewal";
+import { requireActiveSubscription, requireClientCapacity } from "../subscription-guard";
 import { applyCapturedPayment } from "../billing-entitlements";
 import { auth } from "../auth";
 import { POST as reconcileSubscription } from "@/app/api/payments/reconcile-subscription/route";
@@ -124,6 +126,38 @@ describe.skipIf(!enabled)("launch guards with real PostgreSQL", () => {
     provider.plans.fetch.mockResolvedValue({item:{amount:500,currency:"USD"},period:"monthly",interval:1});
     await expect(applyCapturedPayment(`pay_${randomUUID()}`,sub,user.id)).rejects.toThrow(/does not match this checkout/);
   });
+  it("never restores renewal when the owner stops it while a paid invoice is in flight", async () => {
+    const { user } = await account("starter");
+    const sub = "sub_" + randomUUID(), pay = "pay_" + randomUUID();
+    const now = Math.floor(Date.now() / 1000), end = now + 30 * 86400;
+    await prisma.user.update({ where: { id: user.id }, data: { razorpaySubscriptionId: sub } });
+    await prisma.billingCheckout.create({ data: {
+      id: sub, userId: user.id, kind: "subscription", planId: "starter", amount: 39900, currency: "INR", interval: "monthly",
+    } });
+    vi.stubEnv("RAZORPAY_PLAN_STARTER_INR_MONTHLY", "plan_current");
+    provider.payments.fetch.mockResolvedValueOnce({ status: "captured", amount: 39900, currency: "INR", invoice_id: pay, created_at: now });
+    provider.subscriptions.fetch.mockResolvedValueOnce({ id: sub, plan_id: "plan_current", status: "active", current_end: end });
+    provider.subscriptions.cancel.mockResolvedValueOnce({ id: sub, status: "cancelled" });
+    provider.invoices.fetch.mockImplementationOnce(async () => {
+      await stopRenewal(user.id);
+      expect(provider.subscriptions.cancel).toHaveBeenCalledWith(sub, false);
+      return { subscription_id: sub, billing_end: end };
+    });
+    expect((await applyCapturedPayment(pay, sub)).newlyApplied).toBe(true);
+    expect(await prisma.user.findUnique({ where: { id: user.id } })).toMatchObject({
+      razorpaySubscriptionId: null, paidThrough: new Date(end * 1000), planId: "starter",
+    });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      for (const guard of [requireActiveSubscription, requireClientCapacity]) {
+        vi.setSystemTime(end * 1000 - 1);
+        expect(await guard(user.id)).toBeNull();
+        vi.setSystemTime(end * 1000);
+        expect((await guard(user.id))?.status).toBe(403);
+      }
+    } finally { vi.useRealTimers(); }
+  });
+
   it("records a delayed capture once without reapplying a previous billing period", async () => {
     const { user } = await account();
     const sub = `sub_${randomUUID()}`;

@@ -40,7 +40,3 @@ export async function createRazorpaySubscription(params: { userId: string; email
     return { subscriptionId: subscription.id, planId: params.planId, interval: params.interval, currency: params.currency };
   }, { timeout: 20000 });
 }
-
-export async function cancelRazorpaySubscription(subscriptionId: string, cancelAtCycleEnd = true): Promise<void> {
-  await razorpayClient().subscriptions.cancel(subscriptionId, cancelAtCycleEnd);
-}

@@ -34,7 +34,12 @@ export async function applyCapturedPayment(paymentId: string, checkoutId: string
 
   let providerEnd: Date | null = null;
   let review: PaymentReview | undefined;
+  let linkedBeforeFetch = false;
   if (checkout.kind === "subscription") {
+    // A stop can finish between the provider lookup and the locked ledger write.
+    linkedBeforeFetch = (await prisma.user.findUnique({
+      where: { id: checkout.userId }, select: { razorpaySubscriptionId: true },
+    }))?.razorpaySubscriptionId === checkoutId;
     const sub = await razorpayClient().subscriptions.fetch(checkoutId);
     if (sub.id !== undefined && sub.id !== checkoutId) throw new ServiceError("Subscription reference does not match.", 409);
     const expectedPlan = getRazorpayPlanId(checkout.planId, checkout.currency, checkout.interval);
@@ -109,10 +114,12 @@ export async function applyCapturedPayment(paymentId: string, checkoutId: string
     // replacing newer account access or sending a new-plan confirmation.
     await tx.billingPayment.create({ data: { id: paymentId, userId: checkout.userId, checkoutId, paidThrough } });
     if (user.subscribedAt && user.subscribedAt > capturedAt) return { planId: user.planId, paidThrough: user.paidThrough ?? paidThrough, newlyApplied: false };
+    // Honour a captured invoice without restoring a concurrently removed renewal.
+    const renewalStopped = linkedBeforeFetch && user.razorpaySubscriptionId !== checkoutId;
     const effectiveEnd = user.planId === checkout.planId && user.paidThrough && user.paidThrough > paidThrough ? user.paidThrough : paidThrough;
     await tx.user.update({ where: { id: checkout.userId }, data: {
       planId: checkout.planId, subscribedAt: capturedAt, paidThrough: effectiveEnd,
-      ...(checkout.kind === "subscription" ? { razorpaySubscriptionId: checkoutId } : {}),
+      ...(checkout.kind === "subscription" && !renewalStopped ? { razorpaySubscriptionId: checkoutId } : {}),
     } });
     return { planId: checkout.planId, paidThrough: effectiveEnd, newlyApplied: true };
   });

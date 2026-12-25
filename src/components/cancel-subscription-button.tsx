@@ -9,7 +9,7 @@ export function CancelSubscriptionButton() {
   const [error, setError] = useState<string | null>(null);
 
   async function handleCancel() {
-    if (!confirm("Stop automatic renewal? Your access continues until the end of your paid period.")) return;
+    if (!confirm("Stop automatic renewal now? Your access continues until the end of your paid period.")) return;
 
     setError(null);
     setLoading(true);
@@ -36,7 +36,7 @@ export function CancelSubscriptionButton() {
         disabled={loading}
         className="rounded-md border border-dash-border px-5 py-2.5 text-[14px] font-semibold text-dash-error hover:bg-dash-bg disabled:opacity-60"
       >
-        {loading ? "Cancelling…" : "Cancel subscription"}
+        {loading ? "Cancelling…" : "Stop auto-renewal"}
       </button>
       {error && <p className="mt-2 text-[13px] text-dash-error">{error}</p>}
     </div>
