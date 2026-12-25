@@ -1138,8 +1138,9 @@ html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-report-spl
 @media(prefers-reduced-motion:reduce){.nre-client-report-history>summary>span{transition:none;}}
 
 /* Keep the reporting desk focused on due work, with setup out of the task list. */
-html[data-site-area="workspace"][data-site-theme] .nre-maintenance-create {background:#edf3ff;border-color:#c5d7fa;}
+html[data-site-theme="light"] .nre-maintenance-create {background:#edf3ff;border-color:#c5d7fa;}
 html[data-site-theme="dark"] .nre-maintenance-create {background:#172a43;border-color:#37547a;}
+.nre-maintenance-create > .nre-report-action-secondary { min-height:44px; font-size:.875rem; }
 .nre-maintenance-create .nre-reminder-heading {padding-top:16px;padding-bottom:16px;}
 .nre-maintenance-create .nre-reminder-alarm {display:none;}
 @media(max-width:480px){
