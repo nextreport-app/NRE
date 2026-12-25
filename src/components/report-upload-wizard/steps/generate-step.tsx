@@ -70,7 +70,6 @@ export function WizardGenerateStep() {
     generatedWithCsvVerifySkipped,
     handleGeneratePreviousMonthSummary,
     handleSaveButtonClick,
-    handleSaveToFolderLink,
     handleShowBudgetOnCoverChange,
     hasGoogleDriveConnected,
     dayBreakdownData,
@@ -159,8 +158,8 @@ export function WizardGenerateStep() {
   if (showGenerateSuccess) {
     return (
       <div className="space-y-6">
-        <WizardScheduleReport afterGeneration />
         <WizardGenerateSuccessPanel
+          schedule={<WizardScheduleReport afterGeneration />}
           clientCurrency={w.clientCurrency} clientTimezone={w.clientTimezone}
           clientName={clientName}
           clientId={clientId}
@@ -209,9 +208,13 @@ export function WizardGenerateStep() {
           {hasGoogleDriveConnected && w.driveOptions.folder && driveView === "editing" && (
             <div className="space-y-3 rounded-lg border border-dash-border bg-dash-card p-4">
               <div>
-                <label className="block text-[14px] text-dash-ink-secondary">Folder link:</label>
+                <label htmlFor="drive-folder-link" className="block text-sm font-medium text-dash-ink">Google Drive folder link</label>
                 <input
                   type="text"
+                  id="drive-folder-link"
+                  disabled={driveSaving}
+                  aria-invalid={!!driveLinkFormatError}
+                  aria-describedby={driveLinkFormatError ? "drive-folder-help drive-folder-error" : "drive-folder-help"}
                   value={driveFolderLinkInput}
                   onChange={(e) => {
                     setDriveFolderLinkInput(e.target.value);
@@ -220,38 +223,31 @@ export function WizardGenerateStep() {
                   placeholder="https://drive.google.com/drive/folders/1ABC123xyz"
                   className="mt-1 w-full rounded-md border border-dash-border bg-dash-bg px-3 py-2 text-[14px] text-dash-ink outline-none focus:border-dash-accent"
                 />
-                <p className="mt-1 text-[14px] text-dash-ink-secondary">
-                  Open Google Drive → navigate to your folder → right-click → Share → Copy link → paste it here
-                  <span className="mt-1 block">Restricted folders work if your connected Google account can add files.</span>
+                <p id="drive-folder-help" className="mt-1 text-sm text-dash-ink-secondary">
+                  Open the folder in Drive and paste its address here. Your connected account needs permission to add files.
                 </p>
-                {driveLinkFormatError ? <p className="mt-1 text-[14px] text-red-400">{driveLinkFormatError}</p> : null}
+                {driveLinkFormatError && <p id="drive-folder-error" role="alert" className="mt-1 text-sm text-dash-error">{driveLinkFormatError}</p>}
               </div>
 
               <div>
-                <label className="block text-[14px] text-dash-ink-secondary">
-                  Folder name <span className="text-dash-ink-secondary">— optional, but recommended</span>:
+                <label htmlFor="drive-folder-name" className="block text-sm font-medium text-dash-ink">
+                  Folder name (optional)
                 </label>
                 <input
                   type="text"
+                  id="drive-folder-name"
+                  disabled={driveSaving}
                   value={driveFolderNameInput}
                   onChange={(e) => setDriveFolderNameInput(e.target.value)}
                   placeholder="e.g. Reports"
                   className="mt-1 w-full rounded-md border border-dash-border bg-dash-bg px-3 py-2 text-[14px] text-dash-ink outline-none focus:border-dash-accent"
                 />
                 <p className="mt-1 text-[14px] text-dash-ink-secondary">
-                  Type a name to help you identify this folder — shown as &quot;Saving to: ...&quot; next time.
+                  Use a name you’ll recognize when you save the next report.
                 </p>
               </div>
 
               <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={handleSaveToFolderLink}
-                  disabled={!driveFolderLinkInput.trim() || driveSaving}
-                  aria-busy={driveSaving || undefined}
-                  className="inline-flex items-center justify-center gap-2 rounded-md bg-dash-accent px-4 py-2 text-[14px] font-medium text-[#102033] hover:bg-dash-accent-hover disabled:opacity-50"
-                >
-                  {driveSaving && <OperationProgressRing progress={w.driveProgress} label="Saving report to Drive" onAmber />} {driveSaving ? "Saving…" : "Save to this folder"}
-                </button>
                 <button
                   type="button"
                   disabled={driveSaving}
@@ -265,17 +261,17 @@ export function WizardGenerateStep() {
                   }}
                   className="rounded-md border border-dash-border px-3 py-2 text-[14px] text-dash-ink-secondary hover:bg-dash-border disabled:opacity-50"
                 >
-                  Cancel
+                  Use My Drive instead
                 </button>
               </div>
             </div>
           )}
 
-          {driveSaveError ? <p className="text-[14px] text-red-400">{driveSaveError}</p> : null}
+          {driveSaveError ? <p role="alert" className="text-sm text-dash-error">{driveSaveError}</p> : null}
 
           {driveView === "success" && driveSaveUrl ? (
             <div className="nre-wizard-drive-save-success rounded-lg border p-4">
-              <p className="nre-wizard-drive-save-success__title mb-2 text-[14px] font-semibold">
+              <p role="status" className="nre-wizard-drive-save-success__title mb-2 text-[14px] font-semibold">
                 Saved to Google Drive ✓ {w.driveOptions.savedShared === true ? "· Anyone with the link can view" : w.driveOptions.savedShared === false ? "· Link sharing off" : ""}
               </p>
               <a

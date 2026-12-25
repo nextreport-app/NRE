@@ -2663,21 +2663,22 @@ export function useReportUploadWizard({
       body: JSON.stringify({ folderId, folderName, shareByLink: driveOptions.share }),
     }, 180_000).catch(() => null);
     if (!res) {
-      driveOptions.reset();
+      driveOptions.selectShare(false);
       setDriveSaving(false);
-      setDriveSaveError("Saving could not be confirmed. Check the report and Drive folder before retrying; your report is still available here.");
+      setDriveSaveError("Saving could not be confirmed. Check the report and Drive folder before retrying. Your report is still available here.");
       return;
     }
     const json = await readOperationResponse(res, setDriveProgress).catch(() => null);
-    driveOptions.reset();
 
     if (!res.ok || typeof json?.url !== "string") {
+      driveOptions.selectShare(false);
       setDriveSaving(false);
       setDriveSaveError(typeof json?.message === "string" ? json.message : typeof json?.error === "string" ? json.error : `Drive save could not be completed. Check the saved report before retrying.`);
       return;
     }
 
     setDriveProgress(100);
+    driveOptions.reset();
     driveOptions.recordSave(json.shareByLink === true);
     setDriveSaveUrl(json.url);
     // json.folderName is whatever the user typed, or the server's

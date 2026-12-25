@@ -436,8 +436,9 @@ export function ReportInbox({
             </div>
             {item.canApprove && item.report?.digest && (
               <div className="mt-4 border-t border-dash-border pt-3">
-                <label className="flex gap-2 text-sm">
+                <label className="flex min-h-11 items-center gap-3 rounded-lg border border-dash-border bg-dash-bg p-3 text-sm font-medium">
                   <input
+                    className="h-5 w-5 shrink-0"
                     type="checkbox"
                     disabled={!!busy}
                     checked={reviewed[item.id] === item.report.digest}

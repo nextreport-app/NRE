@@ -1,5 +1,7 @@
 # Phase 1 coverage · d60104ad
 
+The table records the original baseline. [Batch 4](BATCH-4.md) added local Chromium coverage for the final ten routes, bringing initial route checks to 55 of 55. Functional coverage varies by route.
+
 55 page routes. The 48 measured entries represent 45 routes and three extra Reports views. A redirect counts as an entry, never as an independent feature pass.
 
 R = Chromium rendered with a layout probe, not a functional or visual sign-off. DL/DD use 1440×900 and ML/MD use 390×844. S = touch emulation at 320×568 with system dark. A = targeted desktop axe scan in both appearances. A! = findings. Dashes are untested. All tablet, Firefox, WebKit, physical-device and interactive acceptance checks remain open unless explicitly described in the audit.

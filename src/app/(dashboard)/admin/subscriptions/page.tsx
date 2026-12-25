@@ -162,7 +162,7 @@ export default async function AdminSubscriptionsPage({
           </strong>
         </p>
         {!process.env.RESEND_API_KEY && (
-          <p className="mt-2 text-amber-600">
+          <p className="nre-dash-status nre-dash-status--warn mt-2">
             Email sending needs configuration. Payments still appear below.
           </p>
         )}

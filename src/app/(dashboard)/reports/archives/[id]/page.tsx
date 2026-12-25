@@ -21,7 +21,7 @@ export default async function PreservedReportPage({
   if (!a) notFound();
   return (
     <>
-      <div className="mx-auto max-w-6xl space-y-3 px-4 py-5">
+      <div className="mx-auto max-w-6xl space-y-3 px-4 py-5 [overflow-wrap:anywhere]">
         <Link href="/reports?tab=library" className="underline">
           ← Report library
         </Link>
@@ -54,6 +54,7 @@ export default async function PreservedReportPage({
         />
       </div>
       <ArchivedReportView
+        coverAsSection
         summaryJson={a.summaryJson}
         currency={a.currency}
         timezone={a.timezone}

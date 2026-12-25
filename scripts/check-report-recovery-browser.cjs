@@ -5,13 +5,13 @@ const out=process.env.NRE_BROWSER_OUTPUT||path.join(root,'storage/browser-checks
 const fixture=`import React from 'react';import{createRoot}from'react-dom/client';
 import{ReportShareReview}from'./src/components/report-share-review';import{ReportSendPanel}from'./src/components/report-send-panel';import{ClientDeliveryProfileEditor}from'./src/components/client-delivery-profile-editor';import{ReportInbox}from'./src/components/report-inbox';import{ReportDraftDrive}from'./src/components/report-draft-drive';import{ReportManagementActions}from'./src/components/report-management-actions';import{ReportingAutomationLink}from'./src/components/reporting-automation-link';import{buildReportData}from'./src/lib/nre/report-data';import{buildShareReportData}from'./src/lib/nre/share-report';
 window.share=buildShareReportData(buildReportData({accountName:'Audit business',currencySymbol:'$',timezone:'UTC',monthlyBudget:null,mtdDailyRows:[],now:new Date('2026-07-20T12:00Z'),reportType:'WEEKLY'}),new Map(),new Date('2026-07-20T12:00Z'),{currencySymbol:'$'});
-const mode=new URLSearchParams(location.search).get('mode');window.mount=()=>createRoot(document.getElementById('root')).render(<main className="nre-app-shell" style={{padding:16,minWidth:0}}>{(mode==='editor'||mode==='draft-editor')?<ReportShareReview clientId="audit-client" reportId="audit-report" shareToken={mode==='draft-editor'?null:'audit'} syncPowerPointOnPublish={mode==='draft-editor'}/>:mode==='send'?<ReportSendPanel reportId="audit-report"/>:mode==='defaults'?<ClientDeliveryProfileEditor clientId="audit-client"/>:mode==='inbox'?<ReportInbox/>:mode==='drive'?<ReportDraftDrive reportId="audit-report" onSaved={async()=>{window.saved=true}}/>:mode==='manage'?<ReportManagementActions clientId="audit-client" reportId="audit-report"/>:<ReportingAutomationLink clientId="audit-client"/>}</main>);`;
+const mode=new URLSearchParams(location.search).get('mode');window.mount=()=>createRoot(document.getElementById('root')).render(<main className="nre-app-shell" style={{padding:16,minWidth:0}}>{(mode==='editor'||mode==='draft-editor')?<ReportShareReview clientId="audit-client" reportId="audit-report" shareToken={mode==='draft-editor'?null:'audit'} syncPowerPointOnPublish={mode==='draft-editor'}/>:mode==='send'?<ReportSendPanel reportId="audit-report"/>:mode==='defaults'?<ClientDeliveryProfileEditor clientId="audit-client"/>:(mode==='inbox'||mode==='approval')?<ReportInbox/>:mode==='drive'?<ReportDraftDrive reportId="audit-report" onSaved={async()=>{window.saved=true}}/>:mode==='manage'?<ReportManagementActions clientId="audit-client" reportId="audit-report"/>:<ReportingAutomationLink clientId="audit-client"/>}</main>);`;
 (async()=>{
 await r('esbuild').build({stdin:{contents:fixture,loader:'tsx',resolveDir:root},bundle:true,outfile:path.join(out,'fixture.js'),platform:'browser',jsx:'automatic',tsconfig:root+'/tsconfig.json',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'stubs',setup(b){
 b.onResolve({filter:/components\/toast$/},()=>({path:'toast',namespace:'stub'}));b.onResolve({filter:/^next\/navigation$/},()=>({path:'nav',namespace:'stub'}));b.onResolve({filter:/^next\/link$/},()=>({path:'link',namespace:'stub'}));b.onLoad({filter:/.*/,namespace:'stub'},a=>({contents:a.path==='toast'?'export const useToast=()=>({showToast:(...a)=>window.notices.push(a)})':a.path==='nav'?'export const useRouter=()=>({refresh(){window.refreshed=true}})':'import React from"react";export default function Link({children,...p}){return <a {...p}>{children}</a>}',loader:'tsx',resolveDir:root}));}}]});
 const cssDir=path.join(root,'.next/static/css'),css=fs.existsSync(cssDir)?fs.readdirSync(cssDir).filter(f=>f.endsWith('.css')).map(f=>fs.readFileSync(path.join(cssDir,f),'utf8')).join('\n'):'';
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium',args:['--no-sandbox']});const results=[];
-try{for(const width of [320,1440])for(const theme of ['light','dark'])for(const mode of ['editor','draft-editor','send','defaults','inbox','drive','manage','automation']){
+try{for(const width of [320,1440])for(const theme of ['light','dark'])for(const mode of ['editor','draft-editor','send','defaults','inbox','approval','drive','manage','automation']){
  const p=await b.newPage({viewport:{width,height:1000}});p.setDefaultTimeout(8000);const errors=[],writes=[];p.on('pageerror',e=>errors.push(e.message));
  await p.addInitScript(()=>{window.notices=[];window.apiFailure='hang';window.apiReads=0;window.apiWrites=0;window.sentBodies=[];window.hangingReads=[];
  const timeout=AbortSignal.timeout.bind(AbortSignal);AbortSignal.timeout=ms=>timeout(!window.keepDeadline&&(window.apiFailure==='hang'||window.apiFailure==='body-hang')?150:ms);
@@ -21,8 +21,19 @@ try{for(const width of [320,1440])for(const theme of ['light','dark'])for(const 
  if(state.mode==='editor'||state.mode==='draft-editor'){if(req.method()==='PATCH')return state.bad?route.fulfill({contentType:'text/html',body:'<h1>Interruption</h1>'}):route.fulfill({json:{ok:true,publishedAt:'2026-07-20T14:00:00.000Z'}});return route.fulfill({json:{ok:true,share:await p.evaluate(()=>window.share),campaigns:[],adSets:[]}});}
  if(state.mode==='send')return route.fulfill({json:req.method()==='POST'?{accepted:true}:{digest:'audit-digest',recipients:{to:['client@example.test'],cc:[],bcc:[]},replyTo:'owner@example.test',verified:true,clientName:'Audit business',subject:'Audit report',defaultMessage:'Audit message',hasAttachment:true,acceptedCount:0,pending:null}});
  if(state.mode==='defaults')return route.fulfill({json:{profile:{version:'v1',settings:{to:['client@example.test'],cc:[],bcc:[],message:'Reusable note',attachPptx:true}}}});
+ if(state.mode==='approval'){
+  if(req.method()==='POST')return route.fulfill({json:{ok:true}});
+  const approved=writes.some(body=>body.action==='approve');
+  const sent=writes.some(body=>body.action==='send');
+  const item={id:'sample-run',clientId:'audit-client',clientName:'Example Studio',status:sent?'SENT':approved?'APPROVED':'READY',
+   dueAt:'2026-11-12T12:00:00Z',timezone:'UTC',cadence:'WEEKLY',recipients:['owner@example.test'],
+   report:{id:'audit-report',displayName:'Weekly report',status:'COMPLETE',digest:'reviewed-content'},
+   canApprove:!approved,canSend:approved&&!sent};
+  return route.fulfill({json:{items:[item],counts:{todo:1,ready:+!approved,approved:+approved,working:0,attention:0,history:0},
+   page:1,pages:1,total:1,health:{configured:true,healthy:true,lastTickAt:null}}});
+ }
  if(state.mode==='inbox')return route.fulfill({json:{items:state.work?[{id:'audit-run',clientId:'audit-client',clientName:'Audit business',status:'GENERATING',dueAt:'2026-07-20T12:00:00Z',timezone:'UTC',cadence:'WEEKLY',recipients:['client@example.test'],report:null}]:[],counts:{todo:0,ready:0,approved:0,working:0,attention:0,history:0},page:1,pages:1,total:0,health:{configured:true,healthy:true,lastTickAt:null}}});
- if(state.mode==='drive')return route.fulfill({json:{url:'https://docs.google.com/presentation/d/audit/edit'}});
+ if(state.mode==='drive')return route.fulfill({json:{url:'https://docs.google.com/presentation/d/audit/edit',shareByLink:req.postDataJSON().shareByLink}});
  if(state.mode==='manage')return route.fulfill({status:409,json:{error:'Synthetic conflict'}});
  return route.fulfill({json:{cycleToken:'cycle',source:'META',reportType:'WEEKLY',current:null,schedules:[]}});});
  await p.goto('https://report-recovery.test/?mode='+mode);if(css)await p.addStyleTag({content:css});await p.addScriptTag({path:path.join(out,'fixture.js')});await p.evaluate(()=>window.mount());
@@ -40,8 +51,56 @@ try{for(const width of [320,1440])for(const theme of ['light','dark'])for(const 
  }else if(mode==='inbox'){
   await p.getByRole('alert').waitFor();await recover();await p.getByRole('button',{name:'Refresh',exact:true}).click();await p.getByText('Loading reports…',{exact:true}).waitFor({state:'hidden'});assert.equal(await p.getByRole('alert').count(),0);assert(await p.getByRole('button',{name:'Refresh',exact:true}).isEnabled());
   await p.clock.install();await p.evaluate(()=>{window.inboxWork=true});await p.getByRole('button',{name:'Refresh',exact:true}).click();await p.getByRole('heading',{name:'Audit business',exact:true}).waitFor();await p.evaluate(()=>{window.keepDeadline=true;window.apiFailure='body-hang'});await p.getByRole('button',{name:'Refresh',exact:true}).click();await p.getByText('Loading reports…',{exact:true}).waitFor();const reads=await p.evaluate(()=>window.apiReads);await p.clock.runFor(30000);assert.equal(await p.evaluate(()=>window.apiReads),reads,'Polling must let the current read finish or time out');await p.evaluate(()=>{window.apiFailure='ok';dispatchEvent(new Event('focus'))});await p.getByText('Loading reports…',{exact:true}).waitFor({state:'hidden'});assert.equal(await p.getByRole('alert').count(),0);
+ }else if(mode==='approval'){
+  await p.getByRole('alert').waitFor();
+  await recover();
+  const button=name=>p.getByRole('button',{name,exact:true});
+  await button('Refresh').click();
+  await p.getByText('Add Google Slides before sending (optional)').click();
+  const approve=button('Approve for Google Slides');
+  assert(await approve.isDisabled() && await button('Send report').isDisabled());
+  await p.getByLabel('I reviewed this report and its recipients.').check();
+  assert(await button('Send report').isEnabled());
+  await approve.click();
+  const send=button('Send approved report');
+  await send.waitFor();
+  assert.deepEqual(writes,[{action:'approve',runId:'sample-run',digest:'reviewed-content',reviewed:true}]);
+  await p.getByText('Approved. Nothing has been emailed.',{exact:false}).waitFor();
+  if(width===320)await p.screenshot({path:path.join(out,`approved-${theme}-320.png`),fullPage:true});
+  await send.click();
+  await p.getByText('Email accepted by the provider',{exact:false}).waitFor();
+  await send.waitFor({state:'detached'});
+  assert.equal(writes.length,2);
+  assert.deepEqual(writes[1],{action:'send',runId:'sample-run'});
  }else if(mode==='drive'){
-  await p.getByText('Add Google Slides (optional)',{exact:true}).click();await p.getByLabel('Google Drive folder link',{exact:true}).fill('https://drive.google.com/drive/folders/folder-audit');await p.getByRole('button',{name:'Save approved copy to Drive',exact:true}).click();await p.getByText('Saving could not be confirmed.',{exact:false}).waitFor();assert.equal(await p.getByLabel('Google Drive folder link',{exact:true}).inputValue(),'https://drive.google.com/drive/folders/folder-audit');await recover();await p.getByRole('button',{name:'Save approved copy to Drive',exact:true}).click();await p.getByText('Saved to Drive. Nothing has been sent.',{exact:true}).waitFor();assert(await p.evaluate(()=>window.saved));
+  await p.getByText('Add Google Slides (optional)',{exact:true}).click();
+  const destination=p.getByLabel('Save in a specific folder');
+  const sharing=p.getByLabel('Allow anyone with the link to view this copy');
+  const folder=p.getByLabel('Google Drive folder link',{exact:true});
+  const save=p.getByRole('button',{name:'Save approved copy to Drive',exact:true});
+  assert(!await destination.isChecked() && !await sharing.isChecked());
+  await destination.check();
+  await folder.fill('https://drive.google.com/drive/folders/folder-audit');
+  await sharing.check();
+  await save.click();
+  await p.getByText('Saving could not be confirmed.',{exact:false}).waitFor();
+  assert(await destination.isChecked());
+  assert.equal(await folder.inputValue(),'https://drive.google.com/drive/folders/folder-audit');
+  assert(!await sharing.isChecked());
+  await recover();
+  await save.click();
+  await p.getByText('Saved without link sharing.',{exact:false}).waitFor();
+  assert.deepEqual(writes[0],{folderId:'folder-audit',shareByLink:false});
+  assert(!await p.evaluate(()=>window.saved));
+  assert(await p.getByText('Open saved slides').isVisible());
+  assert(!await destination.isChecked());
+  await sharing.check();
+  await save.click();
+  await p.getByText('Saved with link sharing. Nothing has been sent.',{exact:true}).waitFor();
+  assert.deepEqual(writes[1],{folderId:'root',shareByLink:true});
+  assert(await p.evaluate(()=>window.saved));
+  assert(!await sharing.isChecked());
+  assert.equal(await p.getByText('Open saved slides').count(),0);
  }else if(mode==='manage'){
   await p.getByRole('button',{name:'Rename',exact:true}).click();await p.getByLabel('Report name',{exact:true}).fill('Renamed report');await p.getByRole('button',{name:'Save name',exact:true}).click();await p.getByRole('alert').waitFor();assert(await p.getByRole('button',{name:'Save name',exact:true}).isEnabled());assert.equal(await p.getByLabel('Report name',{exact:true}).inputValue(),'Renamed report');
  }else{

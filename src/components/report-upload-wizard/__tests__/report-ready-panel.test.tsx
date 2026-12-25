@@ -36,8 +36,11 @@ describe("concise generated-report panel",()=>{
     expect(html).toContain('href="/clients"');
     expect(html).toContain("Recent reports");
     expect(html).not.toContain("Report library");
-    expect(html).toContain("NICELY DONE");
-    expect(html).toContain("One less task. One client-ready report.");
+    expect(html).toContain("Download or save a copy");
+    for (const section of ["review","share","continue"]) {
+      expect(html).toContain(`<h2 id="success-${section}-heading"`);
+    }
+    expect(html.match(/href="\/api\/google-drive\/connect/g)).toHaveLength(1);
     expect(html).not.toContain("under 5 minutes");
     expect(html.indexOf("Report help")).toBeGreaterThan(html.indexOf("What’s next?"));
   });
@@ -48,6 +51,7 @@ describe("concise generated-report panel",()=>{
   });
   it("keeps active Drive editing content available",()=>{
     const html=renderToStaticMarkup(<WizardGenerateSuccessPanel {...props} hasGoogleDriveConnected driveView="editing"><p>Folder editor</p></WizardGenerateSuccessPanel>);
+    expect(html.indexOf("Folder editor")).toBeLessThan(html.indexOf("Save to Drive"));
     expect(html).toContain("Folder editor");expect(html).toContain("Save to Drive");
     expect(html).not.toContain("Connect Google Drive");
     const saved=renderToStaticMarkup(<WizardGenerateSuccessPanel {...props} hasGoogleDriveConnected driveSaveUrl="https://drive.google.com/file/d/example"/>);
@@ -105,6 +109,6 @@ it("keeps Copy message prominent, hides optional sharing and places email after 
  expect(copy).toBeLessThan(more);
  for(const channel of ['nre-share-whatsapp','nre-share-email','nre-share-slack','nre-share-telegram','nre-share-teams'])expect(html.indexOf(channel)).toBeGreaterThan(more);
  expect(html).toContain('Open Gmail');expect(html).toContain('https://mail.google.com/mail/?');expect(html).not.toContain('Open email app');expect(html).not.toContain('mailto:');
- expect(html.indexOf('aria-label="Report email"')).toBeGreaterThan(html.lastIndexOf('id="success-drive-heading"'));
+ expect(html.indexOf('aria-label="Report email"')).toBeGreaterThan(html.indexOf('id="success-share-heading"'));
  expect(html.indexOf('aria-label="Report email"')).toBeLessThan(html.indexOf('success-continue-heading'));
 });

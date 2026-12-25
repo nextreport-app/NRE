@@ -50,7 +50,7 @@ export default async function ReportCopyPage({
             ? "/reports"
             : `/clients/${id}/reports`;
   const backLabel = fromGenerate
-    ? "← Back to Generate screen"
+    ? "← Back to report options"
     : from === "automation-report"
       ? "← Back to scheduled reports"
       : from === "scheduled"
@@ -129,6 +129,7 @@ export default async function ReportCopyPage({
         </p>
         {approvalNotice}
         <ShareComparisonReportView
+          coverAsSection
           clientCurrency={report.client.currency}
           clientTimezone={report.client.timezone}
           data={comparison}

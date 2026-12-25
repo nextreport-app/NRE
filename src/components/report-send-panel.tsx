@@ -32,9 +32,9 @@ type Preview = {
   pending: null | { status: string; requestId: string; settings: Settings };
 };
 const field =
-  "mt-1 min-h-10 w-full rounded border border-dash-border bg-dash-bg px-3 py-2 text-sm text-dash-ink disabled:opacity-60";
+  "mt-1 min-h-11 w-full rounded border border-dash-border bg-dash-bg px-3 py-2 text-sm text-dash-ink disabled:opacity-60";
 const button =
-  "inline-flex min-h-10 items-center justify-center rounded-lg border border-dash-border px-3 py-2 text-sm font-semibold disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center rounded-lg border border-dash-border px-3 py-2 text-sm font-semibold disabled:opacity-50";
 const primaryButton = "nre-report-action-primary nre-report-email-primary disabled:opacity-50";
 const addresses = (text: string) =>
   text
@@ -189,7 +189,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
           <div>
             <h2 className="font-semibold">Send to client</h2>
             <p className="mt-1 text-sm text-dash-ink-secondary">
-              Email the report link and optional PowerPoint.
+              Review recipients and the message before sending. You can attach a PowerPoint copy.
             </p>
           </div>
           <button
@@ -202,8 +202,8 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-semibold">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="min-w-0 font-semibold [overflow-wrap:anywhere]">
               Review &amp; send{preview ? ` · ${preview.clientName}` : ""}
             </h2>
             <button
@@ -262,7 +262,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                 </label>
               )}
               {!preview.verified && (
-                <p role="alert" className="text-sm text-red-600">
+                <p role="alert" className="text-sm text-dash-error">
                   Verify your account email in{" "}
                   <Link className="underline" href="/account">
                     Account settings
@@ -324,7 +324,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                 </div>
               )}
               {preview.pending?.status === "REVIEW" && (
-                <p role="alert" className="text-sm text-red-600">
+                <p role="alert" className="text-sm text-dash-error">
                   Delivery needs verification. Contact support before preparing
                   another email.
                 </p>
@@ -335,7 +335,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                     href={`/clients/${encodeURIComponent(preview.clientId)}#report-delivery`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-10 items-center underline"
+                    className="inline-flex min-h-11 items-center underline"
                   >
                     Recipient defaults ↗
                   </Link>
@@ -346,7 +346,8 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                 <input
                   type="text"
                   required
-                  autoComplete="email"
+                  inputMode="email"
+                  autoComplete="off"
                   value={to}
                   onChange={(e) => {
                     setTo(e.target.value);
@@ -413,8 +414,9 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                   className={`${field} min-h-56 leading-relaxed`}
                 />
               </label>
-              <label className="flex items-center gap-2 text-sm">
+              <label className="flex min-h-11 items-center gap-3 text-sm">
                 <input
+                  className="h-5 w-5 shrink-0"
                   type="checkbox"
                   checked={attach}
                   onChange={(e) => {
@@ -423,11 +425,11 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                   }}
                   disabled={frozen || !preview.hasAttachment}
                 />
-                Attach PowerPoint · browser link is always included
+                {preview.hasAttachment ? "Attach PowerPoint · browser link is always included" : "PowerPoint unavailable · browser link included"}
               </label>
-              <label className="flex items-start gap-2 text-sm">
+              <label className="flex min-h-11 items-center gap-3 rounded-lg border border-dash-border bg-dash-bg p-3 text-sm font-medium">
                 <input
-                  className="mt-1"
+                  className="h-5 w-5 shrink-0"
                   type="checkbox"
                   checked={reviewed}
                   onChange={(e) => setReviewed(e.target.checked)}
@@ -477,7 +479,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
         </button>
       )}
       {error && (
-        <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-300">
+        <p role="alert" className="mt-3 text-sm text-dash-error dark:text-red-300">
           {error}
         </p>
       )}

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ShareReportView } from "../share-report-view";
 import { buildReportData } from "@/lib/nre/report-data";
 import {adSetKey} from "@/lib/nre/ad-sets";
-import { buildShareReportData } from "@/lib/nre/share-report";
+import { buildShareReportData, defaultShareVisibility } from "@/lib/nre/share-report";
 
 function fixture() {
   const rows = [
@@ -84,4 +84,35 @@ it("shows an enabled cover budget alongside branding and omits it when disabled"
  const before=JSON.stringify(data);const html=renderToStaticMarkup(<ShareReportView data={data}/>);
  expect(html).toContain(data.cover.budgetSummary);expect(html).toContain("Prepared by NextReport");expect(JSON.stringify(data)).toBe(before);
  expect(renderToStaticMarkup(<ShareReportView data={{...data,cover:{...data.cover,budgetSummary:""}}}/>)).not.toContain("Monthly Ad Budget:");
+});
+
+it("leaves the page heading to the host when a report is embedded", () => {
+  const data = fixture();
+  const preview = renderToStaticMarkup(<ShareReportView mode="preview" data={data} />);
+  const archive = renderToStaticMarkup(<ShareReportView coverAsSection data={data} shareToken="owner/archive" />);
+  for (const embedded of [preview, archive]) {
+    expect(embedded).not.toMatch(/<h1\b/);
+    expect(embedded).toMatch(/<h2[^>]*>Express Text<\/h2>/);
+  }
+  expect(archive).toContain("/api/r/owner/archive/download");
+});
+
+it("gives a standalone report one page heading even with its cover hidden", () => {
+  const data = fixture();
+  for (const cover of [true, false]) {
+    const html = renderToStaticMarkup(
+      <ShareReportView data={{ ...data, visibility: { ...defaultShareVisibility(data), cover } }} />,
+    );
+    expect(html.match(/<h1\b/g)).toHaveLength(1);
+    expect(html).toMatch(/<h1[^>]*>Express Text/);
+  }
+});
+
+it("describes the selected period without promising a 30-day chart when it is hidden", () => {
+  const data = fixture();
+  const html = renderToStaticMarkup(
+    <ShareReportView data={{ ...data, reportType: "WEEKLY", visibility: { ...defaultShareVisibility(data), overview: false } }} />,
+  );
+  expect(html).toContain("Reporting period");
+  expect(html).not.toContain("30-day chart");
 });

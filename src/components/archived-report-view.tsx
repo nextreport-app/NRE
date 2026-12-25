@@ -33,11 +33,13 @@ export function ArchivedReportView({
   currency,
   timezone,
   shareToken,
+  coverAsSection = false,
 }: {
   summaryJson: string | null;
   currency: string;
   timezone: string;
   shareToken?: string;
+  coverAsSection?: boolean;
 }) {
   const payload = frozenPayload(summaryJson);
   if (!payload)
@@ -50,17 +52,17 @@ export function ArchivedReportView({
     );
   if (payload.kind === "performance")
     return (
-      <PerformanceReportView data={payload.data} shareToken={shareToken} />
+      <PerformanceReportView data={payload.data} coverAsSection={coverAsSection} shareToken={shareToken} />
     );
   if (payload.kind === "website")
     return (
-      <ShareWebsiteReportView data={payload.data} shareToken={shareToken} />
+      <ShareWebsiteReportView data={payload.data} coverAsSection={coverAsSection} shareToken={shareToken} />
     );
   if (payload.kind === "comparison")
     return (
       <ShareComparisonReportView
         data={payload.data}
-        shareToken={shareToken}
+        coverAsSection={coverAsSection} shareToken={shareToken}
         clientCurrency={currency}
         clientTimezone={timezone}
       />
@@ -68,7 +70,7 @@ export function ArchivedReportView({
   return (
     <ShareReportView
       data={payload.data}
-      shareToken={shareToken}
+      coverAsSection={coverAsSection} shareToken={shareToken}
       clientCurrency={currency}
       clientTimezone={timezone}
     />

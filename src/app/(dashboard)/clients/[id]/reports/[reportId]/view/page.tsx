@@ -47,11 +47,12 @@ export default async function ReportPreview({
     data = report.summaryJson ? JSON.parse(report.summaryJson) : null;
   } catch {}
   const context = {
+    coverAsSection: true,
     clientCurrency: report.client.currency,
     clientTimezone: report.client.timezone,
   };
   const preview =
-    report.status !== "COMPLETE" ? null : isPerformanceReport(data) ? <PerformanceReportView data={data}/> : isShareWebsiteReportData(data) ? (
+    report.status !== "COMPLETE" ? null : isPerformanceReport(data) ? <PerformanceReportView data={data} coverAsSection /> : isShareWebsiteReportData(data) ? (
       <ShareWebsiteReportView data={data} {...context} />
     ) : isShareComparisonReportData(data) ? (
       <ShareComparisonReportView data={data} {...context} />
@@ -68,25 +69,24 @@ export default async function ReportPreview({
       />
     ) : null;
   return (
-    <div className="nre-report-preview space-y-5">
+    <div className="nre-report-preview space-y-5 [overflow-wrap:anywhere]">
       <div className="nre-report-preview-toolbar">
         <Link href={back}>
-          {back === "/reports" || back.includes("tab=todo") ? "← Back to To send" : back.includes("tab=scheduled")
-            ? "← Back to scheduled reports"
+          {back === "/reports" || back.includes("tab=todo") ? "← Back to Report Desk" : back.includes("tab=scheduled")
+            ? "← Back to Review drafts"
             : (back.includes("/schedules") || back.includes("tab=automation"))
-              ? "← Back to automation"
+              ? "← Back to Automate reports"
               : back.startsWith("/clients/")
                 ? "← Back to client reports"
                 : "← Back to report library"}
         </Link>
         <h1>
-          {pending ? "Review draft" : "View report"} ·{" "}
+          {pending ? "Review draft" : "Report preview"} ·{" "}
           {report.client.accountName}
         </h1>
         {pending && (
           <p>
-            Private draft · Read-only preview. Opening this report does not
-            approve or send it.
+            Private draft · Previewing this report leaves it unapproved and unsent.
           </p>
         )}
         {isPerformanceReport(data)&&<Link className="nre-report-action-primary" href={`/clients/${id}/reports/performance/new?reportId=${encodeURIComponent(reportId)}`}>Report formats &amp; design →</Link>}
@@ -99,7 +99,7 @@ export default async function ReportPreview({
           </a>
         )}
       </div>
-      {report.requiresApproval && <Link className="nre-report-action-primary" href={`/reports?tab=scheduled&client=${encodeURIComponent(id)}`}>{pending?"Review and approve this draft":"Review & send approved report"} →</Link>}
+      {report.requiresApproval && <Link className="nre-report-action-primary" href={`/reports?tab=scheduled&client=${encodeURIComponent(id)}`}>{pending?"Review draft and recipients":"Review and send approved report"} →</Link>}
       {!report.requiresApproval && report.status === "COMPLETE" && report.shareToken && <ReportSendPanel key={report.id} reportId={report.id}/>}
       {preview ?? (
         <section className="rounded-xl border border-dash-border bg-dash-card p-5">

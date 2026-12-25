@@ -31,7 +31,6 @@ import { resolveMetricIconId, type MetricIconId } from "@/lib/pptx/metric-icons"
 import {
   isWeeklyShareReportType,
   reportingWeekLabel,
-  weeklyReportScopeLine,
 } from "@/lib/nre/weekly-report-labels";
 
 /**
@@ -172,8 +171,8 @@ export function MetricGrid({ metrics, assetBaseUrl = "", reachEstimated = false,
             height={20}
             className="mx-auto mb-2 opacity-90"
           />
-          <p className="flex min-h-9 items-center justify-center break-words text-[13px] font-semibold uppercase leading-snug tracking-wide text-accent-orange [overflow-wrap:anywhere] sm:text-[14px]" style={{ letterSpacing: "0.5px" }}>
-            {reachEstimated && m.key === "reach" ? "REACH (EST.)" : m.label}
+          <p className="grid min-h-9 min-w-0 place-items-center break-words text-[13px] font-semibold uppercase leading-snug tracking-wide text-accent-orange [overflow-wrap:anywhere] sm:text-[14px]" style={{ letterSpacing: "0.5px" }}>
+            <span className="min-w-0 max-w-full">{reachEstimated && m.key === "reach" ? "REACH (EST.)" : m.label}</span>
           </p>
           <p className="mt-1 break-words text-[22px] font-bold text-ink [overflow-wrap:anywhere] sm:text-[28px]">{m.value}</p>
           {comparisons?.[m.key] && <div className="mt-3 border-t border-navy-border pt-3 text-[12px] leading-relaxed text-ink-muted"><p>Previous {comparisons[m.key].previous}</p><p className="mt-1 font-semibold text-ink">{comparisons[m.key].change}</p></div>}
@@ -208,7 +207,7 @@ function AiCopyBlock({ heading, text }: { heading: string; text: string }) {
   if (!text) return null;
   return (
     <div className="mt-4">
-      <h4 className="text-[14px] font-bold uppercase tracking-wide text-accent-orange">{heading}</h4>
+      <h3 className="text-[14px] font-bold uppercase tracking-wide text-accent-orange">{heading}</h3>
       <p className="mt-1.5 text-[17px] leading-[1.6] text-ink">{text}</p>
     </div>
   );
@@ -243,13 +242,13 @@ function CampaignCard({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1 overflow-hidden">
           <CardReportTypeLabel label={campaign.slideReportTypeLabel ?? reportType} />
-          <h3 className="box-border max-w-full break-words text-[22px] font-bold leading-snug text-ink [overflow-wrap:anywhere] sm:text-[28px]">
+          <h2 className="box-border max-w-full break-words text-[22px] font-bold leading-snug text-ink [overflow-wrap:anywhere] sm:text-[28px]">
             {campaign.campaignName}
             <span className="text-accent-orange" style={{ fontSize: "14px", fontWeight: 400 }}>
               {" "}
               (Campaign)
             </span>
-          </h3>
+          </h2>
         </div>
         <StatusBadge status={campaign.statusIndicator} />
       </div>
@@ -286,12 +285,12 @@ function AdSetCard({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1 overflow-hidden">
           <CardReportTypeLabel label={reportType} />
-          <h3 className="box-border max-w-full break-words text-[22px] font-bold leading-snug text-ink [overflow-wrap:anywhere] sm:text-[28px]">
+          <h2 className="box-border max-w-full break-words text-[22px] font-bold leading-snug text-ink [overflow-wrap:anywhere] sm:text-[28px]">
             {primaryName}
             {hasAdSetName && (
               <span style={{ color: "#63b3ed", fontSize: "14px", fontWeight: 400 }}>{adSetLabel}</span>
             )}
-          </h3>
+          </h2>
           {hasAdSetName && (
             <p className="mt-0.5 break-words text-[17px] text-ink-muted [overflow-wrap:anywhere]">{adSet.campaignName}</p>
           )}
@@ -734,16 +733,19 @@ export function ShareReportView({
   clientCurrency, clientTimezone,
   shareToken,
   mode = "share",
+  coverAsSection = mode === "preview",
   assetBaseUrl = "",
 }: {
   data: ShareReportData;
   clientCurrency?: string;
   clientTimezone?: string;
   shareToken?: string;
+  coverAsSection?: boolean;
   mode?: "share" | "print" | "preview";
   /** Prefix for /metric-icons on the share page (e.g. https://nextreport.net). */
   assetBaseUrl?: string;
 }) {
+  const CoverTitle = coverAsSection ? "h2" : "h1";
   const isPrint = mode === "print";
   const isPreview = mode === "preview";
   const slideClass = isPrint ? "print-slide mb-0" : "mb-6";
@@ -806,6 +808,9 @@ export function ShareReportView({
       ) : null}
 
       <div className={isPrint ? "mx-auto max-w-[960px] px-6 py-4" : "mx-auto max-w-[1120px] px-3 py-4 sm:px-6 sm:py-6"}>
+        {!showCover && !coverAsSection && !isPrint && (
+          <h1 className="sr-only">{visibleData.accountName} · {reportTypeLabel(visibleData)}</h1>
+        )}
         {/* Cover slide replica */}
         {showCover ? (
         <section className={coverSlideClass}>
@@ -838,21 +843,21 @@ export function ShareReportView({
                       : "META ADS"}
                 </span>
               </div>
-              <h1
+              <CoverTitle
                 className={`mt-3 max-w-full break-words font-bold leading-tight text-ink [overflow-wrap:anywhere] ${
                   isPrint ? "text-[28px]" : "text-[22px] sm:text-[30px] md:text-[34px]"
                 }`}
               >
                 {visibleData.accountName}
-              </h1>
+              </CoverTitle>
               <p className="mt-1.5 text-[13px] tracking-wide text-ink-muted sm:mt-2 sm:text-[16px]">
                 {reportTypeLabel(visibleData).toUpperCase()}
               </p>
-              {isWeeklyShareReportType(visibleData.reportType) && !visibleData.metaContent?.title ? (
+              {isWeeklyShareReportType(visibleData.reportType) && !visibleData.metaContent?.title && visibleData.metaContent?.includeStandard === false && (
                 <p className="mt-2 max-w-xl px-1 text-[12px] leading-snug text-ink-muted sm:text-[14px]">
-                  {visibleData.metaContent?.includeStandard === false ? "Audience and creative sections for the reporting period below." : weeklyReportScopeLine(visibleData.fileDateRange, visibleData.generatedAt, clientTimezone)}
+                  Audience and creative sections for the reporting period below.
                 </p>
-              ) : null}
+              )}
               <p className="mt-1 text-[13px] text-ink-muted sm:mt-1.5 sm:text-[16px]">
                 {isWeeklyShareReportType(visibleData.reportType)
                   ? reportingWeekLabel(visibleData.cover.dateRange)
@@ -905,7 +910,7 @@ export function ShareReportView({
 
         {showCombinedTotal && visibleData.dailyPresentation?.summaryPages.map((metrics, index) => <section key={`daily-summary-${index}`} className={slideClass}><SlideCard>
           <CardReportTypeLabel label={`Selected period totals${visibleData.dailyPresentation!.summaryPages.length > 1 ? ` · ${index + 1} of ${visibleData.dailyPresentation!.summaryPages.length}` : ""}`} />
-          <h3 className="text-[22px] font-bold text-ink sm:text-[28px]">Selected campaigns · {visibleData.accountName}</h3>
+          <h2 className="text-[22px] font-bold text-ink sm:text-[28px]">Selected campaigns · {visibleData.accountName}</h2>
           <DateAndFrequency dateRange={formatStoredDateText(visibleData.fileDateRange, clientCurrency)} adFrequency="" />
           <div className="mt-5"><MetricGrid metrics={dailySummaryMetrics(metrics)} assetBaseUrl={assetBaseUrl} /></div>
           <AiCopyBlock heading="Campaign Summary" text={dailyCopy.summary} />

@@ -200,15 +200,16 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
         v = await r.json();
       if (!r.ok)
         throw Error(v.message ?? v.error ?? "Could not save to Drive.");
+      options.reset();
       options.recordSave(v.shareByLink === true);
       setResult({
         ...result,
         slidesUrl: v.url ?? v.webViewLink ?? v.slidesUrl,
       });
     } catch (e) {
+      options.selectShare(false);
       setError(e instanceof Error ? e.message : "Could not save to Drive.");
     } finally {
-      options.reset();
       setSaving(false);
     }
   }
@@ -272,13 +273,13 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
                 </span>
                 <div>
                   <p className="nre-success-eyebrow mb-2 text-xs font-semibold uppercase tracking-widest text-emerald-700">
-                    Nicely done
+                    Website performance
                   </p>
                   <h2 className="nre-wizard-generate-success__title text-2xl font-bold">
                     Report ready
                   </h2>
                   <p className="mt-2 text-base text-dash-ink-secondary">
-                    One less task. One client-ready report.
+                    Review the report before sharing it with your client.
                   </p>
                   <p className="mt-4 text-sm">
                     {data.title} · {reportRange(data.current)}
@@ -302,7 +303,7 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
                       {options.folder && (
                         <label className="mb-3 block text-sm">
                           Google Drive folder link
-                          <input value={folder} onChange={e => setFolder(e.target.value)}
+                          <input disabled={saving} value={folder} onChange={e => setFolder(e.target.value)}
                             placeholder="Paste a Google Drive folder link"
                             className="mt-2 min-h-11 w-full rounded-xl border border-dash-border bg-dash-bg px-3" />
                         </label>

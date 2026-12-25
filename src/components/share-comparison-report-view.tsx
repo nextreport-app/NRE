@@ -107,13 +107,16 @@ export function ShareComparisonReportView({
   clientCurrency, clientTimezone,
   shareToken,
   isPrint = false,
+  coverAsSection = false,
 }: {
   data: ShareComparisonReportData;
   clientCurrency?: string;
   clientTimezone?: string;
   shareToken?: string;
+  coverAsSection?: boolean;
   isPrint?: boolean;
 }) {
+  const CoverTitle = coverAsSection ? "h2" : "h1";
   const multipleCampaigns = data.campaigns.length > 1;
   const { comparableResults, comparableCost } = comparisonUnits(data.campaigns);
   const singleReach = data.campaigns.length === 1 && isComparisonReach(data.campaigns[0].objective);
@@ -168,7 +171,7 @@ export function ShareComparisonReportView({
               {sharePlatformBadge(data.platform).label} · COMPARISON
             </span>
           </div>
-          <h1 className="mt-3 text-[22px] font-bold text-ink sm:text-[30px] md:text-[34px]">{data.accountName}</h1>
+          <CoverTitle className="mt-3 text-[22px] font-bold text-ink sm:text-[30px] md:text-[34px]">{data.accountName}</CoverTitle>
           <p className="mt-2 text-[13px] text-ink-muted sm:text-[15px]">COMPARISON PERFORMANCE REPORT</p>
           {data.comparisonLabel && <p className="mt-3 text-base font-semibold text-ink">{data.comparisonLabel}</p>}
           <p className="mt-3 text-sm text-ink-secondary">

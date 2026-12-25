@@ -44,11 +44,14 @@ export function PerformanceReportView({
   data,
   shareToken,
   embedded = false,
+  coverAsSection = embedded,
 }: {
   data: PerformanceReport;
   shareToken?: string;
+  coverAsSection?: boolean;
   embedded?: boolean;
 }) {
+  const CoverTitle = coverAsSection ? "h2" : "h1";
   const branding = reportBrandingFromShareJson(data),
     display = resolveShareBrandingDisplay(branding),
     credit = preparedByCoverLine(branding);
@@ -109,9 +112,9 @@ export function PerformanceReportView({
               ? "Google Analytics (GA4)"
               : "Google Search Console"}
           </div>
-          <h1 className="mt-3 break-words text-[26px] font-bold leading-tight text-ink sm:text-[34px]">
+          <CoverTitle className="mt-3 break-words text-[26px] font-bold leading-tight text-ink sm:text-[34px]">
             {data.accountName}
-          </h1>
+          </CoverTitle>
           <p className="mt-2 text-sm uppercase tracking-wide text-ink-muted sm:text-base">
             {data.title} report
           </p>

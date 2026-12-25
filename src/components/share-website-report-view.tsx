@@ -84,11 +84,14 @@ export function ShareWebsiteReportView({
   data,
   shareToken,
   isPrint = false,
+  coverAsSection = false,
 }: {
   data: ShareWebsiteReportData;
   shareToken?: string;
+  coverAsSection?: boolean;
   isPrint?: boolean;
 }) {
+  const CoverTitle = coverAsSection ? "h2" : "h1";
   const breakdowns = shareBreakdowns(data);
   const geoDim = data.geoDimension ?? "city";
   const branding = reportBrandingFromShareJson(data);
@@ -104,7 +107,7 @@ export function ShareWebsiteReportView({
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
         <section className="print-slide mb-8 break-inside-avoid rounded-xl border border-slate-700/60 bg-[#0f172a] p-8">
           <p className="text-xs uppercase tracking-[0.2em] text-slate-400">Website Traffic Report</p>
-          <h1 className="mt-2 text-3xl font-bold text-white">{data.accountName}</h1>
+          <CoverTitle className="mt-2 text-3xl font-bold text-white">{data.accountName}</CoverTitle>
           <p className="mt-2 text-slate-300">{data.propertyName}</p>
           <p className="mt-4 text-sm text-slate-400">{data.dateRangeLabel}</p>
           {data.comparisonRangeLabel ? (

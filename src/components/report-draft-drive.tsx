@@ -24,6 +24,7 @@ export function ReportDraftDrive({
       {options.folder && <label className="mt-3 block text-sm">
         Google Drive folder link
         <input
+          disabled={busy}
           className="mt-1 min-h-11 w-full rounded-xl border border-dash-border bg-dash-bg px-3"
           value={folder}
           onChange={(e) => setFolder(e.target.value)}
@@ -56,17 +57,19 @@ export function ReportDraftDrive({
               throw Error(
                 data.message ?? data.error ?? "Could not save to Drive.",
               );
-            if (data.shareByLink !== true) setSavedUrl(data.url);
+            options.reset();
+            setSavedUrl(data.shareByLink === true ? "" : data.url);
             setMessage(data.shareByLink === true ? "Saved with link sharing. Nothing has been sent." : "Saved without link sharing. The Slides link is excluded from the email.");
             if (data.shareByLink === true) await onSaved();
           } catch (error) {
+            // A retry must keep the destination and require fresh consent for link sharing.
+            options.selectShare(false);
             setMessage(
               error instanceof TypeError || (error instanceof Error && error.name === "TimeoutError")
                 ? "Saving could not be confirmed. Check the report and Drive folder before retrying."
                 : error instanceof Error ? error.message : "Could not save to Drive.",
             );
           } finally {
-            options.reset();
             setBusy(false);
           }
         }}
