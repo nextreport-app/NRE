@@ -1,14 +1,12 @@
+import { confirmCheckout } from "@/lib/confirm-checkout";
 import { enforceRateLimit } from "@/lib/usage-rate-limit";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { applyCapturedPayment } from "@/lib/billing-entitlements";
 import { isPlanId, verifyPaymentSignature, verifySubscriptionPaymentSignature } from "@/lib/razorpay";
 import { apiErrorResponse } from "@/lib/api-error";
-import { sendSubscriptionConfirmedEmail } from "@/lib/billing-user-emails";
-import { sendAdminPaymentAlert, sendAdminPaymentReview } from "@/lib/admin-billing-alerts";
 
 /**
- * The only place a user's plan actually changes. The frontend reporting a
+ * Verify the signed Checkout callback. The frontend reporting a
  * successful Razorpay Checkout callback is NEVER sufficient on its own —
  * every payment is re-verified here, server-side, against Razorpay's own
  * HMAC-SHA256 signature scheme before touching the database. A request
@@ -44,7 +42,7 @@ export async function POST(req: Request) {
     typeof razorpay_subscription_id === "string" && razorpay_subscription_id.length > 0;
   const isOrderFlow = typeof razorpay_order_id === "string" && razorpay_order_id.length > 0;
 
-  if (!isSubscriptionFlow && !isOrderFlow) {
+  if (isSubscriptionFlow === isOrderFlow) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
@@ -69,27 +67,8 @@ export async function POST(req: Request) {
   }
 
   try {
-    const entitlement = await applyCapturedPayment(razorpay_payment_id,
-      isSubscriptionFlow ? razorpay_subscription_id : razorpay_order_id, session.user.id);
-    if (entitlement.review) {
-      await sendAdminPaymentReview(entitlement.review);
-      return NextResponse.json({
-        needsReview: true,
-        error: entitlement.review.status === "overlap"
-          ? "Your payment was captured and needs review. We kept your current access. Contact support before paying again."
-          : "Your payment was captured but the subscription is inactive. Contact support before paying again.",
-      }, { status: 409 });
-    }
-
-    const email = session.user.email ?? "unknown";
-    if (entitlement.newlyApplied && email !== "unknown") {
-      await sendSubscriptionConfirmedEmail({ userId: session.user.id, paymentId: razorpay_payment_id, to: email, name: session.user.name, planId: entitlement.planId }).catch(err => console.error("[billing:confirmation-queue]", err));
-    }
-
-    // Owner notification failures must not turn a verified purchase into a checkout error.
-    // The signed webhook remains retryable and uses the same persisted payment key.
-    await sendAdminPaymentAlert(razorpay_payment_id).catch(err => console.error("[billing:admin-alert-queue]", err));
-    return NextResponse.json({ success: true });
+    return await confirmCheckout(session.user,
+      isSubscriptionFlow ? razorpay_subscription_id : razorpay_order_id, razorpay_payment_id);
   } catch (err) {
     return apiErrorResponse(err, "payments:verify");
   }

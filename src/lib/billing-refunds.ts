@@ -13,6 +13,14 @@ export async function reconcileProcessedRefund(id: unknown, eventPaymentId: unkn
     throw new ServiceError("Invalid refund references.", 400);
   }
 
+  // Processed refunds are immutable. A signed redelivery for the same
+  // payment needs no provider reads. Keep the locked check below for races.
+  const recorded = await prisma.billingRefund.findUnique({ where: { id }, select: { paymentId: true } });
+  if (recorded) {
+    if (recorded.paymentId !== eventPaymentId) throw new ServiceError("Refund record mismatch.", 409);
+    return;
+  }
+
   const client = razorpayClient();
   const refund = await client.refunds.fetch(id);
   if (refund.id !== id || refund.payment_id !== eventPaymentId)

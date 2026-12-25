@@ -153,12 +153,27 @@ export function SubscribeButton({
       theme: { color: "#4a90d9" },
       handler: async (response) => {
         try {
-          const verifyRes = await fetch("/api/payments/verify", {
+          let verifyRes = await fetch("/api/payments/verify", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ ...response, planId: checkoutData.planId }),
           });
-          const verifyData = await verifyRes.json();
+          let verifyData = await verifyRes.json();
+          if (!verifyData.success && !verifyData.needsReview && checkoutData.mode === "subscription" &&
+              (verifyRes.status === 400 || verifyRes.status === 409)) {
+            // A mandate may finish before the first invoice is captured. Use
+            // the original server checkout, never the callback's payment ID.
+            for (const delay of [0, 2000, 5000]) {
+              if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+              verifyRes = await fetch("/api/payments/reconcile-subscription", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ checkoutId: checkoutData.subscription_id }),
+              });
+              verifyData = await verifyRes.json();
+              if (verifyRes.status !== 202) break;
+            }
+          }
           if (!verifyRes.ok || !verifyData.success) {
             // An e-mandate authorization can precede the invoice payment.
             // Never infer access from the browser or invite a second purchase.

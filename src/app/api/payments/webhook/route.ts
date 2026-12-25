@@ -73,6 +73,10 @@ export async function POST(req: Request) {
     // authenticated/activated are not evidence of captured payment and grant no access.
     return NextResponse.json({ received: true });
   } catch (err) {
+    if (err && typeof err === "object" && "statusCode" in err && err.statusCode === 429) {
+      return NextResponse.json({ error: "Provider rate limit. Retry later." },
+        { status: 503, headers: { "Retry-After": "60" } });
+    }
     return apiErrorResponse(err, "payments:webhook");
   }
 }

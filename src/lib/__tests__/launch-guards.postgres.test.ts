@@ -2,7 +2,7 @@
 import { randomUUID, createHmac } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-const provider = vi.hoisted(() => ({ plans: { fetch: vi.fn() }, customers: { create: vi.fn() }, payments: { fetch: vi.fn() }, orders: { fetch: vi.fn() }, invoices: { fetch: vi.fn() }, subscriptions: { fetch: vi.fn(), create: vi.fn(), cancel: vi.fn() } }));
+const provider = vi.hoisted(() => ({ plans: { fetch: vi.fn() }, customers: { create: vi.fn() }, payments: { fetch: vi.fn() }, orders: { fetch: vi.fn() }, invoices: { fetch: vi.fn(), all: vi.fn() }, subscriptions: { fetch: vi.fn(), create: vi.fn(), cancel: vi.fn() } }));
 vi.mock("@/lib/razorpay", async original => ({ ...await original<typeof import("../razorpay")>(), razorpayClient: () => provider }));
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/billing-user-emails", () => ({ sendSubscriptionConfirmedEmail: vi.fn().mockResolvedValue({ accepted: true }) }));
@@ -13,6 +13,7 @@ import { createReportWithinCapacity, claimReportGeneration, failReportGeneration
 import { takeRateLimit } from "../usage-rate-limit";
 import { applyCapturedPayment } from "../billing-entitlements";
 import { auth } from "../auth";
+import { POST as reconcileSubscription } from "@/app/api/payments/reconcile-subscription/route";
 import { POST as verifyPayment } from "@/app/api/payments/verify/route";
 import { createRazorpaySubscription } from "../razorpay-subscriptions";
 import { POST as billingWebhook } from "@/app/api/payments/webhook/route";
@@ -257,6 +258,48 @@ describe.skipIf(!enabled)("launch guards with real PostgreSQL", () => {
     provider.payments.fetch.mockResolvedValue({status:"captured",amount:1,currency:"INR"});await expect(applyCapturedPayment("p",order,user.id)).rejects.toThrow(/expected amount/);
     const sub=`sub_${randomUUID()}`;await prisma.billingCheckout.create({data:{id:sub,userId:user.id,kind:"subscription",planId:"starter",amount:79900,currency:"INR",interval:"monthly"}});
     vi.stubEnv("RAZORPAY_PLAN_STARTER_INR_MONTHLY","plan_local");provider.subscriptions.fetch.mockResolvedValue({plan_id:"plan_local",status:"active",current_end:Math.floor(Date.now()/1000)+86400});provider.invoices.fetch.mockResolvedValue({subscription_id:"different_sub"});provider.payments.fetch.mockResolvedValue({status:"captured",amount:79900,currency:"INR",invoice_id:"i"});await expect(applyCapturedPayment("p",sub,user.id)).rejects.toThrow(/different subscription/);vi.unstubAllEnvs();
+  });
+  it("keeps mandate authorizations separate from verified invoice payments", async () => {
+    const { user } = await account();
+    const { user: other } = await account();
+    const checkoutId = "sub_" + randomUUID().replaceAll("-", "");
+    const payment = "pay_" + randomUUID(), now = Math.floor(Date.now() / 1000);
+    const end = now + 30 * 86400;
+    const request = (data: object) => new Request("http://localhost/", { method: "POST", body: JSON.stringify(data) });
+    const refresh = () => reconcileSubscription(request({ checkoutId }));
+    await prisma.billingCheckout.create({ data: {
+      id: checkoutId, userId: user.id, kind: "subscription", planId: "starter", currency: "INR", interval: "monthly", amount: 39900,
+    } });
+    vi.stubEnv("RAZORPAY_PLAN_STARTER_INR_MONTHLY", "plan_current");
+    vi.stubEnv("RAZORPAY_KEY_SECRET", "test-only");
+    mockRouteAuth(auth).mockResolvedValue(mockSession(other.id));
+    expect((await refresh()).status).toBe(404);
+    mockRouteAuth(auth).mockResolvedValue(mockSession(user.id));
+    expect((await verifyPayment(request({
+      razorpay_payment_id: "pay_mandate", razorpay_subscription_id: checkoutId,
+      razorpay_signature: "invalid", planId: "starter",
+    }))).status).toBe(400);
+    expect((await reconcileSubscription(request({ checkoutId, paymentId: payment }))).status).toBe(400);
+    const sub = { id: checkoutId, status: "active", current_end: end, plan_id: "plan_current", notes: { userId: user.id, planId: "starter" } };
+    const invoice = { id: "inv_test", subscription_id: checkoutId, billing_end: end, status: "paid", payment_id: payment, currency: "INR", amount: 39900 };
+    provider.subscriptions.fetch.mockResolvedValue(sub);
+    for (const patch of [{ amount: 0 }, { subscription_id: "sub_other" }, { billing_end: now }, { status: "issued" }, { currency: "USD" }]) {
+      provider.invoices.all.mockResolvedValue({ items: [{ ...invoice, ...patch }] });
+      expect((await refresh()).status).toBe(202);
+    }
+    provider.invoices.all.mockResolvedValue({ items: [invoice] });
+    provider.invoices.fetch.mockResolvedValue(invoice);
+    const capture = { id: payment, status: "captured", invoice_id: invoice.id, amount: 39900, currency: "INR", created_at: now };
+    provider.payments.fetch.mockResolvedValue({ ...capture, status: "authorized" });
+    expect((await refresh()).status).toBe(202);
+    expect(await prisma.billingPayment.count({ where: { checkoutId } })).toBe(0);
+    provider.payments.fetch.mockResolvedValue(capture);
+    const responses = await Promise.all([refresh(), refresh()]);
+    expect(responses.map(r => r.status)).toEqual([200, 200]);
+    expect(await prisma.billingPayment.count({ where: { checkoutId } })).toBe(1);
+    expect(await prisma.user.findUnique({ where: { id: user.id } })).toMatchObject({
+      planId: "starter", razorpaySubscriptionId: checkoutId, paidThrough: new Date(end * 1000),
+    });
   });
 });
 const randomSubject=randomUUID();

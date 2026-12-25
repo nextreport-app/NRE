@@ -87,6 +87,27 @@ describe.skipIf(!url)("processed refund ledger", () => {
     expect((await prisma.user.findUniqueOrThrow({ where: { id: owner } })).paidThrough).toBeNull();
   });
 
+  it("retries throttled lookups but acknowledges recorded refunds without another provider call", async () => {
+    const id = randomUUID();
+    provider.refunds.fetch.mockRejectedValueOnce({ statusCode: 429 });
+    const throttled = await post(id);
+    expect(throttled.status).toBe(503);
+    expect(throttled.headers.get("Retry-After")).toBe("60");
+    expect(await prisma.billingRefund.count({ where: { id } })).toBe(0);
+    expect((await post(id)).status).toBe(200);
+    provider.refunds.fetch.mockClear();
+    expect((await post(id)).status).toBe(200);
+    expect((await post(id, "refund.processed", false)).status).toBe(400);
+    const original = payment;
+    payment = "other";
+    try {
+      expect((await post(id)).status).toBe(409);
+    } finally {
+      payment = original;
+    }
+    expect(provider.refunds.fetch).not.toHaveBeenCalled();
+  });
+
   it("accepts only signed and confirmed refunds in the checkout currency", async () => {
     const id = randomUUID();
     expect((await post(id, "refund.processed", false)).status).toBe(400);

@@ -62,11 +62,17 @@ Keep the production webhook URL `https://nextreport.net/api/payments/webhook` an
 
 Check successful signature verification, exactly one payment application on callback/webhook replay, paid-through date, correct plan name, and client limit (10/50/100). Test cancellation stops renewal while preserving already paid access. The application fetches authoritative provider state and rejects an amount, currency or billing-period mismatch.
 
+### Mandate authorization and paid invoices
+
+Razorpay can return a zero-value mandate authorization while the actual charge has a separate payment ID. Keep callback verification strict. If a recurring callback cannot confirm payment, the browser can request a refresh at `POST /api/payments/reconcile-subscription` using the checkout ID returned by the server before opening Checkout. This route requires a signed-in owner and resolves the latest subscription checkout, its active provider subscription and a paid invoice for the current billing period. It obtains the payment ID directly from Razorpay. The normal ownership, capture, currency, amount, plan, refund and replay checks apply to that payment.
+
+An HTTP 202 response means the purchase is still unconfirmed. Checkout checks again after two and five seconds. If it remains unconfirmed, check Billing and provider delivery records before another purchase. The webhook remains essential for asynchronous confirmation and future renewals. When troubleshooting, use the paid invoice and its captured payment for reconciliation. Never count a mandate authorization as a purchase.
+
 ### Processed refunds
 
 Apply the additive migration `20261224233000_billing_refunds` to the target database before using the updated application. Deploying the application alone is insufficient. During rollback keep the ledger and reconcile any events received by the old application.
 
-The webhook verifies the signature and retrieves the refund, payment and checkout association from Razorpay. Each processed refund ID can be recorded once. A refund may arrive before payment confirmation. A fully refunded payment cannot open new paid access. Partial refunds keep the original purchase amount and show the remaining balance in Admin → Subscriptions → Payment history. **Recent processed refunds** includes the latest 25 records, including early events. These amounts exclude provider fees and represent the recorded events only.
+The webhook verifies the signature on every delivery. A previously recorded refund for the same payment is acknowledged immediately. For a new refund it retrieves the refund, payment and checkout association from Razorpay. Provider throttling returns HTTP 503 with Retry-After so an unprocessed event can be retried. Each processed refund ID can be recorded once. A refund may arrive before payment confirmation. A fully refunded payment cannot open new paid access. Partial refunds keep the original purchase amount and show the remaining balance in Admin → Subscriptions → Payment history. **Recent processed refunds** includes the latest 25 records, including early events. These amounts exclude provider fees and represent the recorded events only.
 
 A refund and a renewal cancellation have separate effects. Recording a refund preserves access already granted and any subsequent subscription. Confirm the policy for existing access with the owner. If the customer also requests cancellation, follow the cancellation flow separately and confirm provider status.
 
