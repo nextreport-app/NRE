@@ -79,6 +79,11 @@ window.mount=()=>mode==='guide'?window.renderGuide():root.render(<main className
       await page.getByRole('heading',{name:'Campaign outcome report',exact:true}).waitFor();
       assert.deepEqual(writes.map(w=>w.body.action),['connect','configure','sync']);
       assert.equal(writes[1].body.config.autoSync,false);assert.equal(writes[1].body.config.mapping.stages.Won,'won');
+      await page.getByLabel('Find revenue campaign').fill('missing-example');
+      await page.getByText('No campaigns match these filters.',{exact:true}).waitFor();
+      assert(await page.getByRole('button',{name:'Download outcome report CSV',exact:true}).isDisabled());
+      await page.getByRole('button',{name:'Clear filters',exact:true}).click();
+      assert(await page.getByRole('region',{name:'Campaign outcomes',exact:true}).isVisible() === (width >= 640));
       await page.getByLabel('Revenue attribution filter',{exact:true}).selectOption('unmatched');assert(await page.getByRole('button',{name:'Download outcome report CSV',exact:true}).isEnabled());
       const download=page.waitForEvent('download');await page.getByRole('button',{name:'Download outcome report CSV',exact:true}).click();
       const file=await download;const destination=path.join(output,`outcomes-${theme}-${width}.csv`);await file.saveAs(destination);assert(fs.readFileSync(destination,'utf8').includes('recorded_won_value'));

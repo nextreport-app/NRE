@@ -20,6 +20,7 @@ export function SocialContentBrief({
   partial,
   platform,
   loading = false,
+  loadFailed = false,
   journalItems = items,
   evidenceAvailable = true,
 }: {
@@ -29,6 +30,7 @@ export function SocialContentBrief({
   partial: boolean;
   platform: SocialPlatform;
   loading?: boolean;
+  loadFailed?: boolean;
   journalItems?: SocialContent[];
   evidenceAvailable?: boolean;
 }) {
@@ -74,8 +76,9 @@ export function SocialContentBrief({
           </select>
         </label>
       </div>
-      <p className="mt-4 text-xs leading-relaxed text-dash-ink-secondary">
-        {brief.loaded} loaded posts · {brief.eligible} eligible observations.{" "}
+      {evidenceAvailable && !loading && !loadFailed && items.length > 0 && (
+      <p className="mt-4 text-sm leading-relaxed text-dash-ink-secondary">
+        {brief.eligible} of {brief.loaded} posts qualify for this comparison.{" "}
         {brief.loaded >= 100
           ? "Analysis is limited to these 100 posts; narrow the dates for a more focused comparison. "
           : ""}{" "}
@@ -86,7 +89,12 @@ export function SocialContentBrief({
         lifetime totals and may combine paid and organic activity. Promotion
         spend and audience exposure are not controlled.
       </p>
-      {!evidenceAvailable ? (
+      )}
+      {loadFailed ? (
+        <p role="status" className="mt-4 text-sm">
+          Posts could not load. <a className="underline" href="#content-explorer">Check the content explorer</a> to retry.
+        </p>
+      ) : !evidenceAvailable ? (
         <p role="status" className="mt-4 text-sm text-dash-ink-secondary">
           Choose All activity and a post format other than Stories to compare content evidence.
           Your saved experiments remain available below.
@@ -94,6 +102,10 @@ export function SocialContentBrief({
       ) : loading ? (
         <p role="status" className="mt-4 text-sm">
           Loading content evidence…
+        </p>
+      ) : !items.length ? (
+        <p role="status" className="mt-4 text-sm">
+          No posts to compare. Try another date range or <a className="underline" href="#content-explorer">review the content filters</a>.
         </p>
       ) : brief.finding ? (
         <ContentFindingPanel
@@ -117,14 +129,12 @@ export function SocialContentBrief({
       ) : (
         <div className="mt-4 rounded-xl border border-dash-border bg-dash-bg p-4">
           <h3 className="font-semibold">
-            Keep learning—no strong comparison yet
+            No clear pattern yet
           </h3>
           <p className="mt-2 text-sm leading-relaxed">{brief.next}</p>
           <p className="mt-2 text-sm text-dash-ink-secondary">
-            Posts must be 3–30 days old, observed within the last day, and
-            comparable in platform, format and age. Missing metrics stay
-            unknown. For website interest, we need link clicks, not all post
-            clicks.
+            Compare posts from the same platform and format, published 3–30 days ago
+            and checked in the last 24 hours. Website interest uses link clicks only.
           </p>
         </div>
       )}

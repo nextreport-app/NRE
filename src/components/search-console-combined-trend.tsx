@@ -80,6 +80,7 @@ export function SearchConsoleCombinedTrend({
         fill="none"
         stroke={color[key]}
         strokeWidth="2.5"
+        strokeDasharray={key === "impressions" ? "6 4" : undefined}
         strokeLinejoin="round"
         strokeLinecap="round"
       />
@@ -143,8 +144,8 @@ export function SearchConsoleCombinedTrend({
           <span key={key} className="inline-flex items-center gap-2 text-sm">
             <span
               aria-hidden="true"
-              className="h-2.5 w-2.5 rounded-full"
-              style={{ background: color[key] }}
+              className="w-5 border-t-[3px]"
+              style={{ borderColor: color[key], borderStyle: key === "clicks" ? "solid" : "dashed" }}
             />
             <strong>{formatGscMetric(key, selected?.[key] ?? null)}</strong>{" "}
             {key}
@@ -158,7 +159,7 @@ export function SearchConsoleCombinedTrend({
           role="group"
           onPointerMove={event => { if (event.pointerType === "mouse") inspectAt(event.clientX, event.currentTarget); }}
           onClick={event => { if (event.detail > 0) inspectAt(event.clientX, event.currentTarget); }}
-          aria-label="Daily clicks and impressions. Blue clicks use the left scale; purple impressions use the right scale."
+          aria-label="Daily clicks and impressions. Solid blue clicks use the left scale. Dashed purple impressions use the right scale."
         >
           <text x={left} y="16" fontSize="11" fill={color.clicks}>
             Clicks
@@ -218,7 +219,7 @@ export function SearchConsoleCombinedTrend({
                       key={key}
                       cx={x(row.day)}
                       cy={y(row[key]!, key)}
-                      r={selected?.iso === row.iso ? 4 : 0}
+                      r={selected?.iso === row.iso ? 5 : rows.length <= 31 ? 3 : 1.5}
                       fill={color[key]}
                     />
                   ),
@@ -282,10 +283,12 @@ export function SearchConsoleCombinedTrend({
           ))}
         </svg>
       )}
-      <p className="mt-2 text-xs text-dash-ink-secondary">
-        Separate scales for clicks and impressions. Hover, tap or focus a point
-        for both values. Missing days appear as gaps.
-      </p>
+      {rows.length > 0 && (
+        <p className="mt-2 text-sm text-dash-ink-secondary">
+          Clicks use the left scale and impressions use the right. Tap a point or use
+          the arrow keys to compare both values. Gaps indicate missing days.
+        </p>
+      )}
     </section>
   );
 }

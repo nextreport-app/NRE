@@ -344,6 +344,7 @@ function WebsiteDashboardView({
     window.addEventListener(PERFORMANCE_DATA_EVENT, update);
     return () => window.removeEventListener(PERFORMANCE_DATA_EVENT, update);
   }, [cache, load]);
+  const [calendarRequest, setCalendarRequest] = useState(0);
   const datesPending = JSON.stringify(
     days === "custom"
       ? { days: "custom", start: customStart, end: customEnd }
@@ -510,7 +511,7 @@ function WebsiteDashboardView({
                 </Link>
               )}
             <div className="flex w-full flex-wrap items-end gap-3">
-              <DateRangePicker label="Website date range" timezone={propertyTimezone||"UTC"} maxIso={latestCompletedDate||reportCalendarYesterday(new Date(),"UTC")} maxDays={90} disabled={busy}
+              <DateRangePicker openRequest={calendarRequest} label="Website date range" displayedPeriod={datesPending ? undefined : data?.currentPeriod} timezone={propertyTimezone||"UTC"} maxIso={latestCompletedDate||reportCalendarYesterday(new Date(),"UTC")} maxDays={90} disabled={busy}
                 value={days==="custom"?{startIso:customStart,endIso:customEnd}:websitePeriods(days,propertyTimezone||"UTC").currentPeriod}
                 note="Up to 90 completed days · compared with the preceding equal-length period."
                 onApply={async range=>{setDays("custom");setCustomStart(range.startIso);setCustomEnd(range.endIso);await refresh(true,{days:"custom",start:range.startIso,end:range.endIso});}} />
@@ -699,12 +700,12 @@ function WebsiteDashboardView({
                   </h2>
                   <p className="mt-2 text-sm text-dash-ink-secondary">
                     Your property is linked, but GA4 reported no website
-                    activity for these {data.days} completed days. Try{" "}
-                    {days === 30
-                      ? "Custom dates"
-                      : "Last 30 days or Custom dates"}{" "}
-                    to check a different period.
+                    activity during this period.
                   </p>
+                  <button type="button" className="mt-3 min-h-11 rounded-lg border border-dash-border px-4 text-sm font-medium"
+                    onClick={() => setCalendarRequest((request) => request + 1)}>
+                    Choose different dates
+                  </button>
                 </section>
               ) : (
                 <>
@@ -924,7 +925,7 @@ function WebsiteDashboardView({
                             </>,
                           ]}
                         />
-                        <div className="mt-4 hidden max-w-full overflow-x-auto sm:block">
+                        <div role="region" aria-label="Device metrics" tabIndex={0} className="mt-4 hidden max-w-full overflow-x-auto sm:block">
                           <table
                             className="w-full text-left text-sm"
                             style={{ minWidth: 1400 }}

@@ -14,3 +14,18 @@ describe("daily website trend", () => {
     expect(html.match(/role="button"/g)).toHaveLength(3);
   });
 });
+
+it("excludes out-of-period points from the chart and keyboard navigation", () => {
+  const data = {
+    days: 1,
+    currentPeriod: { startIso: "2026-12-01", endIso: "2026-12-01" },
+    trend: [
+      { date: "20261130", sessions: 200 },
+      { date: "20261201", sessions: 0 },
+      { date: "20261202", sessions: 300 },
+    ],
+  } as WebsiteSnapshot;
+  const html = renderToStaticMarkup(<WebsiteSessionsTrend data={data} />);
+  expect(html.match(/role="button"/g)).toHaveLength(1);
+  expect(html).toContain("Dec 1: 0 sessions");
+});

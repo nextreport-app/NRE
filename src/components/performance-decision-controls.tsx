@@ -167,7 +167,7 @@ export function DecisionSettingsPanel({
       >
         {unified && <h4 className="mb-2 text-sm font-semibold">Date range</h4>}
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <DateRangePicker label="Meta Ads date range" timezone={c.timezone} maxIso={reportCalendarYesterday(new Date(),c.timezone)} maxDays={31} disabled={busy||selectionDisabled||!c.linked}
+          <DateRangePicker label="Meta Ads date range" displayedPeriod={c.performance?.facts?.periodA} timezone={c.timezone} maxIso={reportCalendarYesterday(new Date(),c.timezone)} maxDays={31} disabled={busy||selectionDisabled||!c.linked}
             value={mode==="custom"?{startIso:start,endIso:end}:decisionPeriods(c.timezone,{performanceWindowDays:Number(mode)}).periodA}
             note="Up to 31 completed days · compared with the preceding equal-length period."
             onApply={async range=>{if(beforeSave&&!(await beforeSave()))return;

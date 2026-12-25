@@ -1,4 +1,5 @@
 "use client";
+import { formatClientTimestamp, formatUnambiguousDate } from "@/lib/client-date-format";
 import Link from "next/link";
 import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 import { PerformanceEmptyState } from "./performance-empty-state";
@@ -283,10 +284,10 @@ function RevenueClient({ client }: { client: ClientOption }) {
             }
           />
           <p className="text-xs text-dash-ink-secondary">
-            {source.provider} · reporting currency {client.currency} · calendar{" "}
+            {{ hubspot: "HubSpot", ghl: "GoHighLevel", zoho: "Zoho" }[source.provider]} · reporting currency {client.currency} · calendar{" "}
             {client.timezone}.{" "}
             {source.lastAttemptAt
-              ? `Last attempt: ${source.lastAttemptAt}. `
+              ? `Last attempt: ${formatClientTimestamp(source.lastAttemptAt, client.currency, client.timezone)}. `
               : ""}
             {source.config?.autoSync
               ? "Scheduled automatic sync attempts are enabled."
@@ -841,7 +842,7 @@ function RevenueReport({
         (filter === "all" || row.match === filter) &&
         `${row.name} ${row.campaignId ?? ""}`
           .toLowerCase()
-          .includes(search.toLowerCase()),
+          .includes(search.trim().toLowerCase()),
     ),
     shown = expanded ? rows : rows.slice(0, 100);
   const count = (key: "leads" | "qualified" | "customers") => {
@@ -865,6 +866,19 @@ function RevenueReport({
     n === null
       ? "—"
       : `${snapshot.currency} ${n.toLocaleString("en", { maximumFractionDigits: 2 })}`;
+  const columns: [string, (row: RevenueSnapshot["campaigns"][number]) => string | number][] = [
+    ["Attribution", row => row.match.replaceAll("-", " ")],
+    ["Mature records", row => row.matureRecords],
+    ["Leads", row => row.leads ?? "—"],
+    ["Qualified", row => row.qualified ?? "—"],
+    ["Won", row => row.customers ?? "—"],
+    ["Won value", row => money(row.value)],
+    ["Meta spend", row => money(row.spend)],
+    ["Cost / qualified", row => money(row.costPerQualified)],
+    ["Cost / customer", row => money(row.costPerCustomer)],
+    ["Won value / spend", row => row.valuePerSpend === null ? "—" : `${row.valuePerSpend.toFixed(2)}×`],
+    ["Maturing", row => row.immatureRecords],
+  ];
   function download() {
     const data = rows.map((r) => ({
       campaign_id: r.campaignId ?? "",
@@ -918,12 +932,12 @@ function RevenueReport({
     <section className="rounded-2xl border border-dash-border bg-dash-bg p-3 sm:p-4">
       <h2 className="text-xl font-bold">Campaign outcome report</h2>
       <p className="mt-2 text-sm">
-        Acquisition window: {snapshot.period.start} – {snapshot.period.end} ·{" "}
-        {snapshot.timezone}. Last successful sync: {snapshot.checkedAt}.
+        Acquisition window: {formatUnambiguousDate(snapshot.period.start)} – {formatUnambiguousDate(snapshot.period.end)} ·{" "}
+        {snapshot.timezone}. Last successful sync: {formatClientTimestamp(snapshot.checkedAt, snapshot.currency, snapshot.timezone)} ({snapshot.timezone}).
       </p>
       <p className="mt-2 text-xs">
         {snapshot.maturePeriod
-          ? `Mature cohort / spend window: ${snapshot.maturePeriod.start} – ${snapshot.maturePeriod.end}.`
+          ? `Mature cohort / spend window: ${formatUnambiguousDate(snapshot.maturePeriod.start)} – ${formatUnambiguousDate(snapshot.maturePeriod.end)}.`
           : "All selected cohorts are still maturing; outcomes and cost ratios are withheld."}{" "}
         Each acquisition cohort has {snapshot.maturityDays} days to reach its
         first milestones.
@@ -1015,75 +1029,73 @@ function RevenueReport({
           Download outcome report CSV
         </button>
       </div>
-      <p className="mt-2 text-xs">
-        — means unavailable, not zero. Scroll horizontally for cost and value
-        columns. Export includes every campaign in the current filter, with
-        snapshot dates and freshness.
-      </p>
-      <div className="mt-3 max-h-[40rem] overflow-auto rounded-lg border border-dash-border">
-        <table className="w-full text-left text-sm">
-          <caption className="sr-only">Campaign-to-revenue outcomes</caption>
-          <thead>
-            <tr>
-              {[
-                "Campaign / ID",
-                "Attribution",
-                "Mature records",
-                "Leads",
-                "Qualified",
-                "Won",
-                "Won value",
-                "Meta spend",
-                "Cost / qualified",
-                "Cost / customer",
-                "Won value / spend",
-                "Maturing",
-              ].map((h) => (
-                <th
-                  key={h}
-                  className="min-w-28 border-b border-dash-border p-3"
-                >
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((row, i) => (
-              <tr
-                key={`${row.campaignId ?? "none"}:${i}`}
-                className="border-b border-dash-border"
-              >
-                <th className="min-w-48 p-3 align-top font-normal">
-                  <span className="block max-w-64 break-words">{row.name}</span>
-                  <span className="mt-1 block break-all text-xs text-dash-ink-secondary">
-                    {row.campaignId ?? "Not assigned"}
-                  </span>
-                </th>
-                <td className="p-3 align-top">
-                  {row.match.replaceAll("-", " ")}
-                </td>
-                <td className="p-3 align-top">{row.matureRecords}</td>
-                <td className="p-3 align-top">{row.leads ?? "—"}</td>
-                <td className="p-3 align-top">{row.qualified ?? "—"}</td>
-                <td className="p-3 align-top">{row.customers ?? "—"}</td>
-                <td className="p-3 align-top">{money(row.value)}</td>
-                <td className="p-3 align-top">{money(row.spend)}</td>
-                <td className="p-3 align-top">{money(row.costPerQualified)}</td>
-                <td className="p-3 align-top">{money(row.costPerCustomer)}</td>
-                <td className="p-3 align-top">
-                  {row.valuePerSpend === null
-                    ? "—"
-                    : `${row.valuePerSpend.toFixed(2)}×`}
-                </td>
-                <td className="p-3 align-top">{row.immatureRecords}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4">
+        <p role="status" className="text-sm font-medium">
+          {rows.length} of {snapshot.campaigns.length} campaigns
+        </p>
+        {(search || filter !== "all") && (
+          <button type="button" className="min-h-11 text-sm font-semibold text-dash-accent underline"
+            onClick={() => { setSearch(""); setFilter("all"); setExpanded(false); }}>
+            Clear filters
+          </button>
+        )}
       </div>
-      {!rows.length && (
-        <p className="mt-3 text-sm">No campaigns in this view.</p>
+      <p className="mt-2 text-sm text-dash-ink-secondary">
+        A dash means the metric is unavailable. The CSV includes every campaign matching your filters.
+        <span className="hidden sm:inline"> Scroll across for costs and won value.</span>
+      </p>
+      {!rows.length ? (
+        <p className="mt-3 text-sm">
+          {snapshot.campaigns.length ? "No campaigns match these filters." : "No campaigns in this period."}
+        </p>
+      ) : (
+        <>
+          <div className="mt-3 space-y-3 sm:hidden">
+            {shown.map((row, i) => (
+              <article key={row.campaignId ?? i} className="rounded-xl border border-dash-border bg-dash-card p-3 [overflow-wrap:anywhere]">
+                <h3 className="font-semibold">{row.name}</h3>
+                <p className="mt-1 text-sm text-dash-ink-secondary">ID · {row.campaignId ?? "Not assigned"}</p>
+                <dl className="mt-3 text-sm">
+                  {columns.map(([label, read]) => (
+                    <div key={label} className="grid grid-cols-2 gap-2 border-t border-dash-border py-2">
+                      <dt className="text-dash-ink-secondary">{label}</dt>
+                      <dd className="text-right font-medium tabular-nums">{read(row)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </article>
+            ))}
+          </div>
+          <div role="region" aria-label="Campaign outcomes" tabIndex={0}
+            className="mt-3 hidden max-h-[40rem] overflow-auto rounded-lg border border-dash-border sm:block">
+            <table className="w-full text-left text-sm">
+              <caption className="sr-only">Campaign-to-revenue outcomes</caption>
+              <thead className="sticky top-0 z-10 bg-dash-card">
+                <tr>
+                  <th scope="col" className="sticky left-0 min-w-48 border-b border-dash-border bg-dash-card p-3">Campaign / ID</th>
+                  {columns.map(([label]) => (
+                    <th key={label} scope="col" className="min-w-28 border-b border-dash-border p-3">{label}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((row, i) => (
+                  <tr key={row.campaignId ?? i} className="border-b border-dash-border">
+                    <th scope="row" className="sticky left-0 bg-dash-bg p-3 align-top font-normal">
+                      <span className="block max-w-64 [overflow-wrap:anywhere]">{row.name}</span>
+                      <span className="mt-1 block max-w-64 break-all text-xs text-dash-ink-secondary">
+                        {row.campaignId ?? "Not assigned"}
+                      </span>
+                    </th>
+                    {columns.map(([label, read]) => (
+                      <td key={label} className="p-3 align-top tabular-nums">{read(row)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
       {shown.length < rows.length && (
         <button

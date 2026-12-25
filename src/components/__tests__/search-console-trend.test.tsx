@@ -11,3 +11,16 @@ it("keeps missing days as gaps in both series rather than drawing invented value
  const html=renderToStaticMarkup(<SearchConsoleTrend data={data}/>);
  expect(html.match(/data-series="clicks"/g)).toHaveLength(2);expect(html.match(/data-series="impressions"/g)).toHaveLength(2);
 });
+
+it("keeps isolated daily rows visible without joining across missing dates", () => {
+  const html = renderToStaticMarkup(<SearchConsoleTrend data={data} />);
+  expect(html).toContain('stroke-dasharray="6 4"');
+  expect(html).not.toMatch(/<circle[^>]+ r="0"/);
+  expect(html).toContain("arrow keys");
+});
+
+it("omits pointer instructions when there are no daily points", () => {
+  const html = renderToStaticMarkup(<SearchConsoleTrend data={{ ...data, trend: [] }} />);
+  expect(html).toContain("No daily rows reported");
+  expect(html).not.toContain("Tap a point");
+});

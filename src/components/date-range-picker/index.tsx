@@ -27,6 +27,7 @@ const pretty = (day: string) =>
     : "Choose dates";
 export type DateRangePickerProps = {
   value: CalendarRange;
+  displayedPeriod?: CalendarRange;
   onApply: (range: CalendarRange) => void | Promise<void>;
   timezone?: string;
   minIso?: string;
@@ -41,6 +42,7 @@ export type DateRangePickerProps = {
 };
 export function DateRangePicker({
   value,
+  displayedPeriod,
   onApply,
   timezone = "UTC",
   minIso,
@@ -72,7 +74,7 @@ export function DateRangePicker({
   function displayMonth(range: CalendarRange) {
     const start = monthOf(range.startIso || maxIso),
       end = monthOf(range.endIso || maxIso);
-    return window.innerWidth >= 700 && start === end
+    return window.innerWidth > 700 && start === end
       ? shiftMonth(start, -1)
       : start;
   }
@@ -154,6 +156,9 @@ export function DateRangePicker({
           endIso: hover < anchor ? anchor : hover,
         }
       : draft;
+  const differentPeriod = displayedPeriod && (
+    displayedPeriod.startIso !== value.startIso || displayedPeriod.endIso !== value.endIso
+  );
   function keyboard(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key === "Escape") {
       e.preventDefault();
@@ -192,18 +197,24 @@ export function DateRangePicker({
         aria-label={label}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-controls={id}
+        aria-describedby={id + "-dates"}
+        aria-controls={open ? id : undefined}
         disabled={disabled}
         onClick={() => (open ? close() : show())}
       >
         <CalendarIcon />
-        <span>
+        <span id={id + "-dates"}>
           {value.startIso && value.endIso
             ? `${pretty(value.startIso)} – ${pretty(value.endIso)}`
             : "Choose dates"}
         </span>
         <span aria-hidden>▾</span>
       </button>
+      {differentPeriod && (
+        <p className="mt-2 text-sm text-dash-ink-secondary" role="status">
+          Showing saved data for {pretty(displayedPeriod.startIso)} – {pretty(displayedPeriod.endIso)}.
+        </p>
+      )}
       {open &&
         createPortal(
           <div className="nre-range-backdrop">
@@ -400,11 +411,12 @@ export function DateRangePicker({
                                     target > maxIso
                                   )
                                     return;
-                                  if (
-                                    target.slice(0, 7) < month ||
-                                    target.slice(0, 7) > shiftMonth(month, 1)
-                                  )
-                                    setMonth(target.slice(0, 7));
+                                  // A second month exists in the DOM but is hidden on phones.
+                                  const visibleTarget = panel.current?.querySelector(
+                                    `[data-date="${target}"]`,
+                                  );
+                                  if (!visibleTarget?.getClientRects().length)
+                                    setMonth(monthOf(target));
                                   requestAnimationFrame(() =>
                                     panel.current
                                       ?.querySelector<HTMLButtonElement>(

@@ -62,6 +62,7 @@ function SingleSearchConsoleTrend({
         value: row[metric]!,
       };
     })
+    .filter(({ day }) => Number.isInteger(day) && day >= 0 && day < data.days)
     .sort((a, b) => a.day - b.day);
   const max = Math.max(
     metric === "ctr" ? 0.01 : 1,

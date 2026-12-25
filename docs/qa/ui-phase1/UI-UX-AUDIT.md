@@ -52,7 +52,7 @@ Planning estimates are reviewable batches, not a weekly usage or time guarantee.
 - [x] 2. Shared mobile form sizing, header layout and headings. About 6–10 files. Check menus, keyboard, zoom and tablet breakpoints.
 - [x] 3. Destination titles, Drive terminology, fallback messages and theme guide. See [Batch 3 evidence](BATCH-3.md).
 - [x] 4. Add isolated admin, archived, copy, saved and shared report fixtures for the ten missing routes. Exercise wizard branches, exports, approval and email previews locally. See [Batch 4](BATCH-4.md).
-- [ ] 5. Add connected dashboard fixtures for Compass, Content Coach, performance, dates, tables, charts, comparisons and partial/error states. Validate all deep links with prerequisites.
+- [x] 5. Add connected dashboard fixtures for Compass, Content Coach, performance, dates, tables, charts, comparisons and partial/error states. Validate dashboard deep links with prerequisites. See [Batch 5](BATCH-5.md) for coverage and limits.
 - [ ] 6. Finish public SEO and navigation, account tiers, keyboard and contrast checks, remaining responsive widths, Firefox/WebKit, physical devices where available and performance. Run complete regression checks, compare screenshots, prepare release and rollback notes. No deployment without approval.
 
 Recheck main before resuming. Reuse the evidence for unchanged pages and rerun affected shared surfaces. Keep test artifacts outside Git. Separate product dependencies remain external Meta onboarding and Razorpay UPI recovery. Neither was retested here.

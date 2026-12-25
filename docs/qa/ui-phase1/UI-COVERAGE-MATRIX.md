@@ -1,6 +1,6 @@
 # Phase 1 coverage · d60104ad
 
-The table records the original baseline. [Batch 4](BATCH-4.md) added local Chromium coverage for the final ten routes, bringing initial route checks to 55 of 55. Functional coverage varies by route.
+The table records the original baseline. [Batch 4](BATCH-4.md) added local Chromium coverage for the final ten routes, bringing initial route checks to 55 of 55. Functional coverage varies by route. [Batch 5](BATCH-5.md) adds connected fixture coverage for Compass and all five Performance routes, including Content Coach.
 
 55 page routes. The 48 measured entries represent 45 routes and three extra Reports views. A redirect counts as an entry, never as an independent feature pass.
 

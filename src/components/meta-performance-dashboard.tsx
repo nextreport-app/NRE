@@ -161,8 +161,8 @@ export function MetaPerformanceContent({client:c,sourceFacts,metricKeys,scope,so
               className="mt-4 scroll-mt-6 rounded-2xl border border-dash-border bg-dash-bg p-3 sm:p-4"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <h4 className="break-words text-lg font-semibold text-blue-400">
+                <div className="min-w-0 basis-full [overflow-wrap:anywhere] sm:flex-1">
+                  <h4 className="text-lg font-semibold text-blue-400">
                     <span className="nre-meta-campaign-label">[Campaign]</span> {campaign.name}
                   </h4>
                   <p className="mt-1 text-xs text-dash-ink-secondary">

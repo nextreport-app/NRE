@@ -15,6 +15,14 @@ function CompassSession({clients,clientId,days,onClientChange,onDaysChange}:{cli
   const [question,setQuestion]=useState(""),[messages,setMessages]=useState<{question:string;answer:CompassAnswer}[]>([]),[busy,setBusy]=useState(!!clientId),[error,setError]=useState(""),[copied,setCopied]=useState(false);
   const version=useRef(0),controller=useRef<AbortController|null>(null),latestTopic=useRef<CompassTopic|undefined>(undefined);
   const current=messages.at(-1)?.answer;
+  const latestReply = useRef<HTMLDivElement>(null);
+  const revealReply = useRef(false);
+  useEffect(() => {
+    if (!revealReply.current) return;
+    revealReply.current = false;
+    latestReply.current?.focus({ preventScroll: true });
+    latestReply.current?.scrollIntoView({ block: "start" });
+  }, [messages]);
   async function ask(text:string,brief=false) {
     if(!clientId || !text.trim())return;
     const request=++version.current;
@@ -26,6 +34,8 @@ function CompassSession({clients,clientId,days,onClientChange,onDaysChange}:{cli
       if(request!==version.current)return;
       if(!response.ok)throw Error(data.error??"Compass could not read this client's evidence. Try again.");
       latestTopic.current=data.topic;
+      // Keep the initial load in place and avoid moving someone who is typing.
+      revealReply.current = !brief && !document.querySelector("#compass-question:focus");
       if (!brief) setQuestion(value => value.trim() === text.trim() ? "" : value);
       setMessages(old=>[...(brief?[]:old),{question:brief?"Your performance briefing":text.trim(),answer:data}].slice(-6));
     }catch(e){if(request===version.current && !(e instanceof Error && e.name==="AbortError"))setError(requestErrorMessage(e,"Could not load Compass."));}
@@ -50,13 +60,20 @@ function CompassSession({clients,clientId,days,onClientChange,onDaysChange}:{cli
       <CompassDailyDelivery key={clientId} clientId={clientId}/>
       <div className="nre-compass-layout"><section className="nre-compass-conversation" aria-label="Ask Compass">
         <div className="nre-compass-intro"><h2>Your performance, in plain language</h2><p>Ask about recorded changes, stronger activity or where to investigate. Compass does not change ads or spend.</p><div className="nre-compass-prompts">{prompts.map(prompt=><button type="button" key={prompt} disabled={busy} onClick={()=>void ask(prompt)}>{prompt}</button>)}</div></div>
-        {messages.map((message,index)=><div key={`${clientId}:${days}:${index}`}>
+        {messages.map((message,index)=><div key={`${clientId}:${days}:${index}`}
+          ref={index === messages.length - 1 ? latestReply : undefined}
+          tabIndex={index === messages.length - 1 ? -1 : undefined}
+          className="scroll-mt-24 rounded-xl">
           {index===messages.length-1?<CompassResponse message={message}/>:<details className="mb-4 rounded-xl border border-dash-border bg-dash-card p-3"><summary className="min-h-11 cursor-pointer font-semibold">Earlier: {message.question}</summary><CompassResponse message={message}/></details>}
         </div>)}
         {busy&&<div className="flex items-center gap-3"><p className="nre-compass-loading" role="status">Reading your saved evidence…</p><button type="button" className="nre-report-action-secondary" onClick={cancelRequest}>Cancel</button></div>}
-        {error&&<p className="nre-compass-error" role="alert">{error}</p>}
+        {error && <div className="nre-compass-error" role="alert">
+          <p>{error}</p>
+          {!current && <button type="button" className="mt-2 min-h-11 underline"
+            onClick={() => void ask("Give me a performance briefing", true)}>Retry briefing</button>}
+        </div>}
         <form className="nre-compass-composer" onSubmit={e=>{e.preventDefault();void ask(question);}}><label htmlFor="compass-question">Ask about this client</label><textarea id="compass-question" rows={3} maxLength={800} value={question} onChange={e=>setQuestion(e.target.value)} placeholder="What changed, and where should I focus next?"/><div><span>{question.length}/800</span><button type="submit" className="nre-report-action-primary" disabled={busy||!question.trim()}>Ask Compass</button></div><p>Answers use saved data, not a live provider sync. Your question may be processed by our AI provider. No actions are taken automatically. This page session keeps the conversation; your saved decisions stay in the decision journal.</p></form>
-      </section><aside className="nre-compass-evidence" aria-label="Compass evidence and saved decisions"><section><div className="flex items-center justify-between gap-2"><h2>Evidence coverage</h2><button className="text-xs text-dash-accent underline" type="button" disabled={!current} onClick={()=>void copyBrief()}>{copied?"Copied":"Copy briefing"}</button></div><p>Each source keeps its own dates, timezone and attribution rules.</p>{current?.context.sources.map(source=><article key={source.id}><div className="flex items-center justify-between gap-2"><h3>{source.name}</h3><span className={`nre-compass-status nre-compass-status-${source.status}`}>{source.status==="ready"?"Current":source.status==="missing"?"Not ready":source.status==="partial"?"Data limits":"Needs refresh"}</span></div><p>{source.note}</p>{source.current&&<p>{source.current.startIso} – {source.current.endIso}<br/>{source.timezone}</p>}{source.checkedAt&&<p>Checked {stamp(source.checkedAt)}</p>}<Link href={source.href}>Open dashboard →</Link></article>)??<p>Choose a client to read available evidence.</p>}</section>
+      </section><aside className="nre-compass-evidence" aria-label="Compass evidence and saved decisions"><section><div className="flex items-center justify-between gap-2"><h2>Evidence coverage</h2><button className="min-h-11 text-sm text-dash-accent underline" type="button" disabled={!current} onClick={()=>void copyBrief()}>{copied?"Copied":"Copy briefing"}</button></div><p>Each source keeps its own dates, timezone and attribution rules.</p>{current?.context.sources.map(source=><article key={source.id}><div className="flex items-center justify-between gap-2"><h3>{source.name}</h3><span className={`nre-compass-status nre-compass-status-${source.status}`}>{source.status==="ready"?"Current":source.status==="missing"?"Not ready":source.status==="partial"?"Data limits":"Needs refresh"}</span></div><p>{source.note}</p>{source.current&&<p>{source.current.startIso} – {source.current.endIso}<br/>{source.timezone}</p>}{source.checkedAt&&<p>Checked {stamp(source.checkedAt)}</p>}<Link href={source.href}>Open dashboard →</Link></article>)??<p>Choose a client to read available evidence.</p>}</section>
         <section><h2>Decision memory</h2><p>Previously recorded changes for this client’s current Meta account. These are observations, not proof of causal improvement.</p>{current?.context.decisions.length?current.context.decisions.map(d=><article key={d.id}><h3>{d.change}</h3><p>{stamp(d.date)} · {d.status}<br/>{d.target}{d.assessment?` · Review: ${d.assessment}`:" · No saved assessment"}</p></article>):<p>No saved decisions available for this account yet.</p>}<Link href={`/performance/meta-ads?client=${encodeURIComponent(clientId)}#journal-panel-${encodeURIComponent(clientId)}`}>Open decision journal →</Link></section>
         <section className="nre-compass-boundary"><h2>A clear view, with honest limits</h2><p>Compass reads saved Meta, GA4, Search Console and CRM outcome evidence. CRM cohorts keep their own dates and outcome windows. Daily owner briefings are optional. Social evidence and durable chat history are not included yet. Recorded sales do not establish profit, cash flow or future growth.</p></section>
       </aside></div>

@@ -207,9 +207,11 @@ export function SocialContentExplorer({
           hasMore={!!next && shown.length < 100}
           partial={partial}
           loading={loadedKey !== dataKey && !error}
+          loadFailed={!!error && loadedKey !== dataKey}
         />
       <section
         className="nre-social-section rounded-2xl border border-dash-border bg-dash-card p-4 sm:p-5"
+        id="content-explorer"
         aria-label="Social content explorer"
       >
         <div className="flex items-center gap-3">
@@ -267,8 +269,7 @@ export function SocialContentExplorer({
           <>
             <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
               <p className="text-sm text-dash-ink-secondary">
-                {scopedItems.length} loaded{" "}
-                {format === "stories" ? "stories" : "content items"}
+                Showing {shown.length} of {scopedItems.length} loaded items
                 {partial ? " · Some metrics unavailable" : ""}
               </p>
               <label className="text-sm">
@@ -306,10 +307,18 @@ export function SocialContentExplorer({
               ))}
             </div>
             {!busy && !shown.length && !error && (
-              <p className="mt-4 text-sm">
-                No matching content on this part of the feed.
-                {next ? " Load more to look further back." : ""}
-              </p>
+              <div className="mt-4 rounded-xl border border-dash-border bg-dash-bg p-4 text-sm">
+                <p role="status">
+                  {format === "all" ? "No posts found for these dates." : "No matching posts in this view."}
+                  {next ? " Load more to look further back." : " Try a different format or date range."}
+                </p>
+                {format !== "all" && (
+                  <button type="button" className={`${socialButton} mt-3`}
+                    onClick={() => { setDraftFormat("all"); setFormat("all"); }}>
+                    Show all content
+                  </button>
+                )}
+              </div>
             )}
             {busy && (
               <p role="status" className="mt-4 text-sm">

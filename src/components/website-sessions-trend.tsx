@@ -49,6 +49,7 @@ export function WebsiteSessionsTrend({ data }: { data: WebsiteSnapshot }) {
         value: row[metric]!,
       };
     })
+    .filter(({ day }) => Number.isInteger(day) && day >= 0 && day < data.days)
     .sort((a, b) => a.day - b.day);
   const max = Math.max(
     metric.endsWith("Rate") ? 0.01 : 1,
@@ -124,7 +125,7 @@ export function WebsiteSessionsTrend({ data }: { data: WebsiteSnapshot }) {
             </p>
           )}
         </div>
-        <label className="text-xs text-dash-ink-secondary">
+        <label className="min-w-0 max-w-full text-xs text-dash-ink-secondary">
           Chart metric
           <select
             aria-label="Trend metric"
@@ -133,7 +134,7 @@ export function WebsiteSessionsTrend({ data }: { data: WebsiteSnapshot }) {
               setMetric(e.target.value as WebsiteMetric);
               setFocusedDate("");
             }}
-            className="mt-1 block min-h-11 rounded-lg border border-dash-border bg-dash-bg px-3 py-2 text-sm text-dash-ink"
+            className="mt-1 block min-h-11 max-w-full rounded-lg border border-dash-border bg-dash-bg px-3 py-2 text-sm text-dash-ink"
           >
             {choices.map(([key, title]) => (
               <option key={key} value={key}>

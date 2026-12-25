@@ -120,6 +120,7 @@ function SocialDashboardContent({
       end?: string;
     }>({ days: 30 }),
     [insightStatus, setInsightStatus] = useState<{
+      displayedPeriod?: { startIso: string; endIso: string };
       busy: boolean;
       checkedAt?: string;
       error?: string;
@@ -484,7 +485,7 @@ function SocialDashboardContent({
                   ))}
                 </select>
               </label>
-              <DateRangePicker label="Social date range" timezone="America/Los_Angeles" maxIso={latestDate} minIso={earliestDate} maxDays={30}
+              <DateRangePicker label="Social date range" displayedPeriod={insightStatus.displayedPeriod} timezone="America/Los_Angeles" maxIso={latestDate} minIso={earliestDate} maxDays={30}
                 value={custom&&start&&end?{startIso:start,endIso:end}:{startIso:socialRange({days:draftDays}).current.start,endIso:latestDate}}
                 validate={range=>{try{socialRange({start:range.startIso,end:range.endIso});return ""}catch(e){return e instanceof Error?e.message:"Choose valid dates."}}}
                 note="Up to 30 completed days. Current and previous periods must both fit within Meta’s 90-day history."
@@ -677,6 +678,7 @@ function SocialView({
   revision: number;
   onRefresh: () => void;
   onStatus: (state: {
+    displayedPeriod?: { startIso: string; endIso: string };
     busy: boolean;
     checkedAt?: string;
     error?: string;
@@ -697,6 +699,10 @@ function SocialView({
   const reportStatus = useEffectEvent(onStatus);
   useEffect(() => {
     reportStatus({
+      displayedPeriod: state.data ? {
+        startIso: state.data.range.current.start,
+        endIso: state.data.range.current.end,
+      } : undefined,
       busy: state.busy || contentStatus.busy,
       checkedAt:
         state.data?.fetchedAt && contentStatus.checkedAt
@@ -704,7 +710,7 @@ function SocialView({
           : undefined,
       error: state.error || contentStatus.error || undefined,
     });
-  }, [state.busy, state.data?.fetchedAt, state.error, revision, contentStatus]);
+  }, [state.busy, state.data, state.error, revision, contentStatus]);
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">

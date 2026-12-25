@@ -91,7 +91,7 @@ describe("Search Console presentation", () => {
     expect(html.match(/stroke-linejoin="round"/g)?.length).toBeGreaterThanOrEqual(2);
     expect(html.match(/role="button"/g)).toHaveLength(3);
     expect(html).toContain("Daily clicks and impressions");
-    expect(html).toContain("Separate scales for clicks and impressions.");
+    expect(html).toContain("Clicks use the left scale and impressions use the right.");
     expect(html).toContain("<title>Nov 2: 0 clicks; 20 impressions</title>");
     expect(html).toContain("Nov 7");
     expect(

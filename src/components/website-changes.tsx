@@ -75,7 +75,7 @@ export function WebsiteChannelComparison({
       <p className="mt-3 hidden text-xs text-dash-ink-secondary sm:block">
         Scroll horizontally to see all channel metrics →
       </p>
-      <div className="mt-3 hidden max-w-full overflow-x-auto sm:block">
+      <div tabIndex={0} role="region" aria-label="Channel metrics" className="mt-3 hidden max-w-full overflow-x-auto sm:block">
         <table className="w-full text-left text-sm" style={{ minWidth: 1050 }}>
           <thead>
             <tr>
@@ -130,7 +130,7 @@ export function WebsiteChannelComparison({
           </tbody>
         </table>
       </div>
-      <div className="mt-3 max-h-[600px] space-y-3 overflow-y-auto sm:hidden">
+      <div tabIndex={0} role="region" aria-label="Channel metrics" className="mt-3 max-h-[600px] space-y-3 overflow-y-auto sm:hidden">
         {rows.map((row) => (
           <article
             key={row.name}

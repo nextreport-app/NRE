@@ -268,9 +268,19 @@ export function AgencyOverview({
           />
         )}
       {error && (
-        <p role="alert" className="mt-3 text-sm text-amber-400">
-          {error}
-        </p>
+        <div role="alert" className="mt-3 rounded-xl border border-dash-border bg-dash-card p-4 text-sm">
+          <p>{error}</p>
+          {!clients && (
+            <button type="button" className="mt-3 min-h-11 rounded-lg border border-dash-border px-4"
+              onClick={() => {
+                setError("");
+                void load().catch((e) => setError(e.message));
+              }}
+            >
+              Retry loading accounts
+            </button>
+          )}
+        </div>
       )}
       {!clients && !error && <p role="status" className="mt-5">Loading accounts…</p>}
       {clients?.length === 0 && (

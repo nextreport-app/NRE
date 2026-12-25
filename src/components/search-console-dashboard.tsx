@@ -149,7 +149,7 @@ export function SearchConsoleTable({
           No rows reported for these dates.
         </p>
       ) : (
-        <div className="mt-4 hidden max-h-[480px] max-w-full overflow-auto sm:block">
+        <div tabIndex={0} role="region" aria-label={title} className="mt-4 hidden max-h-[480px] max-w-full overflow-auto sm:block">
           <table
             className="w-full text-left text-sm"
             style={{
@@ -215,7 +215,7 @@ export function SearchConsoleTable({
         </div>
       )}
       {rows.length > 0 && (
-        <div className="mt-3 max-h-[480px] space-y-2 overflow-y-auto sm:hidden">
+        <div tabIndex={0} role="region" aria-label={title} className="mt-3 max-h-[480px] space-y-2 overflow-y-auto sm:hidden">
           {rows.map((row) => (
             <article
               key={row.name}
@@ -607,7 +607,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
                 )}
               {selected.connected && selected.siteUrl && (
                 <div className="flex w-full flex-wrap items-end gap-3">
-                  <DateRangePicker openRequest={calendarRequest} label="Search Console date range" timezone="America/Los_Angeles" maxIso={view?.maxDate||gscDateBounds().maxDate} minIso={view?.minDate} maxDays={90} disabled={busy}
+                  <DateRangePicker openRequest={calendarRequest} label="Search Console date range" displayedPeriod={datesPending ? undefined : data?.currentPeriod} timezone="America/Los_Angeles" maxIso={view?.maxDate||gscDateBounds().maxDate} minIso={view?.minDate} maxDays={90} disabled={busy}
                     value={days==="custom"?{startIso:start,endIso:end}:gscPeriods(days).current}
                     validate={range=>{try{gscPeriods(range);return ""}catch(e){return e instanceof Error?e.message:"Choose valid dates."}}}
                     note="Up to 90 days · Search Console data ends at least three days ago. Compared with the preceding equal-length period."

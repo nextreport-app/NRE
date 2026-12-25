@@ -56,6 +56,9 @@ export function WebsiteDetailTable({
   return (
     <>
       <div
+        role="region"
+        aria-label={kind === "date" ? "Daily website metrics" : "Landing page metrics"}
+        tabIndex={0}
         className={`mt-3 hidden sm:block max-w-full overflow-x-auto ${kind === "date" ? "max-h-[420px] overflow-y-auto" : ""}`}
       >
         <table className="w-full text-left text-sm" style={{ minWidth: 1100 }}>
@@ -96,7 +99,7 @@ export function WebsiteDetailTable({
           </tbody>
         </table>
       </div>
-      <div className="mt-3 max-h-[480px] space-y-2 overflow-y-auto sm:hidden">
+      <div tabIndex={0} role="region" aria-label={kind === "date" ? "Daily website metrics" : "Landing page metrics"} className="mt-3 max-h-[480px] space-y-2 overflow-y-auto sm:hidden">
         {rows.map((row) => (
           <article
             key={row.date ?? row.name}
