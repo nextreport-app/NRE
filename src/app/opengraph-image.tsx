@@ -41,7 +41,7 @@ export default function OpenGraphImage() {
             maxWidth: 900,
           }}
         >
-          Send polished client reports in under 2 minutes
+          Branded Meta Ads reports for agencies
         </div>
         <div
           style={{
@@ -52,7 +52,7 @@ export default function OpenGraphImage() {
             maxWidth: 880,
           }}
         >
-          Meta Ads — API sync or CSV → .pptx, live link & Slides
+          Share a PowerPoint, Google Slides presentation or report link.
         </div>
       </div>
     ),

@@ -22,7 +22,7 @@ export const HOME_EN: HomeCopy = {
     },
     {
       title: "Generate & share",
-      description: "Branded .pptx, live link, Google Drive, WhatsApp, or email — often under 2 minutes.",
+      description: "Review your draft, then share a PowerPoint, Google Slides presentation or report link.",
     },
   ],
   howItWorksLink: "See the full 4-step walkthrough →",

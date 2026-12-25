@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { BETA_HIDE_PRICING } from "@/lib/beta";
+import { formattedPlanPrice } from "@/lib/plan-pricing";
 import { CtaTrustBadges } from "@/components/marketing/cta-trust-badges";
 import { useSiteCopy } from "@/hooks/use-site-copy";
 
@@ -41,6 +43,12 @@ export function TryNextReportCtaSection({ loggedIn }: { loggedIn: boolean }) {
           </Link>
         </div>
         <CtaTrustBadges className="mt-4 w-full justify-center" />
+        {!BETA_HIDE_PRICING && (
+          <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
+            Plans start at {formattedPlanPrice("starter", "INR")} or {formattedPlanPrice("starter", "USD")} per month.{" "}
+            <Link href="/pricing" className="text-accent underline underline-offset-4">Compare plans</Link>
+          </p>
+        )}
       </div>
     </section>
   );

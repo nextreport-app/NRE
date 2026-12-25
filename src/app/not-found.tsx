@@ -1,7 +1,13 @@
-"use client";
+import type { Metadata } from "next";
 
 import { BrandWordmark } from "@/components/brand-wordmark";
 import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "Page not found",
+  description: "This page may have moved. Return to NextReport or contact support.",
+};
+
 export default function NotFound() {
   return <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-4 px-6 py-16 text-center">
     <Link href="/" className="text-ink"><BrandWordmark /></Link>

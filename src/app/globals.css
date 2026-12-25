@@ -7,6 +7,11 @@
     cursor: pointer;
   }
   :where(button, input, select, textarea):disabled { cursor: not-allowed; }
+  /* Keep links in running text distinguishable without color or hover. */
+  main p a[href] {
+    text-decoration-line: underline;
+    text-underline-offset: 0.18em;
+  }
   :where(a[href], button, summary, input, select, textarea):focus-visible {
     outline: 2px solid var(--nre-site-accent);
     outline-offset: 3px;

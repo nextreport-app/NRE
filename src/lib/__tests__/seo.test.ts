@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  DEFAULT_KEYWORDS,
+  ROOT_METADATA,
+  organizationPageJsonLd,
   faqPageJsonLd,
   HOME_JSON_LD,
   howToJsonLd,
@@ -9,10 +10,20 @@ import {
 } from "@/lib/seo";
 
 describe("seo", () => {
-  it("promotes Meta without advertising untested platforms", () => {
-    const joined = DEFAULT_KEYWORDS.join(" ");
-    expect(joined).toContain("meta ads");
-    expect(joined).not.toMatch(/google ads|tiktok|ga4|google analytics/i);
+  it("keeps error and private pages free of inherited public index directives", () => {
+    expect(ROOT_METADATA.alternates?.canonical).toBeUndefined();
+    expect(ROOT_METADATA.robots).toBeUndefined();
+    expect(ROOT_METADATA.keywords).toBeUndefined();
+  });
+
+  it("connects company pages to the homepage organization and site", () => {
+    const ids = HOME_JSON_LD["@graph"].map((node) => node["@id"]);
+    for (const path of ["/about", "/contact"] as const) {
+      const page = organizationPageJsonLd(path);
+      expect(page.url).toBe("https://nextreport.net" + path);
+      expect(ids).toContain(page.isPartOf["@id"]);
+      expect(ids).toContain(page.about["@id"]);
+    }
   });
 
   it("builds page metadata with canonical and large twitter card", () => {
@@ -23,6 +34,7 @@ describe("seo", () => {
     });
     expect(meta.alternates?.canonical).toBe("https://nextreport.net/pricing");
     expect((meta.twitter && "card" in meta.twitter ? meta.twitter.card : undefined)).toBe("summary_large_image");
+    expect(meta.keywords).toBeUndefined();
     expect(meta.openGraph?.locale).toBe("en_IN");
   });
 

@@ -28,16 +28,10 @@ import { TestimonialsSection } from "@/components/home/testimonials-section";
 import { TryNextReportCtaSection } from "@/components/home/try-next-report-cta-section";
 
 export const metadata = pageMetadata({
-  title: "Meta Ads Reporting & Budget Alerts",
+  title: "Meta Ads reporting for agencies",
   description:
-    "Branded Meta Ads reports, reporting tasks, Compass performance answers, optional daily briefings and Content Coach. Start a 7-day free trial.",
+    "Turn Meta Ads data into branded PowerPoint and Google Slides reports. Schedule drafts, check campaign results and approve each report before sending.",
   path: "/",
-  keywords: [
-    "meta ads weekly report template automation",
-    "agency client reporting powerpoint",
-    "meta ads csv to ppt",
-    "automated client reporting",
-  ],
 });
 
 export default async function Home() {

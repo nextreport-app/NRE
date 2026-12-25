@@ -6,9 +6,9 @@ import {
 } from "@/components/help/help-doc-shell";
 
 export const metadata = helpDocMetadata({
-  title: "Metric guide",
+  title: "Meta Ads metrics and formulas",
   description:
-    "Meta report metric definitions, calculation units, and how to choose metric chips.",
+    "Look up reach, impressions, cost per lead and click-through rate. See how each metric is calculated and choose which ones to include in your report.",
   path: "/help/metrics",
 });
 

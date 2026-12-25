@@ -6,7 +6,8 @@ import { auth } from "@/lib/auth";
 import { PublicNav } from "@/components/public-nav";
 import { BetaBanner } from "@/components/beta-banner";
 import { ContactForm } from "@/components/contact-form";
-import { pageMetadata } from "@/lib/seo";
+import { JsonLd } from "@/components/json-ld";
+import { organizationPageJsonLd, pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
   title: "Contact and support",
@@ -21,6 +22,7 @@ export default async function ContactPage() {
 
   return (
     <>
+      <JsonLd data={organizationPageJsonLd("/contact")} />
       <BetaBanner />
       <PublicNav loggedIn={loggedIn} />
       <main className="nre-marketing-detail nre-detail-contact mx-auto w-full max-w-[600px] flex-1 px-6 py-16 pb-24 sm:pb-16">

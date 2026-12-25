@@ -45,9 +45,9 @@ const FRAMES: ExplainerFrame[] = [
   {
     step: "5 / 5",
     title: "Generate & share",
-    caption: "Download .pptx, share a live link, or save to Google Drive — under 2 minutes.",
+    caption: "Download a PowerPoint, share a report link or save to Google Drive.",
     voiceoverScript:
-      "Hit generate and deliver a branded PowerPoint or live browser link — often in under two minutes.",
+      "Generate your report, review the slides and choose how to share it.",
   },
 ];
 

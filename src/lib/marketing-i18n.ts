@@ -45,7 +45,7 @@ const EN: MarketingCopy = {
   heroHeadlineAccent: "client reports in minutes.",
   heroHeadlineAfter: " Automate the next one.",
   heroSubtext:
-    "Create client-ready Meta Ads reports, keep reporting deadlines under control, and explain performance with evidence.",
+    "Connect Meta Ads or upload a CSV. Create a branded PowerPoint or Google Slides report, then schedule the next draft for your review.",
   heroStartTrial: "Start free trial",
   heroGoDashboard: "Go to Dashboard",
   heroRequestDemo: "Request a demo",

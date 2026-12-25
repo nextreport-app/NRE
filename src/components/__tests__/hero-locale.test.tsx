@@ -19,6 +19,6 @@ it("keeps the approved English headline, subtext and trial link", () => {
   theme.locale = "en";
   const html = renderToStaticMarkup(<HeroSection loggedIn={false} />);
   expect(html).toContain("client reports in minutes.");
-  expect(html).toContain("Create client-ready Meta Ads reports, keep reporting deadlines under control, and explain performance with evidence.");
+  expect(html).toContain("Connect Meta Ads or upload a CSV. Create a branded PowerPoint or Google Slides report, then schedule the next draft for your review.");
   expect(html).toContain('href="/signup"');
 });

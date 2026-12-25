@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { auth } from "@/lib/auth";
 import { PublicNav } from "@/components/public-nav";
 import { BetaBanner } from "@/components/beta-banner";
-import { DEFAULT_KEYWORDS, pageMetadata } from "@/lib/seo";
+import { pageMetadata } from "@/lib/seo";
 import { MetaAdsReportingLink } from "@/components/meta-ads-reporting-link";
 import {
   META_CSV_EXPORT_PATH,
@@ -20,7 +20,6 @@ export const metadata: Metadata = pageMetadata({
   description:
     "Choose dates, add the recommended columns and export daily results from Meta Ads Reporting.",
   path: "/help/download",
-  keywords: ["meta ads csv export", "csv to ppt", "meta reporting csv columns", ...DEFAULT_KEYWORDS],
 });
 
 function VerticalMetricList({

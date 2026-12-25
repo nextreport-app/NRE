@@ -3,26 +3,26 @@ import type { Metadata } from "next";
 import { auth } from "@/lib/auth";
 import { PublicNav } from "@/components/public-nav";
 import { BetaBanner } from "@/components/beta-banner";
-import { pageMetadata } from "@/lib/seo";
+import { JsonLd } from "@/components/json-ld";
+import { organizationPageJsonLd, pageMetadata } from "@/lib/seo";
 import { ABOUT_OPERATIONS_PROOF, PRODUCT_DIFFERENTIATOR_LINE } from "@/lib/product-positioning";
 import { WhatsAppChatLink } from "@/components/whatsapp-chat-link";
 import { AboutHeroVisual } from "@/components/about/about-hero-visual";
 import { AboutStoryDivider } from "@/components/about/about-story-divider";
 
 export const metadata: Metadata = pageMetadata({
-  title: "About our agency reporting tools",
+  title: "About our team and reporting tools",
   description:
-    "Meet NextReport: branded Meta reports, recurring reporting workflows, Compass performance briefings and Content Coach for agencies and freelancers.",
+    "Learn why we built NextReport for agencies and freelancers, how we handle Meta Ads data and what you control before a client receives a report.",
   path: "/about",
 });
 
 const STORY_SECTIONS: { heading: string; paragraphs: string[] }[] = [
   {
-    heading: "Good client work deserves a clearer reporting workflow",
+    heading: "It started with a weekly reporting problem",
     paragraphs: [
-      "Running client accounts means more than making a deck. There are results to check, reporting dates to remember, updates to send and new ideas to try. When those jobs live in separate places, small tasks become a lot of chasing.",
-      "We started with a familiar agency problem: rebuilding the same branded Meta Ads report every week. NextReport turns a read-only Meta connection or an Ads Manager CSV into a report you can check, edit and share.",
-      "Today, that report sits inside a broader workflow for agencies and freelancers: organise client reporting, understand performance between updates, and learn from your Facebook and Instagram content.",
+      "Every week, agency teams had to export the same campaign data, copy figures into a branded deck and check every slide before a client call. A last-minute date change meant doing much of that work again.",
+      "We built NextReport to turn a read-only Meta Ads connection or an Ads Manager CSV into a draft. You choose the campaigns, check the figures and decide what the client sees.",
     ],
   },
   {
@@ -34,27 +34,17 @@ const STORY_SECTIONS: { heading: string; paragraphs: string[] }[] = [
     ],
   },
   {
-    heading: "Know what to look at between reports",
+    heading: "What stays in your hands",
     paragraphs: [
-      "The Meta Ads dashboard helps you compare campaign results and costs. Performance signals highlight changes worth checking, and budget monitoring flags projected over- or underspend against the monthly budget you approve. You make campaign changes in Ads Manager; NextReport does not make them for you.",
-      "NextReport Compass, in Beta, helps you ask what changed, what is working and where to investigate across available Meta Ads, GA4 and Search Console data. Each answer keeps its supporting figures, dates and data limits visible.",
-      "You can also opt in to a daily Compass briefing for each client, delivered to your account email at your chosen local time and timezone. Connected sources refresh when needed, and you can pause delivery anytime. It keeps you informed without automatically emailing your clients or changing their campaigns.",
-      "Social Stats brings supported Facebook Page and Instagram professional-account metrics into view. Explore posts, reels and available Stories, organise content by theme, and see what the available evidence can tell you.",
+      "A scheduled report starts as a draft. You check the dates, commentary and recipients, approve the report and choose Send. A Google Drive export stays private unless you enable link sharing.",
+      "Budget alerts flag possible overspend or underspend. You make any campaign changes in Ads Manager. Optional daily Compass briefings go to your own inbox.",
     ],
   },
   {
-    heading: "Turn a content idea into something you can learn from",
+    heading: "How we explain the numbers",
     paragraphs: [
-      "Content Coach, currently in Beta, helps you choose one change to test and draft a hook, caption, content steps and call to action. Save the plan and its baseline, publish on Meta, then link the actual post to your experiment.",
-      "Coach attempts to capture that post’s metrics during a comparable-age review window and preserves the measurement for later. In-app reminders and optional owner emails help bring you back to the review. You record what changed and confirm the final outcome.",
-      "Missing metrics stay missing. Limited evidence can mean an inconclusive result, and an observed improvement does not prove the change caused it. We would rather show those limits clearly than offer false certainty.",
-    ],
-  },
-  {
-    heading: "Built for people who do the work",
-    paragraphs: [
-      "We are a small team combining product, engineering and agency workflow experience. We focus on trustworthy numbers, useful client deliverables and fewer repetitive steps, whether you work alone or manage a larger client roster.",
-      "Meta Ads reporting, GA4 and Search Console dashboards, and Facebook/Instagram social tools are available now. Google Ads and TikTok Ads reporting are coming soon. Start with a free trial, or ask us to walk through the workflow with you.",
+      "Compass (Beta) shows the dates and figures behind its answers about Meta Ads, Google Analytics 4 and Search Console. If a source is missing, you can see what the answer covers.",
+      "Social Stats helps you review Facebook and Instagram content. With Content Coach (Beta), you can plan one change, link the published post and compare results at a similar age. A better result alone cannot tell you what caused it.",
     ],
   },
 ];
@@ -71,6 +61,7 @@ export default async function AboutPage() {
 
   return (
     <>
+      <JsonLd data={organizationPageJsonLd("/about")} />
       <BetaBanner />
       <PublicNav loggedIn={loggedIn} />
       <main className="flex-1">
@@ -82,10 +73,10 @@ export default async function AboutPage() {
           <div className="relative mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-2 lg:gap-16">
             <div className="text-center lg:text-left">
               <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.75rem] lg:leading-tight">
-                A small team obsessed with agency reporting
+                Why we built NextReport
               </h1>
               <p className="mt-5 text-base leading-relaxed text-ink-secondary sm:text-lg">
-                We automate the branded Meta deck — so strategists spend time on strategy, not slide formatting.
+                We’re a small team helping agencies and freelancers spend less time rebuilding slides and more time explaining results to clients.
               </p>
             </div>
             <AboutHeroVisual />
@@ -133,9 +124,9 @@ export default async function AboutPage() {
             />
             <h2 className="text-2xl font-semibold text-accent-orange">Our mission</h2>
             <p className="mt-4 max-w-3xl text-base leading-relaxed text-ink-secondary">
-              Give small and mid-size agencies the reporting speed larger shops buy with headcount — starting with Meta
-              Ads CSV reporting. Less
-              formatting, more strategy.
+              We want every agency to be able to show a client where a number came from and what it means.{" "}
+              <Link href="/help/metrics" className="text-accent">Explore the metric guide</Link>{" "}
+              or <Link href="/how-it-works" className="text-accent">see how a report is prepared</Link>.
             </p>
           </div>
         </section>

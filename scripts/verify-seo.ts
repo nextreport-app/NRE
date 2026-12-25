@@ -8,7 +8,8 @@ import { PUBLIC_SITEMAP_ROUTES, SITE_URL } from "../src/lib/seo";
 const origin = process.env.SEO_BASE_URL ?? SITE_URL;
 const titles = new Set<string>();
 const descriptions = new Set<string>();
-const linkedPaths = new Set<string>();
+const links = new Map<string, URL[]>();
+const ids = new Map<string, Set<string>>();
 const results: { path: string; status: string; detail?: string }[] = [];
 async function check(path: string, work: () => Promise<void>) {
   try {
@@ -23,6 +24,7 @@ async function main() {
     const response = await fetch(`${origin}/robots.txt`);
     assert.equal(response.status, 200);
     const text = await response.text();
+    assert(!/^Disallow:\s*\/(login|signup)\s*$/mi.test(text), "Auth noindex must be readable");
     assert.match(text, new RegExp(`Sitemap: ${SITE_URL}/sitemap.xml`));
     assert(!/Disallow:\s*\/\s*$/m.test(text), "Public root blocked");
   });
@@ -58,11 +60,22 @@ async function main() {
         assert(!descriptions.has(description), "Duplicate description");
         descriptions.add(description);
       }
+      assert.equal((html.match(/<link rel="canonical"/g) ?? []).length, 1);
+      assert.equal((html.match(/<title>/g) ?? []).length, 1);
+      assert.equal((html.match(/<meta name="description"/g) ?? []).length, 1);
+      assert(!html.includes('<meta name="keywords"'));
+      assert(html.includes('property="og:image"'));
+      assert(html.includes('name="twitter:card" content="summary_large_image"'));
+      const ogUrl = html.match(/<meta property="og:url" content="([^"]+)"/)?.[1];
+      assert(ogUrl && new URL(ogUrl).href === SITE_URL + route.path, "Wrong Open Graph URL");
+      const targets: URL[] = [];
+      links.set(route.path, targets);
+      ids.set(route.path, new Set(Array.from(html.matchAll(/\sid="([^"]+)"/g), m => m[1])));
       for (const anchor of html.matchAll(/<a\b[^>]*href="([^"]+)"/g)) {
         try {
-          const url = new URL(anchor[1], origin);
+          const url = new URL(anchor[1], origin + route.path);
           if ([new URL(origin).origin, SITE_URL].includes(url.origin))
-            linkedPaths.add(url.pathname);
+            targets.push(url);
         } catch {
           /* Non-web anchor. */
         }
@@ -107,11 +120,19 @@ async function main() {
       }
     });
   await check("public internal links", async () => {
+    // A self-link or an isolated cluster does not make a page discoverable.
+    const reachable = new Set(["/"]);
+    for (const path of reachable) {
+      for (const target of links.get(path) ?? []) {
+        if (!links.has(target.pathname)) continue;
+        reachable.add(target.pathname);
+        if (target.hash)
+          assert(ids.get(target.pathname)?.has(decodeURIComponent(target.hash.slice(1))),
+            `Missing anchor from ${path} to ${target.pathname}${target.hash}`);
+      }
+    }
     for (const route of PUBLIC_SITEMAP_ROUTES)
-      assert(
-        linkedPaths.has(route.path),
-        `Orphaned public route: ${route.path}`,
-      );
+      assert(reachable.has(route.path), `Orphaned public route: ${route.path}`);
   });
   await check("/opengraph-image", async () => {
     const response = await fetch(origin + "/opengraph-image", {
@@ -153,15 +174,20 @@ async function main() {
     assert.match(response.headers.get("location") ?? "", /\/help\/download$/);
   });
   await check("/not-a-real-page-seo-check", async () => {
-    assert.equal(
-      (
-        await fetch(origin + "/not-a-real-page-seo-check", {
-          redirect: "manual",
-        })
-      ).status,
-      404,
-    );
+    const response = await fetch(origin + "/not-a-real-page-seo-check", { redirect: "manual" });
+    assert.equal(response.status, 404);
+    const html = await response.text();
+    assert.match(html, /<meta name="robots" content="noindex/);
+    assert(!html.includes('rel="canonical"'));
+    assert(!/<meta name="(robots|googlebot)" content="index/.test(html));
   });
+  for (const path of ["/login", "/signup", "/forgot-password", "/reset-password", "/verify-email"])
+    await check(path, async () => {
+      const response = await fetch(origin + path, { redirect: "manual" });
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/);
+      assert.match(await response.text(), /<meta name="robots" content="noindex/);
+    });
   await check("/case-studies", async () => {
     const text = await (await fetch(origin + "/case-studies")).text();
     assert.match(text, /<meta name="robots" content="[^"]*noindex/);

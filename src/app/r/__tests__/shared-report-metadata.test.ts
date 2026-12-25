@@ -22,7 +22,7 @@ describe("public comparison metadata server boundary",()=>{
   vi.mocked(prisma.report.findUnique).mockResolvedValue({status:"COMPLETE",summaryJson:JSON.stringify(data),client:{currency:"USD",timezone:"UTC"}} as never);
   const params=Promise.resolve({token:"test-comparison"});
   const metadata=await generateMetadata({params});
-  expect(metadata.title).toContain("Example — Comparison Report | NextReport");
+  expect(metadata.title).toEqual({ absolute: "Example — Comparison Report | NextReport" });
   expect(metadata.description).toContain("Nov 13 - Nov 19, 2026 vs Nov 6 - Nov 12, 2026");
   expect(metadata.robots).toEqual({index:false,follow:false});
   const page=await SharedReportPage({params});
@@ -32,7 +32,7 @@ describe("public comparison metadata server boundary",()=>{
  });
  it("retains the missing-report metadata response",async()=>{
   vi.mocked(prisma.report.findUnique).mockResolvedValue(null);
-  expect(await generateMetadata({params:Promise.resolve({token:"missing"})})).toEqual({title:"Report not found — NextReport"});
+  expect(await generateMetadata({params:Promise.resolve({token:"missing"})})).toEqual({title:"Report not found",robots:{index:false,follow:false}});
  });
 });
 
@@ -43,11 +43,11 @@ it.each(["ga4","search-console"] as const)("publishes %s snapshots through the s
  const data=buildPerformanceReport(source==="ga4"?website:search,source,"Client",["overview","trend"]);
  vi.mocked(prisma.report.findUnique).mockResolvedValue({status:"COMPLETE",requiresApproval:false,summaryJson:JSON.stringify(data),client:{currency:"USD",timezone:"UTC"}} as never);
  const params=Promise.resolve({token:`report-${source}`});
- expect((await generateMetadata({params})).title).toContain(`Client — ${data.title}`);
+ expect(await generateMetadata({params})).toMatchObject({title:{absolute:`Client — ${data.title} | NextReport`},robots:{index:false,follow:false}});
  const page=await SharedReportPage({params});expect(page.type).toBe(PerformanceReportView);expect(page.props.data.current).toEqual(data.current);
 });
 it("keeps unapproved performance snapshots private",async()=>{
  const {buildPerformanceReport}=await import("@/lib/performance-reports/model");const {search}=await import("@/lib/performance-reports/__tests__/fixtures");
  vi.mocked(prisma.report.findUnique).mockResolvedValue({status:"COMPLETE",requiresApproval:true,approvedAt:null,summaryJson:JSON.stringify(buildPerformanceReport(search,"search-console","Client",["overview"]))} as never);
- expect((await generateMetadata({params:Promise.resolve({token:"private"})})).title).toBe("Report not found — NextReport");
+ expect(await generateMetadata({params:Promise.resolve({token:"private"})})).toEqual({title:"Report not found",robots:{index:false,follow:false}});
 });

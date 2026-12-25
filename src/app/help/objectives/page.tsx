@@ -1,7 +1,7 @@
 import { HelpDocShell, helpDocMetadata } from "@/components/help/help-doc-shell";
 
 export const metadata = helpDocMetadata({
-  title: "Campaign objectives",
+  title: "How Meta Ads campaign objectives are identified",
   description:
     "How NextReport reads Result type and Results from your Meta CSV and how to confirm objectives in the wizard.",
   path: "/help/objectives",

@@ -40,7 +40,7 @@
 |npm run lint|Passed with zero warnings allowed.|
 |Targeted Vitest|101 tests in eight files passed. Suites covered workspace and report themes, performance navigation, SEO, library actions, auth shell, wizard draft entry and metric selection.|
 |scripts/check-meta-wizard-browser.cjs|12 light and 12 dark cases passed with synthetic responses.|
-|Full CI, Lighthouse and cross-browser acceptance|Open for later phases.|
+|Final local checks|See [Batch 6](BATCH-6.md) for regression results, Lighthouse and external follow-up.|
 
 ## Proposed scope and resume checklist
 
@@ -53,6 +53,7 @@ Planning estimates are reviewable batches, not a weekly usage or time guarantee.
 - [x] 3. Destination titles, Drive terminology, fallback messages and theme guide. See [Batch 3 evidence](BATCH-3.md).
 - [x] 4. Add isolated admin, archived, copy, saved and shared report fixtures for the ten missing routes. Exercise wizard branches, exports, approval and email previews locally. See [Batch 4](BATCH-4.md).
 - [x] 5. Add connected dashboard fixtures for Compass, Content Coach, performance, dates, tables, charts, comparisons and partial/error states. Validate dashboard deep links with prerequisites. See [Batch 5](BATCH-5.md) for coverage and limits.
-- [ ] 6. Finish public SEO and navigation, account tiers, keyboard and contrast checks, remaining responsive widths, Firefox/WebKit, physical devices where available and performance. Run complete regression checks, compare screenshots, prepare release and rollback notes. No deployment without approval.
+- [x] 6. Local website QA, public SEO, navigation, responsive and account checks, full local regression, release and rollback notes. See [Batch 6](BATCH-6.md).
+- [ ] Follow up on physical devices, Firefox, WebKit, the optional workbook fixture, external links and live search validation. Hosted CI and deployment require a separate release instruction.
 
 Recheck main before resuming. Reuse the evidence for unchanged pages and rerun affected shared surfaces. Keep test artifacts outside Git. Separate product dependencies remain external Meta onboarding and Razorpay UPI recovery. Neither was retested here.
