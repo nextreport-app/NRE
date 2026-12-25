@@ -1,4 +1,5 @@
 "use client";
+import { DriveExportOptions, useDriveOptions } from "@/components/drive-export-options";
 import {ReportSendPanel} from "./report-send-panel";
 import Link from "next/link";
 import { WIZARD_REPORT_ACTIONS } from "./report-export-styles";
@@ -49,6 +50,7 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
     [connected, setConnected] = useState(false),
     [inputBack, setInputBack] = useState<string | null>(null),
     [designNotice, setDesignNotice] = useState("");
+  const options = useDriveOptions(result?.reportId);
   const linkStatus = useReportLinkStatus(result?.reportId);
   const endpoint = `/api/clients/${encodeURIComponent(clientId)}/performance-report`;
   useEffect(() => {
@@ -181,7 +183,7 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
   }
   async function saveDrive() {
     if (!result || saving) return;
-    const folderId = extractDriveFolderIdFromLink(folder);
+    const folderId = options.folder ? extractDriveFolderIdFromLink(folder) : "root";
     if (!folderId) {
       setError("Paste a Google Drive folder link first.");
       return;
@@ -192,11 +194,12 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
       const r = await fetch(`/api/reports/${result.reportId}/save-to-drive`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ folderId }),
+          body: JSON.stringify({ folderId, shareByLink: options.share }),
         }),
         v = await r.json();
       if (!r.ok)
         throw Error(v.message ?? v.error ?? "Could not save to Drive.");
+      options.recordSave(v.shareByLink === true);
       setResult({
         ...result,
         slidesUrl: v.url ?? v.webViewLink ?? v.slidesUrl,
@@ -204,6 +207,7 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save to Drive.");
     } finally {
+      options.reset();
       setSaving(false);
     }
   }
@@ -289,6 +293,22 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
                     <PptxDownloadIcon />
                     Download PPTX
                   </ReportDownloadLink>
+                  {connected && !result.slidesUrl && (
+                    <div className="w-full min-w-0">
+                      <DriveExportOptions options={options} disabled={saving || busy} />
+                      {options.folder && (
+                        <label className="mb-3 block text-sm">
+                          Google Drive folder link
+                          <input value={folder} onChange={e => setFolder(e.target.value)}
+                            placeholder="Paste a Google Drive folder link"
+                            className="mt-2 min-h-11 w-full rounded-xl border border-dash-border bg-dash-bg px-3" />
+                        </label>
+                      )}
+                    </div>
+                  )}
+                  {result.slidesUrl && options.savedShared !== undefined && (
+                    <p role="status" className="text-sm">{options.savedShared ? "Anyone with the Slides link can view." : "Saved with link sharing off."}</p>
+                  )}
                   {result.slidesUrl ? (
                     <a
                       className={`${WIZARD_REPORT_ACTIONS.secondary} nre-report-access-action`}
@@ -400,22 +420,6 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
                       )}
                     </div>
                   </section>
-                )}
-                {connected && !result.slidesUrl && (
-                  <details className="rounded-xl border border-dash-border p-4">
-                    <summary className="cursor-pointer text-sm font-medium">
-                      Google Drive save location · Change folder
-                    </summary>
-                    <label className="mt-3 block text-sm">
-                      Google Drive folder link
-                      <input
-                        value={folder}
-                        onChange={(e) => setFolder(e.target.value)}
-                        placeholder="Paste a Google Drive folder link"
-                        className="mt-2 min-h-11 w-full rounded-xl border border-dash-border bg-dash-bg px-3"
-                      />
-                    </label>
-                  </details>
                 )}
                 {(result.designVersion ?? 1) <
                   PERFORMANCE_REPORT_DESIGN_VERSION && (

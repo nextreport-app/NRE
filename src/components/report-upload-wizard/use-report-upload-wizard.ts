@@ -1,4 +1,5 @@
 "use client";
+import { useDriveOptions } from "@/components/drive-export-options";
 import { recoveredWizardReport } from "@/lib/nre/recovered-wizard-report";
 import { wizardReportResumeUrl } from "@/lib/nre/wizard-generate-snapshot";
 import { fetchWithTimeout } from "@/lib/browser-request";
@@ -533,6 +534,7 @@ export function useReportUploadWizard({
   // immediately without a page reload.
   const [rememberedFolder, setRememberedFolder] = useState<RememberedDriveFolder | null>(initialRememberedFolder);
   const [driveView, setDriveView] = useState<DriveView>("collapsed");
+  const driveOptions = useDriveOptions(reportId);
   const [driveSaving, setDriveSaving] = useState(false);
   const [driveProgress, setDriveProgress] = useState(0);
   const [generationProgress, setGenerationProgress] = useState(0);
@@ -823,6 +825,7 @@ export function useReportUploadWizard({
     setReportId(null);
     setDownloadUrl(null);
     setShareToken(null);
+    driveOptions.reset();
     setDriveView("collapsed");
     setDriveSaving(false);
     setDriveFolderLinkInput("");
@@ -1069,6 +1072,7 @@ export function useReportUploadWizard({
       // generated report and wizard, but never reuse another Drive's folder.
       setRememberedFolder(null);
       setDriveSaveUrl(null);
+      driveOptions.reset();
       setDriveView("collapsed");
       const account = await fetch(`/api/account?clientId=${encodeURIComponent(clientId)}`, { cache: "no-store" });
       if (!account.ok) throw new Error("Drive changed, but its status could not refresh. Return to this tab to retry.");
@@ -2435,6 +2439,7 @@ export function useReportUploadWizard({
     setGenerateStatus("loading");
     if (!pending) setGenerationProgress(0);
     setGenerateMessage(null);
+    driveOptions.reset();
     setDriveView("collapsed");
     setDriveSaving(false);
     setDriveFolderLinkInput("");
@@ -2655,14 +2660,16 @@ export function useReportUploadWizard({
     const res = await fetchWithTimeout(`/api/reports/${reportId}/save-to-drive`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
-      body: JSON.stringify({ folderId, folderName }),
+      body: JSON.stringify({ folderId, folderName, shareByLink: driveOptions.share }),
     }, 180_000).catch(() => null);
     if (!res) {
+      driveOptions.reset();
       setDriveSaving(false);
       setDriveSaveError("Saving could not be confirmed. Check the report and Drive folder before retrying; your report is still available here.");
       return;
     }
     const json = await readOperationResponse(res, setDriveProgress).catch(() => null);
+    driveOptions.reset();
 
     if (!res.ok || typeof json?.url !== "string") {
       setDriveSaving(false);
@@ -2671,11 +2678,12 @@ export function useReportUploadWizard({
     }
 
     setDriveProgress(100);
+    driveOptions.recordSave(json.shareByLink === true);
     setDriveSaveUrl(json.url);
     // json.folderName is whatever the user typed, or the server's
     // DEFAULT_DRIVE_FOLDER_NAME fallback if they left it blank — never a
     // raw folder id (see the "Folder name" field below).
-    const nextFolder = { id: folderId, name: typeof json.folderName === "string" ? json.folderName : folderName ?? "Drive Folder" };
+    const nextFolder = folderId === "root" ? rememberedFolder : { id: folderId, name: typeof json.folderName === "string" ? json.folderName : folderName ?? "Drive Folder" };
     setRememberedFolder(nextFolder);
     setDriveFolderLinkInput("");
     setDriveFolderNameInput("");
@@ -2689,9 +2697,13 @@ export function useReportUploadWizard({
     }
   }
 
-  /** The main "Save to Google Drive" button (collapsed view): one click straight to the remembered folder if there is one, otherwise expands to the paste-a-link input. */
+  /** Reuse the saved destination only if the user selected folder mode. */
   function handleSaveButtonClick() {
-    if (rememberedFolder) {
+    if (!driveOptions.folder) {
+      void handleSaveToDrive("root");
+    } else if (driveView === "editing") {
+      handleSaveToFolderLink();
+    } else if (rememberedFolder) {
       // Already has a name from last time — no need to ask again.
       void handleSaveToDrive(rememberedFolder.id, rememberedFolder.name);
     } else {
@@ -3348,7 +3360,7 @@ export function useReportUploadWizard({
     rememberedFolder,
     driveView,
     setDriveView,
-    driveSaving, driveProgress, generationProgress,
+    driveOptions, driveSaving, driveProgress, generationProgress,
     driveFolderLinkInput,
     setDriveFolderLinkInput,
     driveFolderNameInput,

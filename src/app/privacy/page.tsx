@@ -131,8 +131,10 @@ export default async function PrivacyPage() {
             <li>
               <span className="text-white">Connect Google Drive</span> — with your consent we
               request the Google Drive <span className="text-white">drive.file</span> scope. We
-              use it only to upload a report file you have just generated into a Google Drive
-              folder you designate (by pasting a folder link). We do not browse, list, or read
+              use it to save a Google Slides copy in My Drive by default. You can choose
+              a folder instead. Its permissions may give others access. We enable
+              viewer access for anyone with the link only when you select that option
+              for the copy. We do not browse, list, or read
               other files in your Drive except the files this app creates for that upload.
             </li>
             <li>

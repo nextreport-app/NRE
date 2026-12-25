@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { readReportFile } from "@/lib/storage";
@@ -13,7 +14,7 @@ import {
   uploadPptxAsGoogleSlides,
 } from "@/lib/google-drive";
 
-export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -28,10 +29,15 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json({ error: "Report is not ready yet." }, { status: 409 });
     }
 
+    const input = z.object({ shareByLink: z.boolean().default(false) }).safeParse(
+      req.body ? await req.json().catch(() => null) : {},
+    );
+    if (!input.success) return NextResponse.json({ error: "Invalid sharing choice." }, { status: 400 });
+    const { shareByLink } = input.data;
     // Already created for this report — return the existing link instead of
     // uploading a duplicate file to the user's Drive on every click.
     if (report.slidesUrl) {
-      return NextResponse.json({ url: report.slidesUrl });
+      return NextResponse.json({ url: report.slidesUrl, existing: true });
     }
 
     const googleAccount = await prisma.account.findFirst({
@@ -57,15 +63,15 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
 
       providerMayHaveWritten = true;
       const { id: fileId, webViewLink } = await uploadPptxAsGoogleSlides(accessToken, pptxBuffer, fileName);
-      await shareFilePublicly(accessToken, fileId);
+      if (shareByLink) await shareFilePublicly(accessToken, fileId);
 
       const slidesUrl = webViewLink || `https://docs.google.com/presentation/d/${fileId}/edit`;
       if(report.requiresApproval){
-        const updated=await prisma.report.updateMany({where:{id:report.id,filePath:report.filePath,summaryJson:report.summaryJson,approvedAt:{not:null}},data:{slidesUrl}});
+        const updated=await prisma.report.updateMany({where:{id:report.id,filePath:report.filePath,summaryJson:report.summaryJson,approvedAt:{not:null}},data:{slidesUrl: shareByLink ? slidesUrl : null}});
         if(!updated.count)return NextResponse.json({error:"The report changed during export. Review and export the current version again."},{status:409});
-      }else await prisma.report.update({where:{id:report.id},data:{slidesUrl}});
+      }else await prisma.report.update({where:{id:report.id},data:{slidesUrl: shareByLink ? slidesUrl : null}});
 
-      return NextResponse.json({ url: slidesUrl });
+      return NextResponse.json({ url: slidesUrl, shareByLink });
     } catch (error) {
       if (error instanceof GoogleDriveUploadRejectedError && error.definitelyRejected) providerMayHaveWritten = false;
       if (providerMayHaveWritten) throw new ServiceError("We could not confirm the Drive save. Check Google Drive before trying again.", 503);

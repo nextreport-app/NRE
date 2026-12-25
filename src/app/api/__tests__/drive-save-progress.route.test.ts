@@ -3,6 +3,7 @@ const m = vi.hoisted(() => ({
   auth: vi.fn(),
   report: vi.fn(),
   user: vi.fn(),
+  count: vi.fn(),
   clientWrite: vi.fn(),
   reportWrite: vi.fn(),
   save: vi.fn(),
@@ -53,17 +54,18 @@ beforeEach(() => {
     client: { id: "client", userId: "owner" },
   });
   m.user.mockResolvedValue({ googleRefreshToken: "client-token" });
+  m.count.mockResolvedValue(1);
   m.clientWrite.mockResolvedValue({ count: 1 });
   m.reportWrite.mockResolvedValue({ count: 1 });
   m.tx.mockImplementation(
     async (
       fn: (tx: {
-        client: { updateMany: typeof m.clientWrite };
+        client: { count: typeof m.count, updateMany: typeof m.clientWrite };
         report: { updateMany: typeof m.reportWrite };
       }) => Promise<unknown>,
     ) =>
       fn({
-        client: { updateMany: m.clientWrite },
+        client: { count: m.count, updateMany: m.clientWrite },
         report: { updateMany: m.reportWrite },
       }),
   );
@@ -74,7 +76,7 @@ beforeEach(() => {
     },
   );
 });
-const invoke = (stream = true) =>
+const invoke = (stream = true, shareByLink?: unknown, folderId = "folder-b") =>
   POST(
     new Request("https://app.test/api/reports/report/save-to-drive", {
       method: "POST",
@@ -82,7 +84,7 @@ const invoke = (stream = true) =>
         "Content-Type": "application/json",
         ...(stream ? { Accept: "application/x-ndjson" } : {}),
       },
-      body: JSON.stringify({ folderId: "folder-b" }),
+      body: JSON.stringify({ folderId, shareByLink }),
     }),
     { params: Promise.resolve({ id: "report" }) },
   );
@@ -114,6 +116,25 @@ it("does not publish success or replace the folder when the profile changed", as
   expect(events.at(-1).error).toContain("profile changed");
   expect(events.some((e) => e.progress === 100)).toBe(false);
   expect(m.reportWrite).not.toHaveBeenCalled();
+});
+it("excludes private links from email and only publishes on explicit opt-in", async () => {
+  await invoke(false);
+  expect(m.save.mock.calls[0][0].shareByLink).toBe(false);
+  expect(m.reportWrite.mock.calls[0][0].data.slidesUrl).toBeNull();
+  await invoke(false, true);
+  expect(m.save.mock.calls[1][0].shareByLink).toBe(true);
+  expect(m.reportWrite.mock.calls[1][0].data.slidesUrl).toBe("https://slides.test/saved");
+});
+it("retains the custom folder but checks ownership when exporting to My Drive", async () => {
+  expect((await invoke(false, false, "root")).status).toBe(200);
+  expect(m.clientWrite).not.toHaveBeenCalled();
+  expect(m.count).toHaveBeenCalledWith({ where: expect.objectContaining({ userId: "owner" }) });
+  m.count.mockResolvedValueOnce(0);
+  expect((await invoke(false, false, "root")).status).toBe(409);
+});
+it("rejects a string opt-in before uploading", async () => {
+  expect((await invoke(false, "false")).status).toBe(400);
+  expect(m.save).not.toHaveBeenCalled();
 });
 it("retains ordinary JSON compatibility", async () => {
   const r = await invoke(false);

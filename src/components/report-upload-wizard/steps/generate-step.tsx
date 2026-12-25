@@ -187,6 +187,11 @@ export function WizardGenerateStep() {
           driveSwitching={w.driveSwitching}
           driveSwitchError={w.driveSwitchError}
           onUseSharedDrive={w.handleUseSharedDrive}
+          driveOptions={{ ...w.driveOptions, selectFolder: (enabled) => {
+            w.driveOptions.selectFolder(enabled);
+            setDriveView(enabled && !rememberedFolder ? "editing" : "collapsed");
+            setDriveSaveError(null);
+          } }}
           driveView={driveView}
           driveSaving={driveSaving} driveProgress={w.driveProgress}
           handleSaveButtonClick={handleSaveButtonClick}
@@ -201,7 +206,7 @@ export function WizardGenerateStep() {
           handleCopyLink={handleCopyLink}
           handleGenerateAnother={handleGenerateAnother}
         >
-          {hasGoogleDriveConnected && driveView === "editing" && (
+          {hasGoogleDriveConnected && w.driveOptions.folder && driveView === "editing" && (
             <div className="space-y-3 rounded-lg border border-dash-border bg-dash-card p-4">
               <div>
                 <label className="block text-[14px] text-dash-ink-secondary">Folder link:</label>
@@ -251,6 +256,7 @@ export function WizardGenerateStep() {
                   type="button"
                   disabled={driveSaving}
                   onClick={() => {
+                    w.driveOptions.reset();
                     setDriveView("collapsed");
                     setDriveFolderLinkInput("");
                     setDriveFolderNameInput("");
@@ -270,7 +276,7 @@ export function WizardGenerateStep() {
           {driveView === "success" && driveSaveUrl ? (
             <div className="nre-wizard-drive-save-success rounded-lg border p-4">
               <p className="nre-wizard-drive-save-success__title mb-2 text-[14px] font-semibold">
-                Saved to Google Drive ✓
+                Saved to Google Drive ✓ {w.driveOptions.savedShared === true ? "· Anyone with the link can view" : w.driveOptions.savedShared === false ? "· Link sharing off" : ""}
               </p>
               <a
                 href={driveSaveUrl}
@@ -282,6 +288,7 @@ export function WizardGenerateStep() {
               </a>
               <button
                 onClick={() => {
+                  w.driveOptions.selectFolder(true);
                   setDriveView("editing");
                   setDriveSaveUrl(null);
                 }}

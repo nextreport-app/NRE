@@ -188,7 +188,7 @@ export async function shareFilePublicly(accessToken: string, fileId: string): Pr
       Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ role: "reader", type: "anyone" }),
+    body: JSON.stringify({ role: "reader", type: "anyone", allowFileDiscovery: false }),
   });
   if (!res.ok) {
     throw new Error(`Failed to set Drive sharing permissions (${res.status}): ${await res.text()}`);
@@ -198,16 +198,17 @@ export async function shareFilePublicly(accessToken: string, fileId: string): Pr
 /** Stored as Client.lastDriveFolderName's display name whenever the user leaves the "Folder name" field blank when pasting a link — see the save-to-drive route, which applies this default server-side. */
 export const DEFAULT_DRIVE_FOLDER_NAME = "Drive Folder";
 
-async function uploadAndShareInFolder(
+async function uploadDriveCopy(
   accessToken: string,
   pptxBuffer: Buffer,
   fileName: string,
   folderId: string,
+  shareByLink: boolean,
   onProgress?: (progress: number) => void,
 ): Promise<{ webViewLink: string }> {
-  const { id: fileId, webViewLink } = await uploadPptxAsGoogleSlides(accessToken, pptxBuffer, fileName, folderId);
+  const { id: fileId, webViewLink } = await uploadPptxAsGoogleSlides(accessToken, pptxBuffer, fileName, folderId === "root" ? undefined : folderId);
   onProgress?.(60);
-  await shareFilePublicly(accessToken, fileId);
+  if (shareByLink) await shareFilePublicly(accessToken, fileId);
   onProgress?.(80);
   return { webViewLink: webViewLink || `https://docs.google.com/presentation/d/${fileId}/edit` };
 }
@@ -223,11 +224,12 @@ async function uploadAndShareInFolder(
 export async function saveReportToDriveFolder(params: {
   refreshToken: string;
   folderId: string;
+  shareByLink?: boolean;
   fileName: string;
   pptxBuffer: Buffer;
   onProgress?: (progress: number) => void;
 }): Promise<{ webViewLink: string }> {
   const accessToken = await getFreshGoogleAccessToken(params.refreshToken);
   params.onProgress?.(40);
-  return uploadAndShareInFolder(accessToken, params.pptxBuffer, params.fileName, params.folderId, params.onProgress);
+  return uploadDriveCopy(accessToken, params.pptxBuffer, params.fileName, params.folderId, params.shareByLink === true, params.onProgress);
 }

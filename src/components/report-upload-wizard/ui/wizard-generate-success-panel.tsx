@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-html-link-for-pages -- Client switching intentionally loads a fresh document so the completed wizard cannot survive navigation. */
 "use client";
+import { DriveExportOptions, type useDriveOptions } from "@/components/drive-export-options";
 import {ReportSendPanel} from "@/components/report-send-panel";
 import type { DriveConnectionStatus } from "@/lib/drive-connection-status";
 import {WIZARD_REPORT_ACTIONS} from "@/components/report-export-styles";
@@ -81,6 +82,7 @@ type WizardGenerateSuccessPanelProps = {
   driveView: DriveView;
   driveSaving: boolean;
   driveProgress?: number;
+  driveOptions?: ReturnType<typeof useDriveOptions>;
   handleSaveButtonClick: () => void;
   rememberedFolder: { name: string } | null;
   setDriveView: (v: DriveView) => void;
@@ -119,6 +121,7 @@ export function WizardGenerateSuccessPanel({
   driveView,
   driveSaving,
   driveProgress,
+  driveOptions,
   handleSaveButtonClick,
   rememberedFolder,
   setDriveView,
@@ -241,6 +244,9 @@ export function WizardGenerateSuccessPanel({
         {/* Section B — review and export */}
         <section aria-labelledby="success-review-heading">
           <h3 id="success-review-heading" className="sr-only">Review and download</h3>
+          {hasGoogleDriveConnected && !driveSaveUrl && driveOptions && (
+            <DriveExportOptions options={driveOptions} disabled={driveSaving} />
+          )}
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-start">
             <ReportDownloadLink circularProgress key={downloadUrl} href={downloadUrl} className={primaryActionClass} containerClassName="flex min-w-0 flex-1 flex-col">
               <PptxDownloadIcon />
@@ -349,7 +355,7 @@ export function WizardGenerateSuccessPanel({
                     <TeamsBrandIcon />
                     Teams
                   </a>
-                  {driveSaveUrl ? (
+                  {driveSaveUrl && driveOptions?.savedShared === true ? (
                     <button type="button" onClick={handleCopyLink} className={`${chipClass} nre-share-copy`}>
                       <CopyIcon />
                       {copied ? "Copied!" : "Copy Drive link"}
@@ -371,7 +377,7 @@ export function WizardGenerateSuccessPanel({
           {hasGoogleDriveConnected ? (
             <>
               <h3 id="success-drive-heading" className={`${sectionTitleClass} flex items-center gap-2`}><GoogleDriveIcon />Google Drive</h3>
-              {showDriveCollapsed ? (
+              {showDriveCollapsed && (!driveOptions || driveOptions.folder) ? (
                 <>
                   {rememberedFolder ? (
                     <p className="text-[13px] text-dash-ink-secondary">

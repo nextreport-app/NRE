@@ -20,6 +20,7 @@ export const maxDuration = 300;
 
 const bodySchema = z.object({
   folderId: z.string().trim().min(1),
+  shareByLink: z.boolean().default(false),
   // Optional and free-typed — see report-upload-wizard.tsx's "Folder name"
   // field, next to the paste-a-link input. There's no Drive API call to
   // resolve a real name (drive.file scope can't read metadata for a folder
@@ -36,7 +37,7 @@ const FOLDER_ACCESS_ERROR_MESSAGE =
  * The download screen's "Save to Google Drive" button: uploads the
  * already-generated report into the folder id the client extracted from a
  * pasted Drive link (see lib/drive-link.ts), converts it to Google Slides,
- * and shares it. Also remembers the folder on the client
+ * and enables link access only on explicit request. Also remembers the folder on the client
  * (Client.lastDriveFolderId/lastDriveFolderName) so the download screen
  * shows "Saving to: [name] — Change" instead of asking for a link again
  * next time a report is saved for this same client.
@@ -113,6 +114,7 @@ export async function POST(
         try {
           ({ webViewLink } = await saveReportToDriveFolder({
             refreshToken: driveRefreshToken,
+            shareByLink: parsed.data.shareByLink,
             folderId: parsed.data.folderId,
             fileName,
             pptxBuffer,
@@ -136,20 +138,21 @@ export async function POST(
           );
         }
 
-        const folderName = parsed.data.folderName || DEFAULT_DRIVE_FOLDER_NAME;
+        const folderName = parsed.data.folderId === "root" ? "My Drive" : parsed.data.folderName || DEFAULT_DRIVE_FOLDER_NAME;
         const saved = await prisma.$transaction(async (tx) => {
-          const destination = await tx.client.updateMany({
-            where: {
-              id: report.client.id,
-              userId: session.user.id,
-              ...clientProviderWriteWhere(user, "google-drive"),
-            },
-            data: {
-              lastDriveFolderId: parsed.data.folderId,
-              lastDriveFolderName: folderName,
-            },
-          });
-          if (!destination.count) return false;
+          const where = {
+            id: report.client.id,
+            userId: session.user.id,
+            ...clientProviderWriteWhere(user, "google-drive"),
+          };
+          // A private My Drive save must not erase the last custom destination.
+          const matched = parsed.data.folderId === "root"
+            ? await tx.client.count({ where })
+            : (await tx.client.updateMany({
+                where,
+                data: { lastDriveFolderId: parsed.data.folderId, lastDriveFolderName: folderName },
+              })).count;
+          if (!matched) return false;
           const updated = await tx.report.updateMany({
             where: {
               id: report.id,
@@ -158,7 +161,8 @@ export async function POST(
               summaryJson: report.summaryJson,
               ...(report.requiresApproval ? { approvedAt: { not: null } } : {}),
             },
-            data: { slidesUrl: webViewLink },
+            // Only the client-facing link belongs in report delivery and email.
+            data: { slidesUrl: parsed.data.shareByLink ? webViewLink : null },
           });
           if (!updated.count)
             throw new ServiceError(
@@ -175,7 +179,7 @@ export async function POST(
             },
             { status: 409 },
           );
-        return NextResponse.json({ url: webViewLink, folderName });
+        return NextResponse.json({ url: webViewLink, folderName, shareByLink: parsed.data.shareByLink });
       } finally {
         // Successful and ambiguous writes keep their short guard. Failures before
         // any possible file creation can be retried immediately.

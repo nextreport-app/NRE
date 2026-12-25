@@ -166,7 +166,7 @@ describe("fetchGoogleAccountEmail", () => {
 });
 
 describe("saveReportToDriveFolder", () => {
-  it("refreshes the token and uploads straight into the given folder, no folder-name lookup at all", async () => {
+  it("with explicit link consent, refreshes the token and uploads straight into the given folder, no folder-name lookup at all", async () => {
     const fetchMock = vi.fn().mockImplementation(async (url: string) => {
       if (url === "https://oauth2.googleapis.com/token") return { ok: true, json: async () => ({ access_token: "fresh-token" }) };
       if (url.includes("uploadType=multipart")) return { ok: true, json: async () => ({ id: "f", webViewLink: "https://docs.google.com/presentation/d/f/edit" }) };
@@ -178,6 +178,7 @@ describe("saveReportToDriveFolder", () => {
     const result = await saveReportToDriveFolder({
       refreshToken: "r",
       folderId: "chosen-folder",
+      shareByLink: true,
       fileName: "Report",
       pptxBuffer: Buffer.from("x"),
     });
@@ -193,6 +194,16 @@ describe("saveReportToDriveFolder", () => {
     expect(uploadCall[1]!.headers!.Authorization).toBe("Bearer fresh-token");
     const shareCall = fetchMock.mock.calls.find(([url]) => url.includes("/permissions"))!;
     expect(shareCall[1]!.headers!.Authorization).toBe("Bearer fresh-token");
+  });
+
+  it("omits the parent and permission request for a default My Drive copy", async () => {
+    const request = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ access_token: "t" }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ id: "f" }) });
+    vi.stubGlobal("fetch", request);
+    await saveReportToDriveFolder({ refreshToken: "r", folderId: "root", fileName: "Test", pptxBuffer: Buffer.from("x") });
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(Buffer.from(request.mock.calls[1][1].body).toString()).not.toContain('"parents"');
   });
 
   it("falls back to a constructed presentation URL when Drive doesn't return a webViewLink", async () => {
@@ -213,6 +224,8 @@ describe("saveReportToDriveFolder", () => {
       pptxBuffer: Buffer.from("x"),
     });
     expect(result.webViewLink).toBe("https://docs.google.com/presentation/d/file-id/edit");
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes("/permissions"))).toBe(false);
   });
 
   it("propagates a thrown error when the upload itself fails (e.g. an invalid/inaccessible folder id)", async () => {
@@ -246,7 +259,7 @@ describe("shareFilePublicly", () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("https://www.googleapis.com/drive/v3/files/file-123/permissions?supportsAllDrives=true");
     expect(init.headers.Authorization).toBe("Bearer access-token");
-    expect(JSON.parse(init.body)).toEqual({ role: "reader", type: "anyone" });
+    expect(JSON.parse(init.body)).toEqual({ role: "reader", type: "anyone", allowFileDiscovery: false });
   });
 
   it("throws with the response status and body on failure", async () => {
