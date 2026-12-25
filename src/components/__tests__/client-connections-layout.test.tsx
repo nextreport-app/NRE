@@ -59,22 +59,22 @@ it.each(["meta", "google-drive", "ga4", "gsc"] as const)("opens %s authorization
 });
 
 
-it("explains shared Drive inheritance and labels overriding connections explicitly",()=>{
+it("explains default Drive account inheritance and labels overriding connections explicitly",()=>{
  const shared=renderToStaticMarkup(<ClientProviderSettings clientId="client" sharedDriveAvailable connections={[{provider:"google-drive",scoped:false,connected:true,label:"shared@example.test",configured:true}]}/>);
- expect(shared).toContain("Shared Drive");
+ expect(shared).toContain("Default Drive account");
  expect(shared).toContain("No separate client connection is needed");
  expect(shared).toContain("Use a different Drive for this client");
- expect(shared).toContain("Disconnect shared Drive");
+ expect(shared).toContain("Disconnect default Drive account");
  const overridden=renderToStaticMarkup(<ClientProviderSettings clientId="client" sharedDriveAvailable connections={[{provider:"google-drive",scoped:true,connected:false,label:null,configured:true}]}/>);
- expect(overridden).toContain("Use shared Google Drive");
+ expect(overridden).toContain("Use default Google Drive account");
  expect(overridden).toContain("Reconnect client Drive");
- expect(overridden).toContain("takes precedence over the shared Drive");
+ expect(overridden).toContain("takes precedence over the default Drive account");
 });
 
 it("offers client Drive disconnection without exposing the shared disconnect action",()=>{
  const html=renderToStaticMarkup(<ClientProviderSettings clientId="client" sharedDriveAvailable connections={[{provider:"google-drive",scoped:true,connected:true,label:"client@example.test",configured:true}]}/>);
  expect(html).toContain("Disconnect client Drive");
- expect(html).not.toContain("Disconnect shared Drive");
+ expect(html).not.toContain("Disconnect default Drive account");
  const disconnected=renderToStaticMarkup(<ClientProviderSettings clientId="client" connections={[{provider:"google-drive",scoped:false,connected:false,label:null,configured:true}]}/>);
- expect(disconnected).not.toContain("Disconnect shared Drive");
+ expect(disconnected).not.toContain("Disconnect default Drive account");
 });

@@ -147,13 +147,13 @@ import Page0 from "@/app/(dashboard)/clients/page";
 import Page1 from "@/app/(dashboard)/clients/new/page";
 import Page2 from "@/app/(dashboard)/clients/[id]/page";
 import Page3 from "@/app/(dashboard)/clients/[id]/reports/page";
-import Page4 from "@/app/(dashboard)/reports/page";
+import Page4, { generateMetadata as reportsMetadata } from "@/app/(dashboard)/reports/page";
 import Page5 from "@/app/(dashboard)/account/page";
 import Page6 from "@/app/(dashboard)/billing/page";
 import Page7 from "@/app/(dashboard)/support/page";
 import Page8 from "@/app/(dashboard)/clients/[id]/reminders/page";
 import Page9 from "@/app/(dashboard)/clients/[id]/schedules/page";
-import Page10 from "@/app/(dashboard)/clients/[id]/reports/new/page";
+import Page10, { generateMetadata as wizardMetadata } from "@/app/(dashboard)/clients/[id]/reports/new/page";
 import Page11 from "@/app/(dashboard)/clients/[id]/reports/website/new/page";
 import Page12 from "@/app/(dashboard)/admin/support/page";
 import Page13 from "@/app/(dashboard)/admin/metrics/page";
@@ -187,6 +187,41 @@ import Public17 from "@/app/download/page";
 import Public18 from "@/app/help/objectives/page";
 import Public19 from "@/app/help/metrics/page";
 import Public20 from "@/app/help/download/page";
+
+it.each([
+  [{}, "Report Desk"],
+  [{ tab: "todo", client: "private" }, "Report Desk"],
+  [{ q: "private" }, "Report library"],
+  [{ resumeReport: "private" }, "Report library"],
+  [{ tab: "library" }, "Report library"],
+  [{ task: "create" }, "New report"],
+  [{ tab: "automation" }, "Automate reports"],
+  [{ tab: "scheduled" }, "Review drafts"],
+  [{ tab: "archives" }, "Saved report copies"],
+] as const)("names the Reports destination for %j", async (query, title) => {
+  const meta = await reportsMetadata({ searchParams: Promise.resolve(query) });
+  expect(meta.title).toBe(title);
+  expect(meta.description).not.toContain("private");
+});
+
+it.each([
+  [{}, "Create a report"],
+  [{ resumeReport: "private" }, "Report options"],
+  [{ automate: "WEEKLY" }, "Set up a report schedule"],
+  [{ automate: "MONTHLY", scheduleId: "private" }, "Edit report schedule"],
+] as const)("names the wizard destination for %j", async (query, title) => {
+  const meta = await wizardMetadata({ searchParams: Promise.resolve(query) });
+  expect(meta.title).toBe(title);
+  expect(meta.description).not.toContain("private");
+});
+
+it("routes legacy website reports to the two website dashboards for the same client", async () => {
+  const html = renderToStaticMarkup(await Page11({ params: Promise.resolve({ id: "client&test" }) }));
+  expect(html).toContain("Start a website report");
+  expect(html).toContain("/performance/google-analytics?client=client%26test");
+  expect(html).toContain("/performance/search-console?client=client%26test");
+  expect(html).not.toMatch(/TikTok|Google Ads|meta-ads/);
+});
 
 it("renders workspace and public routes with safe fixtures for palette review", async () => {
   state.user = {

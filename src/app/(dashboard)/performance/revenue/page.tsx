@@ -5,7 +5,11 @@ import { prisma } from "@/lib/prisma";
 import { performanceClientSlugs } from "@/lib/performance-client-slug";
 import { RevenueDashboard } from "@/components/revenue-dashboard";
 
-export const metadata: Metadata = { title: "Leads & revenue | NextReport", robots: { index: false, follow: false } };
+export const metadata: Metadata = {
+  title: "Leads & revenue",
+  description: "Follow leads through your sales pipeline and compare outcomes by campaign.",
+  robots: { index: false, follow: false },
+};
 
 export default async function RevenuePage({
   searchParams,

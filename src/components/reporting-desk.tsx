@@ -253,7 +253,7 @@ export async function ReportingDesk({
       <div className="mb-6">
         <h1 className="text-2xl font-bold">Report Desk</h1>
         <p className="mt-2 text-sm text-dash-ink-secondary">
-          See what’s due. Generate and send the report, then mark it as sent to move the task to its next date.
+          Track upcoming and overdue reports. After you send a report, mark it as sent to advance the due date.
         </p>
       </div>
       <AddMaintenanceTask key={search.setup === "1" ? search.client : "closed"} initialClientId={search.setup === "1" ? search.client : undefined} clients={clients.map(c => ({id:c.id, name:c.accountName, timezone:c.timezone ?? "UTC", initial:c.reportReminder ? reminderView(c.reportReminder) : null, lastSentAt:c.lastReportSentAt?.toISOString() ?? null}))} now={now.toISOString()} />
@@ -482,8 +482,8 @@ export async function ReportingDesk({
           {!visible.length && (
             <p className="rounded-xl border border-dash-border p-6">
               {clients.length
-                ? "No maintenance tasks in this view. Add a task to track a client’s next report."
-                : "Add a client to set up your first maintenance task."}{" "}
+                ? "No report tasks in this view. Add a task to track a client’s next report."
+                : "Add a client to set up your first report task."}{" "}
               <Link className="underline" href="/clients">
                 My Clients
               </Link>

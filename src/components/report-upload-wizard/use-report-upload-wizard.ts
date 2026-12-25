@@ -1067,7 +1067,7 @@ export function useReportUploadWizard({
     setDriveSwitchError(null);
     try {
       const res = await fetch(`/api/clients/${clientId}/connections/google-drive`, { method: "DELETE" });
-      if (!res.ok) throw new Error("Could not switch to your shared Drive. Please retry.");
+      if (!res.ok) throw new Error("Could not switch to your default Drive account. Please retry.");
       // Removing an override also clears its folder on the server. Preserve the
       // generated report and wizard, but never reuse another Drive's folder.
       setRememberedFolder(null);

@@ -59,6 +59,11 @@ function Card({ children, accent = false, id }: { children: React.ReactNode; acc
   );
 }
 
+export const metadata = {
+  title: "Client settings",
+  description: "Manage this client’s data sources, branding, report settings and delivery options.",
+};
+
 export default async function ClientDetailPage({
   params,
   searchParams,
@@ -126,7 +131,7 @@ export default async function ClientDetailPage({
     <div className="nre-client-settings mx-auto max-w-3xl">
       <div className="mb-6">
         <Link href="/clients" className="text-[15px] text-dash-ink-secondary hover:text-dash-ink">
-          ← Back to Clients
+          ← Back to My Clients
         </Link>
         <h1 className="mt-2 truncate text-[24px] font-bold text-dash-ink">{client.accountName}</h1>
         <p className="mt-0.5 text-[14px] text-dash-ink-secondary">Client settings · {client.currency} · {client.timezone}</p>

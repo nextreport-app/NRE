@@ -28,6 +28,7 @@ import {
   type PerformanceReportRequest,
 } from "@/lib/performance-reports/model";
 import { extractDriveFolderIdFromLink } from "@/lib/drive-link";
+import { WebsiteDashboardLinks } from "./website-dashboard-links";
 import { OperationProgressRing } from "./operation-progress-ring";
 import { copyReportLink, useReportLinkStatus } from "./report-link-copy";
 import { ReportDownloadLink } from "./report-download-link";
@@ -220,8 +221,9 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
         href={data || inputBack ? back : "/reports"}
         className="text-sm font-semibold text-dash-accent"
       >
-        ← {data || inputBack ? "Back to dashboard" : "Back to Reports"}
+        ← {data || inputBack ? "Back to dashboard" : "Back to Report Desk"}
       </Link>
+      {!data && <h1 className="mt-5 text-2xl font-bold">Website performance report</h1>}
       {error && (
         <p
           role="alert"
@@ -230,6 +232,7 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
           {error}
         </p>
       )}
+      {!data && error && !inputBack && <WebsiteDashboardLinks clientId={clientId} />}
       {!data && !error && (
         <p role="status" className="mt-5">
           Preparing your report preview…

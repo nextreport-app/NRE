@@ -10,12 +10,12 @@ import { performanceDestinations } from "@/lib/performance-navigation";
 type View = (typeof performanceDestinations)[number]["key"];
 const descriptions: Record<View, string> = {
   social:
-    "Compare Facebook and Instagram content, audience and engagement with the previous period.",
-  meta: "Compare campaign results, costs and spending with the previous period.",
+    "Compare Facebook and Instagram audience growth and engagement with the previous period.",
+  meta: "Compare Meta Ads spend, results and cost per result with the previous period.",
   website:
-    "Compare website traffic, engagement and key events with the previous period.",
-  seo: "Compare organic Google Search clicks, visibility and rankings with the previous period.",
-  revenue: "Follow recorded qualified leads, customers and sales value by campaign.",
+    "Compare GA4 sessions, engagement and key events with the previous period.",
+  seo: "Compare Google Search clicks, impressions and average position with the previous period.",
+  revenue: "Track qualified leads, customers and revenue by campaign.",
 };
 /** Shared heading and source navigation for performance dashboards. */
 export function PerformancePageHeader({

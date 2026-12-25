@@ -3,7 +3,11 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { notFound, redirect } from "next/navigation";
 import { CompassWorkspace } from "@/components/compass-workspace";
-export const metadata: Metadata = { title: "Compass | NextReport", robots: { index: false, follow: false } };
+export const metadata: Metadata = {
+  title: "Compass",
+  description: "Compare saved performance data, investigate changes and decide what to check next.",
+  robots: { index: false, follow: false },
+};
 export default async function CompassPage({ searchParams }: { searchParams: Promise<{client?:string}> }) {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");

@@ -10,6 +10,11 @@ import Link from "next/link";
 import { isShareComparisonReportData } from "@/lib/nre/share-comparison-report";
 import { ShareComparisonReportView } from "@/components/share-comparison-report-view";
 
+export const metadata = {
+  title: "Review and edit report",
+  description: "Review the report and check which changes you can make before sharing.",
+};
+
 export default async function ReportCopyPage({
   params,
   searchParams,

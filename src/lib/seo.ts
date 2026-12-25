@@ -78,7 +78,7 @@ export function pageMetadata({
   const url = `${SITE_URL}${path}`;
 
   return {
-    title,
+    title: path === "/" ? { absolute: `${title} — ${SITE_NAME}` } : title,
     description,
     keywords,
     authors: [{ name: SITE_NAME, url: SITE_URL }],

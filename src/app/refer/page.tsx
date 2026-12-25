@@ -6,7 +6,7 @@ import { auth } from "@/lib/auth";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Refer an Agency",
+  title: "Refer an agency",
   description: "Refer another agency to NextReport and both of you get a discount.",
   path: "/refer",
 });

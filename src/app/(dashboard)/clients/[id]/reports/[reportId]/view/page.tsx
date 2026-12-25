@@ -15,6 +15,11 @@ import {
 } from "@/lib/nre/share-report";
 import { isShareWebsiteReportData } from "@/lib/nre/share-website-report";
 import { isShareComparisonReportData } from "@/lib/nre/share-comparison-report";
+export const metadata = {
+  title: "Report preview",
+  description: "Review the completed report before sharing it with your client.",
+};
+
 export default async function ReportPreview({
   params,
   searchParams,

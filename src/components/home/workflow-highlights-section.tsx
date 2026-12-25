@@ -13,7 +13,7 @@ const workflows = [
     name: "Report Desk",
     title: "Know which report to send next",
     description: "Start with a clear list of clients to report to, instead of trying to remember when you last sent an update.",
-    points: ["Overdue, due-today and upcoming reports in one place", "Weekly, fortnightly, monthly or custom maintenance tasks", "Separate tasks for different reporting needs", "Confirmed sends advance the right task; eligible mistakes can be undone"],
+    points: ["Overdue, due-today and upcoming reports in one place", "Weekly, fortnightly, monthly or custom report tasks", "Separate tasks for different reporting needs", "Confirmed sends advance the right task; eligible mistakes can be undone"],
     href: "/how-it-works#reporting-desk",
     link: "See the reporting workflow",
   },

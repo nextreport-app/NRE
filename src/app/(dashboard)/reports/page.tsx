@@ -15,36 +15,59 @@ import { INBOX_VIEWS, type InboxView } from "@/lib/report-schedules/inbox";
 import { ReportInbox } from "@/components/report-inbox";
 import { ReportAreaNavigation } from "@/components/report-area-navigation";
 const PAGE_SIZE = 20;
-export default async function ReportsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{
-    tab?: string;
-    schedule?:string;
-    q?: string;
-    page?: string;
-    view?: string;
-    client?: string;
-    task?: string;
-    setup?: string;
-    type?: string;
-    from?: string;
-    to?: string;
-    resumeReport?: string;
-  }>;
-}) {
+type ReportQuery = {
+  tab?: string;
+  schedule?: string;
+  q?: string;
+  page?: string;
+  view?: string;
+  client?: string;
+  task?: string;
+  setup?: string;
+  type?: string;
+  from?: string;
+  to?: string;
+  resumeReport?: string;
+};
+
+// Only static labels reach the browser tab, even for searches and client deep links.
+function reportsView(sp: ReportQuery) {
+  if (sp.tab === "archives") return "archives";
+  const legacyLibrary = [sp.client, sp.q, sp.type, sp.from, sp.to, sp.page, sp.resumeReport].some(Boolean);
+  if (sp.tab === "todo" || (!sp.tab && !legacyLibrary && !sp.task)) return "desk";
+  if (sp.tab === "automation") return "automation";
+  if (sp.tab === "scheduled") return "scheduled";
+  return sp.task === "create" ? "create" : "library";
+}
+
+const views = {
+  desk: { title: "Report Desk", description: "Track upcoming and overdue reports and mark them as sent." },
+  create: { title: "New report", description: "Import ad data, choose campaigns and metrics, then review the report." },
+  automation: { title: "Automate reports", description: "Schedule recurring drafts for review. You decide when to send each report." },
+  scheduled: { title: "Review drafts", description: "Review scheduled reports, check delivery status and resolve any issues." },
+  library: { title: "Report library", description: "Find completed reports by client, report type or date." },
+  archives: { title: "Saved report copies", description: "Find saved versions of your reports." },
+};
+
+type ReportsProps = { searchParams: Promise<ReportQuery> };
+
+export async function generateMetadata({ searchParams }: ReportsProps) {
+  return views[reportsView(await searchParams)];
+}
+
+export default async function ReportsPage({ searchParams }: ReportsProps) {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
   const sp = await searchParams;
-  if(sp.tab === "archives") {
+  const view = reportsView(sp);
+  if (view === "archives") {
     if (REPORT_COPY_MANAGEMENT_ENABLED) return <ReportArchives userId={session.user.id} search={sp}/>;
     const query=new URLSearchParams({tab:"library"});
     if(sp.client)query.set("client",sp.client);
     if(sp.q)query.set("q",sp.q);
     redirect(`/reports?${query}`);
   }
-  const legacyLibrary = !sp.tab && [sp.client,sp.q,sp.type,sp.from,sp.to,sp.page,sp.resumeReport].some(Boolean);
-  if ((!sp.tab && !legacyLibrary && !sp.task) || sp.tab === "todo") return <ReportingDesk userId={session.user.id} search={sp}/>;
+  if (view === "desk") return <ReportingDesk userId={session.user.id} search={sp}/>;
   const scheduled = sp.tab === "scheduled";
   const automation = sp.tab === "automation";
   const choosing = sp.task === "create";
@@ -160,16 +183,8 @@ export default async function ReportsPage({
       />
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">{automation ? "Automate reports" : scheduled ? "Review drafts" : choosing ? "New report" : "Report library"}</h1>
-          <p className="mt-2 text-sm text-dash-ink-secondary">
-            {choosing
-              ? "Create a report for one client."
-              : automation
-                ? "Set when recurring reports are prepared. You review each report before sending."
-                : scheduled
-                  ? "Review reports prepared by your schedules and send them when ready."
-                  : "All completed reports, grouped by client."}
-          </p>
+          <h1 className="text-2xl font-bold">{views[view].title}</h1>
+          <p className="mt-2 text-sm text-dash-ink-secondary">{views[view].description}</p>
         </div>
       </div>
       {sp.resumeReport &&

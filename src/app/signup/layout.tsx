@@ -1,7 +1,7 @@
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "Start Free Trial",
+  title: "Start your free trial",
   description:
     "Create your NextReport account. 7-day free trial, no credit card required. Generate your first Meta Ads client report in minutes.",
   path: "/signup",

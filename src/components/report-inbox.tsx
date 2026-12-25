@@ -193,7 +193,7 @@ export function ReportInbox({
             <h1 className="text-2xl font-bold">Review &amp; send</h1>
           )}
           <p className="mt-2 text-sm text-dash-ink-secondary">
-            Open a prepared report, check the recipients, then approve and send.
+            Check the report and recipients, then confirm your review to enable sending.
             Completed reports stay in the Report library.
           </p>
         </div>

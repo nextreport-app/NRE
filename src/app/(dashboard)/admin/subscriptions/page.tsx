@@ -17,7 +17,8 @@ import {
 } from "@/lib/admin-billing-alerts";
 import { TemplateReviewAccess } from "@/components/template-review-access";
 export const metadata = {
-  title: "Subscriptions & payments | NextReport",
+  title: "Subscriptions and payments (admin)",
+  description: "Review subscription payments and payment notifications.",
   robots: { index: false, follow: false },
 };
 const date = (value: Date) =>

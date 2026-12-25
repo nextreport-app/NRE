@@ -102,7 +102,7 @@ describe("Reports workflow and client navigation", () => {
     expect(html).toContain("1 report across 1 client");
     expect(html).toContain("Report library");
     expect(html).toContain(
-      "All completed reports, grouped by client.",
+      "Find completed reports by client, report type or date.",
     );
     expect(html).toContain("Generated");
     expect(html).toContain('href="/r/browser-token"');

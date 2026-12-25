@@ -102,7 +102,7 @@ export function ScheduledReportsCard({
       else if (body.action === "toggle")
         setNotice(
           body.enabled
-            ? "Schedule resumed. Each report will wait for your review and Send."
+            ? "Schedule resumed. You’ll review each draft before sending it."
             : "Schedule paused.",
         );
       else if (body.action === "prepare")
@@ -128,17 +128,19 @@ export function ScheduledReportsCard({
       <div className="nre-automation-start">
         <div>
           <h2 className="text-xl font-semibold">
-            Choose the report. Set the time. Done.
+            {hasCompletedReport || view?.schedules.length ? "Schedule a report draft" : "Create your first Meta Ads report"}
           </h2>
           <p className="mt-2 text-sm">
-            Choose your report, connect Meta Ads, select campaigns and metrics, then set the repeat timing. Review each prepared report before sending.
+            {hasCompletedReport || view?.schedules.length
+              ? "Choose your Meta Ads campaigns and metrics, then set how often and when to prepare the draft."
+              : "Once you generate a report for this client, you can schedule weekly or monthly drafts."}
           </p>
         </div>
         <Link
           href={hasCompletedReport || view?.schedules.length ? `/clients/${clientId}/reports/new?automate=WEEKLY` : `/clients/${clientId}/reports/new`}
           className="nre-report-action-primary"
         >
-          {hasCompletedReport || view?.schedules.length ? "Set up automated report →" : "Create first report →"}
+          {hasCompletedReport || view?.schedules.length ? "Set up schedule →" : "Create first report →"}
         </Link>
       </div>
       {!view && !error && <p role="status">Loading your schedules…</p>}

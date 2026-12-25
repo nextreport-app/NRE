@@ -10,7 +10,7 @@ import { AboutHeroVisual } from "@/components/about/about-hero-visual";
 import { AboutStoryDivider } from "@/components/about/about-story-divider";
 
 export const metadata: Metadata = pageMetadata({
-  title: "About — Built for Agency Reporting",
+  title: "About our agency reporting tools",
   description:
     "Meet NextReport: branded Meta reports, recurring reporting workflows, Compass performance briefings and Content Coach for agencies and freelancers.",
   path: "/about",
@@ -30,7 +30,7 @@ const STORY_SECTIONS: { heading: string; paragraphs: string[] }[] = [
     paragraphs: [
       PRODUCT_DIFFERENTIATOR_LINE,
       "Choose weekly, monthly, comparison, daily, audience breakdown or creative reporting. Review the numbers and AI-written commentary, add your branding, then share PowerPoint, Google Slides or a browser link. Creative reporting and custom templates remain in Beta.",
-      "Report Desk shows what is overdue, due today and coming up. Set maintenance tasks for each client, prepare drafts ahead of time, and review before sending. Saved recipients make repeat delivery easier, and Report Library keeps your completed reports together.",
+      "Report Desk shows what is overdue, due today and coming up. Set report tasks for each client, prepare drafts ahead of time, and review before sending. Saved recipients make repeat delivery easier, and Report library keeps your completed reports together.",
     ],
   },
   {

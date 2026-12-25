@@ -18,7 +18,7 @@ import { MARKETING_TRY_CTA_HEADLINE } from "@/lib/product-positioning";
 import { META_LAUNCH_HERO_BADGE } from "@/lib/meta-launch-scope";
 
 export const metadata: Metadata = pageMetadata({
-  title: "How It Works — Reporting, Dashboards & Content Coach",
+  title: "How agency reporting works",
   description:
     "Create branded Meta reports, organise recurring reporting, ask Compass, receive optional daily briefings and try Content Coach for Facebook and Instagram content.",
   path: "/how-it-works",
@@ -88,7 +88,7 @@ const WIZARD_STEPS: Step[] = [
   },
   {
     title: "Generate report",
-    body: "Confirm dates and report type, then generate. Download .pptx (PowerPoint or Google Slides), share a live link, save to Google Drive, or send via WhatsApp or email.",
+    body: "Check the dates and report type, then generate your report. Download a PowerPoint, save a Google Slides copy or share the report by link, WhatsApp or email.",
   },
 ];
 
@@ -108,7 +108,7 @@ const OUTPUTS = [
   {
     icon: "cloud",
     title: "Save to Google Drive",
-    description: "Upload the deck to your folder and share from Drive.",
+    description: "Save an editable Google Slides copy. Link sharing is off by default. Check who has access to the folder you choose.",
   },
   {
     icon: "contact",
@@ -335,10 +335,10 @@ export default async function HowItWorksPage() {
             <h2>Keep every client report on track</h2>
             <div className="nre-guide-grid mt-6">
               {[
-                ["See what is due", "Report Desk groups overdue, due-today and upcoming maintenance tasks. Set the reporting frequency for each client and mark the task as sent when you are done."],
+                ["See what is due", "Report Desk groups overdue, due-today and upcoming report tasks. Set the reporting frequency for each client and mark the task as sent when you are done."],
                 ["Prepare drafts ahead of time", "Connect Meta Ads and schedule your next reports. Review each prepared draft before sending it to the client."],
                 ["Make repeat sends easier", "Save client recipients, a reusable note and an attachment preference. Review them before each send. Copying a link does not mark a task complete."],
-                ["Find your report history", "Report Library keeps completed reports together by client. Open the latest report or expand the client's history to find older reports."],
+                ["Find your report history", "Report library keeps completed reports together by client. Open the latest report or expand the client's history to find older reports."],
               ].map(([title, body]) => <article className="nre-guide-card" key={title}><h3>{title}</h3><p>{body}</p></article>)}
             </div>
           </section>

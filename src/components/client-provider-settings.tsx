@@ -43,7 +43,7 @@ export function ClientProviderSettings({
     [busy, setBusy] = useState(""),
     [error, setError] = useState("");
   async function handleResetConnection(provider: ClientProvider) {
-    if (provider === "google-drive" && !window.confirm(sharedDriveAvailable ? "Remove this client’s separate Drive connection and switch back to the shared Drive? Existing files stay in Drive." : "Disconnect this client’s Drive? Existing files stay in Drive.")) return;
+    if (provider === "google-drive" && !window.confirm(sharedDriveAvailable ? "Remove this client’s separate Drive connection and switch back to the default Drive account? Existing files stay in Drive." : "Disconnect this client’s Drive account? Existing files stay in Drive.")) return;
     setBusy(provider);
     setError("");
     try {
@@ -62,7 +62,7 @@ export function ClientProviderSettings({
     }
   }
   async function disconnectSharedDrive() {
-    if (!window.confirm("Disconnect shared Google Drive from NextReport? All clients using this shared connection will stop saving new reports to Drive. Existing files stay in Drive.")) return;
+    if (!window.confirm("Disconnect default Google Drive account from NextReport? All clients using this default connection will stop saving new reports to Drive. Existing files stay in Drive.")) return;
     setBusy("google-drive");
     setError("");
     try {
@@ -90,7 +90,7 @@ export function ClientProviderSettings({
         ).map((c) => {
           const Icon = c.provider === "google-drive" ? null : icons[c.provider];
           const clientGoogleProvider = c.provider === "ga4" || c.provider === "gsc";
-          const identityLabel = c.provider === "google-drive" ? (c.scoped ? "Client-specific Drive" : "Shared Drive") : clientGoogleProvider ? "Google login" : c.scoped ? "Client profile" : "Profile";
+          const identityLabel = c.provider === "google-drive" ? (c.scoped ? "Client-specific Drive account" : "Default Drive account") : clientGoogleProvider ? "Google login" : c.scoped ? "Client profile" : "Profile";
           return <article key={c.provider} id={`provider-${c.provider}`} className={`nre-client-connection-card min-w-0 rounded-xl border border-dash-border bg-dash-bg p-4 ${c.provider === "ga4" || c.provider === "gsc" || c.provider === "google-drive" || c.provider === "meta" ? "sm:col-span-2" : ""}`}>
             <div className="flex items-start gap-3">
               <span className="shrink-0" aria-hidden="true">{Icon ? <Icon /> : <svg width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="white"/><path d="M17 8h7l10 18h-8z" fill="#FFC107"/><path d="M17 8 6 27l4 6 11-19z" fill="#34A853"/><path d="M10 33h20l4-7H14z" fill="#4285F4"/></svg>}</span>
@@ -100,12 +100,12 @@ export function ClientProviderSettings({
               </div>
               <span className={`nre-connection-status ${c.connected ? "nre-connection-status-connected" : ""} shrink-0 rounded-full border px-2 py-1 text-[11px] ${c.connected ? "border-emerald-500/30 text-emerald-500" : "border-dash-border text-dash-ink-secondary"}`}>{c.connected ? "Connected" : c.configured ? "Not connected" : "Unavailable"}</span>
             </div>
-            {c.provider === "google-drive" && <p className="mt-3 text-xs leading-relaxed text-dash-ink-secondary">{c.scoped ? "This client uses a separate Drive connection. It takes precedence over the shared Drive." : c.connected ? "Uses the shared Drive from Account settings. No separate client connection is needed." : "Connect a shared Drive once in Account settings to use it across clients."}</p>}
+            {c.provider === "google-drive" && <p className="mt-3 text-xs leading-relaxed text-dash-ink-secondary">{c.scoped ? "This client uses a separate Drive connection. It takes precedence over the default Drive account." : c.connected ? "Uses the default Drive account from Account settings. No separate client connection is needed." : "Connect a default Google Drive account to use across clients."}</p>}
             {c.provider !== "meta" && <div className="mt-4 flex flex-wrap gap-2">
               {c.configured && <a href={`/api/${c.provider}/connect?clientId=${encodeURIComponent(clientId)}`} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-dash-border px-3 py-2 text-xs font-semibold hover:border-dash-accent focus-visible:outline-2 focus-visible:outline-dash-accent" target="_blank" rel="noopener noreferrer" title="Opens in a new tab">{c.provider === "google-drive" ? (c.scoped ? c.connected ? "Choose a different client Drive" : "Reconnect client Drive" : "Use a different Drive for this client") : c.connected ? "Choose different login" : "Connect for this client"}</a>}
-              {c.provider === "google-drive" && !c.scoped && !c.connected && c.configured && <a href="/api/google-drive/connect" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg border border-dash-accent px-3 py-2 text-xs font-semibold text-dash-accent">Connect shared Google Drive</a>}
-              {c.provider === "google-drive" && c.connected && !c.scoped && <button type="button" disabled={!!busy} onClick={() => void disconnectSharedDrive()} className="min-h-11 rounded-lg border border-dash-border px-3 text-xs hover:border-dash-accent disabled:opacity-50">{busy === "google-drive" ? "Disconnecting…" : "Disconnect shared Drive"}</button>}
-              {c.scoped && <button type="button" disabled={!!busy} onClick={() => void handleResetConnection(c.provider)} className="min-h-11 rounded-lg border border-dash-border px-3 text-xs hover:border-dash-accent disabled:opacity-50">{busy === c.provider ? "Updating…" : clientGoogleProvider ? "Disconnect login" : c.provider === "google-drive" ? c.connected ? "Disconnect client Drive" : sharedDriveAvailable ? "Use shared Google Drive" : "Remove client Drive override" : "Use default profile"}</button>}
+              {c.provider === "google-drive" && !c.scoped && !c.connected && c.configured && <a href="/api/google-drive/connect" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg border border-dash-accent px-3 py-2 text-xs font-semibold text-dash-accent">Connect default Google Drive account</a>}
+              {c.provider === "google-drive" && c.connected && !c.scoped && <button type="button" disabled={!!busy} onClick={() => void disconnectSharedDrive()} className="min-h-11 rounded-lg border border-dash-border px-3 text-xs hover:border-dash-accent disabled:opacity-50">{busy === "google-drive" ? "Disconnecting…" : "Disconnect default Drive account"}</button>}
+              {c.scoped && <button type="button" disabled={!!busy} onClick={() => void handleResetConnection(c.provider)} className="min-h-11 rounded-lg border border-dash-border px-3 text-xs hover:border-dash-accent disabled:opacity-50">{busy === c.provider ? "Updating…" : clientGoogleProvider ? "Disconnect login" : c.provider === "google-drive" ? c.connected ? "Disconnect client Drive" : sharedDriveAvailable ? "Use default Google Drive account" : "Remove client Drive override" : "Use default profile"}</button>}
             </div>}
             {c.provider === "meta" && c.configured && <div className="mt-4 border-t border-dash-border pt-4"><MetaProfileSelect showDisconnect clientId={clientId} onChanged={() => router.refresh()}/></div>}
             {c.provider === "ga4" && ga4Property}

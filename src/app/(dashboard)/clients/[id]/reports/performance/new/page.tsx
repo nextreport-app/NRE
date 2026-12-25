@@ -2,6 +2,11 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { notFound, redirect } from "next/navigation";
 import { PerformanceReportBuilder } from "@/components/performance-report-builder";
+export const metadata = {
+  title: "Website performance report",
+  description: "Review the reporting period and choose sections for your GA4 or Search Console report.",
+};
+
 export default async function NewPerformanceReport({
   params,
 }: {

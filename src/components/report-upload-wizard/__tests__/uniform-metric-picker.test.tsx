@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { WizardMetricsStep } from "../steps/metrics-step";
 const state = vi.hoisted(() => ({ type: "WEEKLY", count: 1, source: "csv" }));
 vi.mock("../wizard-context", () => ({ useWizardContext: () => ({ step: 3, reportType: state.type, detailCampaigns: [], platform: "META", dataSourceMode: state.source, campaigns: ["Example", "Second", "Third"].slice(0, state.count), selectedCampaigns: new Set(["Example", "Second", "Third"].slice(0, state.count)), perCampaignMetrics: new Map([["example", [{ key: "spend", label: "AD SPEND" }]]]), campaignObjectives: new Map([["example", { resultLabel: "WEBSITE LEADS", costLabel: "COST PER WEBSITE LEAD" }]]), perCampaignMinWarning: null, MIN_SELECTED_METRICS: 1, MAX_METRICS_PER_SLIDE: 8, MAX_TOTAL_METRICS: 64, campaignAvailableMetrics: () => [{ key: "link_clicks", label: "LINK CLICKS" }], objectiveAccent: () => ({ borderHex: "#38bdf8" }), comparisonMetricKeys: ["link_clicks"], dailyMetricKeys: ["link_clicks"], comparisonOptionalMetrics: [{ key: "link_clicks", label: "LINK CLICKS" }], dailyOptionalMetrics: [{ key: "link_clicks", label: "LINK CLICKS" }] }) }));
-vi.mock("@/hooks/use-wizard-copy", () => ({ useWizardCopy: () => ({ back: "Back", continueToGenerate: "Continue to generate", stepOf: () => "Metrics" }) }));
+vi.mock("@/hooks/use-wizard-copy", () => ({ useWizardCopy: () => ({ back: "Back", continueToGenerate: "Continue to review", stepOf: () => "Metrics" }) }));
 vi.mock("@/components/site-theme-provider", () => ({ useSiteTheme: () => ({ locale: "en" }) }));
 vi.mock("../ui/wizard-step-help", () => ({ WizardStepHelp: () => null }));
 vi.mock("../ui/wizard-sticky-footer", () => ({ WizardStickyFooter: () => null }));
@@ -18,7 +18,7 @@ describe.each(["WEEKLY", "MONTHLY", "COMPARISON", "DAY_BREAKDOWN"])("uniform met
     expect(html).toContain("Add more metrics · optional");
     expect(html).toContain("Available metrics detected from your CSV.");
     expect(html).toContain("LINK CLICKS");
-    expect(html).toContain("Continue to generate");
+    expect(html).toContain("Continue to review");
     expect(html).not.toContain("Metrics are fixed");
     if (["COMPARISON", "DAY_BREAKDOWN"].includes(type)) {
       expect(html).toContain('aria-label="Remove LINK CLICKS"');

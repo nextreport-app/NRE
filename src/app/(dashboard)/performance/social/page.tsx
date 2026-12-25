@@ -4,7 +4,8 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { SocialPerformanceDashboard } from "@/components/social/dashboard";
 export const metadata: Metadata = {
-  title: "Social Stats | NextReport",
+  title: "Social Stats and Content Coach",
+  description: "Compare Facebook and Instagram performance and plan your next posts with Content Coach.",
   robots: { index: false, follow: false },
 };
 export default async function SocialPage({

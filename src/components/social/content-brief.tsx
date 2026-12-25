@@ -55,9 +55,8 @@ export function SocialContentBrief({
             What’s working for you?
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-dash-ink-secondary">
-            Find a stronger recorded result, inspect its evidence, then plan one
-            thing to try next. Save your experiment to keep its plan and draft
-            when you refresh content.
+            Choose a goal and compare your posts. Plan one change to test next,
+            then save the experiment to keep your plan and draft when you refresh.
           </p>
         </div>
         <label className="w-full text-sm font-medium sm:w-auto">

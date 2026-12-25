@@ -8,6 +8,7 @@ import { SupportTicketForm } from "@/components/support-ticket-form";
 
 export const metadata: Metadata = {
   title: "Support",
+  description: "Submit a support request or check previous requests.",
   robots: { index: false, follow: false },
 };
 
@@ -49,8 +50,8 @@ export default async function SupportPage({
     <div className="nre-support-page mx-auto max-w-2xl">
       <h1 className="text-2xl font-semibold text-dash-ink">Raise a support ticket</h1>
       <p className="mt-2 text-sm text-dash-ink-secondary">
-        Stuck on a step, seeing wrong metrics, or something doesn&apos;t look right in a report? Tell us what
-        happened — we&apos;ll look at your account and get back to you quickly.
+        Tell us which page you were on, what you expected and what happened.
+        Leave out passwords, access tokens and client contact details.
       </p>
 
       <div className="nre-page-card mt-6 rounded-lg border border-dash-border bg-dash-card p-6">

@@ -35,7 +35,7 @@ export function ReportingRoutineEditor({
         onClick={() => setOpen(!open)}
       >
         <span aria-hidden="true">{open ? "▾" : "▸"}</span>
-        {initial ? "Edit maintenance task" : "Set up maintenance task"}
+        {initial ? "Edit report task" : "Set up report task"}
       </button>
       <div id={id} hidden={!open}>
         {open && (

@@ -39,6 +39,11 @@ function SectionHeading({
   );
 }
 
+export const metadata = {
+  title: "Account settings",
+  description: "Manage your sign-in, appearance, connections and report defaults.",
+};
+
 export default async function AccountSettingsPage({
   searchParams,
 }: {
@@ -113,8 +118,8 @@ export default async function AccountSettingsPage({
       <header className="mb-6 space-y-2">
         <h1 className="text-2xl font-bold text-dash-ink">Account settings</h1>
         <p className="text-sm leading-relaxed text-dash-ink-secondary">
-          Manage your login, shared connections and report defaults. Set each
-          client’s data sources and destinations in Client settings.
+          Manage your sign-in, appearance and report defaults. Choose data sources
+          and export folders for each client in Client settings.
         </p>
       </header>
       <nav
@@ -126,7 +131,7 @@ export default async function AccountSettingsPage({
           ["appearance", "Appearance"],
           ["client-connections", "Client connections"],
           ["meta-ads", "Facebook profiles"],
-          ["google-drive", "Shared Drive"],
+          ["google-drive", "Google Drive"],
           ["branding", "Branding"],
           ["report-designs", "Report templates"],
           ["retention", "Storage"],
@@ -194,10 +199,11 @@ export default async function AccountSettingsPage({
       </section>
 
       <section id="google-drive" className="mb-10 scroll-mt-6">
-        <SectionHeading>Shared Google Drive</SectionHeading>
+        <SectionHeading>Default Google Drive account</SectionHeading>
         <p className="mb-4 text-sm text-dash-ink-secondary">
-          Connect once to use this Drive across clients. Only choose a separate
-          Drive in Client settings when that client needs a different account.
+          Clients use this account unless you connect a different one in Client settings.
+          Link sharing is off by default. People with access to the destination folder
+          may still be able to view the file.
         </p>
         <GoogleDriveSettings
           initialConnectedEmail={user.googleRefreshToken ? user.googleConnectedEmail : null}

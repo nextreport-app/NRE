@@ -3,7 +3,8 @@ import { activeArchiveByToken } from "@/lib/report-archives/service";
 import { ArchivedReportView } from "@/components/archived-report-view";
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "Performance report",
+  title: "Saved performance report",
+  description: "View the saved report shared with you.",
   robots: { index: false, follow: false },
 };
 export default async function ArchivedSharePage({

@@ -231,7 +231,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
               </p>
               {(!!preview.routines?.length || !!routineId) && (
                 <label className="block text-sm font-medium">
-                  Complete maintenance task
+                  Complete report task
                   <select
                     className={field}
                     disabled={frozen}

@@ -16,9 +16,9 @@ import { TryNextReportCtaSection } from "@/components/home/try-next-report-cta-s
 import { MetaWalkthroughVideo } from "@/components/meta-walkthrough-video";
 
 export const metadata: Metadata = pageMetadata({
-  title: "CSV Export Guide",
+  title: "Meta Ads CSV export guide",
   description:
-    "Meta Ads CSV export for NextReport — day-wise breakdown from Meta Ads Reporting, recommended columns, and previous-month tips.",
+    "Choose dates, add the recommended columns and export daily results from Meta Ads Reporting.",
   path: "/help/download",
   keywords: ["meta ads csv export", "csv to ppt", "meta reporting csv columns", ...DEFAULT_KEYWORDS],
 });
@@ -59,7 +59,7 @@ export default async function DownloadGuidePage() {
         <section className="nre-detail-hero bg-navy px-6 py-12 text-center">
           <div className="mx-auto max-w-2xl">
             <MarketingPageIcon name="download" />
-            <h1 className="text-3xl font-bold text-white sm:text-4xl">CSV export — quick guide</h1>
+            <h1 className="text-3xl font-bold text-white sm:text-4xl">Export a CSV from Meta Ads</h1>
             <p className="mt-3 text-base text-ink-muted">
               Export once in Ads Manager, upload on Import.{" "}
               <MetaAdsReportingLink variant="help">Meta Ads Reporting Section</MetaAdsReportingLink>

@@ -24,7 +24,7 @@ const EN_UI = {
   csvSkippedLead:
     "This is not a pass — deck totals were not compared to your imported data for this report setup.",
   csvSkippedDefaultReason:
-    "We could not run an automatic CSV comparison for this preview (for example, missing data or an unsupported report type). You can still generate; review totals yourself before sharing.",
+    "We could not run an automatic CSV comparison for this preview (for example, missing data or an unsupported report type). You can still generate the report. Check the totals before sharing.",
   generateForInternalReview: "Generate for internal review",
   confirmedPeriodWeeklyLead: "Your weekly report will cover:",
   confirmedPeriodWeeklyWeekSuffix: "week",
@@ -33,10 +33,10 @@ const EN_UI = {
   weeklyReportScopeLine: "Includes the last 7 days, MTD, and a last-30-day chart.",
   reportingWeekLabel: "Reporting period",
   openLiveReportRecommended: "Open live report (recommended)",
-  csvMismatchShareWarningTitle: "CSV check was not green when you generated",
+  csvMismatchShareWarningTitle: "Check the CSV totals before sharing",
   csvMismatchShareWarningBody:
     "Deck totals may not match your imported data. Review the report yourself before sharing with the client.",
-  csvSkippedShareWarningTitle: "Source data cross-check did not run when you generated",
+  csvSkippedShareWarningTitle: "Source data was not checked",
   csvSkippedShareWarningBody:
     "Deck totals were not automatically compared to your imported data. Review the report yourself before sharing with the client.",
   whatReportBuilding: "What report are you building?",
@@ -48,13 +48,13 @@ const EN_UI = {
   back: "Back",
   continueToCampaigns: "Continue to campaigns",
   continueToMetrics: "Continue to metrics",
-  continueToGenerate: "Continue to generate",
-  generateReport: "Generate Report",
+  continueToGenerate: "Continue to review",
+  generateReport: "Generate report",
   loading: "Loading…",
   campaignObjectives: "Campaign objectives",
   objectivesIntro: "Detected from your CSV. Change a dropdown only if something looks wrong.",
   reviewMetrics: "Review metrics",
-  reviewMetricsHint: "Metric chips are pre-selected from your imported data — tweak only if needed.",
+  reviewMetricsHint: "We selected metrics from your data. Add or remove metrics to choose what appears in the report.",
   includedMetrics: "Included metrics",
   addFromCsv: "Available metrics",
   addFromCsvHint: "Metrics in your imported data that are not already selected.",
@@ -89,10 +89,10 @@ const EN_STEPS = {
   heading2Google: "Select campaigns, ad groups & objectives",
   heading3: "Review metrics",
   heading4: "Generate report",
-  subtitle1: "Choose a report type, then sync Meta or upload a CSV.",
-  subtitle2: "Choose campaigns and confirm each primary result objective.",
-  subtitle3: "Metric chips are pre-selected from your imported data — tweak only if needed.",
-  subtitle4: "Review your dates and settings, then generate your report.",
+  subtitle1: "Choose a report type, then sync Meta Ads data or upload a CSV file.",
+  subtitle2: "Select the campaigns to include and confirm the main result for each one.",
+  subtitle3: "We selected metrics from your data. Add or remove metrics to choose what appears in the report.",
+  subtitle4: "Check the dates, totals and report settings before you generate the report.",
 };
 
 export type WizardCopy = typeof EN_UI & typeof EN_STEPS;

@@ -188,7 +188,7 @@ export function ReportReminderSettings({
                 enabled: namedRoutine ? enabled : true,
               },
             },
-            "Maintenance task saved. You’ll see it in Report Desk.",
+            "Report task saved. You’ll see it in Report Desk.",
           );
         }}
       >
@@ -198,10 +198,10 @@ export function ReportReminderSettings({
           </span>
           <div className="min-w-0">
             <p className="nre-reminder-eyebrow mb-1 text-[10px] font-semibold uppercase tracking-[.16em]">
-              Your maintenance task
+              Your report task
             </p>
             <h2 className="text-lg font-semibold">
-              {namedRoutine ? namedRoutine.id ? "Edit this maintenance task" : "Add a maintenance task" : "Set this client’s maintenance task"}
+              {namedRoutine ? namedRoutine.id ? "Edit this report task" : "Add a report task" : "Set this client’s report task"}
             </h2>
             <p className="mt-1 text-sm text-dash-ink-secondary">
               {namedRoutine ? "Choose a name, report and due date. Other tasks keep their settings." : "Choose the report and when it is next due."}
@@ -489,7 +489,7 @@ export function ReportReminderSettings({
             ? "Saving…"
             : !namedRoutine && initial && !initial.enabled
               ? "Save & activate task"
-              : "Save maintenance task"}
+              : "Save report task"}
         </button>
       </form>
       {initial && !namedRoutine && (

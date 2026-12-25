@@ -86,7 +86,7 @@ export async function GET(
     });
     if (!parsed.success)
       return NextResponse.json(
-        { error: "Open this report from a dashboard with applied dates." },
+        { error: "Choose a date range in Google Analytics 4 or Search Console, apply it, then create your report from that dashboard." },
         { status: 400 },
       );
     const sections =

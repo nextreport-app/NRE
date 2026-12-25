@@ -94,8 +94,7 @@ function GoogleDriveSettingsContent({
       ) : (
         <div className="space-y-2 rounded-md border border-dash-border bg-dash-bg p-3">
           <p className="text-[13px] text-dash-ink-secondary">
-            You can connect any Google account — it does not have to be the same
-            account you use to log into NextReport.
+            You can use a different Google account from the one you use to log in.
           </p>
           <a
             href="/api/google-drive/connect"
@@ -112,10 +111,10 @@ function GoogleDriveSettingsContent({
             href="/clients"
             className="nre-account-primary inline-flex min-h-11 items-center justify-center rounded-lg bg-dash-accent px-3 py-2 text-sm font-semibold text-white hover:bg-dash-accent-hover"
           >
-            Use another Drive for a client →
+            Use a different account for one client →
           </Link>
           <p className="mt-2 text-xs text-dash-ink-secondary">
-            Choose a client, then connect its Drive in Client settings.
+            Choose a client, then connect a different Google Drive account in Client settings.
           </p>
         </div>
       )}

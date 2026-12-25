@@ -9,7 +9,7 @@ import { ContactForm } from "@/components/contact-form";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Contact & Support",
+  title: "Contact and support",
   description:
     "Questions about NextReport? Email hello@nextreport.net — demos, pricing, billing, or product help. We reply within one business day.",
   path: "/contact",
@@ -26,7 +26,7 @@ export default async function ContactPage() {
       <main className="nre-marketing-detail nre-detail-contact mx-auto w-full max-w-[600px] flex-1 px-6 py-16 pb-24 sm:pb-16">
         <div className="nre-detail-intro text-center">
           <MarketingPageIcon name="contact" />
-          <h1 className="text-3xl font-semibold text-white">Get in Touch</h1>
+          <h1 className="text-3xl font-semibold text-white">Contact NextReport</h1>
           <p className="mt-4 text-sm leading-relaxed text-ink-secondary">
             Need help with a report, a reporting routine, your dashboards or Content Coach? We will respond
             within one business day. Want a live product walkthrough?{" "}

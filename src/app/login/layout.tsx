@@ -1,9 +1,9 @@
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "Log In",
+  title: "Log in",
   description:
-    "Sign in to NextReport to generate Meta Ads client reports — CSV upload to branded .pptx and live share link.",
+    "Log in to manage clients, check performance and prepare reports.",
   path: "/login",
   noIndex: true,
 });

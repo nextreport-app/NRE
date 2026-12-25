@@ -7,6 +7,7 @@ import { LoginForm } from "@/components/auth/login-form";
 import { AuthPageLoading } from "@/components/auth/auth-page-shell";
 export const metadata = {
   title: "Admin sign in",
+  description: "Sign in to the NextReport admin workspace.",
   robots: { index: false, follow: false },
 };
 export default async function AdminLoginPage({

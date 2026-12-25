@@ -1,7 +1,7 @@
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "Reset Password",
+  title: "Set a new password",
   description: "Set a new password for your NextReport account.",
   path: "/reset-password",
   noIndex: true,

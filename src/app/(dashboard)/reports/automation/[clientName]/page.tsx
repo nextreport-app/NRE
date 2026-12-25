@@ -5,6 +5,11 @@ import { prisma } from "@/lib/prisma";
 import { notFound, redirect } from "next/navigation";
 import { automationHref } from "@/lib/report-schedules/navigation";
 import { ScheduledReportsCard } from "@/components/scheduled-reports-card";
+export const metadata = {
+  title: "Client report schedules",
+  description: "Manage this client’s schedules and review report drafts before sending.",
+};
+
 export default async function AutomationPage({
   params,
   searchParams,
@@ -43,8 +48,8 @@ export default async function AutomationPage({
         </p>
         <h1 className="mt-2 text-3xl font-bold">{client.accountName}</h1>
         <p className="mt-3">
-          Set up your report once. Get a fresh draft when it’s due, then review
-          and send.
+          NextReport prepares each draft on schedule. Review the draft and recipients,
+          then select Send to client when you’re ready.
         </p>
       </header>
       <ScheduledReportsCard

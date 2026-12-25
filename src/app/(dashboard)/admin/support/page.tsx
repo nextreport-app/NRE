@@ -7,6 +7,7 @@ import { adminAccess } from "@/lib/admin-access";
 
 export const metadata = {
   title: "Support tickets (admin)",
+  description: "Review and respond to support requests.",
   robots: { index: false, follow: false },
 };
 

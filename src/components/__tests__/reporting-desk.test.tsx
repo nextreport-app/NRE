@@ -90,7 +90,7 @@ it("shows grouped client tasks with a matching ready report and separate library
   expect(html).toContain("Yesterday · Overdue");
   expect(html).toContain("Review report");
   expect(html).toContain("ready-report/view");
-  expect(html).toContain("Add maintenance task");
+  expect(html).toContain("Add report task");
   expect(html).not.toContain("No routine</h3>");
   expect(html).toContain("tab=library");
   expect(m.clients).toHaveBeenCalledWith(
@@ -195,6 +195,6 @@ it("does not list unconfigured or paused tasks in the active queue", async () =>
  m.clients.mockResolvedValue([{id:"paused",accountName:"Paused client",timezone:"UTC",lastReportSentAt:null,routineAutomationLinks:[],reportingRoutines:[],reportReminder:{...routine,enabled:false}}]);
  const html=renderToStaticMarkup(await ReportingDesk({userId:"owner",search:{}}));
  expect(html).not.toContain("Paused client</h3>");
- expect(html).toContain("No maintenance tasks in this view");
+ expect(html).toContain("No report tasks in this view");
  expect(html).toContain("Paused (1)");
 });

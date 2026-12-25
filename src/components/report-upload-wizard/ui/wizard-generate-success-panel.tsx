@@ -263,15 +263,15 @@ export function WizardGenerateSuccessPanel({
               </button>
             ) : canUseSharedDrive ? (
               <button type="button" onClick={onUseSharedDrive} disabled={driveSwitching} className={secondaryExportClass}>
-                <GoogleDriveIcon />{driveSwitching ? "Updating Drive…" : "Use shared Google Drive"}
+                <GoogleDriveIcon />{driveSwitching ? "Updating Drive…" : "Use default Google Drive account"}
               </button>
             ) : <Link href={connectDriveHref} target="_blank" rel="noopener noreferrer" onClick={persistSnapshotIfReady} className={secondaryExportClass}><GoogleDriveIcon />{driveConnection?.source === "client" ? "Reconnect client Drive" : "Connect Google Drive"} ↗</Link>}
           </div>
           {driveConnection && (
             <p className="mt-2 text-xs text-dash-ink-secondary">
-              {driveConnection.source === "shared" ? "Shared Google Drive" : "Client-specific Google Drive"}
+              {driveConnection.source === "shared" ? "Default Google Drive account" : "Client-specific Google Drive account"}
               {driveConnection.email ? ` · ${driveConnection.email}` : ""}
-              {!hasGoogleDriveConnected && driveConnection.source === "client" ? ". This client’s connection needs attention; your shared Drive is unchanged." : ""}
+              {!hasGoogleDriveConnected && driveConnection.source === "client" ? ". This client’s connection needs attention. Your default Drive account is unchanged." : ""}
             </p>
           )}
           {driveSwitchError && <p role="alert" className="mt-2 text-sm text-red-600">{driveSwitchError}</p>}
@@ -410,8 +410,8 @@ export function WizardGenerateSuccessPanel({
           ) : (
             <div className="rounded-lg border border-dash-border bg-dash-bg/30 px-4 py-3">
               <h3 id="success-drive-heading" className="text-sm font-semibold text-dash-ink">Google Slides</h3>
-              <p className="mt-2 text-sm leading-relaxed text-dash-ink-secondary">{canUseSharedDrive ? "Your shared Drive is connected. Use it above, or reconnect this client’s separate Drive below." : driveConnection?.source === "shared" ? "Connect your shared Google Drive once to use it across clients and save editable Google Slides copies." : "Connect Google Drive to save an editable Google Slides copy and choose its destination folder."}</p>
-              <Link href={connectDriveHref} target="_blank" rel="noopener noreferrer" onClick={persistSnapshotIfReady} className="mt-3 inline-block text-sm font-medium text-dash-accent hover:underline">{driveConnection?.source === "client" ? "Reconnect client Drive" : "Connect shared Google Drive"} ↗</Link>
+              <p className="mt-2 text-sm leading-relaxed text-dash-ink-secondary">{canUseSharedDrive ? "Your default Drive account is connected. Use it above, or reconnect this client’s separate Drive below." : driveConnection?.source === "shared" ? "Connect your default Google Drive account once to use it across clients and save editable Google Slides copies." : "Connect Google Drive to save an editable Google Slides copy and choose its destination folder."}</p>
+              <Link href={connectDriveHref} target="_blank" rel="noopener noreferrer" onClick={persistSnapshotIfReady} className="mt-3 inline-block text-sm font-medium text-dash-accent hover:underline">{driveConnection?.source === "client" ? "Reconnect client Drive" : "Connect default Google Drive account"} ↗</Link>
             </div>
           )}
         </section>

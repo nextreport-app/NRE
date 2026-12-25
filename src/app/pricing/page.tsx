@@ -15,7 +15,7 @@ import { breadcrumbJsonLd, faqPageJsonLd, pageMetadata } from "@/lib/seo";
 import { PRICING_FAQS } from "@/lib/pricing-faq";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Pricing — Agency Reporting Software",
+  title: "Plans and pricing",
   description:
     "Plans for Meta Ads reporting, recurring reporting tasks, Compass briefings and Content Coach. Choose 10, 50 or 100 client workspaces. 7-day free trial.",
   path: "/pricing",

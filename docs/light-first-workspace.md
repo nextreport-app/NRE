@@ -1,8 +1,7 @@
 # Light-first workspace
 
-Public marketing, authentication and help pages default to dark. Workspace routes
-(`/clients`, `/performance`, `/reports`, `/account`, `/billing`, `/support`, `/admin`
-and their children) default to light. Report presentation themes remain independent.
+Public pages, authentication, help and the workspace share one appearance
+preference. The default is light. Report presentation themes remain independent.
 
 The light workspace uses a subtle sky-blue canvas, white cards, navy text and azure
 primary actions. Green means connected/success, amber means a warning, and red means
@@ -11,13 +10,11 @@ Dark workspace mode is still available.
 
 ## Preferences
 
-`nre.site-theme` stores the public preference; `nre.workspace-theme.v2` stores the
-workspace preference. The versioned workspace key starts existing users in light
-mode without inheriting the old site preference or the automatically copied
-`nre.workspace-theme` value from #905. Future explicit Light/Dark/System choices
-persist independently in each area. The inline boot
-script applies the route's theme before paint; the provider handles client navigation
-and live system appearance changes. Blocked storage falls back to the route defaults.
+`nre.theme.v3` stores Light, Dark or System for the whole site. If this key is
+missing, NextReport checks `nre.workspace-theme.v2` and then `nre.site-theme`
+and saves the first valid preference. With no valid preference or blocked
+storage, the site starts in light mode. The boot script sets the theme before
+paint. In System mode, the site follows changes to the device appearance.
 
 ## Review coverage
 

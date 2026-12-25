@@ -28,6 +28,21 @@ import {
 } from "@/lib/nre/previous-month-data";
 import { normalizeReportBrandingMode } from "@/lib/report-branding";
 
+export async function generateMetadata({ searchParams }: {
+  searchParams: Promise<{ resumeReport?: string; automate?: string; scheduleId?: string }>;
+}) {
+  const { resumeReport, automate, scheduleId } = await searchParams;
+  if (automate === "WEEKLY" || automate === "MONTHLY") {
+    return {
+      title: scheduleId ? "Edit report schedule" : "Set up a report schedule",
+      description: "Choose campaigns, metrics and when to prepare each draft for review.",
+    };
+  }
+  return resumeReport
+    ? { title: "Report options", description: "Open a saved report to download or share it." }
+    : { title: "Create a report", description: "Import ad data, select campaigns and metrics, then review and generate your report." };
+}
+
 export default async function NewReportPage({
   params,
   searchParams,

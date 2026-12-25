@@ -44,7 +44,7 @@ try{for(const width of [320,390,1440])for(const kind of ['WEEKLY','MONTHLY','COM
  await page.getByRole('button',{name:'Continue to metrics',exact:true}).click();
  await page.waitForFunction(()=>window.w.step===3);
  await page.screenshot({path:path.join(output,`metrics-${kind}-${width}.png`),fullPage:true});
- await page.getByRole('button',{name:'Continue to generate',exact:true}).click();
+ await page.getByRole('button',{name:'Continue to review',exact:true}).click();
  await page.waitForFunction(()=>window.w.step===4);
  if(syncs.length!==2||analyzeCount!==1)throw Error('sync retry must analyze only its successful response');
  if(sent.reportType!==kind)throw Error('wrong synced report type');

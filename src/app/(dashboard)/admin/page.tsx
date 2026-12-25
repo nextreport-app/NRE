@@ -5,6 +5,7 @@ import { adminAccess } from "@/lib/admin-access";
 import { TemplateReviewAccess } from "@/components/template-review-access";
 export const metadata = {
   title: "Admin workspace",
+  description: "Manage subscriptions, support requests, templates and product metrics.",
   robots: { index: false, follow: false },
 };
 export default async function AdminPage() {

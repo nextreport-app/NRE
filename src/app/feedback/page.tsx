@@ -7,7 +7,7 @@ import { ContactForm } from "@/components/contact-form";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Product Feedback",
+  title: "Product feedback",
   description:
     "Share feedback on NextReport — ideas, praise, or what we should improve. We read every message.",
   path: "/feedback",

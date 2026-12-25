@@ -4,6 +4,11 @@ import { auth } from "@/lib/auth";
 import { ownedArchive } from "@/lib/report-archives/service";
 import { ArchivedReportView } from "@/components/archived-report-view";
 import { ArchiveSharingAction } from "@/components/report-archive-actions";
+export const metadata = {
+  title: "Saved report copy",
+  description: "Review a saved version of a report and manage its share link.",
+};
+
 export default async function PreservedReportPage({
   params,
 }: {
@@ -31,17 +36,15 @@ export default async function PreservedReportPage({
           {a.sentAt
             ? `Last email accepted ${a.sentAt.toISOString().slice(0, 10)} UTC`
             : a._count.deliveries
-              ? "Prepared for email delivery; acceptance is not recorded"
+              ? "Prepared for email delivery. Acceptance is unconfirmed"
               : `Preserved ${a.availableAt!.toISOString().slice(0, 10)} UTC`}{" "}
-          · available until {a.expiresAt.toISOString().slice(0, 10)} UTC. This
-          copy keeps its saved report content and PowerPoint; later report edits
-          do not update it.
+          · available until {a.expiresAt.toISOString().slice(0, 10)} UTC. Later edits to the original report won’t change this saved copy or its PowerPoint.
         </p>
         <a
           className="inline-flex min-h-10 items-center rounded border border-dash-border px-3 font-semibold"
           href={`/api/report-archives/${a.id}/download`}
         >
-          Download preserved PowerPoint
+          Download saved PowerPoint
         </a>
         <ArchiveSharingAction
           key={a.id}

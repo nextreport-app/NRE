@@ -61,7 +61,7 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
   const { token } = await params;
   const payload = await getReportByToken(token);
   if (!payload) {
-    return { title: "Report not found — NextReport" };
+    return { title: "Report not found", robots: { index: false, follow: false } };
   }
 
   const brandingSuffix = sharePageTitleSuffix(reportBrandingFromShareJson(payload.data));
@@ -83,7 +83,7 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
         : `${payload.data.accountName} performance report — ${payload.data.cover.dateRange}`;
 
   return {
-    title,
+    title: { absolute: title },
     description,
     openGraph: {
       title,

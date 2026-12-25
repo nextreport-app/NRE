@@ -9,6 +9,11 @@ import { ClientsGettingStarted } from "@/components/clients-getting-started";
 import { FirstReportGuide } from "@/components/first-report-guide";
 import { ClientsPageHeader, ClientsPageSupportLine } from "@/components/clients-page-chrome";
 
+export const metadata = {
+  title: "My Clients",
+  description: "Manage client workspaces, connect data sources and create reports.",
+};
+
 export default async function ClientsPage({ searchParams }: { searchParams: Promise<{ task?: string }> }) {
   const scheduling = (await searchParams).task === "schedule";
   if(scheduling) redirect("/reports?tab=automation");

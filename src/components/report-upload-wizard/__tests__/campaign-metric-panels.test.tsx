@@ -10,7 +10,7 @@ vi.mock("../wizard-context", () => ({ useWizardContext: () => {
     campaignAvailableMetrics:()=>[], addCampaignMetric:vi.fn(),removeCampaignMetric:vi.fn(),handleMetricsContinue:vi.fn(),setStep:vi.fn(),
   };
 } }));
-vi.mock("@/hooks/use-wizard-copy",()=>({useWizardCopy:()=>({back:"Back",continueToGenerate:"Continue to generate",stepOf:()=>"Metrics"})}));
+vi.mock("@/hooks/use-wizard-copy",()=>({useWizardCopy:()=>({back:"Back",continueToGenerate:"Continue to review",stepOf:()=>"Metrics"})}));
 vi.mock("@/components/site-theme-provider",()=>({useSiteTheme:()=>({locale:"en"})}));
 vi.mock("../ui/wizard-step-help",()=>({WizardStepHelp:()=>null}));
 vi.mock("../ui/wizard-sticky-footer",()=>({WizardStickyFooter:()=>null}));
@@ -37,6 +37,6 @@ describe("per-campaign metric overview",()=>{
     expect(expansion(html)).toEqual([]);
     expect(html).not.toContain('hidden=""');
     expect(html).toContain("Review metrics"); expect(html).toContain('role="alert"');
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Continue to generate<\/button>/);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Continue to review<\/button>/);
   });
 });

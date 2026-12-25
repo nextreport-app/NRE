@@ -80,20 +80,20 @@ it("places the copy control inside the URL field and gives View its own rounded 
 });
 
 
-it("shows the connected shared Drive without asking to reconnect", () => {
+it("shows the connected default Drive account without asking to reconnect", () => {
  const html=renderToStaticMarkup(<WizardGenerateSuccessPanel {...props} hasGoogleDriveConnected driveConnection={{connected:true,source:"shared",email:"shared@example.test",sharedAvailable:true,sharedEmail:"shared@example.test"}}/>);
- expect(html).toContain("Shared Google Drive");
+ expect(html).toContain("Default Google Drive account");
  expect(html).toContain("shared@example.test");
  expect(html).toContain("Save to Drive");
  expect(html).not.toContain("Connect Google Drive");
 });
 it("offers an explicit shared-Drive switch for a disconnected client override", () => {
  const html=renderToStaticMarkup(<WizardGenerateSuccessPanel {...props} driveConnection={{connected:false,source:"client",email:null,sharedAvailable:true,sharedEmail:"shared@example.test"}} onUseSharedDrive={()=>{}}/>);
- expect(html).toContain("Use shared Google Drive");
+ expect(html).toContain("Use default Google Drive account");
  expect(html).toContain("Reconnect client Drive");
- expect(html).toContain("your shared Drive is unchanged");
+ expect(html).toContain("Your default Drive account is unchanged");
 });
-it("connects an absent shared Drive without creating a client override", () => {
+it("connects an absent default Drive account without creating a client override", () => {
  const html=renderToStaticMarkup(<WizardGenerateSuccessPanel {...props} driveConnection={{connected:false,source:"shared",email:null,sharedAvailable:false,sharedEmail:null}}/>);
  expect(html).toContain('href="/api/google-drive/connect"');
  expect(html).not.toContain('/api/google-drive/connect?clientId=');

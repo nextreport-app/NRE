@@ -31,6 +31,11 @@ function StatusBadge({ label, tone }: { label: string; tone: "success" | "accent
   return <span className={`${tone === "success" ? "nre-billing-active" : ""} rounded-full px-3 py-1 text-[13px] font-semibold ${toneClasses}`}>{label}</span>;
 }
 
+export const metadata = {
+  title: "Billing",
+  description: "Check your plan, access dates and renewal options.",
+};
+
 export default async function BillingPage() {
   const session = await auth();
   if (!session?.user) notFound();
@@ -61,7 +66,7 @@ export default async function BillingPage() {
   return (
     <div className="nre-billing-page mx-auto max-w-2xl">
       <h1 className="text-[24px] font-bold text-dash-ink">Billing</h1>
-      <p className="mt-2 mb-6 text-sm text-dash-ink-secondary">Manage your plan and account access.</p>
+      <p className="mt-2 mb-6 text-sm text-dash-ink-secondary">Check your current plan, access dates and renewal options.</p>
 
       <div className="nre-page-card rounded-lg border border-dash-border bg-dash-card p-6">
         <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-dash-ink-secondary">Current plan</p>

@@ -50,7 +50,7 @@ Planning estimates are reviewable batches, not a weekly usage or time guarantee.
 - [x] Build and test baseline, collect synthetic screenshots, map remaining states.
 - [x] 1. Report Desk dark panel and open-state regression. About 2–4 files. Check both themes, 320, 390 and 1440px.
 - [x] 2. Shared mobile form sizing, header layout and headings. About 6–10 files. Check menus, keyboard, zoom and tablet breakpoints.
-- [ ] 3. Destination titles, Drive terminology, fallback messages and theme guide. Group related metadata changes and keep product behavior fixed.
+- [x] 3. Destination titles, Drive terminology, fallback messages and theme guide. See [Batch 3 evidence](BATCH-3.md).
 - [ ] 4. Add isolated admin, archived, copy, saved and shared report fixtures for the ten missing routes. Exercise wizard branches, exports, approval and email previews locally.
 - [ ] 5. Add connected dashboard fixtures for Compass, Content Coach, performance, dates, tables, charts, comparisons and partial/error states. Validate all deep links with prerequisites.
 - [ ] 6. Finish public SEO and navigation, account tiers, keyboard and contrast checks, remaining responsive widths, Firefox/WebKit, physical devices where available and performance. Run complete regression checks, compare screenshots, prepare release and rollback notes. No deployment without approval.

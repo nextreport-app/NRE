@@ -8,6 +8,7 @@ import { adminAccess } from "@/lib/admin-access";
 
 export const metadata = {
   title: "Product metrics (admin)",
+  description: "Review account activity, report usage and product adoption.",
   robots: { index: false, follow: false },
 };
 
