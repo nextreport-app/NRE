@@ -45,12 +45,9 @@ export type HomeCopy = {
   testimonialsEyebrow: string;
   testimonialsTitle: string;
   testimonials: HomeTestimonial[];
-  referTitle: string;
-  referLink: string;
   whatsappTitle: string;
   whatsappLink: string;
   whatsappPrefill: string;
-  referralLine: string;
   whatsappLine: string;
   leadTitle: string;
   leadBody: string;

@@ -33,7 +33,6 @@ export const PUBLIC_SITEMAP_ROUTES: SitemapEntry[] = [
   { path: "/contact", changeFrequency: "monthly", priority: 0.6 },
   { path: "/feedback", changeFrequency: "monthly", priority: 0.55 },
   { path: "/book-demo", changeFrequency: "monthly", priority: 0.75 },
-  { path: "/refer", changeFrequency: "monthly", priority: 0.5 },
   { path: "/privacy", changeFrequency: "yearly", priority: 0.3 },
   { path: "/terms", changeFrequency: "yearly", priority: 0.3 },
   { path: "/data-deletion", changeFrequency: "yearly", priority: 0.3 },

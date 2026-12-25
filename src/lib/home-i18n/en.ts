@@ -106,12 +106,9 @@ export const HOME_EN: HomeCopy = {
     emailSupport: "Email support",
     prioritySupport: "Priority email",
   },
-  referTitle: "Refer an agency",
-  referLink: "How referrals work →",
   whatsappTitle: "WhatsApp for agencies",
   whatsappLink: "Open WhatsApp →",
   whatsappPrefill: "Hi — I'm an agency using (or trying) NextReport for client reporting.",
-  referralLine: "Refer another agency: when they subscribe, you both get one free month on your next renewal.",
   whatsappLine:
     "Indian agencies: chat with us on WhatsApp for setup help, reporting tips, and early feature news.",
   leadTitle: "Ask us anything",

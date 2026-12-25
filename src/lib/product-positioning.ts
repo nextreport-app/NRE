@@ -29,9 +29,6 @@ export const META_V1_PROMISE_BULLETS = [
   "Both import methods use the same calculation engine; totals should match Ads Manager for the same dates and export level.",
 ] as const;
 
-export const REFERRAL_PROGRAM_LINE =
-  "Refer another agency: when they subscribe, you both get one free month on your next renewal.";
-
 export const WHATSAPP_COMMUNITY_LINE =
   "Indian agencies: chat with us on WhatsApp for setup help, reporting tips, and early feature news.";
 

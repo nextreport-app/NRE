@@ -112,7 +112,7 @@ fs.mkdirSync(outputDir, { recursive: true });
       }
     }
     await page.setViewportSize({ width: 1440, height: 1000 });
-    const routes = ["/", "/pricing", "/help/download", "/about", "/how-it-works", "/contact", "/book-demo", "/case-studies", "/login", "/signup", "/forgot-password", "/privacy", "/terms", "/data-deletion", "/feedback", "/refer", "/help/objectives", "/help/metrics", "/admin/login", "/no-such-page"];
+    const routes = ["/", "/pricing", "/help/download", "/about", "/how-it-works", "/contact", "/book-demo", "/case-studies", "/login", "/signup", "/forgot-password", "/privacy", "/terms", "/data-deletion", "/feedback", "/help/objectives", "/help/metrics", "/admin/login", "/no-such-page"];
     let checks = 0;
     for (const mode of ["light", "dark"]) {
       await page.evaluate(value => localStorage.setItem("nre.theme.v3", value), mode);

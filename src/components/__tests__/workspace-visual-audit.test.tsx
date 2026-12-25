@@ -182,7 +182,6 @@ import Public12 from "@/app/privacy/page";
 import Public13 from "@/app/terms/page";
 import Public14 from "@/app/data-deletion/page";
 import Public15 from "@/app/feedback/page";
-import Public16 from "@/app/refer/page";
 import Public17 from "@/app/download/page";
 import Public18 from "@/app/help/objectives/page";
 import Public19 from "@/app/help/metrics/page";
@@ -362,7 +361,6 @@ it("renders workspace and public routes with safe fixtures for palette review", 
     { name: "public-terms", path: "/terms", page: Public13 },
     { name: "public-data-deletion", path: "/data-deletion", page: Public14 },
     { name: "public-feedback", path: "/feedback", page: Public15 },
-    { name: "public-refer", path: "/refer", page: Public16 },
     { name: "public-download", path: "/download", page: Public17 },
     {
       name: "public-help-objectives",

@@ -108,13 +108,9 @@ export const FR_HOME_PATCH: HomeCopyPatch = {
       location: "États-Unis",
     },
   ],
-  referTitle: "Parrainer une agence",
-  referLink: "Comment fonctionnent les parrainages →",
   whatsappTitle: "WhatsApp pour agences",
   whatsappLink: "Ouvrir WhatsApp →",
   whatsappPrefill: "Bonjour — je suis une agence qui utilise (ou teste) NextReport pour Meta.",
-  referralLine:
-    "Parrainez une autre agence : à leur abonnement, un mois gratuit chacun au prochain renouvellement.",
   whatsappLine:
     "Agences en Inde : contactez-nous sur WhatsApp pour l’installation, le reporting et les nouveautés.",
   leadTitle: "Posez-nous vos questions",

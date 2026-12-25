@@ -11,7 +11,6 @@ export const ANALYTICS_PUBLIC_PATHS = new Set([
   "/about",
   "/contact",
   "/book-demo",
-  "/refer",
   "/feedback",
   "/privacy",
   "/terms",

@@ -103,13 +103,9 @@ export const DE_HOME_PATCH: HomeCopyPatch = {
       location: "USA",
     },
   ],
-  referTitle: "Agentur empfehlen",
-  referLink: "So funktionieren Empfehlungen →",
   whatsappTitle: "WhatsApp für Agenturen",
   whatsappLink: "WhatsApp öffnen →",
   whatsappPrefill: "Hallo — ich bin eine Agentur und nutze (oder teste) NextReport für Meta-Reporting.",
-  referralLine:
-    "Empfehlen Sie eine Agentur: bei Abo erhalten beide einen Gratis-Monat bei der nächsten Verlängerung.",
   whatsappLine:
     "Agenturen in Indien: WhatsApp für Setup-Hilfe, Reporting-Tipps und Neuigkeiten.",
   leadTitle: "Fragen? Schreiben Sie uns",

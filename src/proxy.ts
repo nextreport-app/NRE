@@ -28,7 +28,6 @@ const PUBLIC_PATHS = [
   "/opengraph-image",
   "/how-it-works",
   "/case-studies",
-  "/refer",
   "/sitemap.xml",
   "/robots.txt",
   // Internal design preview, not linked from anywhere — accessible directly

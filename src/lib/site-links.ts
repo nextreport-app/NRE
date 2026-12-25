@@ -27,7 +27,6 @@ export const FOOTER_COMPANY_LINKS: SiteLink[] = [
   { href: "/book-demo", label: "Book a Demo" },
   { href: "/contact", label: "Contact" },
   { href: "/feedback", label: "Feedback" },
-  { href: "/refer", label: "Refer an Agency" },
 ];
 
 export const FOOTER_LEGAL_LINKS: SiteLink[] = [

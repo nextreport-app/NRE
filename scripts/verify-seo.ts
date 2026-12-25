@@ -131,6 +131,7 @@ async function main() {
     const reachable = new Set(["/"]);
     for (const path of reachable) {
       for (const target of links.get(path) ?? []) {
+        assert(!/^\/refer\/?$/.test(target.pathname), `Retired referral link on ${path}`);
         if (!links.has(target.pathname)) continue;
         reachable.add(target.pathname);
         if (target.hash)
@@ -180,14 +181,16 @@ async function main() {
     assert.equal(response.status, 308);
     assert.match(response.headers.get("location") ?? "", /\/help\/download$/);
   });
-  await check("/not-a-real-page-seo-check", async () => {
-    const response = await fetch(origin + "/not-a-real-page-seo-check", { redirect: "manual" });
-    assert.equal(response.status, 404);
-    const html = await response.text();
-    assert.match(html, /<meta name="robots" content="noindex/);
-    assert(!html.includes('rel="canonical"'));
-    assert(!/<meta name="(robots|googlebot)" content="index/.test(html));
-  });
+  for (const path of ["/not-a-real-page-seo-check", "/refer"]) {
+    await check(path, async () => {
+      const response = await fetch(origin + path, { redirect: "manual" });
+      assert.equal(response.status, 404);
+      const html = await response.text();
+      assert.match(html, /<meta name="robots" content="noindex/);
+      assert(!html.includes('rel="canonical"'));
+      assert(!/<meta name="(robots|googlebot)" content="index/.test(html));
+    });
+  }
   for (const path of ["/login", "/signup", "/forgot-password", "/reset-password", "/verify-email"])
     await check(path, async () => {
       const response = await fetch(origin + path, { redirect: "manual" });
