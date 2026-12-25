@@ -3,6 +3,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/payments/webhook/route";
 import { applyCapturedPayment } from "../billing-entitlements";
+import { getSubscriptionStatus } from "../subscription";
 import { prisma } from "../prisma";
 
 vi.mock("server-only", () => ({}));
@@ -58,6 +59,59 @@ describe.skipIf(!url)("processed refund ledger", () => {
     await prisma.billingPayment.deleteMany({ where: { userId: owner } });
     await prisma.billingCheckout.deleteMany({ where: { userId: owner } });
     await prisma.user.delete({ where: { id: owner } });
+  });
+
+  const account = () => prisma.user.findUniqueOrThrow({ where: { id: owner } });
+
+  it("removes access exactly at the cumulative full amount and keeps history and renewal intact", async () => {
+    const { paidThrough } = await applyCapturedPayment(payment, order, owner);
+    const renewal = "sub_" + owner;
+    await prisma.user.update({ where: { id: owner }, data: { razorpaySubscriptionId: renewal } });
+    expect((await post(randomUUID())).status).toBe(200);
+    expect((await account()).paidThrough).toEqual(paidThrough);
+    expect(getSubscriptionStatus(await account()).isSubscribed).toBe(true);
+    const last = randomUUID();
+    provider.refunds.fetch.mockImplementation(async ref => refund(ref, 400));
+    const replies = await Promise.all([post(last), post(last)]);
+    expect(replies.map(r => r.status)).toEqual([200, 200]);
+    expect(await account()).toMatchObject({ paidThrough: null, razorpaySubscriptionId: renewal });
+    expect(getSubscriptionStatus(await account()).isBlocked).toBe(true);
+    expect((await applyCapturedPayment(payment, order, owner)).newlyApplied).toBe(false);
+    expect((await account()).paidThrough).toBeNull();
+    expect((await prisma.billingPayment.findUniqueOrThrow({ where: { id: payment } })).paidThrough).toEqual(paidThrough);
+  });
+
+  it.each(["valid", "partial", "full", "same expiry"])("restores only funded periods with a %s prior payment", async kind => {
+    await applyCapturedPayment(payment, order, owner);
+    const expiry = (await account()).paidThrough!;
+    const priorEnd = kind === "same expiry" ? expiry : new Date(expiry.getTime() - 86400000);
+    const prior = "previous_" + owner;
+    await prisma.billingPayment.create({ data: { id: prior, checkoutId: order, userId: owner, paidThrough: priorEnd } });
+    if (kind === "partial" || kind === "full") {
+      await prisma.billingRefund.create({ data: {
+        id: randomUUID(), checkoutId: order, paymentId: prior, amount: kind === "full" ? 500 : 499, currency: "USD",
+      } });
+    }
+    provider.refunds.fetch.mockImplementation(async id => refund(id, 500));
+    expect((await post(randomUUID())).status).toBe(200);
+    expect((await account()).paidThrough).toEqual(kind === "full" ? null : priorEnd);
+  });
+
+  it("preserves a replacement plan with the same expiry", async () => {
+    await applyCapturedPayment(payment, order, owner);
+    const replacement = await prisma.user.update({ where: { id: owner }, data: { planId: "professional" } });
+    provider.refunds.fetch.mockImplementation(async id => refund(id, 500));
+    expect((await post(randomUUID())).status).toBe(200);
+    expect(await account()).toMatchObject({ planId: "professional", paidThrough: replacement.paidThrough });
+  });
+
+  it("blocks access regardless of whether a full refund or capture wins the lock", async () => {
+    provider.refunds.fetch.mockImplementation(async id => refund(id, 500));
+    const [response, capture] = await Promise.all([post(randomUUID()),
+      applyCapturedPayment(payment, order, owner).catch((err: Error) => err.message)]);
+    expect(response.status).toBe(200);
+    if (typeof capture === "string") expect(capture).toContain("refunded");
+    expect((await account()).paidThrough).toBeNull();
   });
 
   it("deduplicates concurrent refunds, bounds partial totals and preserves later access", async () => {

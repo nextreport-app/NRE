@@ -107,7 +107,13 @@ export default async function BillingPage() {
           </p>
         )}
 
-        {(status.isTrialing || status.isBlocked) && (
+        {status.isBlocked && user.razorpaySubscriptionId && (
+          <p className="mt-3 text-sm text-dash-ink">
+            Your paid access has ended. Automatic billing may still resume. Stop auto-renewal below to prevent future charges.
+          </p>
+        )}
+
+        {(status.isTrialing || status.isBlocked) && !user.razorpaySubscriptionId && (
           <div className="mt-6">
             <SubscribePlanCards userEmail={user.email} userName={user.name} />
           </div>

@@ -172,7 +172,7 @@ export default async function AdminSubscriptionsPage({
           <summary className="cursor-pointer font-semibold">Recent processed refunds</summary>
           <p className="my-2 text-sm text-dash-ink-secondary">
             Latest 25 recorded refunds, including those received before payment confirmation.
-            Review access and renewal separately. Recording a refund does not cancel a subscription.
+            A full refund removes the time covered by that payment. Partial refunds leave access unchanged. Stop automatic renewal separately.
           </p>
           <ul className="divide-y divide-dash-border text-sm">
             {recentRefunds.map(refund => (

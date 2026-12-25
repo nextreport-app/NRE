@@ -51,7 +51,9 @@ export async function reconcileProcessedRefund(id: unknown, eventPaymentId: unkn
   }
 
   return prisma.$transaction(async tx => {
-    // Serialize with capture/renewal and concurrent partial refunds on this checkout.
+    // Match capture's lock order. Two refunds on different checkouts for the
+    // same account must see one another before choosing the remaining expiry.
+    await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${checkout.userId} FOR UPDATE`;
     await tx.$queryRaw`SELECT "id" FROM "BillingCheckout" WHERE "id" = ${checkout.id} FOR UPDATE`;
     const applied = await tx.billingPayment.findUnique({ where: { id: eventPaymentId } });
     if (applied && (applied.checkoutId !== checkout.id || applied.userId !== checkout.userId))
@@ -67,11 +69,37 @@ export async function reconcileProcessedRefund(id: unknown, eventPaymentId: unkn
     const total = await tx.billingRefund.aggregate({
       where: { paymentId: eventPaymentId }, _sum: { amount: true },
     });
-    if ((total._sum.amount ?? 0) + amount > checkout.amount)
+    const processed = (total._sum.amount ?? 0) + amount;
+    if (processed > checkout.amount)
       throw new ServiceError("Processed refunds would exceed the payment.", 409);
-    // A refund is not a cancellation. Never shorten access or unlink a later renewal.
     await tx.billingRefund.create({
       data: { id, checkoutId: checkout.id, paymentId: eventPaymentId, amount, currency: checkout.currency },
+    });
+    if (!applied || processed !== checkout.amount) return;
+
+    // Only the payment backing the current expiry can shorten it. Never
+    // extend access, change a replacement plan or cancel a provider mandate.
+    const now = new Date();
+    if (applied.paidThrough <= now) return;
+    const owner = await tx.user.findUnique({
+      where: { id: checkout.userId }, select: { planId: true, paidThrough: true },
+    });
+    if (owner?.planId !== checkout.planId || owner.paidThrough?.getTime() !== applied.paidThrough.getTime()) return;
+
+    // Invoice periods can overlap. Subtracting one month would erase valid
+    // time for a different payment or restore a previously refunded period.
+    const [remaining] = await tx.$queryRaw<Array<{ paidThrough: Date | null }>>`
+      SELECT MAX(p."paidThrough") AS "paidThrough"
+      FROM "BillingPayment" p
+      JOIN "BillingCheckout" c ON c.id = p."checkoutId" AND c."userId" = p."userId"
+      WHERE p."userId" = ${checkout.userId} AND c."planId" = ${checkout.planId}
+        AND p."paidThrough" > ${now} AND p."paidThrough" <= ${applied.paidThrough}
+        AND p.id <> ${eventPaymentId}
+        AND COALESCE((SELECT SUM(r.amount) FROM "BillingRefund" r
+                      WHERE r."paymentId" = p.id AND r."checkoutId" = c.id), 0) < c.amount
+    `;
+    await tx.user.update({
+      where: { id: checkout.userId }, data: { paidThrough: remaining.paidThrough },
     });
   });
 }
