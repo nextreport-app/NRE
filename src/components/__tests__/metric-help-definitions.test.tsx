@@ -17,6 +17,9 @@ describe("metric guide destination", () => {
     expect(html).toContain("Spend divided by all ad clicks");
     expect(html).toContain("CPLC");
     expect(html).toContain("Spend divided by link clicks");
-    expect(html).toContain("Choosing metric chips");
+    expect(html).toContain("Choosing metrics for a campaign");
+    expect(html).toContain('id="example"');
+    expect(html).toContain("Cost per lead = ₹1,000 ÷ 10 leads = ₹100");
+    expect(html).toContain("Link click-through rate = 200 ÷ 10,000 × 100 = 2%");
   });
 });

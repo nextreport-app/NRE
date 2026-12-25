@@ -7,7 +7,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
   title: "Refer an agency",
-  description: "Refer another agency to NextReport and both of you get a discount.",
+  description: "See how the NextReport referral programme works and when both agencies earn a free month after the referred agency completes its first paid month.",
   path: "/refer",
 });
 

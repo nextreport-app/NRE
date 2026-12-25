@@ -10,7 +10,7 @@ import { MetaWalkthroughPromoSection } from "@/components/home/meta-walkthrough-
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Book a demo",
+  title: "Book a Meta Ads reporting demo",
   description:
     "See NextReport reporting, recurring client routines, dashboards and Content Coach in a live walkthrough tailored to your agency or freelance workflow.",
   path: "/book-demo",

@@ -263,7 +263,6 @@ export function howToJsonLd(name: string, description: string, steps: HowToStepS
     "@type": "HowTo",
     name,
     description,
-    totalTime: "PT2M",
     step: steps.map((step) => ({
       "@type": "HowToStep",
       name: step.name,
@@ -316,24 +315,5 @@ export const PRODUCT_FAQ_SCHEMA: FaqSchemaItem[] = [
     question: "Can I white-label reports for my clients?",
     answer:
       "Yes — included on the free trial and all three paid plans. In Account settings, show NextReport (default), replace it with your agency name on shared links and client emails, or hide third-party branding entirely.",
-  },
-];
-
-export const HOW_IT_WORKS_STEPS_SCHEMA: HowToStepSchema[] = [
-  {
-    name: "Import",
-    text: "Choose report type, export the matching day-wise Meta Ads Reporting CSV, and upload (optional Previous Month CSV for weekly decks).",
-  },
-  {
-    name: "Campaigns & objectives",
-    text: "Select campaigns and confirm each campaign’s primary result objective.",
-  },
-  {
-    name: "Review metrics",
-    text: "Preview KPI chips on each slide and add or remove metrics as needed.",
-  },
-  {
-    name: "Generate report",
-    text: "Confirm dates, generate, then download .pptx, share a live link, save to Google Drive, or send via WhatsApp or email.",
   },
 ];

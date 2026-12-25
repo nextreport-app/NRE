@@ -11,16 +11,15 @@ import { MetaWalkthroughVideo } from "@/components/meta-walkthrough-video";
 import {
   breadcrumbJsonLd,
   howToJsonLd,
-  HOW_IT_WORKS_STEPS_SCHEMA,
   pageMetadata,
 } from "@/lib/seo";
 import { MARKETING_TRY_CTA_HEADLINE } from "@/lib/product-positioning";
 import { META_LAUNCH_HERO_BADGE } from "@/lib/meta-launch-scope";
 
 export const metadata: Metadata = pageMetadata({
-  title: "How agency reporting works",
+  title: "How to create a Meta Ads report for a client",
   description:
-    "Create branded Meta reports, organise recurring reporting, ask Compass, receive optional daily briefings and try Content Coach for Facebook and Instagram content.",
+    "Connect Meta Ads or upload a CSV, choose campaigns and metrics, then review your branded report. See how to schedule the next draft and approve delivery.",
   path: "/how-it-works",
 });
 
@@ -173,7 +172,7 @@ export default async function HowItWorksPage() {
             howToJsonLd(
               "How to generate a Meta Ads client report with NextReport",
               "Generate a branded Meta Ads client report through read-only API sync or a day-wise CSV from Meta Ads Reporting.",
-              HOW_IT_WORKS_STEPS_SCHEMA,
+              WIZARD_STEPS.map(({ title, body }) => ({ name: title, text: body })),
             ),
           ],
         }}
@@ -189,7 +188,7 @@ export default async function HowItWorksPage() {
               {META_LAUNCH_HERO_BADGE}
             </p>
             <h1 className="mt-5 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              How NextReport works
+              How to create a Meta Ads report for a client
             </h1>
             <p className="mt-4 text-lg leading-relaxed text-ink-secondary">
               Set up a client, connect Meta or upload a CSV, then review and
@@ -297,8 +296,9 @@ export default async function HowItWorksPage() {
               The reporting workflow
             </h2>
             <p className="mt-3 max-w-3xl text-sm text-ink-secondary">
-              Select campaigns, check the relevant metrics and review before
-              generating. Breakdown and creative flows use fewer steps.
+              Check each <Link href="/help/objectives" className="text-accent">campaign objective</Link>{" "}
+              and <Link href="/help/metrics" className="text-accent">review the metrics</Link>{" "}
+              before generating the report. Breakdown and creative reports use fewer steps.
             </p>
             <div className="nre-guide-grid mt-6">
               {WIZARD_STEPS.map((step, i) => (

@@ -50,5 +50,6 @@ describe("seo", () => {
     expect(faq.mainEntity).toHaveLength(1);
     const howTo = howToJsonLd("Test", "Desc", [{ name: "Step 1", text: "Do thing" }]);
     expect(howTo.step).toHaveLength(1);
+    expect(howTo).not.toHaveProperty("totalTime");
   });
 });

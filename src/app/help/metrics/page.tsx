@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { META_METRIC_DICTIONARY } from "@/lib/nre/meta-dictionary";
 import { metricDefinition } from "@/lib/pptx/legend-slide";
 import {
@@ -55,7 +56,7 @@ for (const metric of META_METRIC_DICTIONARY) {
 export default function HelpMetricsPage() {
   return (
     <HelpDocShell
-      title="Metric guide"
+      title="Meta Ads metrics and formulas"
       subtitle="Definitions used in your Meta report"
       footer="none"
     >
@@ -92,7 +93,7 @@ export default function HelpMetricsPage() {
       </section>
       <section className="mt-8 space-y-4">
         <h2 className="text-lg font-semibold text-white">
-          Choosing metric chips
+          Choosing metrics for a campaign
         </h2>
         <p>
           After objectives are set, we pre-fill metric chips from columns in
@@ -119,6 +120,25 @@ export default function HelpMetricsPage() {
             them
           </li>
         </ul>
+        <h2 id="example" className="scroll-mt-24 text-lg font-semibold text-white">
+          Example with ₹1,000 in ad spend
+        </h2>
+        <p>
+          Suppose a campaign has 10,000 impressions, 200 link clicks and 10 form leads
+          over the same dates. Check the{" "}
+          <Link href="/help/objectives" className="text-accent">campaign objective</Link>{" "}
+          before choosing the primary result.
+        </p>
+        <ul className="list-inside list-disc space-y-2">
+          <li>Cost per lead = ₹1,000 ÷ 10 leads = ₹100</li>
+          <li>Cost per link click = ₹1,000 ÷ 200 link clicks = ₹5</li>
+          <li>Link click-through rate = 200 ÷ 10,000 × 100 = 2%</li>
+          <li>Cost per 1,000 impressions (CPM) = ₹1,000 ÷ 10,000 × 1,000 = ₹100</li>
+        </ul>
+        <p>
+          For a weekly figure, divide the totals for the week. Averaging daily rates gives
+          low-volume days the same weight as high-volume days.
+        </p>
         <h2 className="text-lg font-semibold text-white">Computed metrics</h2>
         <p>
           CPM and cost per 1K reach are calculated from spend, impressions, and

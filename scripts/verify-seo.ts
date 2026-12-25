@@ -106,13 +106,20 @@ async function main() {
           .replace(/&quot;/g, '"')
           .replace(/\s+/g, " ");
         const nodes = schema["@graph"] ?? [schema];
-        for (const node of nodes)
+        for (const node of nodes) {
+          if (node["@type"] === "HowTo") {
+            for (const step of node.step) {
+              assert(visibleText.includes(step.name) && visibleText.includes(step.text),
+                `HowTo step absent from visible HTML: ${step.name}`);
+            }
+          }
           if (node["@type"] === "FAQPage")
             for (const question of node.mainEntity)
               assert(
                 visibleText.includes(question.name),
                 `FAQ question absent from visible HTML: ${question.name}`,
               );
+        }
         assert(
           !JSON.stringify(schema).includes('"aggregateRating"'),
           "Unverified ratings",

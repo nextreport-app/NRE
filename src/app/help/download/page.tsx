@@ -1,5 +1,6 @@
 import "@/app/marketing-detail.css";
 import { MarketingPageIcon } from "@/components/marketing/page-icon";
+import Link from "next/link";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { auth } from "@/lib/auth";
@@ -16,9 +17,9 @@ import { TryNextReportCtaSection } from "@/components/home/try-next-report-cta-s
 import { MetaWalkthroughVideo } from "@/components/meta-walkthrough-video";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Meta Ads CSV export guide",
+  title: "How to export a Meta Ads report to CSV",
   description:
-    "Choose dates, add the recommended columns and export daily results from Meta Ads Reporting.",
+    "Export daily campaign data from Meta Ads Manager. Choose dates, include the right columns for each objective and check your CSV before importing it.",
   path: "/help/download",
 });
 
@@ -120,7 +121,18 @@ export default async function DownloadGuidePage() {
               <VerticalMetricList metrics={META_CSV_HELP_PREVIOUS_MONTH.bullets} className="nre-csv-history" />
             </HelpBlock>
           </section>
-
+          <section className="mt-8 space-y-3">
+            <h2 className="text-xl font-semibold text-ink">Check the file before importing</h2>
+            <p className="leading-relaxed text-ink-secondary">
+              Confirm the first and last dates in the CSV and check that its spend matches Ads Manager
+              for the same campaigns and dates. If a campaign shows the wrong result, check the{" "}
+              <Link href="/help/objectives" className="text-accent">campaign objective</Link>{" "}
+              and the <Link href="/help/metrics" className="text-accent">metric definitions</Link>.
+            </p>
+            <Link href="/how-it-works#report-workflow" className="nre-guide-text-link">
+              Turn your CSV into a client report →
+            </Link>
+          </section>
         </div>
 
         <TryNextReportCtaSection loggedIn={loggedIn} />
