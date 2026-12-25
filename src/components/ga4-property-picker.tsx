@@ -1,4 +1,5 @@
 "use client";
+import { fetchWithTimeout } from "@/lib/browser-request";
 import { announceConnectionChange } from "./connection-workflow";
 
 import { useCallback, useState } from "react";
@@ -37,20 +38,24 @@ function Ga4PropertyPickerContent({
   const [savedProperty, setSavedProperty] = useState({ id: initialPropertyId ?? "", name: initialPropertyName ?? "" });
   const [properties, setProperties] = useState<Ga4PropertyOption[]>([]);
   const [loading, setLoading] = useState(false);
-  const [attempted, setAttempted] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!ga4Connected) return;
     setLoading(true);
-    setAttempted(true);
+    setLoaded(false);
+    setProperties([]);
+    setPropertyId(savedProperty.id);
     setError(null);
     try {
-      const res = await fetch(`/api/clients/${clientId}/ga4-property`);
+      const res = await fetchWithTimeout(`/api/clients/${clientId}/ga4-property`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Could not load properties");
-      setProperties(data.properties ?? []);
+      if (!Array.isArray(data.properties)) throw new Error("Could not load properties. Please retry.");
+      setProperties(data.properties);
+      setLoaded(true);
       const saved = { id: data.linkedPropertyId ?? "", name: data.linkedPropertyName ?? "" };
       setSavedProperty(saved);
       setPropertyId(saved.id);
@@ -61,7 +66,7 @@ function Ga4PropertyPickerContent({
     } finally {
       setLoading(false);
     }
-  }, [clientId, ga4Connected]);
+  }, [clientId, ga4Connected, savedProperty.id]);
 
   async function handleSave() {
     if (propertyId === savedProperty.id || saving || loading) return;
@@ -149,7 +154,7 @@ function Ga4PropertyPickerContent({
         type="button"
         disabled={loading || saving}
         onClick={() => void load()}
-        className="rounded-md border border-dash-border px-3 py-2 text-sm disabled:opacity-50"
+        className="min-h-11 rounded-md border border-dash-border px-3 py-2 text-sm disabled:opacity-50"
       >
         {loading ? "Loading…" : "Load GA4 properties"}
       </button>
@@ -157,8 +162,8 @@ function Ga4PropertyPickerContent({
         <p className="text-[13px] text-dash-ink-secondary">
           Loading GA4 properties…
         </p>
-      ) : attempted && properties.length === 0 ? (
-        <p className="text-[13px] text-amber-200">
+      ) : loaded && properties.length === 0 ? (
+        <p className="text-[13px] text-dash-ink-secondary">
           No GA4 properties found under this login. Choose a different login to try another account.
         </p>
       ) : properties.length > 0 ? (
@@ -178,7 +183,7 @@ function Ga4PropertyPickerContent({
           ))}
         </select>
       ) : null}
-      {error ? <p className="text-[13px] text-red-300">{error}</p> : null}
+      {error ? <p role="alert" className="text-[13px] text-dash-error">{error}</p> : null}
       <div className="flex flex-wrap gap-2">
         {propertyId !== savedProperty.id && !!propertyId && <button
           type="button"
@@ -188,7 +193,7 @@ function Ga4PropertyPickerContent({
             !propertyId ||
             !properties.some((p) => p.propertyId === propertyId)
           }
-          className="rounded-md nre-account-primary bg-dash-accent px-4 py-2 text-[13px] font-semibold hover:bg-dash-accent-hover disabled:opacity-50"
+          className="min-h-11 rounded-md nre-account-primary bg-dash-accent px-4 py-2 text-[13px] font-semibold hover:bg-dash-accent-hover disabled:opacity-50"
         >
           {saving ? "Saving…" : "Save property"}
         </button>}
@@ -196,8 +201,8 @@ function Ga4PropertyPickerContent({
           <button
             type="button"
             onClick={() => void handleClear()}
-            disabled={saving}
-            className="rounded-md border border-dash-border px-4 py-2 text-[13px] text-dash-ink-secondary hover:bg-dash-card disabled:opacity-50"
+            disabled={saving || loading}
+            className="min-h-11 rounded-md border border-dash-border px-4 py-2 text-[13px] text-dash-ink-secondary hover:bg-dash-card disabled:opacity-50"
           >
             Unlink
           </button>

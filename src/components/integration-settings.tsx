@@ -78,7 +78,7 @@ export function IntegrationSettings({
       {clientId && <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={useCustom} onChange={event => setUseCustom(event.target.checked)}/>Use separate destinations for this client</label>}
       {clientId && !useCustom && <p className="text-sm text-dash-ink-secondary">Using Account defaults. Enable separate destinations to send elsewhere or turn notifications off for this client.</p>}
       <fieldset disabled={loading || (!!clientId && !useCustom)} hidden={!!clientId && !useCustom} className="min-w-0 space-y-5">
-      <button type="button" onClick={() => setShowUrls(value => !value)} aria-pressed={showUrls} className="text-sm font-semibold text-dash-accent underline">{showUrls ? "Hide webhook URLs" : "Show webhook URLs"}</button>
+      <button type="button" onClick={() => setShowUrls(value => !value)} aria-pressed={showUrls} className="min-h-11 text-sm font-semibold text-dash-accent underline">{showUrls ? "Hide webhook URLs" : "Show webhook URLs"}</button>
       <div className="nre-integration-channel rounded-xl border border-dash-border p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">Slack notifications</h3><span className={savedUrls.slack && savedUrls.slack === slackWebhookUrl.trim() ? "nre-account-connected" : "text-xs text-dash-ink-secondary"}>{savedUrls.slack !== slackWebhookUrl.trim() ? "Unsaved changes" : savedUrls.slack ? "Configured" : "Not configured"}</span></div>
         <label htmlFor="slack-webhook-url" className="mb-1 block text-sm text-dash-ink-secondary">Slack incoming webhook URL</label>
@@ -99,7 +99,7 @@ export function IntegrationSettings({
             <li>Open <strong>Incoming Webhooks</strong>, enable it, then select <strong>Add New Webhook to Workspace</strong>. Choose the channel and allow access.</li>
             <li>Copy the webhook URL, paste it above, and click <strong>Save integrations</strong>. Future report summaries will appear in that channel.</li>
           </ol>
-          <a href="https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/" target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-dash-accent hover:underline">Slack setup guide ↗</a>
+          <a href="https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/" target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center text-dash-accent hover:underline">Slack setup guide ↗</a>
         </details>
       </div>
 
@@ -131,8 +131,8 @@ export function IntegrationSettings({
             <li>Add the next action, save the scenario, and activate it.</li>
           </ol>
           <p className="mt-2">The event includes the client name and report link. Webhook availability may depend on your Zapier or Make plan.</p>
-          <a href="https://help.zapier.com/hc/en-us/articles/8496288690317-Trigger-Zaps-from-webhooks" target="_blank" rel="noopener noreferrer" className="mt-2 mr-4 inline-block text-dash-accent hover:underline">Zapier webhook guide ↗</a>
-          <a href="https://help.make.com/webhooks" target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-dash-accent hover:underline">Make webhook guide ↗</a>
+          <a href="https://help.zapier.com/hc/en-us/articles/8496288690317-Trigger-Zaps-from-webhooks" target="_blank" rel="noopener noreferrer" className="mt-2 mr-4 inline-flex min-h-11 items-center text-dash-accent hover:underline">Zapier webhook guide ↗</a>
+          <a href="https://help.make.com/webhooks" target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center text-dash-accent hover:underline">Make webhook guide ↗</a>
         </details>
       </div>
 

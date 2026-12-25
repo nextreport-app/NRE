@@ -139,7 +139,7 @@ export async function fetchMetaAdAccounts(accessToken: string): Promise<MetaAdAc
   url.searchParams.set("limit", "100");
   url.searchParams.set("access_token", accessToken);
 
-  const accounts: MetaAdAccount[] = [];
+  const accounts = new Map<string, MetaAdAccount>();
   const seen = new Set<string>();
   let next: string | null = url.toString();
   while (next) {
@@ -148,11 +148,18 @@ export async function fetchMetaAdAccounts(accessToken: string): Promise<MetaAdAc
     const res = await fetchMetaGraph(next, accessToken);
     const data = await res.json() as { data?: MetaAdAccount[]; paging?: { next?: string }; error?: { message: string } };
     if (!res.ok || data.error) throw new Error(data.error?.message ?? `Failed to fetch Meta ad accounts (${res.status})`);
-    accounts.push(...(data.data ?? []));
+    if (!Array.isArray(data.data)) {
+      throw new ServiceError("Meta returned an incomplete account list. Please retry.", 502);
+    }
+    for (const account of data.data) {
+      if (!account?.id || typeof account.id !== "string") {
+        throw new ServiceError("Meta returned an incomplete account list. Please retry.", 502);
+      }
+      if (!accounts.has(account.id)) accounts.set(account.id, account);
+    }
     next = data.paging?.next ?? null;
   }
-  return accounts;
-
+  return [...accounts.values()];
 }
 
 export interface MetaAdAccountMetadata { id: string; name?: string; currency: string; timezone_name: string; }

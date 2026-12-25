@@ -164,7 +164,7 @@ export default async function ClientDetailPage({
             <div id="website-analytics" className="mt-4 scroll-mt-6 border-t border-dash-border pt-4">
               <h4 className="mb-2 text-sm font-semibold">Website property</h4>
               <Ga4PropertyPicker clientId={client.id} initialPropertyId={client.ga4PropertyId} initialPropertyName={client.ga4PropertyName} ga4Connected={ga4Connected} connectedEmail={owner?.ga4ConnectedEmail} embedded />
-              {client.ga4PropertyId && ga4Connected ? <Link href={`/performance/google-analytics?client=${client.id}`} className="mt-3 inline-block text-xs font-medium text-dash-accent hover:underline">View website performance →</Link> : null}
+              {client.ga4PropertyId && ga4Connected ? <Link href={`/performance/google-analytics?client=${client.id}`} className="mt-3 inline-flex min-h-11 items-center text-xs font-medium text-dash-accent hover:underline">View website performance →</Link> : null}
             </div>
           ) : null}
 

@@ -214,7 +214,7 @@ export function LoginForm({
             action={
               <Link
                 href={forgotHref}
-                className="text-xs font-medium text-accent hover:underline"
+                className="max-md:inline-flex max-md:min-h-11 max-md:items-center text-xs font-medium text-accent hover:underline"
               >
                 Forgot password?
               </Link>

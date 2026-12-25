@@ -21,3 +21,12 @@ it("keeps section Update actionable for a changed campaign with unchanged dates"
  const html=renderToStaticMarkup(<MetaInsightDateRange timezone="UTC" value={{start:"2026-12-01",end:"2026-12-07"}} dirty checkedAt={checkedAt} onChange={()=>{}}/>);
  expect(html).toContain("Changes not applied");expect(html).not.toContain("Up to date ✓");
 });
+
+it("identifies the dates behind the displayed totals while incoming dates are staged", () => {
+  const displayedPeriod = { startIso: "2026-11-25", endIso: "2026-12-24" };
+  const render = (dirty: boolean) => renderToStaticMarkup(
+    <PerformanceUpdateControl valid dirty={dirty} checkedAt={checkedAt} displayedPeriod={displayedPeriod} />,
+  );
+  expect(render(true)).toContain("Changes not applied · Showing 2026-11-25 to 2026-12-24");
+  expect(render(false)).not.toContain("Showing");
+});

@@ -1,4 +1,5 @@
 "use client";
+import { fetchWithTimeout } from "@/lib/browser-request";
 import { announceConnectionChange } from "./connection-workflow";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -27,7 +28,11 @@ function GscSitePickerContent({
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(`/api/clients/${clientId}/gsc-site`, {
+      if (method === "GET") {
+        setSites(null);
+        setSelected(saved);
+      }
+      const response = await fetchWithTimeout(`/api/clients/${clientId}/gsc-site`, {
         method,
         ...(method === "PATCH"
           ? {
@@ -40,6 +45,7 @@ function GscSitePickerContent({
       if (!response.ok)
         throw Error(data.error ?? "Search Console sites could not be updated.");
       if (method === "GET") {
+        if (!Array.isArray(data.sites)) throw Error("Could not load Search Console sites. Please retry.");
         setSites(data.sites);
         setSaved(data.siteUrl ?? "");
         setSelected(data.siteUrl ?? "");

@@ -52,7 +52,7 @@ export function DuplicateClientButton({ clientId, clientName }: { clientId: stri
       <button
         type="button"
         onClick={openModal}
-        className="text-[13px] font-semibold text-dash-accent hover:underline"
+        className="max-md:inline-flex max-md:min-h-11 max-md:items-center text-[13px] font-semibold text-dash-accent hover:underline"
       >
         Duplicate Client
       </button>

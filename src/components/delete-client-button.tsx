@@ -22,7 +22,7 @@ export function DeleteClientButton({ clientId }: { clientId: string }) {
     <button
       onClick={handleDelete}
       disabled={loading}
-      className="text-[13px] font-semibold text-dash-error hover:underline disabled:opacity-60"
+      className="max-md:inline-flex max-md:min-h-11 max-md:items-center text-[13px] font-semibold text-dash-error hover:underline disabled:opacity-60"
     >
       {loading ? "Deleting…" : "Delete client"}
     </button>

@@ -227,7 +227,7 @@ export default async function AccountSettingsPage({
         {user.emailVerified && isAdminEmail(user.email) && (
           <Link
             href="/admin/templates"
-            className="mb-4 inline-flex text-sm font-semibold text-dash-accent"
+            className="max-md:inline-flex max-md:min-h-11 max-md:items-center mb-4 inline-flex text-sm font-semibold text-dash-accent"
           >
             Staff template review queue →
           </Link>

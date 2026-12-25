@@ -40,7 +40,7 @@ export function MetaProfileSelect({
   const previous = useRef<string | null>(null);
   const requestSequence = useRef(0);
   const changing = useRef(false);
-  const load = useCallback(async () => {
+  const load = useCallback(async (clearPreviousError = false) => {
     const sequence = ++requestSequence.current;
     const res = await fetchWithTimeout(
       `/api/meta/profiles?clientId=${encodeURIComponent(clientId)}`,
@@ -49,6 +49,7 @@ export function MetaProfileSelect({
     const data = await res.json();
     if(sequence !== requestSequence.current)return;
     if (!res.ok) throw Error(data.error ?? "Could not load Facebook profiles.");
+    if (clearPreviousError) setError("");
     setProfiles(data.profiles);
     setSelected(data.selectedId ?? "");
     const item = data.profiles.find((p: Profile) => p.id === data.selectedId);
@@ -67,7 +68,7 @@ export function MetaProfileSelect({
     let active = true;
     const refresh = () => {
       if(changing.current)return;
-      void load()
+      void load(true)
         .catch((e) => {
           if (active) setError(e.message);
         })
@@ -184,8 +185,7 @@ export function MetaProfileSelect({
             disabled={disabled || busy}
             onClick={() => {
               setBusy(true);
-              void load()
-                .then(() => setError(""))
+              void load(true)
                 .catch((e) => setError(e.message))
                 .finally(() => setBusy(false));
             }}

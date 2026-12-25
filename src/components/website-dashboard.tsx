@@ -296,7 +296,8 @@ function WebsiteDashboardView({
     }
     const sequence = ++refreshVersion.current,
       current = () => sequence === refreshVersion.current;
-    publishPerformancePeriod(requested);
+    // The background 30-day load must not overwrite dates carried from another dashboard.
+    if (force) publishPerformancePeriod(requested);
     setBusy(true);
     setError("");
     setNotice("");
@@ -343,17 +344,17 @@ function WebsiteDashboardView({
     window.addEventListener(PERFORMANCE_DATA_EVENT, update);
     return () => window.removeEventListener(PERFORMANCE_DATA_EVENT, update);
   }, [cache, load]);
+  const datesPending = JSON.stringify(
+    days === "custom"
+      ? { days: "custom", start: customStart, end: customEnd }
+      : { days },
+  ) !== JSON.stringify(applied);
   const refreshControl =
     connected && selected?.propertyId ? (
       <PerformanceUpdateControl
         busy={busy || !!entry?.refreshing}
-        dirty={
-          JSON.stringify(
-            days === "custom"
-              ? { days: "custom", start: customStart, end: customEnd }
-              : { days },
-          ) !== JSON.stringify(applied)
-        }
+        dirty={datesPending}
+        displayedPeriod={data?.currentPeriod}
         valid={!!data && !!entry?.fresh && !error && !entry?.error}
         checkedAt={data?.checkedAt}
         onClick={() => void refresh()}
@@ -548,7 +549,7 @@ function WebsiteDashboardView({
       {!view && !error && (
         <p className="mt-5 text-sm">Loading website dashboard…</p>
       )}
-      {selected && notice && (
+      {selected && notice && !datesPending && (
         <p role="status" className="mt-3 text-sm text-dash-ink-secondary">
           {notice}
         </p>

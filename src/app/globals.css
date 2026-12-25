@@ -2030,3 +2030,19 @@ html[data-site-theme="dark"] .nre-form-notice--error { color: #fecdd3; backgroun
 .nre-client-report[data-report-theme="light"] :is(.text-red-300,.text-red-400) {color:#9f1239;}
 .nre-client-report[data-report-theme="light"] :is([class~="bg-[#0f172a]"],[class~="bg-[#111f35]"],.bg-slate-800) {background-color:#fff;}
 .nre-client-report[data-report-theme="light"] :is(.border-slate-700,.border-slate-700\/60,.border-slate-800) {border-color:#cbd5e1;}
+
+/* Keep phone keyboards from zooming into compact form fields. */
+@media (max-width: 767px) {
+  body.nre-brand-theme :is(input, select, textarea):not(:where(
+    [type="checkbox"], [type="radio"], [type="range"], [type="color"],
+    [type="hidden"], [type="button"], [type="submit"], [type="reset"], .sr-only
+  )) {
+    font-size: max(16px, 1em);
+    min-height: 44px;
+  }
+  .nre-footer-grid nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

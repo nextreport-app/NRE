@@ -1,3 +1,4 @@
+import { ServiceError } from "./service-error";
 import { ga4RequestError } from "./ga4-request-error";
 
 /**
@@ -111,13 +112,20 @@ export async function fetchGa4AccountEmail(accessToken: string): Promise<string 
 
 /** Lists GA4 properties the connected user can access (Admin API accountSummaries). */
 export async function listGa4Properties(accessToken: string): Promise<Ga4PropertySummary[]> {
-  const properties: Ga4PropertySummary[] = [];
+  const properties = new Map<string, Ga4PropertySummary>();
+  const tokens = new Set<string>();
   let pageToken: string | undefined;
 
   do {
     const url = new URL(`${GA4_ADMIN_BASE}/accountSummaries`);
     url.searchParams.set("pageSize", "200");
-    if (pageToken) url.searchParams.set("pageToken", pageToken);
+    if (pageToken) {
+      if (tokens.has(pageToken) || tokens.size >= 1000) {
+        throw new ServiceError("Google Analytics property discovery did not finish. Please retry.", 502);
+      }
+      tokens.add(pageToken);
+      url.searchParams.set("pageToken", pageToken);
+    }
 
     const res = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` }, signal: AbortSignal.timeout(30_000) });
     if (!res.ok) {
@@ -135,9 +143,9 @@ export async function listGa4Properties(accessToken: string): Promise<Ga4Propert
     for (const account of data.accountSummaries ?? []) {
       for (const prop of account.propertySummaries ?? []) {
         const resource = prop.property ?? "";
-        const match = resource.match(/properties\/(\d+)/);
-        if (!match) continue;
-        properties.push({
+        const match = resource.match(/^properties\/(\d+)$/);
+        if (!match || properties.has(match[1])) continue;
+        properties.set(match[1], {
           propertyId: match[1],
           displayName: prop.displayName ?? `Property ${match[1]}`,
           accountName: account.displayName,
@@ -148,7 +156,7 @@ export async function listGa4Properties(accessToken: string): Promise<Ga4Propert
     pageToken = data.nextPageToken;
   } while (pageToken);
 
-  return properties.sort((a, b) => a.displayName.localeCompare(b.displayName));
+  return [...properties.values()].sort((a, b) => a.displayName.localeCompare(b.displayName));
 }
 
 export interface Ga4DateRange {

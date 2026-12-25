@@ -128,7 +128,7 @@ export default async function BillingPage() {
         )}
       </div>
 
-      <Link href="/pricing" className="mt-4 inline-block text-[14px] text-dash-accent hover:underline">
+      <Link href="/pricing" className="max-md:inline-flex max-md:min-h-11 max-md:items-center mt-4 inline-block text-[14px] text-dash-accent hover:underline">
         View plan details →
       </Link>
     </div>

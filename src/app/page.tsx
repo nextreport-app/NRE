@@ -57,7 +57,7 @@ export default async function Home() {
         <section aria-label="Platform connections" className="border-y border-navy-border bg-navy-panel/30 px-6 py-6">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
             <div><h2 className="text-base font-semibold text-ink">Built around Meta Ads, Facebook and Instagram</h2><p className="mt-1 text-sm text-ink-secondary">Connect Meta Ads or upload a CSV for reports. Connect managed Facebook Pages and linked Instagram professional accounts for Social Stats and Coach.</p></div>
-            <Link href="/how-it-works#data-sources" className="text-sm font-semibold text-accent hover:underline">See how connections work →</Link>
+            <Link href="/how-it-works#data-sources" className="max-md:inline-flex max-md:min-h-11 max-md:items-center text-sm font-semibold text-accent hover:underline">See how connections work →</Link>
           </div>
         </section>
         <FeaturesSection />

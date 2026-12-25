@@ -9,6 +9,7 @@ export function performanceIsRecent(
 export function PerformanceUpdateControl({
   busy = false,
   dirty = false,
+  displayedPeriod,
   valid = false,
   checkedAt,
   disabled = false,
@@ -17,6 +18,7 @@ export function PerformanceUpdateControl({
 }: {
   busy?: boolean;
   dirty?: boolean;
+  displayedPeriod?: { startIso: string; endIso: string };
   valid?: boolean;
   checkedAt?: string | null;
   disabled?: boolean;
@@ -28,8 +30,10 @@ export function PerformanceUpdateControl({
   return (
     <div className="nre-performance-update flex flex-wrap items-center gap-3">
       {dirty && !busy && (
-        <span className="text-xs text-dash-ink-secondary">
-          Changes not applied
+        <span role="status" className="text-xs text-dash-ink-secondary">
+          Changes not applied{displayedPeriod && (
+            <> · Showing {displayedPeriod.startIso} to {displayedPeriod.endIso}</>
+          )}
         </span>
       )}
       <button

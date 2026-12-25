@@ -643,7 +643,7 @@ export function WizardDataSourcePanel({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Manage Meta connection (opens in a new tab)"
-                className="inline-block text-[12px] text-dash-ink-secondary underline"
+                className="max-md:inline-flex max-md:min-h-11 max-md:items-center inline-block text-[12px] text-dash-ink-secondary underline"
               >
                 Manage Meta connection
               </Link>
@@ -733,7 +733,7 @@ export function WizardDataSourcePanel({
               )}
               <Link
                 href="/account#google-ads"
-                className="inline-block text-[12px] text-dash-ink-secondary underline"
+                className="max-md:inline-flex max-md:min-h-11 max-md:items-center inline-block text-[12px] text-dash-ink-secondary underline"
               >
                 Manage Google Ads connection
               </Link>
@@ -817,7 +817,7 @@ export function WizardDataSourcePanel({
               )}
               <Link
                 href="/account#tiktok-ads"
-                className="inline-block text-[12px] text-dash-ink-secondary underline"
+                className="max-md:inline-flex max-md:min-h-11 max-md:items-center inline-block text-[12px] text-dash-ink-secondary underline"
               >
                 Manage TikTok connection
               </Link>
