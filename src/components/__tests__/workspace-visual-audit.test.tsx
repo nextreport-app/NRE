@@ -342,6 +342,7 @@ it("renders workspace and public routes with safe fixtures for palette review", 
     { name: "client-settings", path: "/clients/client", page: Page2 },
     { name: "client-history", path: "/clients/client/reports", page: Page3 },
     { name: "reports", path: "/reports", page: Page4 },
+    { name: "reports-expanded", path: "/reports", page: Page4 },
     { name: "account", path: "/account", page: Page5 },
     { name: "billing", path: "/billing", page: Page6 },
     { name: "support", path: "/support", page: Page7 },
@@ -366,7 +367,9 @@ it("renders workspace and public routes with safe fixtures for palette review", 
     try {
       const props = {
         params: Promise.resolve({ id: item.name === "wizard" ? "example-client" : "client", reportId: "report" }),
-        searchParams: Promise.resolve({}),
+        searchParams: Promise.resolve(
+          item.name === "reports-expanded" ? { tab: "todo", client: "client", setup: "1" } : {},
+        ),
       };
       const raw = await (
         item.page as unknown as (pageProps: typeof props) => Promise<React.ReactNode>
@@ -415,6 +418,11 @@ it("renders workspace and public routes with safe fixtures for palette review", 
       expect(html.includes("whatsapp-float")).toBe(
         item.name.startsWith("public-"),
       );
+      if (item.name === "reports-expanded") expect(html).toContain('id="maintenance-create"');
+      if (item.name === "public-pricing") expect(html).toMatch(/<h2[^>]*>Freelancer<\/h2>/);
+      if (item.name === "reports" || item.name === "public-login") {
+        expect(html).toMatch(/<footer[^>]*>[\s\S]*?<h2[^>]*>(Reports|Product)<\/h2>/);
+      }
       if (dir)
         writeFileSync(
           `${dir}/${item.name}.html`,

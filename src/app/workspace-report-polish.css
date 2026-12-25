@@ -475,7 +475,6 @@ html[data-site-theme="light"] .nre-workspace-header .nre-performance-menu:has(>a
 .nre-performance-menu .nre-header-menu-trigger {width:auto;gap:8px;padding:8px 11px;font-size:14px;font-weight:500;white-space:nowrap;}
 .nre-workspace-header .nre-performance-menu.nre-header-current {background:var(--header-active);color:var(--nre-dash-accent);}
 html[data-site-theme="light"] .nre-workspace-header .nre-performance-menu.nre-header-current:hover {background:#dfeaff;}
-.nre-header-panel {font-family:Arial,Helvetica,sans-serif;}
 .nre-header-menu-item {font-size:15px;font-weight:400;line-height:1.4;}
 .nre-performance-menu .nre-header-panel {width:248px;}
 .nre-header-notifications .nre-header-panel {width:360px;max-height:min(70vh,560px);overflow-y:auto;}
@@ -489,7 +488,7 @@ html[data-site-theme="light"] .nre-workspace-header .nre-performance-menu.nre-he
 .nre-alert-critical {background:#dc2626;}.nre-alert-warning {background:#d97706;}
 @media(max-width:639px){.nre-performance-menu .nre-header-menu-trigger {font-size:12px;padding:7px 8px;gap:6px;}}
 html[data-site-area="workspace"][data-site-theme] .nre-app-shell .nre-workspace-header .nre-header-panel .nre-header-menu-item {
-  font-family:Arial,Helvetica,sans-serif;
+  font-family:inherit;
   font-size:15px;
   font-weight:400;
 }
@@ -921,10 +920,39 @@ html[data-site-theme="dark"] .nre-investigation-timing {background:#233b5c;borde
 html[data-site-theme="dark"] :is(.nre-automation-start,.nre-automation-offer,.nre-schedule-form){background:#1d3455;border-color:#6485b4;}
 html[data-site-area="workspace"] .nre-app-shell .nre-automation-hero :is(h1,p){color:#f8faff;}
 
+/* The wordmark already links home. Keep the four work areas in one row. */
+@media (max-width:439px) {
+  .nre-primary-nav > .nre-top-link[href="/"] { display:none; }
+  .nre-primary-nav > .nre-top-link {
+    /* Size the row from the longest word before distributing spare space. */
+    flex:1 1 min-content;
+    max-width:max-content;
+    justify-content:center;
+    text-align:center;
+    white-space:normal;
+    line-height:1.25;
+  }
+  .nre-workspace-header .nre-primary-nav { justify-content:space-between; }
+}
+
 /* Phone controls remain readable and tappable without changing desktop layouts. */
 @media (max-width:639px) {
-  .nre-workspace-header .nre-primary-nav { flex-wrap:wrap; column-gap:0; row-gap:2px; }
-  .nre-workspace-header .nre-primary-nav :is(.nre-top-link,.nre-header-menu-trigger) { padding-inline:4px; font-size:12px; }
+  .nre-workspace-header .nre-primary-nav {
+    flex-wrap:wrap;
+    gap:2px;
+    font-size:clamp(.75rem, 3.65vw, .875rem);
+  }
+  .nre-workspace-header .nre-primary-nav :is(.nre-top-link,.nre-header-menu-trigger) {
+    padding-inline:4px;
+    font-size:inherit;
+  }
+  .nre-workspace-header .nre-primary-nav .nre-header-menu-trigger { gap:4px; }
+  .nre-workspace-header .nre-header-menu-item { min-height:44px; }
+  .nre-workspace-header .nre-header-panel {
+    max-height:min(65dvh, 32rem);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
   .nre-workspace-header .nre-header-brand { display:flex; align-items:center; min-height:44px; }
   .nre-workspace-header :is(.nre-top-link,.nre-header-menu-trigger) { min-height:44px; }
   .nre-workspace-header .nre-header-account-area .nre-header-menu-trigger { min-width:44px; justify-content:center; }

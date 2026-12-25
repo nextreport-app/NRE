@@ -79,7 +79,7 @@ function PlanCard({
         </span>
       )}
 
-      <h3 className="text-lg font-semibold text-white">{name}</h3>
+      <h2 className="text-lg font-semibold text-white">{name}</h2>
       <p className="mt-1 text-sm text-ink-muted lg:min-h-10">
         {planCopy.bestFor}
       </p>

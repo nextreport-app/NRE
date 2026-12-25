@@ -4,6 +4,8 @@
 
 **Recommendation.** Fix the Report Desk form first. Preserve the layout of the other pages until additional testing identifies a reason to change it. No P0 observed in scope. One P1, four P2 and four P3 findings remain open. This is a baseline, not release approval.
 
+**Local follow-up, Batches 1 and 2.** Findings 01, 03, 04 and 06 have local fixes. The table and coverage matrix preserve the original evidence. No deployment. See [regression record](BATCHES-1-2.md).
+
 ## Priority findings
 
 |ID|Observed evidence and user impact|Proposed fix and acceptance check|
@@ -46,8 +48,8 @@ Planning estimates are reviewable batches, not a weekly usage or time guarantee.
 
 - [x] Inventory source, preserve original changes, confirm main, branch locally.
 - [x] Build and test baseline, collect synthetic screenshots, map remaining states.
-- [ ] 1. Report Desk dark panel and open-state regression. About 2–4 files. Check both themes, 320, 390 and 1440px.
-- [ ] 2. Shared mobile form sizing, header layout and headings. About 6–10 files. Check menus, keyboard, zoom and tablet breakpoints.
+- [x] 1. Report Desk dark panel and open-state regression. About 2–4 files. Check both themes, 320, 390 and 1440px.
+- [x] 2. Shared mobile form sizing, header layout and headings. About 6–10 files. Check menus, keyboard, zoom and tablet breakpoints.
 - [ ] 3. Destination titles, Drive terminology, fallback messages and theme guide. Group related metadata changes and keep product behavior fixed.
 - [ ] 4. Add isolated admin, archived, copy, saved and shared report fixtures for the ten missing routes. Exercise wizard branches, exports, approval and email previews locally.
 - [ ] 5. Add connected dashboard fixtures for Compass, Content Coach, performance, dates, tables, charts, comparisons and partial/error states. Validate all deep links with prerequisites.

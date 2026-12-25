@@ -1903,9 +1903,9 @@ html[data-site-theme="light"] .nre-homepage .nre-bottom-cta { background: radial
 /* Shared footer: soft brand surface and a contrasting utility band. */
 html[data-site-theme] .site-footer.nre-colored-footer { background: #dce8f8; border-color: #b7cdea; }
 html[data-site-theme="dark"] .site-footer.nre-colored-footer { background: #162d4a; border-color: #3c587b; }
-html[data-site-theme] .nre-colored-footer .nre-footer-main :is(.text-ink, h3) { color: #0b285a; }
+html[data-site-theme] .nre-colored-footer .nre-footer-main :is(.text-ink, h2) { color: #0b285a; }
 html[data-site-theme] .nre-colored-footer .nre-footer-main :is(a, .text-ink-muted) { color: #253e5e; }
-html[data-site-theme="dark"] .nre-colored-footer .nre-footer-main :is(.text-ink, h3) { color: #f1f6ff; }
+html[data-site-theme="dark"] .nre-colored-footer .nre-footer-main :is(.text-ink, h2) { color: #f1f6ff; }
 html[data-site-theme="dark"] .nre-colored-footer .nre-footer-main :is(a, .text-ink-muted) { color: #cfdef1; }
 html[data-site-theme] .nre-colored-footer .nre-footer-main a:hover { color: #1769d2; text-decoration: underline; text-underline-offset: 4px; }
 html[data-site-theme="dark"] .nre-colored-footer .nre-footer-main a:hover { color: #8cc2ff; }

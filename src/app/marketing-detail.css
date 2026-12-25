@@ -18,7 +18,7 @@ html[data-site-theme="dark"] .nre-marketing-detail .nre-detail-hero { background
 .nre-marketing-detail .flex.gap-4 > .nre-detail-icon { margin-bottom: 0; }
 .nre-marketing-detail .nre-detail-intro > p { max-width: 680px; margin-inline: auto; }
 .nre-marketing-detail :is(form, .nre-contact-feedback-callout) { border: 1px solid var(--detail-line); border-radius: 1.25rem; background: var(--nre-site-panel); padding: 1.75rem; box-shadow: 0 8px 28px #123d7908; }
-.nre-marketing-detail :is(input:not([type="checkbox"]), select, textarea) { border: 1px solid var(--detail-line); border-radius: .65rem; min-height: 2.9rem; font-family: inherit; font-size: .9375rem; }
+.nre-marketing-detail :is(input:where(:not([type="checkbox"])), select, textarea) { border: 1px solid var(--detail-line); border-radius: .65rem; min-height: 2.9rem; font-family: inherit; font-size: .9375rem; }
 .nre-marketing-detail :is(input, textarea)::placeholder { color: var(--detail-muted); opacity: 1; }
 .nre-marketing-detail :is(input, select, textarea):focus-visible { outline: 2px solid var(--detail-blue); outline-offset: 2px; }
 .nre-marketing-detail :is(a, button):focus-visible { outline: 3px solid var(--detail-blue); outline-offset: 4px; }
