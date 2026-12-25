@@ -100,6 +100,7 @@ import {
   capCalendarRangeEndToData,
   capRangeToData,
   computeActualDataRangeInWindow,
+  computeCsvDateBounds,
   computeCreativeRangeIso,
   computeMtdRangeIso,
   resolveStandardChartRange,
@@ -984,6 +985,7 @@ export function buildPausedAccountMessage(accountName: string, reportType: Repor
 function buildLast30DaysChartSlide(params: {
   filteredMtdDailyRows: NreRow[];
   dateBoundsRows?: NreRow[];
+  monthlyLabelRange?: DateRangeIso;
   chartRange: DateRangeIso;
   now: Date;
   timezone: string;
@@ -1075,7 +1077,7 @@ function buildLast30DaysChartSlide(params: {
 
   if (chartCampaigns.length === 0 || totalAllSpend <= 0) return null;
 
-  const actualChartRange = computeActualDataRangeInWindow(chartRawRows, chartRange) ?? chartRange;
+  const actualChartRange = params.monthlyLabelRange ?? actualChartRangeForReach;
   const chartRangeLabel = getDateRangeAbbrLabel(actualChartRange.startIso, actualChartRange.endIso);
   const chartRangeYear = parseDate(actualChartRange.endIso)?.year;
   const periodSubLabel =
@@ -1410,6 +1412,18 @@ export function buildReportData(input: BuildReportDataInput): ReportData {
 
   const reportDateStr = formatCoverReportDate(mtdDailyRows, now, timezone);
 
+  // A campaign can start late or finish early inside a fully queried month.
+  // Label both slides from source coverage before campaign filtering. Partial
+  // exports retain their observed dates. This never expands the metric window.
+  const bounds = isMonthlyReport ? computeCsvDateBounds(mtdDailyRows) : null;
+  const monthlyLabelRange =
+    displayCalendarRange &&
+    bounds &&
+    bounds.minIso <= displayCalendarRange.startIso &&
+    bounds.maxIso >= displayCalendarRange.endIso
+      ? displayCalendarRange
+      : undefined;
+
   const chartRange = resolveStandardChartRange({
     reportType,
     rows: mtdDailyRows,
@@ -1497,7 +1511,7 @@ export function buildReportData(input: BuildReportDataInput): ReportData {
     resultCountingMode,
     metaCampaignPeriodReach,
   );
-  const actualCombinedTotalLabelRange = computeActualDataRangeInWindow(
+  const actualCombinedTotalLabelRange = monthlyLabelRange ?? computeActualDataRangeInWindow(
     combinedTotalRawInRange,
     combinedTotalCurrentRange,
   );
@@ -1588,6 +1602,7 @@ export function buildReportData(input: BuildReportDataInput): ReportData {
     const chart = buildLast30DaysChartSlide({
       filteredMtdDailyRows,
       dateBoundsRows: mtdDailyRows,
+      monthlyLabelRange,
       chartRange,
       now,
       timezone,
@@ -2118,6 +2133,7 @@ export function buildReportData(input: BuildReportDataInput): ReportData {
   const chart = buildLast30DaysChartSlide({
     filteredMtdDailyRows,
     dateBoundsRows: mtdDailyRows,
+    monthlyLabelRange,
     chartRange,
     now,
     timezone,
