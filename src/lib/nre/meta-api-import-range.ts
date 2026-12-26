@@ -4,12 +4,13 @@ import type { DateSelection } from "../validators/report-wizard";
 import type { DateRangeIso } from "./date-range";
 import { computeWeeklyRangeOptions } from "./date-range";
 import { computeLastNDaysIsoRange } from "./api-date-range";
-import { historicalPeriods, previousCompleteMonth, reportCalendarYesterday, selectedSinglePeriod } from "./report-period-selection";
+import { historicalPeriods, previousCompleteMonth, reportCalendarYesterday, reportPeriodAnchor, selectedSinglePeriod } from "./report-period-selection";
 import { comparisonPresetPeriods } from "./comparison-period-selection";
 export interface MetaApiReportSelection {
   reportSelection?: MetaReportSelection;
   reportType?: string;
   includePreviousMonthComparison?: boolean;
+  anchorToSelection?: boolean;
   dateSelection?: DateSelection;
   comparisonPeriodA?: DateRangeIso;
   comparisonPeriodB?: DateRangeIso;
@@ -25,11 +26,16 @@ export function metaApiImportRange(selection: MetaApiReportSelection, now: Date,
     if(!custom)throw Error("Choose the reporting period for this report.");
     ranges=[custom];
   } else if (type === "WEEKLY") {
-    const rolling = computeLastNDaysIsoRange(now, timezone, 30);
+    // A dashboard import must never pull in activity after the selected end.
+    // The API coverage end also drives the calendar used by preview, verification and generation.
+    // Validate against real yesterday below, before any call to Meta.
+    const clock = selection.anchorToSelection && custom && Number.isFinite(Date.parse(custom.endIso + "T12:00:00Z"))
+      ? reportPeriodAnchor(custom.endIso, timezone) : now;
+    const rolling = computeLastNDaysIsoRange(clock, timezone, 30);
     const weekly = computeWeeklyRangeOptions([], now, timezone);
     const range = custom ?? (selection.dateSelection?.mode === "prev7" ? weekly.prev7 : selection.dateSelection?.mode === "last14" ? weekly.last14 : weekly.last7);
-    ranges = [{ startIso: rolling.sinceIso, endIso: rolling.untilIso }, range, computeMtdRangeIso([], now, timezone)];
-    if (selection.includePreviousMonthComparison) ranges.push(previousCompleteMonth(now, timezone));
+    ranges = [{ startIso: rolling.sinceIso, endIso: rolling.untilIso }, range, computeMtdRangeIso([], clock, timezone)];
+    if (selection.includePreviousMonthComparison) ranges.push(previousCompleteMonth(clock, timezone));
   } else if (type === "MONTHLY" || type === "DAILY") {
     ranges = [selectedSinglePeriod(type, selection.dateSelection, now, timezone)!];
   } else if (type === "HISTORICAL") {

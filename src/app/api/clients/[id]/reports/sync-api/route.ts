@@ -37,6 +37,7 @@ const syncApiBodySchema = z.object({
   platform: platformSchema,
   reportSelection: metaReportSelectionSchema.optional(),
   reportType: reportTypeSchema.optional(),
+  anchorToSelection: z.boolean().optional(),
   dateSelection: dateSelectionSchema.optional(),
   comparisonPeriodA: comparisonPeriodSchema.optional(),
   comparisonPeriodB: comparisonPeriodSchema.optional(),

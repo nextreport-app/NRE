@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { normalizeMetaAccountId } from "@/lib/meta-client-account";
-import { storeSetup, viewKey } from "./report-upload-wizard/saved-setup";
+import { dashboardReportType, storeSetup, viewKey } from "./report-upload-wizard/saved-setup";
 import {usePerformanceCache} from './performance-cache-provider';
 import {useEffect,useEffectEvent,useRef,useState,type ReactNode} from 'react';
 import type {OverviewRow} from '@/lib/agency-overview';
@@ -34,7 +34,7 @@ export function MetaDashboardExplorer({client:c,children,dateControls}:{client:O
      storeSetup(sessionStorage, viewKey(c.id, id), {
        version:1, clientId:c.id, savedAt:Date.now(), source:"api", account, currency:c.currency, timezone:c.timezone,
        period:{startIso:facts.periodA.startIso,endIso:facts.periodA.endIso},compare:null,
-       reportType:"WEEKLY", months:1,layout:null, showBudget:false,previous:false,
+       reportType:dashboardReportType(facts.periodA,c.timezone), anchorToSelection:true, months:1,layout:null, showBudget:false,previous:false,
        campaigns:rows.map(row=>({id:row.id!,name:row.name,objective:row.objective})),
        dashboard:{metrics:applied.filters.metricKeys,hasDrilldowns:!!(applied.adsets.length||applied.ads.length)},
        options:{selectedAdSets:[],csvAlignResults:false},

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { monthPeriod } from "@/lib/nre/report-period-selection";
 import { normalizeMetaAccountId } from "@/lib/meta-client-account";
 import { scheduledWizardOptionsSchema } from "@/lib/report-schedules/wizard-options";
 import { metaReportSelectionSchema } from "@/lib/nre/meta-report-content/selection";
@@ -28,6 +29,7 @@ export const setupSchema = z.object({
   compare: period.nullable(),
   reportType: reportTypeSchema.exclude(["PREVIOUS_MONTH_SUMMARY"]),
   layout: metaReportSelectionSchema.nullable(),
+  anchorToSelection: z.boolean().optional(),
   months: z.number().int().positive().max(120),
   campaigns: z.array(campaign).min(1).max(2000),
   showBudget: z.boolean(),
@@ -41,6 +43,13 @@ export const setupSchema = z.object({
   .refine(v => !v.dashboard || v.source === "api")
   .refine(v => v.reportType !== "COMPARISON" || !!v.compare);
 export type WizardSetup = z.infer<typeof setupSchema>;
+/** A whole calendar month (including this month through yesterday) has its own report layout.
+ * Other dashboard windows retain the campaign metrics in the weekly layout. */
+export function dashboardReportType(range: WizardSetup["period"], timezone: string, now = new Date()) {
+  const month = monthPeriod(range.startIso.slice(0, 7), now, timezone);
+  return range.startIso === month.startIso && range.endIso === month.endIso ? "MONTHLY" : "WEEKLY";
+}
+
 export const setupKey = (userId:string, clientId:string) =>
   "nextreport:setup:v1:" + encodeURIComponent(userId) + ":" + encodeURIComponent(clientId);
 export const viewKey = (clientId:string, id:string) =>

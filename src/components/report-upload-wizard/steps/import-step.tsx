@@ -96,6 +96,7 @@ export function WizardImportStep() {
   </>;
   const reportSetup = <>{reportTypeSetup}{reportPeriods}</>;
   const apiSelection: MetaApiReportSelection = {
+    anchorToSelection: w.setup?.active?.anchorToSelection,
     reportType, reportSelection:w.reportSelection??undefined, dateSelection: w.dateMode === "custom" ? { mode: "custom", customStart: w.customStart, customEnd: w.customEnd } : { mode: w.dateMode },
     comparisonPeriodA: w.comparisonPeriodA ?? undefined, comparisonPeriodB: w.comparisonPeriodB ?? undefined, historicalMonthCount: w.historicalMonthCount,
   };

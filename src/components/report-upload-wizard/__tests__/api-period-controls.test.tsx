@@ -23,10 +23,10 @@ describe("shared report controls for API imports", () => {
   expect(html).not.toContain("2026-08-31"); expect(html).not.toContain("Start date");
  });
  it.each([
-  ["2026-10-31", "2026-10-31", "Last 1 Day"],
-  ["2026-10-01", "2026-10-14", "Last 14 Days"],
-  ["2025-12-20", "2026-01-02", "Last 14 Days"],
-  ["2024-02-28", "2024-03-01", "Last 3 Days"],
+  ["2026-10-31", "2026-10-31", "1 day selected"],
+  ["2026-10-01", "2026-10-14", "14 days selected"],
+  ["2025-12-20", "2026-01-02", "14 days selected"],
+  ["2024-02-28", "2024-03-01", "3 days selected"],
  ])("counts the selected calendar days inclusively: %s to %s", (start, end, label) => {
   state.dateMode = "custom"; state.customStart = start; state.customEnd = end;
   const html = renderToStaticMarkup(<WeeklyPeriodControls />);
@@ -52,7 +52,7 @@ describe("shared report controls for API imports", () => {
   const html = renderToStaticMarkup(<WeeklyPeriodControls />);
   expect(html).toContain('aria-label="Reporting date range"'); expect(html).toContain('aria-haspopup="dialog"');
   expect(html).toContain("22 Oct 2026");
-  expect(html).toContain(mode === "prev7" ? "Last 7 Days" : "Last 14 Days");
+  expect(html).toContain(mode === "prev7" ? "7 days selected" : "Last 14 Days");
  });
  it.each(["csv", "api"] as const)("shows one report selector and only the selected report details for %s", source => {
   const html = renderToStaticMarkup(<WizardReportSetupPanel source={source} reportType="WEEKLY" reportTypeLabel="Weekly overview" platform="META" clientTimezone="UTC" onReportTypeChange={() => {}} />);

@@ -23,7 +23,9 @@ export function WeeklyPeriodControls() {
 
   const selectedDays = Math.round((Date.parse(`${range.endIso}T00:00:00Z`) - Date.parse(`${range.startIso}T00:00:00Z`)) / 86_400_000) + 1;
   const periodLabel = Number.isFinite(selectedDays) && selectedDays > 0
-    ? `Last ${selectedDays} ${selectedDays === 1 ? "Day" : "Days"}`
+    ? range.endIso === calendar.yesterday
+      ? `Last ${selectedDays} ${selectedDays === 1 ? "Day" : "Days"}`
+      : `${selectedDays} ${selectedDays === 1 ? "day" : "days"} selected`
     : "Choose reporting dates";
 
   return <section aria-label="Weekly report period" className="nre-weekly-period-panel space-y-3 rounded-lg border border-dash-border bg-dash-card p-4">

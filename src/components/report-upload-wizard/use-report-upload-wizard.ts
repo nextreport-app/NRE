@@ -1057,6 +1057,7 @@ export function useReportUploadWizard({
       const setup: WizardSetup = {
         version:1, clientId, account, timezone:clientTimezone, currency:clientCurrency,
         source:dataSourceMode, savedAt:Date.now(), period, months:historicalMonthCount,
+        anchorToSelection: activeSetup?.anchorToSelection,
         reportType, compare:reportType === "COMPARISON" ? comparisonPeriodB : null,
         layout:reportSelection, previous:includePreviousMonthComparison, showBudget:showBudgetOnCover,
         campaigns:[...selectedCampaigns].map(name=>({name,id:account ? ids.get(name)! : null})),
