@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { unstable_getResponseFromNextConfig } from "next/experimental/testing/server";
+import nextConfig from "../../../next.config";
 import { createHash } from "node:crypto";
 import * as XLSX from "xlsx";
 import { forEachConcurrent } from "../for-each-concurrent";
@@ -11,6 +13,27 @@ import { assertWorkbookUploadBudget } from "../nre/workbook-upload-budget";
 import { fileFromFormData } from "../http-file";
 import { signupSchema } from "../validators/auth";
 import { isRazorpaySubscriptionsConfigured, planIdForAmount } from "../razorpay";
+
+describe("browser security headers", () => {
+  it.each(["/", "/pricing", "/login", "/billing", "/r/example", "/api/auth/providers"])(
+    "protects %s without blocking embedded checkout or changing indexing",
+    async (path) => {
+      const { headers } = await unstable_getResponseFromNextConfig({ nextConfig, url: `https://nextreport.net${path}` });
+      expect(headers.get("strict-transport-security")).toBe("max-age=31536000");
+      expect(headers.get("content-security-policy")).toBe("frame-ancestors 'none'");
+      expect(headers.get("x-frame-options")).toBe("DENY");
+      expect(headers.get("x-content-type-options")).toBe("nosniff");
+      expect(headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
+      expect(headers.get("x-robots-tag")).toBe(["/", "/pricing"].includes(path) ? null : "noindex, nofollow");
+    },
+  );
+
+  it("keeps production HSTS off other hosts", async () => {
+    const { headers } = await unstable_getResponseFromNextConfig({ nextConfig, url: "https://preview.example.com/login" });
+    expect(headers.has("strict-transport-security")).toBe(false);
+    expect(headers.get("x-frame-options")).toBe("DENY");
+  });
+});
 
 describe("launch security contracts", () => {
   it("rejects executable and external callbacks while preserving local paths", () => {

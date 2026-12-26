@@ -16,8 +16,33 @@ const nextConfig: NextConfig = {
     ];
   },
   async headers() {
-    const privateHeaders = ["/compass/:path*", "/login", "/signup", "/forgot-password", "/reset-password", "/performance/:path*", "/overview", "/websites", "/reports/:path*", "/api/:path*", "/clients/:path*", "/account", "/billing", "/support", "/admin/:path*", "/dashboard", "/r/:path*", "/verify-email"].map(source => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }));
-    return isPreviewDeployment() ? [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }, ...privateHeaders] : privateHeaders;
+    const noIndexPaths = isPreviewDeployment() ? ["/:path*"] : [
+      "/compass/:path*", "/login", "/signup", "/forgot-password", "/reset-password",
+      "/performance/:path*", "/overview", "/websites", "/reports/:path*", "/api/:path*",
+      "/clients/:path*", "/account", "/billing", "/support", "/admin/:path*", "/dashboard",
+      "/r/:path*", "/verify-email",
+    ];
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          // Block framing of NextReport while allowing it to embed checkout and videos.
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "nextreport\\.net" }],
+        headers: [{ key: "Strict-Transport-Security", value: "max-age=31536000" }],
+      },
+      ...noIndexPaths.map(source => ({
+        source,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      })),
+    ];
   },
   serverExternalPackages: ["@resvg/resvg-wasm"],
   outputFileTracingExcludes: {
