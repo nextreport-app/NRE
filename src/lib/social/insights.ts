@@ -137,6 +137,18 @@ export function parseSocialInsight(
   }
   return result;
 }
+// Bound additive requests to 30 reporting days. Stitch only complete adjoining
+// windows in the same activity scope. Reach and other unique totals must come
+// from a single native range response or remain unavailable.
+function splitPeriod(period: SocialPeriod) {
+  const last = shiftDay(period.start, 29);
+  return last < period.end
+    ? [
+        { start: period.start, end: last },
+        { start: shiftDay(last, 1), end: period.end },
+      ]
+    : [period];
+}
 export async function fetchSocialMetric(
   id: string,
   token: string,
@@ -145,6 +157,30 @@ export async function fetchSocialMetric(
   period: SocialPeriod,
 ): Promise<Partial<Record<SocialMode, SocialValue>>> {
   try {
+    const [first, last] = splitPeriod(period);
+    if (spec.additive && last) {
+      const a = await fetchSocialMetric(id, token, platform, spec, first);
+      const b = await fetchSocialMetric(id, token, platform, spec, last);
+      const joined: Partial<Record<SocialMode, SocialValue>> = {};
+      for (const mode of ["all", "organic", "paid"] as const) {
+        const x = a[mode],
+          y = b[mode];
+        if (!x && !y) continue;
+        const series = [...(x?.series ?? []), ...(y?.series ?? [])];
+        joined[mode] =
+          x?.value != null && y?.value != null
+            ? { value: x.value + y.value, series }
+            : {
+                value: null,
+                series,
+                reason:
+                  x?.reason ??
+                  y?.reason ??
+                  "Some dates are unavailable. A partial total would be misleading.",
+              };
+      }
+      return joined;
+    }
     const params: Record<string, string> = {
       metric: spec.apiMetric,
       period: spec.period,
@@ -182,42 +218,60 @@ export async function fetchSocialOverviewMetrics(
   previous: SocialPeriod,
 ): Promise<SocialMetric[]> {
   const catalog = socialMetricCatalog(platform);
-  const result = catalog.map<SocialMetric>(spec => ({
-        key: spec.key,
-        label: spec.label,
-        definition: spec.definition,
-        current: {}, previous: {},
+  const result = catalog.map<SocialMetric>((spec) => ({
+    key: spec.key,
+    label: spec.label,
+    definition: spec.definition,
+    current: {},
+    previous: {},
   }));
   const tasks: Array<() => Promise<void>> = [];
   const series = new Map<string, SocialValue["series"]>();
   catalog.forEach((spec, index) => {
-    for (const [key, period] of [["current", current], ["previous", previous]] as const) {
-      tasks.push(async () => { result[index][key] = await fetchSocialMetric(id, token, platform, spec, period); });
+    for (const [key, period] of [
+      ["current", current],
+      ["previous", previous],
+    ] as const) {
+      tasks.push(async () => {
+        result[index][key] = await fetchSocialMetric(
+          id,
+          token,
+          platform,
+          spec,
+          period,
+        );
+      });
     }
-      if (platform === "instagram" && spec.key === "views") {
-        // Range totals and daily graphs are separate native requests; never sum unique reach.
-        for (const [key, period] of [
-          ["current", current],
-          ["previous", previous],
-        ] as const) tasks.push(async () => {
+    if (platform === "instagram" && spec.key === "views") {
+      // Range totals and daily graphs are separate native requests; never sum unique reach.
+      for (const [key, period] of [
+        ["current", current],
+        ["previous", previous],
+      ] as const)
+        tasks.push(async () => {
           try {
-            const raw = await socialGraph(
-              `${id}/insights`,
-              {
-                metric: spec.apiMetric,
-                period: "day",
-                metric_type: "time_series",
-                since: String(reportingMidnight(period.start)),
-                until: String(reportingMidnight(shiftDay(period.end, 1))),
-              },
-              token,
-            );
-            const parsed = parseSocialInsight(
-              raw,
-              { ...spec, metricType: undefined },
-              period,
-            );
-            if (parsed.all?.series.length) series.set(`${index}:${key}`, parsed.all.series);
+            const points: SocialValue["series"] = [];
+            for (const part of splitPeriod(period)) {
+              const raw = await socialGraph(
+                `${id}/insights`,
+                {
+                  metric: spec.apiMetric,
+                  period: "day",
+                  metric_type: "time_series",
+                  since: String(reportingMidnight(part.start)),
+                  until: String(reportingMidnight(shiftDay(part.end, 1))),
+                },
+                token,
+              );
+              const parsed = parseSocialInsight(
+                raw,
+                { ...spec, metricType: undefined },
+                part,
+              );
+              if (!parsed.all?.series.length) return;
+              points.push(...parsed.all.series);
+            }
+            series.set(`${index}:${key}`, points);
           } catch (error) {
             if (error instanceof ServiceError && error.status === 503)
               throw error;
@@ -228,10 +282,10 @@ export async function fetchSocialOverviewMetrics(
               throw error;
           }
         });
-      }
+    }
   });
   // The existing six-request ceiling applies to both totals and native daily series.
-  await mapConcurrent(tasks, 6, run => run());
+  await mapConcurrent(tasks, 6, (run) => run());
   result.forEach((metric, index) => {
     for (const key of ["current", "previous"] as const) {
       const daily = series.get(`${index}:${key}`);

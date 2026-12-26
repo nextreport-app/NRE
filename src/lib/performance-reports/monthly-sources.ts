@@ -86,6 +86,19 @@ export function projectSource(
     )
     .digest("hex");
   const name = row.displayName || "Saved report";
+  return projectMonthlyTotals(raw, range, {
+    version, name, platform: row.platform, reportType: row.reportType, zone, captured: row.createdAt.toISOString(),
+  });
+}
+
+// Live schedules use the same allowlist as saved reports. Only aggregate rows
+// enter the combined draft, never private breakdowns, titles, queries or IDs.
+export function projectMonthlyTotals(
+  raw: unknown,
+  range: PerformanceReport["current"],
+  row: Pick<Saved, "platform" | "reportType"> & Pick<MonthlySource, "version" | "name" | "zone" | "captured">,
+): MonthlySource | null {
+  const { version, name, zone } = row;
   if (row.platform === "META" && row.reportType === "MONTHLY") {
     const meta = metaSchema.safeParse(raw);
     if (!meta.success) return null;
@@ -97,7 +110,7 @@ export function projectSource(
       platform: "META",
       property: "Selected campaigns in the saved Meta Ads report",
       zone,
-      captured: row.createdAt.toISOString(),
+      captured: row.captured,
       metrics: [
         ["Spend", r.spend],
         ["Impressions", r.impressions],

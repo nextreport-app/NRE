@@ -222,7 +222,7 @@ export function buildPerformanceReport(
     }
     data.summary = lines.join(" ");
     data.warnings.push(
-      "GA4 data can take 24–48 hours to settle. This report preserves the dashboard snapshot shown at generation.",
+      "GA4 data can take 24–48 hours to settle. This report reflects the data available when it was prepared.",
     );
     if (selected.has("overview")) {
       const keys: WebsiteMetric[] = [

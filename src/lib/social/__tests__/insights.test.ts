@@ -194,3 +194,60 @@ it("reads native Instagram likes/comments totals without substituting missing va
     ).toBeNull();
   }
 });
+
+it("keeps the 31st day across DST and only sums complete additive periods", async () => {
+  const month = { start: "2026-03-01", end: "2026-03-31" };
+  const views = socialMetricCatalog("instagram").find(
+    (m) => m.key === "views",
+  )!;
+  const total = (value: number) => ({
+    data: [{ name: views.apiMetric, total_value: { value } }],
+  });
+  const graph = vi.mocked(socialGraph);
+  graph
+    .mockReset()
+    .mockResolvedValueOnce(total(41))
+    .mockResolvedValueOnce(total(3));
+  const result = await fetchSocialMetric(
+    "123",
+    "private",
+    "instagram",
+    views,
+    month,
+  );
+  expect(result.all?.value).toBe(44);
+  expect(
+    graph.mock.calls.map((call) => [call[1].since, call[1].until]),
+  ).toEqual([
+    [reportingMidnight("2026-03-01"), reportingMidnight("2026-03-31")].map(
+      String,
+    ),
+    [reportingMidnight("2026-03-31"), reportingMidnight("2026-04-01")].map(
+      String,
+    ),
+  ]);
+  graph
+    .mockReset()
+    .mockResolvedValueOnce(total(41))
+    .mockResolvedValueOnce({ data: [] });
+  expect(
+    (await fetchSocialMetric("123", "private", "instagram", views, month)).all
+      ?.value,
+  ).toBeNull();
+  graph
+    .mockReset()
+    .mockResolvedValueOnce({
+      data: [
+        {
+          name: unique.apiMetric,
+          period: "total_over_range",
+          values: [{ value: 55 }],
+        },
+      ],
+    });
+  expect(
+    (await fetchSocialMetric("123", "private", "facebook", unique, month)).all
+      ?.value,
+  ).toBe(55);
+  expect(graph).toHaveBeenCalledTimes(1);
+});

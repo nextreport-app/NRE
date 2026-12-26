@@ -1,3 +1,4 @@
+import { monthlySourcesSchema } from "./monthly-settings";
 import { scheduledWizardOptionsSchema } from "./wizard-options";
 import { SCHEDULE_CADENCES } from "./cadence";
 import { z } from "zod";
@@ -6,6 +7,7 @@ import { previousCompleteMonth } from "../nre/report-period-selection";
 export const scheduleSettingsSchema = z
   .object({
     cadence: z.enum(SCHEDULE_CADENCES),
+    monthly: monthlySourcesSchema.optional(),
     intervalDays: z.number().int().min(1).max(31).optional(),
     reportDays: z.number().int().min(1).max(31).optional(),
     monthsBack: z.union([z.literal(1), z.literal(2)]).optional(),
@@ -47,13 +49,32 @@ export const scheduleSettingsSchema = z
       .transform((values) => [...new Set(values)]),
   })
   .refine(
+    (s) =>
+      !s.monthly ||
+      (s.cadence === "MONTHLY" &&
+        s.reportType === "MONTHLY" &&
+        !s.anchorDate &&
+        !s.intervalDays &&
+        !s.reportDays &&
+        !s.campaignNames.length &&
+        !s.wizardOptions &&
+        !s.showBudget &&
+        !s.includePreviousMonthComparison),
+    {
+      message: "Choose a calendar month without Meta wizard options.",
+      path: ["monthly"],
+    },
+  )
+  .refine(
     (settings) =>
       settings.monthsBack === undefined ||
       (settings.cadence === "MONTHLY" &&
         (!settings.reportType || settings.reportType === "MONTHLY") &&
-        !settings.intervalDays && !settings.reportDays),
+        !settings.intervalDays &&
+        !settings.reportDays),
     {
-      message: "Choose a calendar month only for monthly reports that repeat every calendar month.",
+      message:
+        "Choose a calendar month only for monthly reports that repeat every calendar month.",
       path: ["monthsBack"],
     },
   )
@@ -76,6 +97,20 @@ export const scheduleSettingsSchema = z
       path: ["showBudget"],
     },
   );
+// Independent input surface. Existing Meta setup endpoints cannot bind or replace these schedules.
+export const monthlySetupSchema = z
+  .object({
+    action: z.literal("saveMonthly"),
+    requestId: z.string().uuid(),
+    scheduleId: z.string().min(1).optional(),
+    expectedUpdatedAt: z.iso.datetime().optional(),
+    reviewed: z.literal(true),
+    settings: scheduleSettingsSchema.refine((s) => !!s.monthly),
+  })
+  .strict();
+export const metaSettingsSchema = scheduleSettingsSchema.refine(
+  (s) => !s.monthly,
+);
 export type ScheduleSettings = z.infer<typeof scheduleSettingsSchema>;
 export function localDate(now: Date, timezone: string) {
   const d = getCalendarDateInTimezone(now, timezone);
@@ -196,13 +231,27 @@ export function periodForOccurrence(settings: ScheduleSettings, dueAt: Date) {
   if (settings.cadence === "MONTHLY" && !settings.reportDays)
     return previousCompleteMonth(dueAt, settings.timezone, settings.monthsBack);
   const date = localDate(dueAt, settings.timezone);
-  const days = settings.reportDays ??
-    (settings.cadence === "DAILY" ? 1 : settings.cadence === "FORTNIGHTLY" ? 14 : 7);
+  const days =
+    settings.reportDays ??
+    (settings.cadence === "DAILY"
+      ? 1
+      : settings.cadence === "FORTNIGHTLY"
+        ? 14
+        : 7);
   return { startIso: dayShift(date, -days), endIso: dayShift(date, -1) };
 }
 
-export function formatSchedulePeriod({ startIso, endIso }: { startIso: string; endIso: string }) {
+export function formatSchedulePeriod({
+  startIso,
+  endIso,
+}: {
+  startIso: string;
+  endIso: string;
+}) {
   return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
   }).formatRange(new Date(startIso), new Date(endIso));
 }

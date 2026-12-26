@@ -8,11 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { apiErrorResponse } from "@/lib/api-error";
 import { requireActiveSubscription } from "@/lib/subscription-guard";
 import { enforceWizardLimits } from "@/lib/usage-rate-limit";
-import {
-  createReportWithinCapacity,
-  failReportGeneration,
-} from "@/lib/report-capacity";
-import { completeReportGeneration } from "@/lib/report-generation-events";
+import { savePerformanceReport } from "@/lib/performance-reports/save";
 import { saveReportFile } from "@/lib/storage";
 import { resolveClientUser } from "@/lib/client-provider-connections";
 import { monthlySnapshot } from "@/lib/performance-reports/monthly-sources";
@@ -21,9 +17,7 @@ import { performanceReportSnapshot } from "@/lib/performance-reports/snapshot";
 import {
   reportRequestSchema,
   isPerformanceReport,
-  reportRange,
 } from "@/lib/performance-reports/model";
-import { formatDateUS } from "@/lib/nre/dates";
 import { renderPerformancePptx } from "@/lib/performance-reports/pptx";
 export const maxDuration = 300;
 export async function GET(
@@ -229,57 +223,13 @@ export async function POST(
       { status: 400 },
     );
   }
-  let reportId: string | undefined;
   try {
     const { id } = await params,
       { client, data } = "action" in parsed.data
         ? await monthlySnapshot(session.user.id, id, parsed.data)
         : await performanceReportSnapshot(session.user.id, id, parsed.data);
-    data.designVersion = PERFORMANCE_REPORT_DESIGN_VERSION;
-    const name = `${data.title} — ${reportRange(data.current)}`,
-      fileName =
-        `${client.accountName} - ${data.title} - ${data.current.startIso} to ${data.current.endIso}.pptx`.replace(
-          /[\\/\x00-\x1f]/g,
-          "_",
-        );
-    // Every output uses the same private storage, capacity and completion path.
-    const report = await createReportWithinCapacity(session.user.id, {
-      data: {
-        clientId: id,
-        reportType: data.source === "unified" ? "MONTHLY" : "WEBSITE",
-        ...(data.source === "unified" ? { processingStartedAt: new Date() } : {}),
-        platform: data.source === "unified" ? "UNIFIED" : data.source === "ga4" ? "GA4" : "SEARCH_CONSOLE",
-        status: "GENERATING",
-        displayName: name,
-        fileName,
-        weekStart: formatDateUS(data.current.startIso),
-        weekEnd: formatDateUS(data.current.endIso),
-        shareToken: null,
-      },
-    });
-    reportId = report.id;
-    const { buffer, slideCount } = await renderPerformancePptx(
-        data,
-        client.template,
-      ),
-      filePath = await saveReportFile(report.id, buffer);
-    await completeReportGeneration({
-      where: { id: report.id },
-      data: { status: "COMPLETE", filePath, summaryJson: JSON.stringify(data) },
-    });
-    return NextResponse.json({
-      reportId: report.id,
-      shareToken: report.shareToken,
-      downloadUrl: `/api/reports/${report.id}/download`,
-      slideCount,
-      designVersion: PERFORMANCE_REPORT_DESIGN_VERSION,
-    });
+    return NextResponse.json(await savePerformanceReport(session.user.id, client, data));
   } catch (e) {
-    if (reportId)
-      await failReportGeneration(
-        reportId,
-        "Performance report could not be generated. Please try again.",
-      ).catch(() => {});
     return apiErrorResponse(e, "performance-report:generate");
   }
 }

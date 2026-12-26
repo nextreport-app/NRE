@@ -1,3 +1,7 @@
+import { monthlyBinding, loadMonthlyClient, type MonthlyContext } from "./monthly-config";
+import { dataReadyAt, monthlyDraftData } from "./monthly-draft";
+import { savePerformanceReport } from "../performance-reports/save";
+import { failReportGeneration } from "../report-capacity";
 import type { Client } from "@/generated/prisma/client";
 import { getRowDate } from "../nre/columns";
 import { parseDate } from "../nre/dates";
@@ -73,6 +77,7 @@ export async function saveReportSchedule(
   creationRequestId?: string,
 ) {
   const settings = scheduleSettingsSchema.parse(input);
+  if (settings.monthly) throw new ServiceError("Use the monthly draft setup for these sources.");
   const client = await prisma.client.findUnique({
     where: { id: clientId },
     include: { user: true },
@@ -122,6 +127,7 @@ export async function saveReportSchedule(
       if (!previous || previous.clientId !== clientId)
         throw new ServiceError("Schedule not found", 404);
       const previousSettings = scheduleSettingsSchema.parse(JSON.parse(previous.settingsJson));
+      if (previousSettings.monthly) throw new ServiceError("Edit this schedule in Automate reports.",409);
       const timingUnchanged = sameScheduleTiming(previousSettings, settings);
       const savedSettings = timingUnchanged && !previousSettings.anchorDate
         ? { ...settings, cadence: previousSettings.cadence, intervalDays: previousSettings.intervalDays, anchorDate: undefined }
@@ -467,6 +473,7 @@ export async function processScheduledRun(runId: string) {
     },
   });
   if (!claimed.count) return;
+  let monthly = false;
   try {
     const client = run.schedule.client,
       user = await resolveClientUser(client.user, client);
@@ -474,8 +481,20 @@ export async function processScheduledRun(runId: string) {
       throw new ServiceError(
         "An active account with a verified email is required.",
       );
+    const config = JSON.parse(run.settingsJson) as SourceConfig & {
+      settings: ScheduleSettings;
+    };
+    const settings = scheduleSettingsSchema.parse(config.settings);
+    monthly = !!settings.monthly;
     if (run.report) {
-      await dispatchReportGenerationJob(run.report.id);
+      // Inline PPTX generation has no queued wizard payload to redispatch.
+      // Only a worker that obtained the expired 20-minute lease can reach here.
+      if (monthly)
+        await failReportGeneration(
+          run.report.id,
+          "Draft preparation was interrupted. Prepare a new draft.",
+        );
+      else await dispatchReportGenerationJob(run.report.id);
       await finishRun(run.id);
       return;
     }
@@ -493,13 +512,67 @@ export async function processScheduledRun(runId: string) {
       });
       return;
     }
-    const config = JSON.parse(run.settingsJson) as {
-      settings: ScheduleSettings;
-      accountId: string;
-      currency: string;
-      timezone: string;
-    };
-    const settings = scheduleSettingsSchema.parse(config.settings);
+    if (settings.monthly) {
+      const readyAt = dataReadyAt(settings, run.dueAt);
+      if (readyAt > now) {
+        await prisma.scheduledReportRun.updateMany({
+          where: { id: run.id, status: "PREPARING" },
+          data: {
+            status: "PENDING",
+            leaseUntil: readyAt,
+            attempts: { decrement: 1 },
+            error:
+              "Waiting for the full reporting month to be available. Preparation will resume automatically.",
+          },
+        });
+        return;
+      }
+      const recheck = async () => {
+        const [latest, active] = await Promise.all([
+          loadMonthlyClient(client.id, client.userId),
+          prisma.scheduledReportRun.findFirst({
+            where: {
+              id: run.id,
+              status: "PREPARING",
+              schedule: {
+                id: run.scheduleId,
+                clientId: client.id,
+                accountId: config.accountId,
+                settingsJson: JSON.stringify(settings),
+                ...(!run.manual ? { enabled: true } : {}),
+              },
+            },
+            select: { id: true },
+          }),
+        ]);
+        if (
+          !active ||
+          latest.accountName !== client.accountName ||
+          latest.template !== client.template ||
+          monthlyBinding(latest, settings) !== config.accountId
+        )
+          throw new ServiceError(
+            "The schedule or its sources changed. Check the setup and prepare a new draft.",
+            409,
+          );
+      };
+      await recheck();
+      const { data } = await prepareMonthlyData(
+        { ...client, user },
+        config,
+        settings,
+        run.dueAt,
+        now,
+        false,
+      );
+      await recheck();
+      await savePerformanceReport(client.userId, client, data, {
+        runId: run.id,
+        recheck,
+      });
+      await finishRun(run.id);
+      return;
+    }
     if (
       client.metaAdAccountId !== config.accountId ||
       client.currency !== config.currency ||
@@ -527,8 +600,16 @@ export async function processScheduledRun(runId: string) {
         },
         user,
       );
-    const {parsed,source,type,period,comparisonData,standardData,tableData,verification} =
-      await verifyScheduledSource(client,config,settings,run,fresh);
+    const {
+      parsed,
+      source,
+      type,
+      period,
+      comparisonData,
+      standardData,
+      tableData,
+      verification,
+    } = await verifyScheduledSource(client, config, settings, run, fresh);
     const latest = await prisma.reportSchedule.findUnique({
       where: { id: run.scheduleId },
       include: { client: true },
@@ -630,7 +711,9 @@ export async function processScheduledRun(runId: string) {
     const message =
       error instanceof ServiceError
         ? error.message
-        : "Draft preparation failed. Check the Meta connection and prepare a new draft.";
+        : monthly
+          ? "Monthly draft preparation failed. Check the selected sources and prepare a new draft."
+          : "Draft preparation failed. Check the Meta connection and prepare a new draft.";
     const retry =
       error instanceof ServiceError &&
       [429, 502, 503].includes(error.status) &&
@@ -1039,42 +1122,187 @@ async function verifyScheduledSource(
     return {parsed,source,type,period,comparisonData,standardData,tableData,verification};
 }
 
-export async function testScheduleSource(userId:string,clientId:string,id:string,asOf?:string,now=new Date()) {
-  const schedule=await prisma.reportSchedule.findFirst({
-    where:{id,clientId,client:{userId}},include:{client:{include:{user:true}}},
+async function prepareMonthlyData(
+  client: MonthlyContext,
+  config: SourceConfig,
+  settings: ScheduleSettings,
+  dueAt: Date,
+  now: Date,
+  readOnly: boolean,
+) {
+  return monthlyDraftData(
+    client,
+    { settings, dueAt, accountId: config.accountId },
+    async () => {
+      const { user } = client;
+      if (
+        !user.metaAccessToken ||
+        !settings.monthly?.metaAdAccountId ||
+        config.currency !== client.currency ||
+        (readOnly && user.metaTokenExpiresAt && user.metaTokenExpiresAt <= now)
+      )
+        throw new ServiceError(
+          "Check the Meta Ads connection and currency before continuing.",
+          409,
+        );
+      const accessToken = decryptMetaToken(user.metaAccessToken);
+      const fresh = readOnly
+        ? { accessToken, refreshed: false as const }
+        : await ensureFreshMetaAccessToken({
+            accessToken,
+            tokenExpiresAt: user.metaTokenExpiresAt,
+          });
+      if (fresh.refreshed)
+        await updateResolvedProviderUser(
+          {
+            where: { id: user.id },
+            data: {
+              metaAccessToken: encryptMetaToken(fresh.accessToken),
+              metaTokenExpiresAt: fresh.tokenExpiresAt,
+            },
+          },
+          user,
+        );
+      const { standardData } = await verifyScheduledSource(
+        client,
+        {
+          accountId: settings.monthly.metaAdAccountId,
+          currency: client.currency,
+          timezone: client.timezone,
+        },
+        settings,
+        { dueAt },
+        fresh,
+      );
+      if (
+        !standardData ||
+        standardData.isPaused ||
+        !standardData.mtdRow.hasData
+      )
+        throw new ServiceError(NO_META_DELIVERY);
+      const { platform, reportType, isPaused, mtdRow } = standardData;
+      return { version: 1, platform, reportType, isPaused, mtdRow };
+    },
+    now,
+  );
+}
+
+export async function testScheduleSource(
+  userId: string,
+  clientId: string,
+  id: string,
+  asOf?: string,
+  now = new Date(),
+) {
+  const schedule = await prisma.reportSchedule.findFirst({
+    where: { id, clientId, client: { userId } },
+    include: { client: { include: { user: true } } },
   });
-  if (!schedule) throw new ServiceError("Schedule not found.",404);
-  const {client}=schedule;
-  const user=await resolveClientUser(client.user,client);
-  if(!user.emailVerified || getSubscriptionStatus(user).isBlocked)
-    throw new ServiceError("An active account with a verified email is required.",403);
-  const settings=scheduleSettingsSchema.parse(JSON.parse(schedule.settingsJson));
-  if(!client.metaAdAccountId || client.metaAdAccountId!==schedule.accountId || client.currency!==schedule.currency ||
-    !timezonesEquivalent(client.timezone,schedule.timezone) || !timezonesEquivalent(settings.timezone,schedule.timezone))
-    throw new ServiceError("Check the linked Meta account, currency and time zone before testing.",409);
-  if(!user.metaAdsEnabled || !user.metaAccessToken || (user.metaTokenExpiresAt && user.metaTokenExpiresAt <= now))
-    throw new ServiceError("Reconnect Meta Ads and test again.",409);
-  const today=localDate(now,schedule.timezone);
-  if(asOf && (asOf>today || Date.parse(today)-Date.parse(asOf)>365*86400000))
-    throw new ServiceError("Choose a run date within the last year, up to today.");
-  const dueAt=asOf ? localTimeToUtc(asOf,settings.time,settings.timezone) : now;
-  const {period,parsed,standardData}=await verifyScheduledSource(client,schedule,settings,{dueAt},{
-    accessToken:decryptMetaToken(user.metaAccessToken),
+  if (!schedule) throw new ServiceError("Schedule not found.", 404);
+  const { client } = schedule;
+  const user = await resolveClientUser(client.user, client);
+  if (!user.emailVerified || getSubscriptionStatus(user).isBlocked)
+    throw new ServiceError(
+      "An active account with a verified email is required.",
+      403,
+    );
+  const settings = scheduleSettingsSchema.parse(
+    JSON.parse(schedule.settingsJson),
+  );
+  if (!settings.monthly) {
+    if (
+      !client.metaAdAccountId ||
+      client.metaAdAccountId !== schedule.accountId ||
+      client.currency !== schedule.currency ||
+      !timezonesEquivalent(client.timezone, schedule.timezone) ||
+      !timezonesEquivalent(settings.timezone, schedule.timezone)
+    )
+      throw new ServiceError(
+        "Check the linked Meta account, currency and time zone before testing.",
+        409,
+      );
+  }
+  const today = localDate(now, schedule.timezone);
+  if (
+    asOf &&
+    (asOf > today || Date.parse(today) - Date.parse(asOf) > 365 * 86400000)
+  )
+    throw new ServiceError(
+      "Choose a run date within the last year, up to today.",
+    );
+  const dueAt = asOf
+    ? localTimeToUtc(asOf, settings.time, settings.timezone)
+    : now;
+  if (settings.monthly) {
+    const { period, parts } = await prepareMonthlyData(
+      { ...client, user },
+      schedule,
+      settings,
+      dueAt,
+      now,
+      true,
+    );
+    return {
+      period,
+      sources: parts.map((p) => ({
+        label: p.name,
+        zone: p.zone,
+        metrics: p.metrics.length,
+      })),
+      checkedAt: now.toISOString(),
+    };
+  }
+  if (
+    !user.metaAdsEnabled ||
+    !user.metaAccessToken ||
+    (user.metaTokenExpiresAt && user.metaTokenExpiresAt <= now)
+  )
+    throw new ServiceError("Reconnect Meta Ads and test again.", 409);
+  const { period, parsed, standardData } = await verifyScheduledSource(
+    client,
+    schedule,
+    settings,
+    { dueAt },
+    {
+      accessToken: decryptMetaToken(user.metaAccessToken),
+    },
+  );
+  const rows = parsed.rows.filter((row) => {
+    const date = parseDate(getRowDate(row));
+    if (
+      !date ||
+      !row.campaign_name ||
+      (settings.campaignNames.length &&
+        !settings.campaignNames.includes(row.campaign_name))
+    )
+      return false;
+    const iso = new Date(Date.UTC(date.year, date.month - 1, date.day))
+      .toISOString()
+      .slice(0, 10);
+    return iso >= period.startIso && iso <= period.endIso;
   });
-  const rows=parsed.rows.filter(row=>{
-    const date=parseDate(getRowDate(row));
-    if(!date || !row.campaign_name || (settings.campaignNames.length && !settings.campaignNames.includes(row.campaign_name)))return false;
-    const iso=new Date(Date.UTC(date.year,date.month-1,date.day)).toISOString().slice(0,10);
-    return iso>=period.startIso && iso<=period.endIso;
-  });
-  if(!rows.length)throw new ServiceError(NO_META_DELIVERY);
-  const campaigns=Array.from(new Set(rows.map(r=>r.campaign_name!)));
-  if(settings.campaignNames.some(name=>!campaigns.includes(name)))
-    throw new ServiceError("Some selected campaigns have no delivery in this period. Review the campaign selection or test another date.");
-  const metrics=standardData?.campaignSlides.flatMap(s=>s.dynamicMetrics.filter(m=>!!m))??[];
-  const missing=metrics.filter(m=>!m?.value || /^(?:—|-|n\/a|unavailable)$/i.test(m.value));
-  return {period,account:schedule.accountId.slice(-4),currency:schedule.currency,timezone:schedule.timezone,
-    campaigns,rows:rows.length,checkedAt:now.toISOString(),
-    metrics:[...new Set(metrics.map(m=>m.label))],
-    missing:[...new Set(missing.map(m=>m.label))]};
+  if (!rows.length) throw new ServiceError(NO_META_DELIVERY);
+  const campaigns = Array.from(new Set(rows.map((r) => r.campaign_name!)));
+  if (settings.campaignNames.some((name) => !campaigns.includes(name)))
+    throw new ServiceError(
+      "Some selected campaigns have no delivery in this period. Review the campaign selection or test another date.",
+    );
+  const metrics =
+    standardData?.campaignSlides.flatMap((s) =>
+      s.dynamicMetrics.filter((m) => !!m),
+    ) ?? [];
+  const missing = metrics.filter(
+    (m) => !m?.value || /^(?:—|-|n\/a|unavailable)$/i.test(m.value),
+  );
+  return {
+    period,
+    account: schedule.accountId.slice(-4),
+    currency: schedule.currency,
+    timezone: schedule.timezone,
+    campaigns,
+    rows: rows.length,
+    checkedAt: now.toISOString(),
+    metrics: [...new Set(metrics.map((m) => m.label))],
+    missing: [...new Set(missing.map((m) => m.label))],
+  };
 }

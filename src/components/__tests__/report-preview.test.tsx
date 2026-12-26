@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("../share-report-view", () => ({
   ShareReportView: () => <section>Read-only report preview</section>,
 }));
-import Preview from "@/app/(dashboard)/clients/[id]/reports/[reportId]/view/page";
+import Preview, { generateMetadata } from "@/app/(dashboard)/clients/[id]/reports/[reportId]/view/page";
 const record = {
   id: "report",
   clientId: "one",
@@ -65,4 +65,13 @@ it("requires login before loading the report", async () => {
   m.auth.mockResolvedValue(null);
   await expect(Preview(props)).rejects.toThrow("REDIRECT:/login");
   expect(m.report).not.toHaveBeenCalled();
+});
+
+it("labels private previews by source without exposing the client or a cross-owner report", async () => {
+  m.report.mockResolvedValue({ ...record, platform: "UNIFIED" });
+  expect((await generateMetadata(props)).title).toBe("Unified monthly client report · Review draft");
+  m.report.mockResolvedValue({ ...record, platform: "GA4", approvedAt: new Date() });
+  expect((await generateMetadata(props)).title).toBe("Google Analytics 4 report · Preview");
+  m.report.mockResolvedValue({ ...record, platform: "UNIFIED", clientId: "other" });
+  expect((await generateMetadata(props)).title).toBe("Report preview");
 });

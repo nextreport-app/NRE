@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   count,
   socialRange,
+  rangeInput,
   reportingMidnight,
   socialDay,
   socialChange,
@@ -21,11 +22,26 @@ describe("social reporting calendar", () => {
       socialRange({ days: 7 }, new Date("2026-12-03T01:00Z")).current.end,
     ).toBe("2026-12-01");
   });
+  it("accepts full 31-day months and preserves the 90-day comparison bound", () => {
+    const options = rangeInput.parse({ days: 31, platform: "instagram" });
+    const date = new Date("2026-11-01T16:00Z");
+    const result = socialRange(options, date);
+    expect(result).toMatchObject({
+      days: 31,
+      current: { start: "2026-10-01", end: "2026-10-31" },
+      previous: { start: "2026-08-31", end: "2026-09-30" },
+    });
+    expect(socialRange(result.current, date)).toEqual(result);
+    expect(() =>
+      socialRange(result.current, new Date("2026-12-26T12:00Z")),
+    ).toThrow(/90 days/);
+    expect(rangeInput.safeParse({ ...options, days: 32 }).success).toBe(false);
+  });
   it("validates dates, range length, future days and historical comparison limits", () => {
     for (const input of [
       { start: "2026-11-31", end: "2026-12-01" },
       { start: "2026-11-01" },
-      { start: "2026-11-01", end: "2026-12-01" },
+      { start: "2026-10-31", end: "2026-12-01" },
       { start: "2026-12-02", end: "2026-12-01" },
       { start: "2026-12-03", end: "2026-12-03" },
       { start: "2026-09-01", end: "2026-09-05" },

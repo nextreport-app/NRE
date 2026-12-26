@@ -8,7 +8,8 @@ export function reportDeliverySummary(report: {
 }) {
   const labels: Record<string, string> = {
     WEEKLY: "Weekly",
-    MONTHLY: report.platform === "UNIFIED" ? "Unified monthly client" : "Monthly",
+    MONTHLY:
+      report.platform === "UNIFIED" ? "Unified monthly client" : "Monthly",
     HISTORICAL: "Multi-month",
     DAILY: "Single-day",
     DAY_BREAKDOWN: "Daily",
@@ -34,7 +35,31 @@ export function reportDeliverySummary(report: {
       typeof saved.periodBLabel === "string"
     )
       dateRange = `${saved.periodALabel} vs ${saved.periodBLabel}`;
-    else if (typeof saved?.cover?.dateRange === "string")
+    else if (
+      saved?.kind === "performance" &&
+      saved.current?.startIso &&
+      saved.current?.endIso
+    ) {
+      const start = new Date(saved.current.startIso + "T12:00:00Z");
+      const end = new Date(saved.current.endIso + "T12:00:00Z");
+      const fullMonth =
+        start.getUTCDate() === 1 &&
+        Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0, 12) ===
+          end.getTime();
+      dateRange =
+        report.platform === "UNIFIED" && fullMonth
+          ? new Intl.DateTimeFormat("en-GB", {
+              month: "long",
+              year: "numeric",
+              timeZone: "UTC",
+            }).format(start)
+          : new Intl.DateTimeFormat("en-GB", {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+              timeZone: "UTC",
+            }).formatRange(start, end);
+    } else if (typeof saved?.cover?.dateRange === "string")
       dateRange = saved.cover.dateRange;
   } catch {
     /* Legacy reports use stored period columns. */

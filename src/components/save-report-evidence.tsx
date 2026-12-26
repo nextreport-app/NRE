@@ -89,8 +89,8 @@ function EvidenceEditor({
   if (saved)
     return (
       <p role="status" className="mt-3 text-sm">
-        Saved privately for {name}. Available in the monthly report for {saved}{" "}
-        once the month closes.{" "}
+        Saved privately for {name}. You can choose this section when building the{" "}
+        {new Intl.DateTimeFormat("en-GB",{month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(saved+"-01T12:00:00Z"))} report.{" "}
         <Link
           className="font-semibold text-dash-accent"
           href={`/clients/${encodeURIComponent(clientId)}/reports/monthly/new`}

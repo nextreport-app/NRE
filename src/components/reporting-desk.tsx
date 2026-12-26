@@ -367,12 +367,12 @@ export async function ReportingDesk({
                               <>
                                 <p className="mt-1 text-sm">
                                   {sourceLabel(r.reportPlatform)} ·{" "}
-                                  {r.reportType
+                                  {window ? (r.reportPlatform === "GA4" ? "Google Analytics 4" : "Search Console") : r.reportType
                                     .toLowerCase()
                                     .replaceAll("_", " ")}{" "}
                                   · {taskCadence(r)}
                                 </p>
-                                {window && <p className="mt-2 text-sm">{window.startIso} – {window.endIso} · {window.notice || "Prepare from the dashboard. No automatic delivery."}</p>}
+                                {window && <p className="mt-2 text-sm">{window.startIso} – {window.endIso} · {window.notice || (automatic ? "Review the draft before sending." : "Prepare from the dashboard. No automatic delivery.")}</p>}
                                 <p
                                   className={`mt-2 font-semibold ${bucket === "overdue" ? "text-red-600 dark:text-red-300" : bucket === "today" ? "text-blue-600 dark:text-blue-300" : ""}`}
                                 >

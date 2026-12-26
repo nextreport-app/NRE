@@ -164,14 +164,30 @@ export function matchingRoutineSchedules<
   },
 >(
   clientId: string,
-  routine: { reportPlatform: string; reportType: string },
+  routine: { reportPlatform: string; reportType: string; cadence?: string },
   schedules: T[],
 ): T[] {
-  if (routine.reportPlatform !== "META") return [];
   const matches = schedules.filter((s) => {
     if (s.clientId !== clientId || !s.enabled) return false;
     try {
       const settings = JSON.parse(s.settingsJson);
+      if (settings.monthly) {
+        const { ga4PropertyId, gscSiteUrl, metaAdAccountId } = settings.monthly;
+        // A monthly Google draft cannot satisfy a weekly task or a different month.
+        if (
+          !["MONTHLY", "MONTHLY_FIXED"].includes(routine.cadence ?? "") ||
+          settings.monthsBack === 2 ||
+          metaAdAccountId ||
+          !!ga4PropertyId === !!gscSiteUrl
+        )
+          return false;
+        return (
+          settings.cadence === "MONTHLY" &&
+          routine.reportType === "WEBSITE" &&
+          routine.reportPlatform === (ga4PropertyId ? "GA4" : "SEARCH_CONSOLE")
+        );
+      }
+      if (routine.reportPlatform !== "META") return false;
       const type =
         settings.reportType ??
         (["DAILY", "FORTNIGHTLY"].includes(settings.cadence ?? s.cadence)
@@ -197,7 +213,7 @@ export function matchingRoutineSchedule<
   },
 >(
   clientId: string,
-  routine: { reportPlatform: string; reportType: string },
+  routine: { reportPlatform: string; reportType: string; cadence?: string },
   schedules: T[],
 ): T | undefined {
   const matches = matchingRoutineSchedules(clientId, routine, schedules);

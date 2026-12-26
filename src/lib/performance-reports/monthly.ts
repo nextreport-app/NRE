@@ -131,7 +131,7 @@ export function composeMonthly(
         rows: selected.flatMap((s) => [
           [s.property, sources[s.platform]],
           [
-            (s.platform === "META" ? "Report saved " : "Data checked ") +
+            (s.platform === "META" && s.version !== "live" ? "Report saved " : "Data checked ") +
               reportCapturedAt(s.captured, s.zone) +
               " · " +
               s.zone,

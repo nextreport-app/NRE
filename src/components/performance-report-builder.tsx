@@ -225,7 +225,7 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
       >
         ← {data?.source === "unified" ? "Back to report library" : data || inputBack ? "Back to dashboard" : "Back to Report Desk"}
       </Link>
-      {!data && <h1 className="mt-5 text-2xl font-bold">Website performance report</h1>}
+      {!data && <h1 className="mt-5 text-2xl font-bold">Performance report</h1>}
       {error && (
         <p
           role="alert"

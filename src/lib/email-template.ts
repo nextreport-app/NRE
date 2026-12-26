@@ -41,14 +41,26 @@ const ACCENT = "#2265de";
 const TEXT = "#162d4d";
 const TEXT_MUTED = "#566881";
 
+function reportNoun({reportType,platform}:ReportEmailProps) {
+  if (platform === "UNIFIED") return "unified monthly client report";
+  if (platform === "GA4" || platform === "SEARCH_CONSOLE") return deliveryTitle(reportType,platform);
+  return reportType+" performance report";
+}
+function deliveryTitle(type:string, platform?:string) {
+  if (platform === "UNIFIED") return "Unified monthly client report";
+  if (platform === "GA4" && type === "Website analytics") return "Google Analytics 4 report";
+  if (platform === "SEARCH_CONSOLE" && type === "Search performance") return "Search Console report";
+  const source = reportEmailPlatformLabel(platform);
+  return `${type} ${source ? `${source} ` : ""}Report`;
+}
+
 export function buildReportEmailSubject({
   clientName,
   reportType,
   dateRange,
   platform,
 }: Pick<ReportEmailProps, "clientName" | "reportType" | "dateRange" | "platform">): string {
-  const source = reportEmailPlatformLabel(platform);
-  return `${clientName} — ${reportType} ${source ? `${source} ` : ""}Report — ${dateRange}`.replace(/[\r\n]+/g," ").slice(0,160);
+  return `${clientName} — ${deliveryTitle(reportType,platform)} — ${dateRange}`.replace(/[\r\n]+/g," ").slice(0,160);
 }
 
 function reportEmailPlatformLabel(platform?: string): string {
@@ -57,8 +69,9 @@ function reportEmailPlatformLabel(platform?: string): string {
 
 /** Fresh, editable copy for this saved report, never reused from an earlier report. */
 export function buildReportEmailDefaultMessage({ clientName, reportType, dateRange, platform, shareLink }: Pick<ReportEmailProps, "clientName" | "reportType" | "dateRange" | "platform" | "shareLink">): string {
-  const source = reportEmailPlatformLabel(platform);
-  const title = /performance|analytics|breakdown/i.test(reportType) ? `${reportType} Report` : `${reportType} Performance Report`;
+  const monthly = platform === "UNIFIED" || (platform === "GA4" && reportType === "Website analytics") || (platform === "SEARCH_CONSOLE" && reportType === "Search performance");
+  const source = monthly ? "" : reportEmailPlatformLabel(platform);
+  const title = monthly ? deliveryTitle(reportType,platform) : /performance|analytics|breakdown/i.test(reportType) ? `${reportType} Report` : `${reportType} Performance Report`;
   return `Hi ${clientName},\n\nYour ${title}${source ? ` (${source})` : ""} for ${dateRange} is ready to review.${shareLink ? `\n\nView the live report here:\n${shareLink}` : ""}\n\nPlease take a look when you have a moment and share any questions.`;
 }
 
@@ -85,7 +98,7 @@ export function buildReportEmailHtml(props: ReportEmailProps): string {
   const branding = props.reportBranding ?? buildReportBrandingSettings({ agencyName: props.agencyName });
   const header = emailBrandingHeader(branding);
   const clientName = escapeHtml(props.clientName);
-  const reportType = escapeHtml(props.reportType);
+  const reportType = escapeHtml(reportNoun(props));
   const dateRange = escapeHtml(props.dateRange);
   const generatedBy = escapeHtml(emailGeneratedByLine(branding, props.senderName));
   const footerPrimary = emailFooterPrimary(branding, props.senderName, props.agencyName);
@@ -96,7 +109,7 @@ export function buildReportEmailHtml(props: ReportEmailProps): string {
     ? `<p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:${TEXT};">${escapeHtmlMultiline(emailMessage(props.message))}</p>`
     : `<p style="margin:0 0 8px;font-size:15px;line-height:1.6;color:${TEXT};">Hi,</p>
     <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:${TEXT};">
-      Please find your ${reportType} performance report for ${dateRange} below.
+      Please find your ${reportType} for ${dateRange} below.
     </p>`;
 
   const driveRow = props.driveLink
@@ -119,7 +132,7 @@ export function buildReportEmailHtml(props: ReportEmailProps): string {
                     ? emailBrandWordmark(undefined, false)
                     : branding.mode === "agency" ? `<span style="font-size:18px;font-weight:700;color:${TEXT};">${escapeHtml(header.subtitle)}</span>` : ""
                 }
-                <p style="margin:6px 0 0;font-size:13px;color:${TEXT_MUTED};">${reportType} ${escapeHtml(reportEmailPlatformLabel(props.platform))} Report</p>
+                <p style="margin:6px 0 0;font-size:13px;color:${TEXT_MUTED};">${escapeHtml(deliveryTitle(props.reportType,props.platform))}</p>
               </td>
             </tr>
             <tr>
@@ -177,7 +190,7 @@ export function buildReportEmailHtml(props: ReportEmailProps): string {
 export function buildReportEmailText(props: ReportEmailProps): string {
   const branding = props.reportBranding ?? buildReportBrandingSettings({ agencyName: props.agencyName });
   const lines = [
-    (props.message ? emailMessage(props.message) : undefined) ?? `Hi,\n\nPlease find your ${props.reportType} performance report for ${props.dateRange} below.`,
+    (props.message ? emailMessage(props.message) : undefined) ?? `Hi,\n\nPlease find your ${reportNoun(props)} for ${props.dateRange} below.`,
     "",
     `View Report: ${props.shareLink}`,
   ];

@@ -7,11 +7,26 @@ export function canOfferReportAutomation(
   reportType: string,
   selection: MetaReportSelection | null,
 ) {
-  return platform === "META" && !selection &&
-    ["WEEKLY", "MONTHLY", "DAY_BREAKDOWN", "COMPARISON"].includes(reportType);
+  return (
+    platform === "META" &&
+    !selection &&
+    ["WEEKLY", "MONTHLY", "DAY_BREAKDOWN", "COMPARISON"].includes(reportType)
+  );
 }
 
 /** Paused schedules also count: offer management rather than a duplicate setup. */
-export function hasReportAutomation(reportType: string, schedules: {settings: {reportType?: string; cadence: string}}[]) {
-  return schedules.some(({settings}) => (settings.reportType ?? (["DAILY", "FORTNIGHTLY"].includes(settings.cadence) ? "DAY_BREAKDOWN" : settings.cadence)) === reportType);
+export function hasReportAutomation(
+  reportType: string,
+  schedules: {
+    settings: { reportType?: string; cadence: string; monthly?: unknown };
+  }[],
+) {
+  return schedules.some(
+    ({ settings }) =>
+      !settings.monthly &&
+      (settings.reportType ??
+        (["DAILY", "FORTNIGHTLY"].includes(settings.cadence)
+          ? "DAY_BREAKDOWN"
+          : settings.cadence)) === reportType,
+  );
 }

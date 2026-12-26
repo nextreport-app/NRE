@@ -31,7 +31,7 @@ export function ReportClientChooser({
       </h2>
       <p className="mt-2 text-sm text-dash-ink-secondary">
         {automation
-          ? "Choose a client to manage schedules. For new clients, create the first Meta Ads report before scheduling drafts."
+          ? "Choose a client to schedule Meta Ads, Google Analytics 4, Search Console or unified monthly drafts."
           : "Choose a client to create a report or combine saved reports for a full month."}
       </p>
       {automation && (

@@ -3,7 +3,7 @@ export const routineKey = (clientId: string, routineId?: string) =>
   routineId ? `routine:${routineId}` : `main:${clientId}`;
 export function automationMatches(
   clientId: string,
-  routine: { reportPlatform: string; reportType: string },
+  routine: { reportPlatform: string; reportType: string; cadence?: string },
   schedule: {
     clientId: string;
     enabled: boolean;

@@ -340,7 +340,7 @@ export function ReportInbox({
                 <h2 className="break-words font-semibold">{item.clientName}</h2>
                 <p className="mt-1 break-words text-sm">
                   {item.report?.displayName ??
-                    `${cadenceLabel(item.cadence)} draft`}
+                    `${item.monthlyLabel ?? cadenceLabel(item.cadence)} draft`}
                 </p>
               </div>
               <span
@@ -394,14 +394,14 @@ export function ReportInbox({
                       <path d="M14 3h7v7M21 3 10 14M10 3H3v18h18v-7" />
                     </svg>
                   </a>
-                  <a
+                  {!item.monthlyLabel && <a
                     className="nre-report-action-secondary"
                     href={`/clients/${item.clientId}/reports/${item.report.id}/copy?from=scheduled&back=${encodeURIComponent(inboxHref)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
                     Edit draft
-                  </a>
+                  </a>}
                   <a
                     className="nre-report-action-secondary"
                     href={`/api/reports/${item.report.id}/download`}
@@ -454,11 +454,11 @@ export function ReportInbox({
                 <button
                   className={`${button} mt-3 nre-report-action-primary`}
                   disabled={!!busy || reviewed[item.id] !== item.report.digest}
-                  onClick={() => void action(item, "sendReviewed")}
+                  onClick={() => void action(item, item.monthlyLabel ? "approve" : "sendReviewed")}
                 >
-                  Send report
+                  {item.monthlyLabel ? "Approve draft" : "Send report"}
                 </button>
-                <details className="mt-3">
+                {!item.monthlyLabel && <details className="mt-3">
                   <summary className="cursor-pointer text-xs text-dash-ink-secondary">
                     Add Google Slides before sending (optional)
                   </summary>
@@ -472,7 +472,7 @@ export function ReportInbox({
                   >
                     Approve for Google Slides
                   </button>
-                </details>
+                </details>}
               </div>
             )}
             {item.canSend && (

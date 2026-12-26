@@ -110,6 +110,7 @@ export default async function NewReportPage({
     /* Review a fresh setup if an old config is invalid. */
   }
 
+  if (automationSettings?.monthly) redirect(`/clients/${id}/schedules`);
   if (query.reportType && automationSettings && (automationSettings.reportType ?? automationSettings.cadence) !== query.reportType) {
     savedAutomation = null;
     automationSettings = null;

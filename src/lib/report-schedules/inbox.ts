@@ -1,4 +1,5 @@
 import { scheduleSettingsSchema, periodForOccurrence } from "./calendar";
+import { monthlyTitle } from "./monthly-settings";
 import { reportApprovalDigest } from "./approval";
 export const INBOX_VIEWS = [
   "todo",
@@ -101,6 +102,7 @@ export function inboxItem(run: InboxRun) {
     settingsError: settings
       ? null
       : "This draft's saved settings could not be read. Manage the client's schedule before preparing another copy.",
+    monthlyLabel: settings?.monthly ? monthlyTitle(settings.monthly) : null,
     timezone: settings?.timezone ?? "UTC",
     cadence: settings?.cadence ?? null,
     recipients: settings?.recipients ?? [],

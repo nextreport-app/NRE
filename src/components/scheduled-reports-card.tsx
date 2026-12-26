@@ -3,9 +3,18 @@ import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 import { scheduleReportLabel } from "@/lib/report-schedules/cadence";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { MonthlyScheduleForm } from "./monthly-schedule-form";
+import {
+  monthlySourceLabels,
+  type SourceChoices,
+} from "@/lib/report-schedules/monthly-settings";
 import { ScheduleCheck } from "./schedule-check";
 import { MetaClientAccountSelector } from "./meta-client-account-selector";
-import { formatSchedulePeriod, periodForOccurrence, type ScheduleSettings } from "@/lib/report-schedules/calendar";
+import {
+  formatSchedulePeriod,
+  periodForOccurrence,
+  type ScheduleSettings,
+} from "@/lib/report-schedules/calendar";
 interface Run {
   id: string;
   status: string;
@@ -27,11 +36,13 @@ interface Schedule {
   id: string;
   enabled: boolean;
   nextRunAt: string;
+  updatedAt: string;
   settings: ScheduleSettings;
   runs: Run[];
 }
 interface View {
   linked: boolean;
+  sources: SourceChoices;
   timezone: string;
   folderId: string | null;
   health: { configured: boolean; healthy: boolean; lastTickAt: string | null };
@@ -52,6 +63,9 @@ export function ScheduledReportsCard({
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
+  const canScheduleMeta =
+    hasCompletedReport || view?.schedules.some((s) => !s.settings.monthly);
+  const [editing, setEditing] = useState<string | null>(null);
   const [reviewed, setReviewed] = useState<Record<string, string>>({});
   const url = `/api/clients/${encodeURIComponent(clientId)}/report-schedules`;
   const load = useCallback(async () => {
@@ -67,7 +81,10 @@ export function ScheduledReportsCard({
     ),
   );
   useEffect(() => {
-    const refresh = () => void load().catch((e) => setError(requestErrorMessage(e, "Schedules could not load.")));
+    const refresh = () =>
+      void load().catch((e) =>
+        setError(requestErrorMessage(e, "Schedules could not load.")),
+      );
     refresh();
     window.addEventListener("focus", refresh);
     return () => window.removeEventListener("focus", refresh);
@@ -100,6 +117,16 @@ export function ScheduledReportsCard({
       if (!r.ok) throw Error(data.error ?? "Schedule update failed.");
       if (data.pending)
         setNotice("Delivery is queued. Its status will update here.");
+      else if (body.action === "saveMonthly")
+        setNotice(
+          !data.enabled
+            ? "Changes saved. This schedule is still paused."
+            : data.waitingForService
+              ? "Schedule saved. Waiting for the scheduling service."
+              : "Monthly schedule saved. You’ll receive an email when the private draft is ready.",
+        );
+      else if (body.action === "approve")
+        setNotice("Draft approved. Choose Send when you’re ready.");
       else if (body.action === "toggle")
         setNotice(
           body.enabled
@@ -111,7 +138,9 @@ export function ScheduledReportsCard({
           "Your report is being generated. We’ll notify you when it’s ready to review.",
         );
       else if (body.action === "sendReviewed" || body.action === "send")
-        setNotice("Report sent.");
+        setNotice(
+          "Email accepted for delivery. Check delivery status in the report library.",
+        );
       await load();
       return true;
     } catch (e) {
@@ -126,22 +155,71 @@ export function ScheduledReportsCard({
       id="scheduled-reports"
       className="nre-client-automation space-y-5 text-dash-ink"
     >
+      {view && (
+        <section className="nre-automation-saved min-w-0 [overflow-wrap:anywhere]">
+          {editing === "new" ? (
+            <MonthlyScheduleForm
+              clientId={clientId}
+              timezone={view.timezone}
+              sources={view.sources}
+              busy={busy}
+              error={error}
+              save={action}
+              cancel={() => {
+                setError("");
+                setEditing(null);
+              }}
+            />
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="min-w-0 flex-1 basis-72">
+                <h2 className="text-xl font-semibold">
+                  Monthly analytics and unified reports
+                </h2>
+                <p className="mt-2 text-sm">
+                  Schedule a Google Analytics 4 or Search Console draft. For a
+                  unified report, choose at least two sources from GA4, Search
+                  Console and Meta Ads.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="nre-report-action-primary"
+                disabled={busy || !!editing}
+                onClick={() => {
+                  setError("");
+                  setNotice("");
+                  setEditing("new");
+                }}
+              >
+                Set up monthly draft
+              </button>
+            </div>
+          )}
+        </section>
+      )}
       <div className="nre-automation-start">
         <div>
           <h2 className="text-xl font-semibold">
-            {hasCompletedReport || view?.schedules.length ? "Schedule a report draft" : "Create your first Meta Ads report"}
+            {canScheduleMeta
+              ? "Schedule a Meta Ads draft"
+              : "Create your first Meta Ads report"}
           </h2>
           <p className="mt-2 text-sm">
-            {hasCompletedReport || view?.schedules.length
+            {canScheduleMeta
               ? "Choose your Meta Ads campaigns and metrics, then set how often and when to prepare the draft."
-              : "Once you generate a report for this client, you can schedule weekly or monthly drafts."}
+              : "After your first Meta Ads report, choose the campaigns, metrics and timing for future drafts."}
           </p>
         </div>
         <Link
-          href={hasCompletedReport || view?.schedules.length ? `/clients/${clientId}/reports/new?automate=WEEKLY` : `/clients/${clientId}/reports/new`}
+          href={
+            canScheduleMeta
+              ? `/clients/${clientId}/reports/new?automate=WEEKLY`
+              : `/clients/${clientId}/reports/new`
+          }
           className="nre-report-action-primary"
         >
-          {hasCompletedReport || view?.schedules.length ? "Set up schedule →" : "Create first report →"}
+          {canScheduleMeta ? "Set up schedule →" : "Create first report →"}
         </Link>
       </div>
       {!view && !error && <p role="status">Loading your schedules…</p>}
@@ -164,7 +242,7 @@ export function ScheduledReportsCard({
           reconnects. Existing drafts remain below.
         </p>
       )}
-      {error && (
+      {error && !editing && (
         <p role="alert" className="text-dash-error">
           {error}
         </p>
@@ -184,7 +262,10 @@ export function ScheduledReportsCard({
         </section>
       )}
       {view?.schedules.map((s) => (
-        <article key={s.id} className="nre-automation-saved">
+        <article
+          key={s.id}
+          className="nre-automation-saved min-w-0 [overflow-wrap:anywhere]"
+        >
           <header className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">
               {scheduleReportLabel(s.settings)} report
@@ -213,48 +294,96 @@ export function ScheduledReportsCard({
             {s.settings.reportDays
               ? `Previous ${s.settings.reportDays} complete days`
               : s.settings.cadence === "MONTHLY"
-                ? s.settings.monthsBack === 2 ? "Month before last" : "Previous complete calendar month"
+                ? s.settings.monthsBack === 2
+                  ? "Month before last"
+                  : "Previous complete calendar month"
                 : s.settings.cadence === "DAILY"
                   ? "Previous complete day"
                   : s.settings.cadence === "FORTNIGHTLY"
                     ? "Previous 14 complete days"
                     : "Previous 7 complete days"}{" "}
             ·{" "}
-            {s.settings.campaignNames.length
-              ? `${s.settings.campaignNames.length} selected ${s.settings.campaignNames.length === 1 ? "campaign" : "campaigns"}`
-              : "All campaigns"}{" "}
-            ·{" "}
-            {s.settings.wizardOptions
-              ? "Saved objectives and metrics"
-              : "Default report settings"}
+            {s.settings.monthly ? (
+              monthlySourceLabels(s.settings.monthly).join(" + ")
+            ) : (
+              <>
+                {s.settings.campaignNames.length
+                  ? `${s.settings.campaignNames.length} selected ${s.settings.campaignNames.length === 1 ? "campaign" : "campaigns"}`
+                  : "All campaigns"}{" "}
+                ·{" "}
+                {s.settings.wizardOptions
+                  ? "Saved objectives and metrics"
+                  : "Default report settings"}
+              </>
+            )}
           </p>
           <p className="mt-2 text-sm">
-            Client recipients: {s.settings.recipients.join(", ")}
+            Recipients · {s.settings.recipients.join(", ")}
           </p>
           {s.enabled && (
             <p className="mt-2 text-sm">
-              Next draft:{" "}
+              {s.settings.monthly ? "Next scheduled check" : "Next draft"} ·{" "}
               {new Intl.DateTimeFormat("en", {
                 dateStyle: "medium",
                 timeStyle: "short",
                 timeZone: s.settings.timezone,
               }).format(new Date(s.nextRunAt))}
-              {" · Covers "}{formatSchedulePeriod(periodForOccurrence(s.settings, new Date(s.nextRunAt)))}
+              {" · Covers "}
+              {formatSchedulePeriod(
+                periodForOccurrence(s.settings, new Date(s.nextRunAt)),
+              )}
             </p>
           )}
-          <ScheduleCheck key={JSON.stringify([s.id,s.settings,s.nextRunAt])} clientId={clientId} scheduleId={s.id}/>
+          {s.settings.monthly && (
+            <p className="mt-1 text-sm [overflow-wrap:anywhere]">
+              {[
+                s.settings.monthly.metaAdAccountId &&
+                  "Meta Ads · all campaigns · " +
+                    s.settings.monthly.metaAdAccountId,
+                s.settings.monthly.ga4PropertyId &&
+                  "GA4 · " + s.settings.monthly.ga4PropertyId,
+                s.settings.monthly.gscSiteUrl &&
+                  "Search Console · " + s.settings.monthly.gscSiteUrl,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          )}
+          <ScheduleCheck
+            monthly={!!s.settings.monthly}
+            key={JSON.stringify([s.id, s.settings, s.nextRunAt])}
+            clientId={clientId}
+            scheduleId={s.id}
+          />
           <div className="mt-4 flex flex-wrap gap-3">
-            {["WEEKLY", "MONTHLY"].includes(s.settings.cadence) && (
-              <Link
-                className="nre-report-action-secondary"
-                href={`/clients/${clientId}/reports/new?automate=${s.settings.cadence === "MONTHLY" ? "MONTHLY" : "WEEKLY"}&scheduleId=${encodeURIComponent(s.id)}&reportType=${encodeURIComponent(s.settings.reportType ?? s.settings.cadence)}`}
+            {s.settings.monthly ? (
+              <button
+                type="button"
+                className={button}
+                disabled={busy || !!editing}
+                onClick={() => {
+                  setError("");
+                  setNotice("");
+                  setEditing(s.id);
+                }}
               >
-                Edit report & schedule
-              </Link>
+                Edit monthly schedule
+              </button>
+            ) : (
+              ["WEEKLY", "MONTHLY"].includes(s.settings.cadence) && (
+                <Link
+                  className="nre-report-action-secondary"
+                  href={`/clients/${clientId}/reports/new?automate=${s.settings.cadence === "MONTHLY" ? "MONTHLY" : "WEEKLY"}&scheduleId=${encodeURIComponent(s.id)}&reportType=${encodeURIComponent(s.settings.reportType ?? s.settings.cadence)}`}
+                >
+                  Edit report & schedule
+                </Link>
+              )
             )}
             <button
               className={button}
-              disabled={busy || (!s.enabled && !view.health.healthy)}
+              disabled={
+                busy || editing === s.id || (!s.enabled && !view.health.healthy)
+              }
               onClick={() =>
                 void action({
                   action: "toggle",
@@ -266,6 +395,23 @@ export function ScheduledReportsCard({
               {s.enabled ? "Pause" : "Resume"}
             </button>
           </div>
+          {editing === s.id && (
+            <div className="mt-4">
+              <MonthlyScheduleForm
+                saved={s}
+                sources={view.sources}
+                clientId={clientId}
+                timezone={view.timezone}
+                save={action}
+                error={error}
+                busy={busy}
+                cancel={() => {
+                  setError("");
+                  setEditing(null);
+                }}
+              />
+            </div>
+          )}
           <div className="mt-5 space-y-4 border-t border-dash-border pt-4">
             <h3 className="font-semibold">Prepared reports</h3>
             {!s.runs.length && (
@@ -277,10 +423,13 @@ export function ScheduledReportsCard({
             {s.runs.map((r) => (
               <div key={r.id} className="nre-automation-run">
                 <p className="font-semibold">
-                  {r.report?.displayName ?? "Scheduled report"}
+                  {r.report?.displayName ??
+                    scheduleReportLabel(r.settings) + " report"}
                 </p>
                 <p className="mt-1 text-sm">
-                  {formatSchedulePeriod(periodForOccurrence(r.settings, new Date(r.dueAt)))}
+                  {formatSchedulePeriod(
+                    periodForOccurrence(r.settings, new Date(r.dueAt)),
+                  )}
                 </p>
                 <p className="mt-1 text-sm">
                   {r.status === "READY"
@@ -292,7 +441,15 @@ export function ScheduledReportsCard({
                         : r.status.toLowerCase().replaceAll("_", " ")}
                 </p>
                 {r.error && (
-                  <p className="mt-2 text-sm text-dash-error">{r.error}</p>
+                  <p
+                    className={
+                      r.status === "PENDING"
+                        ? "mt-2 text-sm"
+                        : "mt-2 text-sm text-dash-error"
+                    }
+                  >
+                    {r.error}
+                  </p>
                 )}
                 {r.report?.status === "COMPLETE" && (
                   <a
@@ -308,7 +465,7 @@ export function ScheduledReportsCard({
                   ["READY", "APPROVED"].includes(r.status) && (
                     <div className="mt-3 space-y-3">
                       <p className="text-sm">
-                        Send to: {r.settings.recipients.join(", ")}
+                        Recipients · {r.settings.recipients.join(", ")}
                       </p>
                       <label className="flex gap-2 text-sm">
                         <input
@@ -328,14 +485,20 @@ export function ScheduledReportsCard({
                         className="nre-report-action-primary"
                         onClick={() =>
                           void action({
-                            action: "sendReviewed",
+                            action: r.settings.monthly
+                              ? r.status === "READY"
+                                ? "approve"
+                                : "send"
+                              : "sendReviewed",
                             runId: r.id,
                             digest: r.report!.digest,
                             reviewed: true,
                           })
                         }
                       >
-                        Send to client
+                        {r.settings.monthly && r.status === "READY"
+                          ? "Approve draft"
+                          : "Send to client"}
                       </button>
                     </div>
                   )}

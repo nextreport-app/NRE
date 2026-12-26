@@ -1,3 +1,4 @@
+import { scheduleReportLabel } from "./cadence";
 import { emailBrandWordmark } from "../brand-email";
 import { formatSchedulePeriod, periodForOccurrence, scheduleSettingsSchema } from "./calendar";
 
@@ -16,7 +17,8 @@ type Notice = {
 function reportPeriod({ settingsJson, dueAt }: Notice) {
   try {
     const settings = scheduleSettingsSchema.parse(JSON.parse(settingsJson).settings);
-    return formatSchedulePeriod(periodForOccurrence(settings, dueAt));
+    const range = formatSchedulePeriod(periodForOccurrence(settings, dueAt));
+    return { range, label: settings.monthly ? scheduleReportLabel(settings)+" report" : "" };
   } catch {
     // A malformed schedule can itself be the reason for a failure notice.
     return null;
@@ -30,7 +32,8 @@ export function buildScheduleNotice(input: Notice) {
   const { ready, error } = input;
   const client = input.clientName.replace(/[\r\n]+/g, " ").trim();
   const url = `https://nextreport.net/clients/${encodeURIComponent(input.clientId)}/schedules`;
-  const period = reportPeriod(input);
+  const details = reportPeriod(input);
+  const period = details ? [details.label,details.range].filter(Boolean).join(" · ") : null;
   const noData = error === NO_META_DELIVERY;
   const status = ready ? "Ready for review" : "Needs attention";
   const title = ready ? "Your draft is ready" : noData
@@ -42,7 +45,7 @@ export function buildScheduleNotice(input: Notice) {
       : "Open the schedule to see what went wrong and what to check before trying again.";
   const action = ready ? "Review draft" : "Review schedule";
   const note = "No report has been sent to your client.";
-  const subject = `${status} — ${client} · NextReport`.slice(0, 160);
+  const subject = `${status} — ${details?.label ? details.label+" · " : ""}${client} · NextReport`.slice(0, 160);
   const text = [title, client, period, message, note, action, url].filter(Boolean).join("\n\n");
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>

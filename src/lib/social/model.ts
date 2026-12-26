@@ -6,10 +6,11 @@ export type SocialGoal = "discovery" | "engagement" | "enquiries";
 export type SocialFormat =
   "IMAGE" | "VIDEO" | "REEL" | "CAROUSEL" | "STORY" | "TEXT" | "OTHER";
 export const SOCIAL_REPORT_TIMEZONE = "America/Los_Angeles";
+export const SOCIAL_MAX_DAYS = 31;
 export const rangeInput = z
   .object({
     platform: z.enum(["facebook", "instagram"]),
-    days: z.union([z.literal(7), z.literal(30)]).default(30),
+    days: z.union([z.literal(7), z.literal(30), z.literal(SOCIAL_MAX_DAYS)]).default(30),
     start: z.string().optional(),
     end: z.string().optional(),
     force: z.boolean().default(false),
@@ -51,7 +52,7 @@ export function socialRange(
       "Choose completed reporting dates ending yesterday or earlier.",
     );
   const days = Math.round((Date.parse(end) - Date.parse(start)) / 86400000) + 1;
-  if (days < 1 || days > 30) throw Error("Choose up to 30 days.");
+  if (days < 1 || days > SOCIAL_MAX_DAYS) throw Error(`Choose up to ${SOCIAL_MAX_DAYS} days.`);
   const previous = { start: shiftDay(start, -days), end: shiftDay(start, -1) };
   if (previous.start < shiftDay(latest, -89))
     throw Error(

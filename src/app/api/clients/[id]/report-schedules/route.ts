@@ -6,7 +6,14 @@ import { prisma } from "@/lib/prisma";
 import { ServiceError } from "@/lib/service-error";
 import { apiErrorResponse } from "@/lib/api-error";
 import { schedulerHealth } from "@/lib/report-schedules/health";
-import { scheduleSettingsSchema } from "@/lib/report-schedules/calendar";
+import {
+  saveMonthlySchedule,
+  toggleMonthlySchedule,
+} from "@/lib/report-schedules/monthly-config";
+import {
+  metaSettingsSchema,
+  monthlySetupSchema,
+} from "@/lib/report-schedules/calendar";
 import { reportApprovalDigest } from "@/lib/report-schedules/approval";
 import {
   saveReportSchedule,
@@ -21,17 +28,18 @@ import {
 } from "@/lib/report-schedules/service";
 export const maxDuration = 300;
 const schema = z.discriminatedUnion("action", [
+  monthlySetupSchema,
   z.object({
     action: z.literal("saveWizardSchedule"),
     replacesScheduleId: z.string().min(1).optional(),
     requestId: z.string().uuid().optional(),
-    settings: scheduleSettingsSchema,
+    settings: metaSettingsSchema,
     uploadSessionId: z.string().uuid(),
     reviewed: z.literal(true),
   }),
   z.object({
     action: z.literal("saveAutomation"),
-    settings: scheduleSettingsSchema,
+    settings: metaSettingsSchema,
     sampleReportId: z.string().min(1),
     reviewed: z.literal(true),
   }),
@@ -43,7 +51,7 @@ const schema = z.discriminatedUnion("action", [
   }),
   z.object({
     action: z.literal("save"),
-    settings: scheduleSettingsSchema,
+    settings: metaSettingsSchema,
     enabled: z.boolean(),
   }),
   z.object({
@@ -51,7 +59,13 @@ const schema = z.discriminatedUnion("action", [
     scheduleId: z.string().min(1),
     enabled: z.boolean(),
   }),
-  z.object({action:z.literal("testSource"),scheduleId:z.string().min(1),asOf:z.iso.date().optional()}).strict(),
+  z
+    .object({
+      action: z.literal("testSource"),
+      scheduleId: z.string().min(1),
+      asOf: z.iso.date().optional(),
+    })
+    .strict(),
   z.object({ action: z.literal("prepare"), scheduleId: z.string().min(1) }),
   z.object({
     action: z.literal("approve"),
@@ -113,12 +127,18 @@ export async function GET(
     return NextResponse.json(
       {
         linked: !!client.metaAdAccountId,
+        sources: {
+          ga4PropertyId: client.ga4PropertyId ?? null,
+          gscSiteUrl: client.gscSiteUrl ?? null,
+          metaAdAccountId: client.metaAdAccountId ?? null,
+        },
         timezone: client.timezone,
         folderId: client.lastDriveFolderId,
         health: await schedulerHealth(),
         schedules: schedules.map((schedule) => ({
           id: schedule.id,
           enabled: schedule.enabled,
+          updatedAt: schedule.updatedAt,
           nextRunAt: schedule.nextRunAt,
           settings: JSON.parse(schedule.settingsJson),
           runs: schedule.runs.map((run) => ({
@@ -170,6 +190,21 @@ export async function POST(
         "Check the schedule, recipient addresses and requested action.",
       );
     const input = parsed.data;
+    if (input.action === "saveMonthly") {
+      const limited = await enforceRateLimit(
+        "schedule-setup",
+        session.user.id,
+        10,
+        60,
+      );
+      if (limited) return limited;
+      const schedule = await saveMonthlySchedule(id, session.user.id, input);
+      return NextResponse.json({
+        ok: true,
+        enabled: schedule.enabled,
+        waitingForService: !(await schedulerHealth()).healthy,
+      });
+    }
     if (input.action === "saveWizardSchedule") {
       const limited = await enforceRateLimit(
         "schedule-setup",
@@ -215,6 +250,15 @@ export async function POST(
       });
       if (!schedule) throw new ServiceError("Not found", 404);
       if (input.action === "toggle") {
+        if (JSON.parse(schedule.settingsJson).monthly) {
+          await toggleMonthlySchedule(
+            id,
+            session.user.id,
+            schedule.id,
+            input.enabled,
+          );
+          return NextResponse.json({ ok: true });
+        }
         await saveReportSchedule(
           id,
           session.user.id,
@@ -234,8 +278,15 @@ export async function POST(
       );
       if (limited) return limited;
       if (input.action === "testSource") {
-        const result = await testScheduleSource(session.user.id,id,schedule.id,input.asOf);
-        return NextResponse.json(result,{headers:{"Cache-Control":"private, no-store"}});
+        const result = await testScheduleSource(
+          session.user.id,
+          id,
+          schedule.id,
+          input.asOf,
+        );
+        return NextResponse.json(result, {
+          headers: { "Cache-Control": "private, no-store" },
+        });
       }
       const run = await createManualDraft(schedule.id, session.user.id);
       after(() => processScheduledRun(run.id));
@@ -246,6 +297,11 @@ export async function POST(
     });
     if (!run) throw new ServiceError("Not found", 404);
     if (input.action === "sendReviewed") {
+      if (run.settingsJson && JSON.parse(run.settingsJson).settings?.monthly)
+        throw new ServiceError(
+          "Approve this monthly draft before choosing Send.",
+          409,
+        );
       if (["SENDING", "SENT"].includes(run.status)) {
         if (run.approvalDigest !== input.digest)
           throw new ServiceError(

@@ -21,6 +21,7 @@ import { useCallback, useEffect, useState } from "react";
 import { PerformancePageHeader } from "../performance-page-header";
 import {
   socialRange,
+  SOCIAL_MAX_DAYS,
   shiftDay,
   type SocialPlatform,
   type SocialMode,
@@ -486,10 +487,10 @@ function SocialDashboardContent({
                   ))}
                 </select>
               </label>
-              <DateRangePicker label="Social date range" displayedPeriod={insightStatus.displayedPeriod} timezone="America/Los_Angeles" maxIso={latestDate} minIso={earliestDate} maxDays={30}
+              <DateRangePicker label="Social date range" displayedPeriod={insightStatus.displayedPeriod} timezone="America/Los_Angeles" maxIso={latestDate} minIso={earliestDate} maxDays={SOCIAL_MAX_DAYS}
                 value={custom&&start&&end?{startIso:start,endIso:end}:{startIso:socialRange({days:draftDays}).current.start,endIso:latestDate}}
                 validate={range=>{try{socialRange({start:range.startIso,end:range.endIso});return ""}catch(e){return e instanceof Error?e.message:"Choose valid dates."}}}
-                note="Up to 30 completed days. Current and previous periods must both fit within Meta’s 90-day history."
+                note={`Choose up to ${SOCIAL_MAX_DAYS} complete days. Both the selected dates and the matching previous period must fit within Meta’s 90-day history.`}
                 disabled={insightStatus.busy}
                 onApply={range=>{setStart(range.startIso);setEnd(range.endIso);setCustom(true);applyScope();setInsightStatus({busy:true});setPeriod({days:30,start:range.startIso,end:range.endIso});publishPerformancePeriod({days:"custom",start:range.startIso,end:range.endIso});setRevision(v=>v+1);}} />
             </div>

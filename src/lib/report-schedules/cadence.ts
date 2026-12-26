@@ -1,3 +1,4 @@
+import { monthlyTitle, type MonthlySources } from "./monthly-settings";
 export const SCHEDULE_CADENCES = [
   "DAILY",
   "WEEKLY",
@@ -25,8 +26,10 @@ export function scheduledReportType(cadence: ScheduleCadence) {
 /** Presentation follows the saved report layout, independently of preparation frequency. */
 export function scheduleReportLabel(settings: {
   reportType?: string;
+  monthly?: MonthlySources;
   cadence: ScheduleCadence;
 }) {
+  if (settings.monthly) return monthlyTitle(settings.monthly);
   if (!settings.reportType) return cadenceLabel(settings.cadence);
   const type = settings.reportType;
   return (

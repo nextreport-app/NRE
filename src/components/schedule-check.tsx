@@ -7,9 +7,11 @@ type Result = Awaited<ReturnType<typeof testScheduleSource>>;
 export function ScheduleCheck({
   clientId,
   scheduleId,
+  monthly = false,
 }: {
   clientId: string;
   scheduleId: string;
+  monthly?: boolean;
 }) {
   const [date, setDate] = useState("");
   const [result, setResult] = useState<Result | null>(null);
@@ -48,9 +50,9 @@ export function ScheduleCheck({
         Test schedule
       </summary>
       <p className="text-sm text-dash-ink-secondary">
-        Check Meta data and saved settings as if the schedule ran today, or
-        choose an earlier run date. No draft, report credit or email. The
-        schedule stays unchanged.
+        Check {monthly ? "the selected sources" : "Meta data"} and saved
+        settings as if the schedule ran today, or choose an earlier run date. No
+        draft, report credit or email. The schedule stays unchanged.
       </p>
       <div className="my-3 flex flex-wrap items-end gap-3">
         <label className="grid gap-1 text-sm">
@@ -73,7 +75,7 @@ export function ScheduleCheck({
           disabled={busy}
           className="nre-report-action-secondary"
         >
-          {busy ? "Checking Meta…" : "Check source data"}
+          {busy ? "Checking sources…" : "Check source data"}
         </button>
       </div>
       <div role="status" className="mb-3 space-y-1 break-words text-sm">
@@ -83,23 +85,37 @@ export function ScheduleCheck({
             <strong>
               Source verified · {formatSchedulePeriod(result.period)}
             </strong>
-            <p>
-              Meta account ending {result.account} · {result.currency} ·{" "}
-              {result.timezone}
-            </p>
-            <p>
-              {result.campaigns.length} matching campaigns ·{" "}
-              {result.campaigns.join(", ")}
-            </p>
-            <p>
-              Source rows checked · {result.rows} ·{" "}
-              {new Date(result.checkedAt).toLocaleString()}
-            </p>
-            {!!result.metrics.length && (
-              <p>Report metrics · {result.metrics.join(", ")}</p>
-            )}
-            {!!result.missing.length && (
-              <p>Review unavailable metrics · {result.missing.join(", ")}</p>
+            {result.sources ? (
+              <ul>
+                {result.sources.map((source) => (
+                  <li key={source.label}>
+                    {source.label} · {source.metrics} metrics · {source.zone}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <>
+                <p>
+                  Meta account ending {result.account} · {result.currency} ·{" "}
+                  {result.timezone}
+                </p>
+                <p>
+                  {result.campaigns.length} matching campaigns ·{" "}
+                  {result.campaigns.join(", ")}
+                </p>
+                <p>
+                  Source rows checked · {result.rows} ·{" "}
+                  {new Date(result.checkedAt).toLocaleString()}
+                </p>
+                {!!result.metrics.length && (
+                  <p>Report metrics · {result.metrics.join(", ")}</p>
+                )}
+                {!!result.missing.length && (
+                  <p>
+                    Review unavailable metrics · {result.missing.join(", ")}
+                  </p>
+                )}
+              </>
             )}
             <p>Client delivery still requires review, approval and Send.</p>
           </>

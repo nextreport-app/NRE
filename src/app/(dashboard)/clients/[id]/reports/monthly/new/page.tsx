@@ -56,7 +56,8 @@ export default async function NewMonthlyReport({
         </h1>
         <p className="mt-2 text-dash-ink-secondary">
           Combine two or three saved reports for the same full calendar month.
-          Review the figures before creating a private copy.
+          Review the figures before creating a private copy.{" "}
+          <Link className="font-semibold text-dash-accent underline" href={`/clients/${encodeURIComponent(id)}/schedules`}>Schedule a monthly draft from connected sources →</Link>
         </p>
       </header>
       <MonthPicker key={id + month} month={valid ? month : max} max={max}>

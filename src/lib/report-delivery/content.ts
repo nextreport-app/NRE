@@ -1,3 +1,4 @@
+import { performanceTitle } from "../performance-reports/titles";
 import { reportDeliverySummary } from "../report-delivery-summary";
 import { reportBrandingFromShareJson } from "../report-branding";
 import {
@@ -35,6 +36,11 @@ export function reportEmailCopy(
     if (report.summaryJson)
       branding = reportBrandingFromShareJson(JSON.parse(report.summaryJson));
   } catch {}
+  const label =
+    report.platform &&
+    ["GA4", "SEARCH_CONSOLE", "UNIFIED"].includes(report.platform)
+      ? performanceTitle(report.platform)
+      : summary.reportType.toLowerCase() + " report";
   const content = {
     clientName,
     platform: report.platform,
@@ -48,7 +54,7 @@ export function reportEmailCopy(
     message:
       message?.trim() ||
       (attachPptx
-        ? `Hi,\n\nYour ${summary.reportType.toLowerCase()} report for ${summary.dateRange} is attached as a PowerPoint. You can also view it using the browser link below.`
+        ? `Hi,\n\nYour ${label} for ${summary.dateRange} is attached as a PowerPoint. You can also view it using the browser link below.`
         : undefined),
   };
   return {

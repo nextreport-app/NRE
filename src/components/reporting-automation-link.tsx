@@ -105,7 +105,7 @@ export function ReportingAutomationLink({
             <h3 className="font-semibold">Automatic drafts for this task</h3>
             <p className="text-sm text-dash-ink-secondary">
               Link one of this client’s matching automations. It prepares drafts
-              on its own schedule; this task keeps its due dates. Each
+              on its own schedule and keeps this task’s due dates unchanged. Each
               draft still needs review and approval.
             </p>
             {busy && !data && <p role="status">Loading…</p>}
@@ -140,7 +140,7 @@ export function ReportingAutomationLink({
                   <p className="text-sm text-dash-ink-secondary">
                     {data.source === "META"
                       ? "No matching automation yet. Set one up for this report format in Automation settings."
-                      : "Automatic draft preparation is currently available for Meta Ads tasks."}
+                      : "Set up a monthly draft for this Google source in Automate reports. Link it to a monthly task for the previous calendar month."}
                   </p>
                 )}
                 <div className="flex flex-wrap gap-2">
