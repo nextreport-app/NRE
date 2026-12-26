@@ -301,9 +301,11 @@ enum Platform {
   GA4
   TIKTOK
   SEARCH_CONSOLE
+  UNIFIED
 }
 
 model Client {
+  reportEvidence ClientReportEvidence[]
   performanceInvestigations PerformanceInvestigation[]
   crmSource CrmSource?
   performanceExperiments PerformanceExperiment[]
@@ -467,6 +469,24 @@ model Client {
 
   @@index([userId])
   @@index([performanceMonitorEnabled, performanceMonitorLastAttemptAt], map: "Client_performance_scan_idx")
+}
+
+// A private, owner-selected snapshot. Source disconnection removes social
+// suggestions. Previously reviewed reports keep their own immutable copy.
+model ClientReportEvidence {
+  id String @id
+  clientId String
+  client Client @relation(fields:[clientId],references:[id],onDelete:Cascade)
+  propertyId String?
+  property SocialProperty? @relation(fields:[propertyId],references:[id],onDelete:Cascade)
+  kind String
+  binding String
+  endIso String
+  sectionJson String @db.Text
+  dueDate String?
+  createdAt DateTime @default(now())
+  @@index([clientId,endIso])
+  @@index([propertyId])
 }
 
 model ReportSchedule {
@@ -779,6 +799,7 @@ model ReportGenerationEvent {
 
 // Durable email intent, provider acknowledgement and recovery lease.
 model EmailDelivery {
+  receipts ReportDeliveryReceipt[]
   archivePreparedAt DateTime?
   archiveId String?
   archive ReportArchive? @relation(fields:[archiveId],references:[id],onDelete:SetNull)
@@ -795,6 +816,19 @@ model EmailDelivery {
   lastError String?
   createdAt DateTime @default(now())
   @@index([status, createdAt])
+  @@index([providerId])
+}
+
+// One monotonic outcome per envelope or recipient. Never store a second copy
+// of recipient addresses, webhook bodies, subject lines or provider diagnostics.
+model ReportDeliveryReceipt {
+  deliveryKey String
+  delivery EmailDelivery @relation(fields:[deliveryKey],references:[key],onDelete:Cascade)
+  recipientSlot Int
+  state String
+  precedence Int
+  occurredAt DateTime
+  @@id([deliveryKey,recipientSlot])
 }
 
 // Private operational queue. Never stores CSV rows, campaign names or support messages.
@@ -964,6 +998,7 @@ model SocialConnection {
  @@index([externalUserId])
 }
 model SocialProperty {
+ reportEvidence ClientReportEvidence[]
  performanceExperiments PerformanceExperiment[]
  id String @id @default(cuid())
  connectionId String

@@ -8,7 +8,7 @@ import { copyReportLink, useReportLinkStatus } from "./report-link-copy";
 type Access = {
   pending: boolean;
   shareToken: string | null;
-  copies: {id: string; sentAt: string | null; availableAt: string; sendCount: number; expiresAt: string; revokedAt: string | null}[];
+  copies: {outcomes?:{label:string;state:string;at:string}[];id: string; sentAt: string | null; availableAt: string; sendCount: number; expiresAt: string; revokedAt: string | null}[];
 };
 type Change = "reset" | "disable" | "disableAll" | {id: string};
 const button = "inline-flex min-h-11 items-center justify-center rounded-lg border border-dash-border bg-dash-card px-3 py-2 text-sm font-semibold text-dash-accent disabled:opacity-50";
@@ -106,6 +106,11 @@ function AccessDialog({reportId, onChange, close}: {reportId: string; onChange?:
           {!access.copies.length && <p className="mt-1">No saved versions within the retention period.</p>}
           {access.copies.map(copy => <div key={copy.id} className="mt-2 border-t border-dash-border pt-3">
             <p>{copy.sentAt ? "Last emailed" : "Saved"} {stamp(copy.sentAt ?? copy.availableAt)} · {copy.revokedAt ? "Disabled" : "Link active"}</p>
+            {copy.outcomes?.map((outcome,index)=><p key={index} className="mt-1 break-words text-sm">
+              {outcome.label} · <strong>{outcome.state}</strong> · {stamp(outcome.at)}
+            </p>)}
+            {copy.outcomes?.some(o=>o.state==="Accepted") && <p className="text-xs">Waiting for delivery confirmation.</p>}
+            {copy.outcomes?.some(o=>["Failed","Bounced","Suppressed","Complaint"].includes(o.state)) && <p className="mt-1 text-sm font-semibold">Review the recipient and any suppression before sending again. No automatic resend.</p>}
             <p>Expires {stamp(copy.expiresAt)}{copy.sendCount > 1 ? " · Used for " + copy.sendCount + " sends" : ""}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               <Link href={"/reports/archives/" + copy.id} target="_blank" rel="noopener noreferrer" className={button}>View saved copy</Link>

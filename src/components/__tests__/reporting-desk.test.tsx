@@ -9,6 +9,7 @@ const m = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+    scheduledReportRun: { count: vi.fn().mockResolvedValue(3) },
     client: { findMany: m.clients },
     reportSchedule: { findMany: m.schedules },
     reportReminderCompletion: { findMany: m.history },
@@ -89,6 +90,7 @@ it("shows grouped client tasks with a matching ready report and separate library
   expect(html).not.toMatch(/<main\b|role="main"/);
   expect(html).toContain("Yesterday · Overdue");
   expect(html).toContain("Review report");
+  expect(html).toContain("Review drafts, 3 need attention");
   expect(html).toContain("ready-report/view");
   expect(html).toContain("Add report task");
   expect(html).not.toContain("No routine</h3>");

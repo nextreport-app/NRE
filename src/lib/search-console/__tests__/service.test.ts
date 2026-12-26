@@ -88,7 +88,11 @@ it("fetches period totals and top breakdowns in bounded batches", async () => {
   expect(data.pages).toHaveLength(1);
   expect(data.countries).toHaveLength(1);
   expect(data.devices).toHaveLength(1);
-  expect(m.query).toHaveBeenCalledTimes(7);
+  expect(m.query).toHaveBeenCalledTimes(9);
+  expect(data.previousPages).toHaveLength(1);
+  expect(data.previousQueries).toHaveLength(1);
+  for(const key of ["page","query"])
+    expect(m.query).toHaveBeenCalledWith("access","sc-domain:example.com",data.previousPeriod.startIso,data.previousPeriod.endIso,[key],20);
   expect(peak).toBeLessThanOrEqual(3);
   expect(
     parseGscSnapshot(JSON.stringify(data), "sc-domain:example.com"),

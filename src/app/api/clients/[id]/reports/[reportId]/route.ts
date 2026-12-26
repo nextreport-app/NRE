@@ -253,6 +253,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       if (report.status !== "COMPLETE" || (body.expectedDigest !== undefined && body.expectedDigest !== reportApprovalDigest(report))) {
         return NextResponse.json({ error: "The report changed. Your edits were not saved. Copy your edits before reloading the latest version." }, { status: 409 });
       }
+      if (report.platform === "UNIFIED") return NextResponse.json({error:"Monthly client reports are read-only. Create another version to change the sources or notes."},{status:400});
       if (report.platform === "SEARCH_CONSOLE") return NextResponse.json({error:"Search reports are read-only here. Edit the downloaded PPTX or Google Slides copy."},{status:400});
       const parsed = shareReviewSchema.safeParse(body.shareReview);
       if (!parsed.success) {

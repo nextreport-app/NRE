@@ -1,3 +1,4 @@
+import { dashboardWindow, matchesDashboardPeriod } from "../reporting-desk/workflow";
 import { recordNamedRoutineSent } from "../reporting-routines/service";
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
@@ -12,6 +13,8 @@ export type DeliveryEvidence = {
   reportType?: string;
   reportId?: string;
   reportCreatedAt?: Date;
+  weekStart?: string | null;
+  weekEnd?: string | null;
   expectedCycleToken?: string;
 };
 export {normalizedTaskReportType,matchesReportingRoutine} from "./completion-matching";
@@ -52,7 +55,8 @@ export async function recordReportSent(
     );
   if (
     evidence.source === "EMAIL" &&
-    (!evidence.reportId || !matchesReportingRoutine(reminder, evidence))
+    (!evidence.reportId || !matchesReportingRoutine(reminder, evidence) ||
+      !matchesDashboardPeriod(dashboardWindow(reminder.reportPlatform,reminder,sentAt), evidence))
   )
     return { advanced: false };
   if (

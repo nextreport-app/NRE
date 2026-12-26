@@ -14,6 +14,7 @@ import {
   saveAutomationSchedule,
   createManualDraft,
   processScheduledRun,
+  testScheduleSource,
   approveScheduledDraft,
   sendApprovedDraft,
   skipScheduledDraft,
@@ -50,6 +51,7 @@ const schema = z.discriminatedUnion("action", [
     scheduleId: z.string().min(1),
     enabled: z.boolean(),
   }),
+  z.object({action:z.literal("testSource"),scheduleId:z.string().min(1),asOf:z.iso.date().optional()}).strict(),
   z.object({ action: z.literal("prepare"), scheduleId: z.string().min(1) }),
   z.object({
     action: z.literal("approve"),
@@ -231,6 +233,10 @@ export async function POST(
         60,
       );
       if (limited) return limited;
+      if (input.action === "testSource") {
+        const result = await testScheduleSource(session.user.id,id,schedule.id,input.asOf);
+        return NextResponse.json(result,{headers:{"Cache-Control":"private, no-store"}});
+      }
       const run = await createManualDraft(schedule.id, session.user.id);
       after(() => processScheduledRun(run.id));
       return NextResponse.json({ ok: true, runId: run.id }, { status: 202 });

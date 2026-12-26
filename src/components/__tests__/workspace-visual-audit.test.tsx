@@ -108,6 +108,7 @@ vi.mock("@/lib/prisma", () => ({
     reportingRoutineCompletion: { findMany: async () => [] },
     reportReminder: { findMany: async () => [], findUnique: async () => null },
     reportSchedule: { findMany: async () => [] },
+    scheduledReportRun: { count: async () => 0 },
     agencyTemplate: { findMany: async () => [] },
   },
 }));

@@ -118,6 +118,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx prisma migrate deploy
+      - name: Check monthly reports, delivery receipts and dashboard workflows
+        run: >-
+          npx vitest run src/lib/performance-reports/__tests__
+          src/lib/report-delivery/__tests__/receipts.test.ts
+          src/lib/search-console/__tests__ src/lib/reporting-desk/__tests__/workflow.test.ts
+          src/lib/report-schedules/__tests__/service.test.ts
       - name: Check durable Content Coach captures and reminders
         run: npx vitest run src/lib/social/__tests__/coach-capture.postgres.test.ts
       - name: Check CRM outcome snapshots and synchronization boundaries

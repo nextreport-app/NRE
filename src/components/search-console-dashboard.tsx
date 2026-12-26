@@ -16,6 +16,7 @@ import {
 import { MetricComparisonBars } from "./metric-comparison-bars";
 import { DashboardMetricHeading } from "./dashboard-metric-heading";
 import { PerformanceEmptyState } from "./performance-empty-state";
+import { SearchMovement } from "./search-movement";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -820,6 +821,7 @@ function SearchConsoleView({ initialClientId }: { initialClientId: string }) {
           <p className="mt-4 text-xs leading-relaxed text-dash-ink-secondary">
             Search Console clicks are not GA4 sessions.
           </p>
+          <SearchMovement key={`${data.siteUrl}:${data.rangeKey}:${data.checkedAt}`} data={data} />
           <SearchConsoleTable
             totalClicks={data.current.clicks}
             title="Top 20 search queries"

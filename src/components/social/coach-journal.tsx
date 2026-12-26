@@ -1,4 +1,5 @@
 "use client";
+import { SaveReportEvidence } from "../save-report-evidence";
 import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -563,7 +564,8 @@ function JournalCard({
         </div>
       )}
       {row.publication?.review && (
-        <Review review={row.publication.review} plan={row.plan} />
+        <><Review review={row.publication.review} plan={row.plan} />
+        {row.status==="completed" && <SaveReportEvidence input={{kind:"COACH",propertyId,platform,experimentId:row.id,version:row.version}}/>}</>
       )}
       {row.notes && (
         <p className="mt-3 whitespace-pre-wrap break-words text-sm">

@@ -1,4 +1,4 @@
-import { LIBRARY_REPORT_SELECT, LIBRARY_REPORT_TYPES } from "@/lib/report-library/model";
+import { libraryPeriodFilter, LIBRARY_SOURCES, sourceNames, LIBRARY_REPORT_SELECT, LIBRARY_REPORT_TYPES } from "@/lib/report-library/model";
 import {ReportArchives} from "@/components/report-archives";
 import { ReportingDesk } from "@/components/reporting-desk";
 import { ClientDateInput } from "@/components/client-date-input";
@@ -24,6 +24,8 @@ type ReportQuery = {
   task?: string;
   setup?: string;
   type?: string;
+  period?: string;
+  source?: string;
   from?: string;
   to?: string;
   resumeReport?: string;
@@ -32,7 +34,7 @@ type ReportQuery = {
 // Only static labels reach the browser tab, even for searches and client deep links.
 function reportsView(sp: ReportQuery) {
   if (sp.tab === "archives") return "archives";
-  const legacyLibrary = [sp.client, sp.q, sp.type, sp.from, sp.to, sp.page, sp.resumeReport].some(Boolean);
+  const legacyLibrary = [sp.client, sp.q, sp.source, sp.period, sp.type, sp.from, sp.to, sp.page, sp.resumeReport].some(Boolean);
   if (sp.tab === "todo" || (!sp.tab && !legacyLibrary && !sp.task)) return "desk";
   if (sp.tab === "automation") return "automation";
   if (sp.tab === "scheduled") return "scheduled";
@@ -94,7 +96,10 @@ export default async function ReportsPage({ searchParams }: ReportsProps) {
       : undefined;
   const from = date(sp.from),
     to = date(sp.to, true);
+  const source = LIBRARY_SOURCES.find(p=>p===sp.source);
+  const period = typeof sp.period==="string" && libraryPeriodFilter(sp.period).length ? sp.period : undefined;
   const where = {
+    ...(source ? {platform:source} : {}),
     ...(type
       ? {
           reportType:
@@ -116,7 +121,7 @@ export default async function ReportsPage({ searchParams }: ReportsProps) {
       ...(selectedClient ? { id: selectedClient } : {}),
     },
     status: "COMPLETE" as const,
-    AND: [{ OR: [{ requiresApproval: false }, { approvedAt: { not: null } }] }],
+    AND: [...libraryPeriodFilter(period), { OR: [{ requiresApproval: false }, { approvedAt: { not: null } }] }],
     ...(q
       ? {
           OR: [
@@ -151,6 +156,8 @@ export default async function ReportsPage({ searchParams }: ReportsProps) {
       tab: "library",
       ...(q ? { q } : {}),
       ...(type ? { type } : {}),
+      ...(source ? {source} : {}),
+      ...(period ? {period} : {}),
       ...(from ? { from: sp.from } : {}),
       ...(to ? { to: sp.to } : {}),
       ...(selectedClient ? { client: selectedClient } : {}),
@@ -281,6 +288,15 @@ export default async function ReportsPage({ searchParams }: ReportsProps) {
                 className="min-h-11 w-full rounded-xl border border-dash-border bg-dash-bg px-4 py-2 text-sm"
               />
             </label>
+            <label className="text-xs">Source
+              <select name="source" defaultValue={source??""} className="block min-h-11 rounded-xl border border-dash-border bg-dash-bg px-3 text-sm">
+                <option value="">All sources</option>
+                {LIBRARY_SOURCES.map(key=><option key={key} value={key}>{sourceNames[key]}</option>)}
+              </select>
+            </label>
+            <label className="text-xs">Period ending in
+              <input type="month" name="period" defaultValue={period??""} className="block min-h-11 rounded-xl border border-dash-border bg-dash-bg px-3 text-sm"/>
+            </label>
             <label className="text-xs">
               Report type
               <select
@@ -322,7 +338,7 @@ export default async function ReportsPage({ searchParams }: ReportsProps) {
             <button className={button} type="submit">
               Search
             </button>
-            {(q || type || from || to) && (
+            {(q || type || from || to || period || source) && (
               <Link
                 href={
                   selectedClient
@@ -346,7 +362,7 @@ export default async function ReportsPage({ searchParams }: ReportsProps) {
                 {total
                   ? `${total} report${total===1?"":"s"} across ${grouped.length} client${grouped.length===1?"":"s"}`
                   : "0 reports"}{" "}
-                · {from || to ? "selected dates" : "all dates"} · grouped by
+                · {period || from || to ? "selected dates" : "all dates"} · grouped by
                 client
               </p>
             </div>
@@ -380,7 +396,7 @@ export default async function ReportsPage({ searchParams }: ReportsProps) {
             </div>
           </div>
           {reports.length ? (
-            <ReportLibraryGroups reports={reports} back={returnHref} counts={reportCounts} filters={{q:q||undefined,type,from:from?sp.from:undefined,to:to?sp.to:undefined}} />
+            <ReportLibraryGroups reports={reports} back={returnHref} counts={reportCounts} filters={{q:q||undefined,type,period,source,from:from?sp.from:undefined,to:to?sp.to:undefined}} />
           ) : (
             <div className="rounded-xl border border-dash-border bg-dash-card p-6 text-sm">
               <p>

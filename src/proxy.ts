@@ -78,6 +78,7 @@ const checkAccess = auth((req: NextAuthRequest, _event: NextFetchEvent) => {
     // 401/redirect here would make every real webhook delivery fail before
     // that check even runs.
     pathname === "/api/payments/webhook" ||
+    pathname === "/api/email/webhook" || // Resend verifies the signed raw request in this route.
     // No longer linked from /pricing (Razorpay now handles USD checkout
     // directly there too — see components/subscribe-button.tsx), but the
     // route itself is left in place rather than removed outright; still

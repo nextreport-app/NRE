@@ -9,7 +9,7 @@ type ClientBinding = { id: string; currency: string; timezone: string; metaAdAcc
 const count = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 const amount = z.number().finite().nonnegative().max(1e14);
 const period = z.object({ start: dateSchema, end: dateSchema }).refine(p => p.start <= p.end);
-const savedSnapshot = z.object({
+export const savedSnapshot = z.object({
   version: z.literal(1), sourceVersion: count, provider: z.enum(["hubspot", "zoho", "ghl"]),
   checkedAt: z.string().datetime(), currency: z.string(), timezone: z.string(), metaAccountId: z.string().nullable(),
   period, maturePeriod: period.nullable(), maturityDays: count, sourceRows: count,

@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { generateShareToken } from "@/lib/share-token";
 import { apiErrorResponse } from "@/lib/api-error";
 import { ServiceError } from "@/lib/service-error";
+import { reportOutcomes } from "@/lib/report-delivery/receipts";
 import { isReportPublished } from "@/lib/report-publication";
 
 type Context = { params: Promise<{ id: string }> };
@@ -20,14 +21,17 @@ export async function GET(_request: Request, { params }: Context) {
       select: { clientId: true, shareToken: true, requiresApproval: true, approvedAt: true },
     });
     if (!report) return NextResponse.json({ error: "Report not found" }, { status: 404 });
-    const copies = await prisma.reportArchive.findMany({
+    const saved = await prisma.reportArchive.findMany({
       where: {
         originalReportId: id, clientId: report.clientId, client: { userId },
         availableAt: { not: null }, expiresAt: { gt: new Date() },
       },
-      select: { id: true, availableAt: true, sentAt: true, sendCount: true, expiresAt: true, revokedAt: true },
+      select: { id: true, availableAt: true, sentAt: true, sendCount: true, expiresAt: true, revokedAt: true,
+        deliveries:{where:{userId,status:"ACCEPTED"},orderBy:{acceptedAt:"desc"},take:10,select:{payloadJson:true,acceptedAt:true,receipts:{select:{state:true,recipientSlot:true,occurredAt:true}}}},
+      },
       orderBy: { availableAt: "desc" },
     });
+    const copies=saved.map(({deliveries,...copy})=>({...copy,outcomes:deliveries.flatMap(reportOutcomes)}));
     const pending = !isReportPublished(report);
     return NextResponse.json({ shareToken: pending ? null : report.shareToken, pending, copies }, noStore);
   } catch (error) {

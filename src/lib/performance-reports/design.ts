@@ -28,6 +28,13 @@ export function performanceMetricIcon(metric: {
 
 /** Shared definitions travel with browser, PPTX and converted Slides exports. */
 export function performanceMetricGuide(source: PerformanceReport["source"]) {
+  if (source === "unified") return [
+    ["Reporting month", "Each saved report covers the same calendar dates in its own reporting time zone."],
+    ["Coverage", "Figures reflect the properties and campaign selections in the included reports."],
+    ["Attribution", "A person may appear in more than one source. Counts across sources are never added together."],
+    ["Results", "Ad results, website key events and search clicks measure different actions. None alone confirms a sale."],
+    ["Freshness", "Dates show when each report was saved or checked. Providers may revise historical data."],
+  ];
   return source === "ga4"
     ? [
         [

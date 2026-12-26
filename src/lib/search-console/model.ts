@@ -94,6 +94,8 @@ export const gscSnapshotSchema = z
     previous: metric,
     trend: z.array(row),
     queries: z.array(row),
+    previousQueries: z.array(row).optional(),
+    previousPages: z.array(row).optional(),
     pages: z.array(row),
     countries: z.array(row),
     devices: z.array(row),
@@ -120,6 +122,8 @@ export const gscSnapshotSchema = z
     for (const rows of [
       snapshot.trend,
       snapshot.queries,
+      snapshot.previousQueries ?? [],
+      snapshot.previousPages ?? [],
       snapshot.pages,
       snapshot.countries,
       snapshot.devices,

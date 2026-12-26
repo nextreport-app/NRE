@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
       update: vi.fn(),
     },
     reportSchedule: {
+      findFirst: vi.fn(),
       create: vi.fn(),
       findUnique: vi.fn(),
       findMany: vi.fn(),
@@ -96,6 +97,7 @@ vi.mock("../../email-delivery", () => ({
 }));
 import {
   processScheduledRun,
+  testScheduleSource,
   approveScheduledDraft,
   sendApprovedDraft,
   skipScheduledDraft,
@@ -194,6 +196,22 @@ beforeEach(() => {
   });
   mocks.build.mockResolvedValue({ data: {} });
   mocks.verify.mockReturnValue({ status: "ok" });
+});
+describe("read-only schedule checks",()=>{
+  it("simulates a previous occurrence, without creating or sending a report",async()=>{
+    mocks.db.reportSchedule.findFirst.mockResolvedValue(run.schedule);
+    mocks.build.mockResolvedValue({data:{campaignSlides:[{dynamicMetrics:[null,{label:"Spend",value:"$10"},{label:"CPL",value:"—"}]}]}});
+    const result=await testScheduleSource("owner","client","schedule","2026-11-23",new Date("2026-12-26"));
+    expect(result).toMatchObject({period:{startIso:"2026-11-16",endIso:"2026-11-22"},campaigns:["Campaign"],rows:1,missing:["CPL"]});
+    expect(JSON.stringify(result)).not.toMatch(/secret|@example|csvText/);
+    expect(mocks.db.reportSchedule.findFirst).toHaveBeenCalledWith(expect.objectContaining({where:{id:"schedule",clientId:"client",client:{userId:"owner"}}}));
+    for(const fn of [mocks.capacity,mocks.queue,mocks.deliver,mocks.db.scheduledReportRun.create,mocks.db.scheduledReportRun.updateMany,mocks.db.reportSchedule.update])expect(fn).not.toHaveBeenCalled();
+  });
+  it("rejects other owners, changed accounts and future runs before reading Meta",async()=>{
+    mocks.db.reportSchedule.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({...run.schedule,accountId:"changed"}).mockResolvedValueOnce(run.schedule);
+    for(const status of [404,409,400])await expect(testScheduleSource("owner","client","schedule","2027-01-01",new Date("2026-12-26"))).rejects.toMatchObject({status});
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
 });
 describe("scheduled draft lifecycle", () => {
   it("requires verified ownership for approval", async () => {

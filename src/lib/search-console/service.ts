@@ -88,6 +88,8 @@ export async function fetchGscSnapshot(
     { range: periods.current, dimension: ["page"], limit: 20 },
     { range: periods.current, dimension: ["country"], limit: 10 },
     { range: periods.current, dimension: ["device"], limit: 10 },
+    { range: periods.previous, dimension: ["query"], limit: 20 },
+    { range: periods.previous, dimension: ["page"], limit: 20 },
   ];
   const results = await mapConcurrent(specs, 3, (s) =>
     queryGsc(
@@ -122,12 +124,16 @@ export async function fetchGscSnapshot(
     pages: list(4),
     countries: list(5),
     devices: list(6),
+    previousQueries: list(7),
+    previousPages: list(8),
     empty: !results[0].length || results[0][0].impressions === 0,
   };
   for (const rows of [
     snapshot.trend,
     snapshot.queries,
     snapshot.pages,
+    snapshot.previousQueries,
+    snapshot.previousPages,
     snapshot.countries,
     snapshot.devices,
   ])

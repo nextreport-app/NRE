@@ -52,7 +52,7 @@ export default async function NewClientPage({searchParams}: {searchParams: Promi
     <div className="nre-new-client mx-auto max-w-xl">
       <Link href="/clients" className="mb-4 inline-flex min-h-10 items-center text-sm font-semibold text-dash-accent hover:underline">← Back to My Clients</Link>
       <h1 className="mb-3 text-[24px] font-bold text-dash-ink">New client</h1>
-      <p className="mb-5 text-sm leading-relaxed text-dash-ink-secondary">{seo ? "Create a workspace for this client, then connect Google Search Console and choose its site. No report import is needed." : "Set the client’s currency and time zone. You’ll choose a data source when you start a report."}</p>
+      <p className="mb-5 text-sm leading-relaxed text-dash-ink-secondary">{seo ? "Create a workspace for this client, then connect Google Search Console and choose its site. No report import is needed." : "Choose your first task, then set the client’s currency and time zone. You can connect more sources later."}</p>
       <p className="nre-new-client-connections mb-5 rounded-lg border border-dash-border bg-dash-card px-4 py-3 text-xs text-dash-ink-secondary">Need to connect an account? <Link href="/account" target="_blank" rel="noopener noreferrer" className="font-medium text-dash-accent hover:underline">Manage connections in Account settings ↗</Link></p>
       <ClientForm initial={{ template: user.defaultReportTemplate, currency: defaults.currency, timezone: defaults.timezone }} detectedCountry={country ?? undefined} submitFullWidth createTask={seo ? "search-console" : "report"} showTemplatePicker={!seo} submitLabel={seo ? "Create client & choose site" : undefined} />
     </div>

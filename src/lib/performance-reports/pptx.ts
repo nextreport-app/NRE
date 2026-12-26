@@ -56,7 +56,15 @@ export async function renderPerformancePptx(
   // PNG copies of the dashboard source badges; no React renderer in export routes.
   template.staticFiles.set(
     "ppt/media/performance-source-icon.png",
-    await fs.readFile(path.join(process.cwd(), "public", "report-icons", `${data.source}.png`)),
+    await fs.readFile(
+      path.join(
+        process.cwd(),
+        "public",
+        data.source === "unified"
+          ? "metric-icons/results.png"
+          : `report-icons/${data.source}.png`,
+      ),
+    ),
   );
   const palette = slideSurfacePalette(light);
   const text = (
@@ -138,9 +146,11 @@ export async function renderPerformancePptx(
   const cover = [
     backgroundImage({ relId: "rId2", ...template.background }),
     text(
-      data.source === "ga4"
-        ? "GOOGLE ANALYTICS REPORT"
-        : "GOOGLE SEARCH CONSOLE REPORT",
+      data.source === "unified"
+        ? "MONTHLY CLIENT REPORT"
+        : data.source === "ga4"
+          ? "GOOGLE ANALYTICS REPORT"
+          : "GOOGLE SEARCH CONSOLE REPORT",
       48,
       48,
       800,
@@ -163,7 +173,9 @@ export async function renderPerformancePptx(
     text("Reporting period", 70, 358, 810, 26, 16, true, muted),
     text(reportRange(data.current), 70, 391, 810, 32, 24, true),
     text(
-      `Compared with ${reportRange(data.previous)}`,
+      data.source === "unified"
+        ? "Source details and coverage inside"
+        : `Compared with ${reportRange(data.previous)}`,
       70,
       439,
       810,
@@ -213,34 +225,44 @@ export async function renderPerformancePptx(
     );
   slides.push({ xml: buildBlankSlideXml(cover), rels });
   let shapes: string[];
-  const overviewPoints = performanceOverviewPoints(data.summary);
-  for (let offset = 0; offset < overviewPoints.length; offset += 4) {
-    shapes = base("Performance overview" + (offset ? " · continued" : ""));
-    overviewPoints.slice(offset, offset + 4).forEach((point, i) => {
-      const y = 149 + i * 84;
-      shapes.push(
-        roundedCard({
-          x: 36,
-          y,
-          w: 888,
-          h: 76,
-          fillHex: card,
-          strokeHex: palette.cardStroke,
-          radiusPt: 12,
-        }),
-        ellipse({
-          x: 52,
-          y: y + 25,
-          d: 26,
-          fillHex: light ? "DCEAFF" : "243857",
-        }),
-        text(String(offset + i + 1), 59, y + 26, 18, 24, 15, true),
-        text(point, 94, y + 10, 810, 60, 17),
-      );
-    });
-    push(shapes);
-  }
+  const pointSlides = (title: string, overviewPoints: string[]) => {
+    for (let offset = 0; offset < overviewPoints.length; offset += 4) {
+      shapes = base(title + (offset ? " · continued" : ""));
+      overviewPoints.slice(offset, offset + 4).forEach((point, i) => {
+        const y = 149 + i * 84;
+        shapes.push(
+          roundedCard({
+            x: 36,
+            y,
+            w: 888,
+            h: 76,
+            fillHex: card,
+            strokeHex: palette.cardStroke,
+            radiusPt: 12,
+          }),
+          ellipse({
+            x: 52,
+            y: y + 25,
+            d: 26,
+            fillHex: light ? "DCEAFF" : "243857",
+          }),
+          text(String(offset + i + 1), 59, y + 26, 18, 24, 15, true),
+          text(point, 94, y + 10, 810, 60, 17),
+        );
+      });
+      push(shapes);
+    }
+  };
+  pointSlides("Performance overview", performanceOverviewPoints(data.summary));
   for (const section of data.sections) {
+    // Client notes must survive export in full, including a long recommendation.
+    if (data.source === "unified" && /^note\d+$/.test(section.key)) {
+      const points = section.rows.flatMap(([value, label]) =>
+        performanceOverviewPoints(value + " — " + label),
+      );
+      pointSlides(section.title, points);
+      continue;
+    }
     if (section.key === "overview") {
       for (let offset = 0; offset < section.rows.length; offset += 8) {
         const rows = section.rows.slice(offset, offset + 8),

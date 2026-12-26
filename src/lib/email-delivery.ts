@@ -176,7 +176,7 @@ export async function deliverQueuedEmail(key: string, now = new Date()): Promise
       const accepted = await tx.emailDelivery.updateMany({ where: { key, status: "SENDING", lastAttemptAt: claimTime }, data: { status: "ACCEPTED", acceptedAt, providerId: data.id, leaseUntil: null, lastError: null } });
       if(accepted.count&&row.kind === "REPORT_MANUAL"&&reportContext){
         const report=await tx.report.findFirst({where:{id:reportContext.reportId,clientId:reportContext.clientId,client:{userId:row.userId??""}}});
-        if(report){await tx.report.update({where:{id:report.id},data:{emailsSent:{increment:1}}});await recordReportSent(tx,report.clientId,acceptedAt,{source:"EMAIL",platform:report.platform,reportType:report.reportType,reportId:report.id,reportCreatedAt:report.createdAt,...(reportContext.routineId?{routineId:reportContext.routineId,expectedCycleToken:reportContext.routineCycleToken}:{})});}
+        if(report){await tx.report.update({where:{id:report.id},data:{emailsSent:{increment:1}}});await recordReportSent(tx,report.clientId,acceptedAt,{source:"EMAIL",platform:report.platform,reportType:report.reportType,reportId:report.id,reportCreatedAt:report.createdAt,weekStart:report.weekStart,weekEnd:report.weekEnd,...(reportContext.routineId?{routineId:reportContext.routineId,expectedCycleToken:reportContext.routineCycleToken}:{})});}
       }
       if (accepted.count && row.kind === "SCHEDULE_CLIENT") {
         const run = await tx.scheduledReportRun.findUnique({where:{id:row.key.split(":")[1]},select:{scheduleId:true,schedule:{select:{clientId:true}},report:{select:{id:true,platform:true,reportType:true,createdAt:true}}}});

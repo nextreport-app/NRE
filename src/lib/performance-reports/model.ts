@@ -38,13 +38,14 @@ export const reportRequestSchema = z.object({
         "trend",
         "channels",
         "pages",
+        "pageTitles",
         "devices",
         "countries",
         "queries",
       ]),
     )
     .min(1)
-    .max(7)
+    .max(8)
     .default(["overview", "trend", "pages", "devices", "countries"]),
 });
 export type PerformanceReportRequest = z.infer<typeof reportRequestSchema>;
@@ -58,7 +59,7 @@ export const performanceReportSchema = z.object({
   version: z.literal(1),
   designVersion:z.number().int().optional(),
   kind: z.literal("performance"),
-  source: z.enum(["ga4", "search-console"]),
+  source: z.enum(["ga4", "search-console", "unified"]),
   title: z.string(),
   accountName: z.string(),
   propertyName: z.string(),
@@ -97,7 +98,7 @@ export type PerformanceReport = z.infer<typeof performanceReportSchema>;
 
 /** Preview data is private. Search queries require a deliberate choice on each new report. */
 export function defaultPerformanceSections(data: PerformanceReport) {
-  const selected = data.sections.map((section) => section.key).filter((key) => key !== "queries");
+  const selected = data.sections.map((section) => section.key).filter((key) => key !== "queries" && key !== "pageTitles");
   if (data.trend) selected.push("trend");
   return selected;
 }
@@ -282,6 +283,16 @@ export function buildPerformanceReport(
             websiteReportMetric("engagementRate", r.engagementRate),
             fmt(r.keyEvents, 1),
           ]),
+        ),
+      );
+    if (selected.has("pageTitles") && ga.pageTitles?.length)
+      data.sections.push(
+        section(
+          "pageTitles",
+          "Top page titles by views",
+          ["Page title", "Views"],
+          ga.pageTitles.map((r) => [r.name, fmt(r.screenPageViews)]),
+          "Views include repeated views. Landing pages count sessions that began on a page.",
         ),
       );
     if (selected.has("devices") && ga.devices?.length)

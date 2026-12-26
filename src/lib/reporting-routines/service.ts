@@ -1,3 +1,4 @@
+import { dashboardWindow, matchesDashboardPeriod } from "../reporting-desk/workflow";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
@@ -140,6 +141,8 @@ export type NamedEvidence = {
   platform?: string;
   reportType?: string;
   reportCreatedAt?: Date;
+  weekStart?: string | null;
+  weekEnd?: string | null;
   expectedCycleToken?: string;
 };
 /** Called inside the accepted-email transaction. An explicitly selected routine never completes the original task. */
@@ -161,6 +164,7 @@ export async function recordNamedRoutineSent(
     e.source === "EMAIL" &&
     (!e.reportId ||
       !matchesReportingRoutine(r, e) ||
+      !matchesDashboardPeriod(dashboardWindow(r.reportPlatform,r,sentAt), e) ||
       sentAt < r.configuredAt ||
       (r.lastCompletedAt &&
         e.reportCreatedAt &&

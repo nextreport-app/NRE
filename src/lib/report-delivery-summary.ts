@@ -8,7 +8,7 @@ export function reportDeliverySummary(report: {
 }) {
   const labels: Record<string, string> = {
     WEEKLY: "Weekly",
-    MONTHLY: "Monthly",
+    MONTHLY: report.platform === "UNIFIED" ? "Unified monthly client" : "Monthly",
     HISTORICAL: "Multi-month",
     DAILY: "Single-day",
     DAY_BREAKDOWN: "Daily",

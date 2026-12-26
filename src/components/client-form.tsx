@@ -94,6 +94,7 @@ export function ClientForm({
 }) {
   const router = useRouter();
   const { showToast } = useToast();
+  const [goal,setGoal]=useState<"report"|"search-console"|"ga4"|"social">(createTask);
   const [baseline, setBaseline] = useState(() => formSnapshot(defaultFormValues(initial)));
   const [values, setValues] = useState<ClientFormValues>(() => defaultFormValues(initial));
   const [createdClientId, setCreatedClientId] = useState<string | null>(null);
@@ -269,7 +270,7 @@ export function ClientForm({
       router.refresh();
       return;
     }
-    router.push(clientId ? `/clients/${savedClientId}` : createTask === "search-console" ? `/clients/${savedClientId}#search-console` : `/clients/${savedClientId}/reports/new`);
+    router.push(clientId ? `/clients/${savedClientId}` : goal === "search-console" ? `/clients/${savedClientId}#search-console` : goal==="ga4" ? `/clients/${savedClientId}#website-analytics` : goal==="social" ? "/performance/social" : `/clients/${savedClientId}/reports/new`);
     router.refresh();
     } catch (error) {
       const message = requestErrorMessage(error, "Could not save your client. Check your connection and retry; a client already created in this form will be reused.");
@@ -279,6 +280,15 @@ export function ClientForm({
 
   return (
     <form onSubmit={handleSubmit} className="nre-client-form space-y-5">
+      {!clientId && createTask==="report" && <label className="block text-sm font-medium">What do you want to do first?
+        <select value={goal} disabled={loading} onChange={e=>setGoal(e.target.value as typeof goal)} className="mt-2 block min-h-11 w-full rounded-xl border border-dash-border bg-dash-bg px-3 text-base">
+          <option value="report">Create a Meta Ads report</option>
+          <option value="ga4">Connect a GA4 property</option>
+          <option value="search-console">Choose a Search Console site</option>
+          <option value="social">Explore Social Stats</option>
+        </select>
+        {goal==="social" && <span className="mt-2 block text-xs text-dash-ink-secondary">Social Stats opens at account level. No Page is linked to this client automatically.</span>}
+      </label>}
       <div className={!clientId ? "nre-new-client-basics space-y-4 rounded-xl border border-dash-border bg-dash-card p-5" : "space-y-5"}>
       {!clientId && <h2 className="text-lg font-semibold text-dash-ink">Client details</h2>}
       <div>
@@ -292,7 +302,7 @@ export function ClientForm({
         />
       </div>
 
-      <p className="text-xs text-dash-ink-secondary">{createTask === "search-console" ? "Use a name that identifies this client or website." : "Use the client’s name as it should appear on the report cover."}</p>
+      <p className="text-xs text-dash-ink-secondary">{goal !== "report" ? "Use a name that identifies this client or website." : "Use the client’s name as it should appear on the report cover."}</p>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="client-currency" className="mb-1 block text-sm text-dash-ink-secondary">Currency</label>
@@ -329,12 +339,12 @@ export function ClientForm({
         </div>
       </div>
 
-      <p className="text-[12px] leading-relaxed text-dash-ink-secondary">{createTask === "search-console" ? "Currency and timezone are workspace defaults. Search Console reporting uses Pacific dates." : "Match the currency and timezone used in the ad account. These control report formatting and date windows."}</p>
+      <p className="text-[12px] leading-relaxed text-dash-ink-secondary">{goal === "ga4" ? "Match the website’s reporting currency and time zone. GA4 uses the property’s time zone." : goal === "social" ? "These defaults apply to the client workspace." : goal === "search-console" ? "Currency and timezone are workspace defaults. Search Console reporting uses Pacific dates." : "Match the currency and timezone used in the ad account. These control report formatting and date windows."}</p>
       </div>
       <details open={!!clientId} className="group/client-options rounded-lg border border-dash-border">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-dash-ink [&::-webkit-details-marker]:hidden">{showBudgetField ? "Branding, budget & notes" : "Branding & notes"} <span className="text-xs text-dash-ink-secondary">Optional ▾</span></summary>
         <div className="space-y-5 border-t border-dash-border p-4">
-      {showBudgetField && <div id={CLIENT_MONTHLY_BUDGET_HASH} className="scroll-mt-24">
+      {showBudgetField && goal==="report" && <div id={CLIENT_MONTHLY_BUDGET_HASH} className="scroll-mt-24">
         <label htmlFor="client-monthly-budget-input" className="mb-1 block text-sm text-dash-ink-secondary">Approved monthly ad spend — excluding tax</label>
         <div className="relative">
           <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-dash-ink-secondary">
@@ -356,7 +366,7 @@ export function ClientForm({
         </p>
       </div>}
 
-      {showTemplatePicker ? (
+      {showTemplatePicker && goal==="report" ? (
       <div>
         <label htmlFor="client-template" className="mb-1 block text-sm text-dash-ink-secondary">Report template</label>
         <select
@@ -478,7 +488,7 @@ export function ClientForm({
             : `rounded-md bg-dash-accent px-5 py-2.5 text-[14px] font-semibold text-dash-ink hover:bg-dash-accent-hover disabled:opacity-60 ${submitFullWidth ? "w-full" : ""}`
         }
       >
-        {loading ? "Saving…" : submitLabel ?? (clientId ? "Save changes" : createdClientId ? "Continue to report" : "Create client & start report")}
+        {loading ? "Saving…" : submitLabel ?? (clientId ? "Save changes" : goal==="ga4" ? "Create client & choose property" : goal==="search-console" ? "Create client & choose site" : goal==="social" ? "Create client & open Social Stats" : createdClientId ? "Continue to report" : "Create client & start report")}
       </button>
     </form>
   );

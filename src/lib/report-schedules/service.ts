@@ -1,3 +1,7 @@
+import type { Client } from "@/generated/prisma/client";
+import { getRowDate } from "../nre/columns";
+import { parseDate } from "../nre/dates";
+import { localDate } from "./calendar";
 import { buildScheduleNotice, NO_META_DELIVERY } from "./notice-email";
 import {queueArchivedScheduledEmail} from "../report-archives/queue";
 import {reportEmailCopy} from "../report-delivery/content";
@@ -523,179 +527,8 @@ export async function processScheduledRun(runId: string) {
         },
         user,
       );
-    const account = await fetchMetaAdAccountMetadata(
-      fresh.accessToken,
-      config.accountId,
-    );
-    if (
-      account.currency !== config.currency ||
-      !timezonesEquivalent(account.timezone_name, config.timezone)
-    )
-      throw new ServiceError(
-        "Meta account currency/timezone no longer matches the schedule.",
-      );
-    const period = periodForOccurrence(settings, run.dueAt),
-      type = settings.reportType ?? scheduledReportType(settings.cadence);
-    const comparisonDays =
-      Math.round(
-        (Date.parse(period.endIso) - Date.parse(period.startIso)) / 86400000,
-      ) + 1;
-    const periodB = {
-      startIso: new Date(
-        Date.parse(period.startIso) - comparisonDays * 86400000,
-      )
-        .toISOString()
-        .slice(0, 10),
-      endIso: new Date(Date.parse(period.startIso) - 86400000)
-        .toISOString()
-        .slice(0, 10),
-    };
-    const dateSelection = {
-      mode: "custom" as const,
-      customStart: period.startIso,
-      customEnd: period.endIso,
-    };
-    const range = metaApiImportRange(
-      {
-        reportType: type,
-        comparisonPeriodA: type === "COMPARISON" ? period : undefined,
-        comparisonPeriodB: type === "COMPARISON" ? periodB : undefined,
-        dateSelection,
-        includePreviousMonthComparison: settings.includePreviousMonthComparison,
-      },
-      run.dueAt,
-      settings.timezone,
-    );
-    const source = await fetchMetaReportCsv({
-      accessToken: fresh.accessToken,
-      adAccountId: config.accountId,
-      timezone: config.timezone,
-      currency: config.currency,
-      ...range,
-      requireDirectResultEvidence: true,
-      now: run.dueAt,
-    });
-    if (!source.rowCount)
-      throw new ServiceError(NO_META_DELIVERY);
-    const parsed = parseCsvText(source.csvText);
-    if (type !== "DAY_BREAKDOWN") {
-      // Persist the same unique reach windows used by the report, anchored to its occurrence.
-      const reachMaps = await fetchMetaCampaignPeriodReachMaps({
-        accessToken: fresh.accessToken,
-        adAccountId: config.accountId,
-        ranges: collectReportReachDateRanges({
-          mtdDailyRows: parsed.rows,
-          timezone: config.timezone,
-          dateSelection,
-          now: run.dueAt,
-        }),
-      });
-      source.campaignPeriodReachMaps = mergeMetaCampaignPeriodReachMaps(
-        reachMaps,
-        source.campaignPeriodReachMaps,
-      )!;
-    }
-    if (
-      settings.campaignNames.length &&
-      settings.campaignNames.some(
-        (name) => !parsed.rows.some((row) => row.campaign_name === name),
-      )
-    )
-      throw new ServiceError(
-        "A selected campaign is missing from the fresh source. Review the schedule's campaign scope.",
-      );
-    const form = new FormData();
-    form.set("reportType", JSON.stringify(type));
-    form.set("dateSelection", JSON.stringify(dateSelection));
-    form.set(
-      "includePreviousMonthComparison",
-      String(settings.includePreviousMonthComparison),
-    );
-    form.set("showBudgetPacingOnCover", String(settings.showBudget));
-    applyScheduledWizardOptions(form, settings.wizardOptions);
-    if (settings.campaignNames.length)
-      form.set("selectedCampaigns", JSON.stringify(settings.campaignNames));
-    let comparisonData:
-      | import("../nre/report-data").ComparisonReportData
-      | undefined;
-    let standardData: import("../nre/report-data").ReportData | undefined;
-    let tableData:
-      | import("../nre/day-breakdown-report-data").DayBreakdownReportData
-      | undefined;
-    let verification: ReturnType<typeof verifyStandardWizardReportAgainstCsv>;
-    if (type === "DAY_BREAKDOWN") {
-      const result = buildScheduledTableDraft({
-        accountName: client.accountName,
-        currency: config.currency,
-        rows: parsed.rows,
-        headers: parsed.headers,
-        period,
-        settings,
-        dueAt: run.dueAt,
-      });
-      tableData = result.data;
-      verification = result.verification;
-    } else if (type === "COMPARISON") {
-      const currencySymbol = resolveReportCurrencySymbol(
-        parsed.headers,
-        parsed.rows,
-        CURRENCY_SYMBOLS[config.currency as keyof typeof CURRENCY_SYMBOLS] ??
-          config.currency,
-      );
-      comparisonData = createReportEngine("META").buildComparison({
-        now: run.dueAt,
-        accountName: client.accountName,
-        currencySymbol,
-        timezone: settings.timezone,
-        mtdDailyRows: parsed.rows,
-        selectedCampaigns: settings.campaignNames,
-        periodA: period,
-        periodB,
-        platform: "META",
-        campaignObjectives: settings.wizardOptions?.campaignObjectives,
-        csvHeaders: parsed.headers,
-        comparisonMetricKeys: settings.wizardOptions?.comparisonMetricKeys,
-      });
-      verification = reconcileComparisonReportWithCsv({
-        report: comparisonData,
-        mtdDailyRows: parsed.rows,
-        selectedCampaigns: settings.campaignNames,
-        periodA: period,
-        periodB,
-        currencySymbol,
-        platform: "META",
-        campaignObjectives: settings.wizardOptions?.campaignObjectives,
-      });
-      if (verification.status !== "ok")
-        throw new ServiceError(
-          "Source verification did not pass. Review this comparison before preparing another draft.",
-        );
-    } else {
-      const standard = await buildStandardReportForWizard({
-        client,
-        platform: "META",
-        mtdParsed: parsed,
-        formData: form,
-        now: run.dueAt,
-        metaAdAccountIdFromSession: config.accountId,
-        metaCampaignPeriodReachFromSession: source.campaignPeriodReachMaps,
-      });
-      if ("error" in standard) throw new ServiceError(standard.error);
-      verification = verifyStandardWizardReportAgainstCsv({
-        client,
-        mtdRows: parsed.rows,
-        report: standard.data,
-        reportType: type,
-        formData: form,
-        platform: "META",
-        now: run.dueAt,
-      });
-      if (verification.status !== "ok")
-        throw new ServiceError(
-          "Source verification did not pass. Review this report manually before preparing another draft.",
-        );
-      standardData = standard.data;
-    }
+    const {parsed,source,type,period,comparisonData,standardData,tableData,verification} =
+      await verifyScheduledSource(client,config,settings,run,fresh);
     const latest = await prisma.reportSchedule.findUnique({
       where: { id: run.scheduleId },
       include: { client: true },
@@ -1022,4 +855,226 @@ export async function skipScheduledDraft(runId: string, userId: string) {
       },
     });
   });
+}
+
+type SourceConfig = {accountId:string;currency:string;timezone:string};
+/** Shared by the worker and a read-only test. All durable report, mail and
+ * scheduling operations stay in processScheduledRun, after verification. */
+async function verifyScheduledSource(
+  client: Client, config:SourceConfig, settings:ScheduleSettings, run:{dueAt:Date}, fresh:{accessToken:string},
+) {
+    const account = await fetchMetaAdAccountMetadata(
+      fresh.accessToken,
+      config.accountId,
+    );
+    if (
+      account.currency !== config.currency ||
+      !timezonesEquivalent(account.timezone_name, config.timezone)
+    )
+      throw new ServiceError(
+        "Meta account currency/timezone no longer matches the schedule.",
+      );
+    const period = periodForOccurrence(settings, run.dueAt),
+      type = settings.reportType ?? scheduledReportType(settings.cadence);
+    const comparisonDays =
+      Math.round(
+        (Date.parse(period.endIso) - Date.parse(period.startIso)) / 86400000,
+      ) + 1;
+    const periodB = {
+      startIso: new Date(
+        Date.parse(period.startIso) - comparisonDays * 86400000,
+      )
+        .toISOString()
+        .slice(0, 10),
+      endIso: new Date(Date.parse(period.startIso) - 86400000)
+        .toISOString()
+        .slice(0, 10),
+    };
+    const dateSelection = {
+      mode: "custom" as const,
+      customStart: period.startIso,
+      customEnd: period.endIso,
+    };
+    const range = metaApiImportRange(
+      {
+        reportType: type,
+        comparisonPeriodA: type === "COMPARISON" ? period : undefined,
+        comparisonPeriodB: type === "COMPARISON" ? periodB : undefined,
+        dateSelection,
+        includePreviousMonthComparison: settings.includePreviousMonthComparison,
+      },
+      run.dueAt,
+      settings.timezone,
+    );
+    const source = await fetchMetaReportCsv({
+      accessToken: fresh.accessToken,
+      adAccountId: config.accountId,
+      timezone: config.timezone,
+      currency: config.currency,
+      ...range,
+      requireDirectResultEvidence: true,
+      now: run.dueAt,
+    });
+    if (!source.rowCount)
+      throw new ServiceError(NO_META_DELIVERY);
+    const parsed = parseCsvText(source.csvText);
+    if (type !== "DAY_BREAKDOWN") {
+      // Persist the same unique reach windows used by the report, anchored to its occurrence.
+      const reachMaps = await fetchMetaCampaignPeriodReachMaps({
+        accessToken: fresh.accessToken,
+        adAccountId: config.accountId,
+        ranges: collectReportReachDateRanges({
+          mtdDailyRows: parsed.rows,
+          timezone: config.timezone,
+          dateSelection,
+          now: run.dueAt,
+        }),
+      });
+      source.campaignPeriodReachMaps = mergeMetaCampaignPeriodReachMaps(
+        reachMaps,
+        source.campaignPeriodReachMaps,
+      )!;
+    }
+    if (
+      settings.campaignNames.length &&
+      settings.campaignNames.some(
+        (name) => !parsed.rows.some((row) => row.campaign_name === name),
+      )
+    )
+      throw new ServiceError(
+        "A selected campaign is missing from the fresh source. Review the schedule's campaign scope.",
+      );
+    const form = new FormData();
+    form.set("reportType", JSON.stringify(type));
+    form.set("dateSelection", JSON.stringify(dateSelection));
+    form.set(
+      "includePreviousMonthComparison",
+      String(settings.includePreviousMonthComparison),
+    );
+    form.set("showBudgetPacingOnCover", String(settings.showBudget));
+    applyScheduledWizardOptions(form, settings.wizardOptions);
+    if (settings.campaignNames.length)
+      form.set("selectedCampaigns", JSON.stringify(settings.campaignNames));
+    let comparisonData:
+      | import("../nre/report-data").ComparisonReportData
+      | undefined;
+    let standardData: import("../nre/report-data").ReportData | undefined;
+    let tableData:
+      | import("../nre/day-breakdown-report-data").DayBreakdownReportData
+      | undefined;
+    let verification: ReturnType<typeof verifyStandardWizardReportAgainstCsv>;
+    if (type === "DAY_BREAKDOWN") {
+      const result = buildScheduledTableDraft({
+        accountName: client.accountName,
+        currency: config.currency,
+        rows: parsed.rows,
+        headers: parsed.headers,
+        period,
+        settings,
+        dueAt: run.dueAt,
+      });
+      tableData = result.data;
+      verification = result.verification;
+    } else if (type === "COMPARISON") {
+      const currencySymbol = resolveReportCurrencySymbol(
+        parsed.headers,
+        parsed.rows,
+        CURRENCY_SYMBOLS[config.currency as keyof typeof CURRENCY_SYMBOLS] ??
+          config.currency,
+      );
+      comparisonData = createReportEngine("META").buildComparison({
+        now: run.dueAt,
+        accountName: client.accountName,
+        currencySymbol,
+        timezone: settings.timezone,
+        mtdDailyRows: parsed.rows,
+        selectedCampaigns: settings.campaignNames,
+        periodA: period,
+        periodB,
+        platform: "META",
+        campaignObjectives: settings.wizardOptions?.campaignObjectives,
+        csvHeaders: parsed.headers,
+        comparisonMetricKeys: settings.wizardOptions?.comparisonMetricKeys,
+      });
+      verification = reconcileComparisonReportWithCsv({
+        report: comparisonData,
+        mtdDailyRows: parsed.rows,
+        selectedCampaigns: settings.campaignNames,
+        periodA: period,
+        periodB,
+        currencySymbol,
+        platform: "META",
+        campaignObjectives: settings.wizardOptions?.campaignObjectives,
+      });
+      if (verification.status !== "ok")
+        throw new ServiceError(
+          "Source verification did not pass. Review this comparison before preparing another draft.",
+        );
+    } else {
+      const standard = await buildStandardReportForWizard({
+        client,
+        platform: "META",
+        mtdParsed: parsed,
+        formData: form,
+        now: run.dueAt,
+        metaAdAccountIdFromSession: config.accountId,
+        metaCampaignPeriodReachFromSession: source.campaignPeriodReachMaps,
+      });
+      if ("error" in standard) throw new ServiceError(standard.error);
+      verification = verifyStandardWizardReportAgainstCsv({
+        client,
+        mtdRows: parsed.rows,
+        report: standard.data,
+        reportType: type,
+        formData: form,
+        platform: "META",
+        now: run.dueAt,
+      });
+      if (verification.status !== "ok")
+        throw new ServiceError(
+          "Source verification did not pass. Review this report manually before preparing another draft.",
+        );
+      standardData = standard.data;
+    }
+    return {parsed,source,type,period,comparisonData,standardData,tableData,verification};
+}
+
+export async function testScheduleSource(userId:string,clientId:string,id:string,asOf?:string,now=new Date()) {
+  const schedule=await prisma.reportSchedule.findFirst({
+    where:{id,clientId,client:{userId}},include:{client:{include:{user:true}}},
+  });
+  if (!schedule) throw new ServiceError("Schedule not found.",404);
+  const {client}=schedule;
+  const user=await resolveClientUser(client.user,client);
+  if(!user.emailVerified || getSubscriptionStatus(user).isBlocked)
+    throw new ServiceError("An active account with a verified email is required.",403);
+  const settings=scheduleSettingsSchema.parse(JSON.parse(schedule.settingsJson));
+  if(!client.metaAdAccountId || client.metaAdAccountId!==schedule.accountId || client.currency!==schedule.currency ||
+    !timezonesEquivalent(client.timezone,schedule.timezone) || !timezonesEquivalent(settings.timezone,schedule.timezone))
+    throw new ServiceError("Check the linked Meta account, currency and time zone before testing.",409);
+  if(!user.metaAdsEnabled || !user.metaAccessToken || (user.metaTokenExpiresAt && user.metaTokenExpiresAt <= now))
+    throw new ServiceError("Reconnect Meta Ads and test again.",409);
+  const today=localDate(now,schedule.timezone);
+  if(asOf && (asOf>today || Date.parse(today)-Date.parse(asOf)>365*86400000))
+    throw new ServiceError("Choose a run date within the last year, up to today.");
+  const dueAt=asOf ? localTimeToUtc(asOf,settings.time,settings.timezone) : now;
+  const {period,parsed,standardData}=await verifyScheduledSource(client,schedule,settings,{dueAt},{
+    accessToken:decryptMetaToken(user.metaAccessToken),
+  });
+  const rows=parsed.rows.filter(row=>{
+    const date=parseDate(getRowDate(row));
+    if(!date || !row.campaign_name || (settings.campaignNames.length && !settings.campaignNames.includes(row.campaign_name)))return false;
+    const iso=new Date(Date.UTC(date.year,date.month-1,date.day)).toISOString().slice(0,10);
+    return iso>=period.startIso && iso<=period.endIso;
+  });
+  if(!rows.length)throw new ServiceError(NO_META_DELIVERY);
+  const campaigns=Array.from(new Set(rows.map(r=>r.campaign_name!)));
+  if(settings.campaignNames.some(name=>!campaigns.includes(name)))
+    throw new ServiceError("Some selected campaigns have no delivery in this period. Review the campaign selection or test another date.");
+  const metrics=standardData?.campaignSlides.flatMap(s=>s.dynamicMetrics.filter(m=>!!m))??[];
+  const missing=metrics.filter(m=>!m?.value || /^(?:—|-|n\/a|unavailable)$/i.test(m.value));
+  return {period,account:schedule.accountId.slice(-4),currency:schedule.currency,timezone:schedule.timezone,
+    campaigns,rows:rows.length,checkedAt:now.toISOString(),
+    metrics:[...new Set(metrics.map(m=>m.label))],
+    missing:[...new Set(missing.map(m=>m.label))]};
 }

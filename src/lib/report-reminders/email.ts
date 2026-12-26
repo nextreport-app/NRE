@@ -26,7 +26,7 @@ export function buildReminderEmail(
     minute: "2-digit",
   });
   const url = `https://nextreport.net/reports?tab=todo&client=${encodeURIComponent(client.id)}`;
-  const preparePath = routinePrepareHref(client.id, reminder.reportPlatform, reminder.reportType);
+  const preparePath = routinePrepareHref(client.id, reminder.reportPlatform, reminder.reportType, reminder, now);
   const actionUrl = preparePath ? `https://nextreport.net${preparePath}` : url;
   const text = `${client.accountName}: ${status.label}.\nDue: ${when} (${reminder.timezone}).\n${preparePath ? "Generate a report" : "Review task"}: ${actionUrl}\nAlready sent it outside NextReport? Mark it as sent: ${url}\nThese reminders are for you; no report is sent to your client automatically. Manage or pause this reminder: ${url}`;
   return {

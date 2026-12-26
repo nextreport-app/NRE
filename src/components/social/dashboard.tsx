@@ -1,4 +1,5 @@
 "use client";
+import { SaveReportEvidence } from "../save-report-evidence";
 import { PerformanceUpdateControl } from "../performance-update-control";
 import { useEffectEvent } from "react";
 import {
@@ -771,6 +772,7 @@ function SocialView({
             mode={effectiveMode}
             goal={goal}
           />
+          {!state.busy && !state.error && <SaveReportEvidence input={{kind:"SOCIAL",propertyId,platform,mode:effectiveMode,start:state.data.range.current.start,end:state.data.range.current.end,checkedAt:state.data.fetchedAt}}/>}
           <SocialAudiencePanel data={state.data} />
         </>
       )}

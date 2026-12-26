@@ -3,6 +3,7 @@ import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 import { scheduleReportLabel } from "@/lib/report-schedules/cadence";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { ScheduleCheck } from "./schedule-check";
 import { MetaClientAccountSelector } from "./meta-client-account-selector";
 import { formatSchedulePeriod, periodForOccurrence, type ScheduleSettings } from "@/lib/report-schedules/calendar";
 interface Run {
@@ -241,6 +242,7 @@ export function ScheduledReportsCard({
               {" · Covers "}{formatSchedulePeriod(periodForOccurrence(s.settings, new Date(s.nextRunAt)))}
             </p>
           )}
+          <ScheduleCheck key={JSON.stringify([s.id,s.settings,s.nextRunAt])} clientId={clientId} scheduleId={s.id}/>
           <div className="mt-4 flex flex-wrap gap-3">
             {["WEEKLY", "MONTHLY"].includes(s.settings.cadence) && (
               <Link

@@ -102,13 +102,13 @@ export function PerformanceReportView({
           />
           <div className="inline-flex items-center gap-2 rounded-full border border-[#383e4c] bg-[#292d37] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[#adb3c0]">
             <span className="inline-flex h-7 w-7 items-center justify-center [&>svg]:h-7 [&>svg]:w-7">
-              {data.source === "ga4" ? (
+              {data.source === "unified" ? <span aria-hidden="true">▥</span> : data.source === "ga4" ? (
                 <Ga4BrandIcon />
               ) : (
                 <SearchConsoleBrandIcon />
               )}
             </span>
-            {data.source === "ga4"
+            {data.source === "unified" ? "Monthly overview" : data.source === "ga4"
               ? "Google Analytics (GA4)"
               : "Google Search Console"}
           </div>
@@ -116,12 +116,12 @@ export function PerformanceReportView({
             {data.accountName}
           </CoverTitle>
           <p className="mt-2 text-sm uppercase tracking-wide text-ink-muted sm:text-base">
-            {data.title} report
+            {data.title}{data.source !== "unified" && " report"}
           </p>
           <p className="mt-3 text-base text-ink">{reportRange(data.current)}</p>
           <div className="mx-auto my-4 h-px w-24 bg-navy-border" />
           <p className="text-sm text-ink-muted">
-            Compared with {reportRange(data.previous)}
+            {data.source === "unified" ? "Source details and coverage below" : <>Compared with {reportRange(data.previous)}</>}
           </p>
           <p className="mt-2 break-words text-sm text-ink-muted">
             {data.propertyName} · {data.timezone}

@@ -15,6 +15,8 @@ import {
 import { completeReportGeneration } from "@/lib/report-generation-events";
 import { saveReportFile } from "@/lib/storage";
 import { resolveClientUser } from "@/lib/client-provider-connections";
+import { monthlySnapshot } from "@/lib/performance-reports/monthly-sources";
+import { monthlyRequest } from "@/lib/performance-reports/monthly";
 import { performanceReportSnapshot } from "@/lib/performance-reports/snapshot";
 import {
   reportRequestSchema,
@@ -94,6 +96,7 @@ export async function GET(
             "overview",
             "trend",
             "channels",
+            "pageTitles",
             "pages",
             "devices",
             "countries",
@@ -209,15 +212,15 @@ export async function POST(
       return apiErrorResponse(error, "performance-report:refresh-design");
     }
   }
-  const parsed = reportRequestSchema.safeParse(body);
+  const parsed = body?.action === "monthly" ? monthlyRequest.safeParse(body) : reportRequestSchema.safeParse(body);
   if (!parsed.success)
     return NextResponse.json(
-      { error: "Choose valid dashboard dates and report sections." },
+      { error: body?.action === "monthly" ? "Review the month, sources and notes. Use short plain text without links." : "Choose valid dashboard dates and report sections." },
       { status: 400 },
     );
   // Older tabs initially selected every available section, including queries.
   if (
-    parsed.data.source === "search-console" &&
+    "source" in parsed.data && parsed.data.source === "search-console" &&
     parsed.data.sections.includes("queries") &&
     parsed.data.confirmQuerySharing !== true
   ) {
@@ -229,11 +232,9 @@ export async function POST(
   let reportId: string | undefined;
   try {
     const { id } = await params,
-      { client, data } = await performanceReportSnapshot(
-        session.user.id,
-        id,
-        parsed.data,
-      );
+      { client, data } = "action" in parsed.data
+        ? await monthlySnapshot(session.user.id, id, parsed.data)
+        : await performanceReportSnapshot(session.user.id, id, parsed.data);
     data.designVersion = PERFORMANCE_REPORT_DESIGN_VERSION;
     const name = `${data.title} — ${reportRange(data.current)}`,
       fileName =
@@ -241,12 +242,13 @@ export async function POST(
           /[\\/\x00-\x1f]/g,
           "_",
         );
-    // Both are website reports; source remains explicit in the immutable payload and display name.
+    // Every output uses the same private storage, capacity and completion path.
     const report = await createReportWithinCapacity(session.user.id, {
       data: {
         clientId: id,
-        reportType: "WEBSITE",
-        platform: data.source === "ga4" ? "GA4" : "SEARCH_CONSOLE",
+        reportType: data.source === "unified" ? "MONTHLY" : "WEBSITE",
+        ...(data.source === "unified" ? { processingStartedAt: new Date() } : {}),
+        platform: data.source === "unified" ? "UNIFIED" : data.source === "ga4" ? "GA4" : "SEARCH_CONSOLE",
         status: "GENERATING",
         displayName: name,
         fileName,

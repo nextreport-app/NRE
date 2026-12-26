@@ -92,7 +92,7 @@ it("escapes account names and sends reminders only to the owner, with manage/gen
 it("keeps retired workflows on the client task instead of starting an unrelated report", () => {
   const email = buildReminderEmail(
     { id: "c", accountName: "Demo" },
-    { ...reminder, reportPlatform: "GA4", reportType: "WEBSITE" } as never,
+    { ...reminder, reportPlatform: "GOOGLE", reportType: "WEEKLY" } as never,
     "owner@example.test",
     now,
   );

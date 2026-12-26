@@ -1,6 +1,8 @@
 import { automationMatches } from "@/lib/reporting-automation/model";
 import { AddMaintenanceTask } from "./add-maintenance-task";
 import {
+  dashboardWindow,
+  matchesDashboardPeriod,
   matchingRoutineSchedules,
   routinePrepareHref,
 } from "@/lib/reporting-desk/workflow";
@@ -40,7 +42,9 @@ export async function ReportingDesk({
   search: { q?: string; view?: string; client?: string; page?: string; setup?: string };
 }) {
   const now = new Date();
-  const clients = await prisma.client.findMany({
+  const [reviewCount,clients] = await Promise.all([
+    prisma.scheduledReportRun.count({where:{schedule:{client:{userId}},status:{in:["READY","APPROVED","FAILED","REVIEW"]}}}),
+    prisma.client.findMany({
     where: { userId },
     select: {
       id: true,
@@ -52,7 +56,7 @@ export async function ReportingDesk({
       routineAutomationLinks: true,
     },
     orderBy: { accountName: "asc" },
-  });
+  })]);
   if (search.client && !clients.some((c) => c.id === search.client)) notFound();
   const tasks = clients.flatMap((c) => [
     {
@@ -197,6 +201,8 @@ export async function ReportingDesk({
               taskId: string;
               id: string;
               requiresApproval: boolean;
+              weekStart: string | null;
+              weekEnd: string | null;
             }[]
           >(Prisma.sql`
     WITH base_routines AS (
@@ -205,10 +211,10 @@ export async function ReportingDesk({
       SELECT id AS "taskId", 'routine:' || id AS "linkKey", "clientId", "reportPlatform", "reportType", "lastCompletedAt" FROM "ReportingRoutine"
     )
     , routines AS (SELECT base.*,link."scheduleId" FROM base_routines base LEFT JOIN "ReportRoutineAutomation" link ON link."routineKey" = base."linkKey")
-    SELECT c.id AS "clientId", routine."taskId", report.id, report."requiresApproval"
+    SELECT c.id AS "clientId", routine."taskId", report.id, report."requiresApproval", report."weekStart", report."weekEnd"
     FROM "Client" c JOIN routines routine ON routine."clientId" = c.id
     CROSS JOIN LATERAL (
-      SELECT r.id, r."requiresApproval" FROM "Report" r
+      SELECT r.id, r."requiresApproval", r."weekStart", r."weekEnd" FROM "Report" r
       WHERE r."clientId" = c.id AND r.status = 'COMPLETE'
         AND r.platform::text = routine."reportPlatform"
         AND (r."reportType"::text = routine."reportType" OR (routine."reportType" IN ('DAILY', 'DAY_BREAKDOWN') AND r."reportType"::text IN ('DAILY', 'DAY_BREAKDOWN')))
@@ -249,7 +255,7 @@ export async function ReportingDesk({
   const returnHref = href({ view, ...(page > 1 ? { page: String(page) } : {}) });
   return (
     <div className="nre-reports-page nre-reporting-desk mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
-      <ReportAreaNavigation current="todo" />
+      <ReportAreaNavigation current="todo" reviewCount={reviewCount} />
       <div className="mb-6">
         <h1 className="text-2xl font-bold">Report Desk</h1>
         <p className="mt-2 text-sm text-dash-ink-secondary">
@@ -327,10 +333,11 @@ export async function ReportingDesk({
                     const candidates = r
                       ? matchingRoutineSchedules(client.id, r, schedules)
                       : [];
+                    const window = r && dashboardWindow(r.reportPlatform,r,now);
                     const ready =
                       !link || validLink
                         ? readyReports.find(
-                            (report) => report.taskId === client.taskId,
+                            (report) => report.taskId === client.taskId && matchesDashboardPeriod(window, report),
                           )
                         : undefined;
                     const draftHref = `/reports?${new URLSearchParams({ tab: "scheduled", client: client.id, ...(validLink && schedule ? { schedule: schedule.id } : {}) })}`;
@@ -339,6 +346,7 @@ export async function ReportingDesk({
                           client.id,
                           r.reportPlatform,
                           r.reportType,
+                          r, now,
                         )
                       : null;
                     const automatic = validLink && !!schedule?.enabled;
@@ -364,6 +372,7 @@ export async function ReportingDesk({
                                     .replaceAll("_", " ")}{" "}
                                   · {taskCadence(r)}
                                 </p>
+                                {window && <p className="mt-2 text-sm">{window.startIso} – {window.endIso} · {window.notice || "Prepare from the dashboard. No automatic delivery."}</p>}
                                 <p
                                   className={`mt-2 font-semibold ${bucket === "overdue" ? "text-red-600 dark:text-red-300" : bucket === "today" ? "text-blue-600 dark:text-blue-300" : ""}`}
                                 >
@@ -420,7 +429,7 @@ export async function ReportingDesk({
                                         ? draftHref
                                         : prepareHref
                                           ? `${prepareHref}${client.routineId && r?.reportPlatform === "META" ? `&routineId=${encodeURIComponent(client.routineId)}` : ""}`
-                                          : automationHref(
+                                          : window ? `/reports?tab=todo&client=${client.id}&setup=1` : automationHref(
                                               client.id,
                                               client.accountName,
                                             )
@@ -431,7 +440,7 @@ export async function ReportingDesk({
                                     : automatic
                                       ? "Review drafts"
                                       : prepareHref
-                                        ? "Generate report"
+                                        ? window ? "Open dashboard" : "Generate report"
                                         : "Manage task"}
                                 </Link>
                                 <ReportingTaskActions

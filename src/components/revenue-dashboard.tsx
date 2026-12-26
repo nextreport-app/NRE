@@ -1,4 +1,5 @@
 "use client";
+import { SaveReportEvidence } from "./save-report-evidence";
 import { formatClientTimestamp, formatUnambiguousDate } from "@/lib/client-date-format";
 import Link from "next/link";
 import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
@@ -309,7 +310,8 @@ function RevenueClient({ client }: { client: ClientOption }) {
             </p>
           )}
           {source.snapshot ? (
-            <RevenueReport snapshot={source.snapshot} fresh={source.fresh} />
+            <><RevenueReport snapshot={source.snapshot} fresh={source.fresh} />
+            {source.fresh && !source.bindingChanged && <SaveReportEvidence client={{id:client.id,accountName:client.accountName}} input={{kind:"CRM",checkedAt:source.snapshot.checkedAt}}/>}</>
           ) : (
             <p className="rounded-xl border border-dash-border p-4 text-sm">
               {source.config

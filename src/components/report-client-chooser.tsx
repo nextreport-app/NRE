@@ -32,7 +32,7 @@ export function ReportClientChooser({
       <p className="mt-2 text-sm text-dash-ink-secondary">
         {automation
           ? "Choose a client to manage schedules. For new clients, create the first Meta Ads report before scheduling drafts."
-          : "Find the client by name, then select Create report."}
+          : "Choose a client to create a report or combine saved reports for a full month."}
       </p>
       {automation && (
         <div className="nre-schedule-summary">
@@ -92,6 +92,8 @@ export function ReportClientChooser({
                 </p>
               )}
             </div>
+            <div className="flex flex-wrap gap-2">
+            {!automation && <Link className="nre-report-action-secondary" href={`/clients/${c.id}/reports/monthly/new`}>Unified monthly report</Link>}
             <Link
               className="nre-report-action-secondary"
               href={
@@ -107,6 +109,7 @@ export function ReportClientChooser({
                 : "Create report"}{" "}
               →
             </Link>
+            </div>
           </li>
         ))}
       </ul>

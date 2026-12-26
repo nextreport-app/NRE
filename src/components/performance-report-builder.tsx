@@ -115,10 +115,10 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
       window.removeEventListener("focus", refreshDrive);
     };
   }, [endpoint, result?.reportId]);
-  const defaultBack = `/performance/${data?.source === "search-console" ? "search-console" : "google-analytics"}?${new URLSearchParams({ client: clientId, ...(data ? { period: "custom", start: data.current.startIso, end: data.current.endIso } : {}) })}`;
+  const defaultBack = data?.source === "unified" ? "/reports?tab=library" : `/performance/${data?.source === "search-console" ? "search-console" : "google-analytics"}?${new URLSearchParams({ client: clientId, ...(data ? { period: "custom", start: data.current.startIso, end: data.current.endIso } : {}) })}`;
   const back = inputBack ?? defaultBack;
   async function generate() {
-    if (!data || busy) return;
+    if (!data || data.source === "unified" || busy) return;
     setBusy(true);
     setError("");
     try {
@@ -223,7 +223,7 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
         href={data || inputBack ? back : "/reports"}
         className="text-sm font-semibold text-dash-accent"
       >
-        ← {data || inputBack ? "Back to dashboard" : "Back to Report Desk"}
+        ← {data?.source === "unified" ? "Back to report library" : data || inputBack ? "Back to dashboard" : "Back to Report Desk"}
       </Link>
       {!data && <h1 className="mt-5 text-2xl font-bold">Website performance report</h1>}
       {error && (
@@ -250,8 +250,7 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
               {result ? data.accountName : "Review your client report"}
             </h1>
             <p className="mt-2 text-sm text-dash-ink-secondary">
-              {data.accountName} · {reportRange(data.current)} · versus{" "}
-              {reportRange(data.previous)}
+              {data.accountName} · {reportRange(data.current)}{data.source !== "unified" && <> · versus {reportRange(data.previous)}</>}
             </p>
           </header>
           {result ? (
@@ -274,7 +273,7 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
                 </span>
                 <div>
                   <p className="nre-success-eyebrow mb-2 text-xs font-semibold uppercase tracking-widest text-emerald-700">
-                    Website performance
+                    {data.source === "unified" ? "Monthly overview" : "Website performance"}
                   </p>
                   <h2 className="nre-wizard-generate-success__title text-2xl font-bold">
                     Report ready
@@ -379,7 +378,7 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
                           reportTitle: data.title,
                           reportTypeLabel: data.title,
                           platformLabel:
-                            data.source === "ga4"
+                            data.source === "unified" ? data.propertyName : data.source === "ga4"
                               ? "Google Analytics"
                               : "Google Search Console",
                           dateRangeLabel: reportRange(data.current),
@@ -400,7 +399,7 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
                           reportTitle: data.title,
                           reportTypeLabel: data.title,
                           platformLabel:
-                            data.source === "ga4"
+                            data.source === "unified" ? data.propertyName : data.source === "ga4"
                               ? "Google Analytics"
                               : "Google Search Console",
                           dateRangeLabel: reportRange(data.current),
