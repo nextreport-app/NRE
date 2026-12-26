@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { prisma } from "../prisma";
 import { ServiceError } from "../service-error";
-import { formatDateUS } from "../nre/dates";
+import { formatDateUS, getMonthName } from "../nre/dates";
 import { reportApprovalDigest } from "../report-schedules/approval";
 import { buildReportBrandingSettings } from "../report-branding";
 import { performanceReportSchema, type PerformanceReport } from "./model";
@@ -20,8 +20,11 @@ const metaSchema = z.object({
   platform: z.literal("META"),
   reportType: z.literal("MONTHLY"),
   isPaused: z.literal(false),
-  periodRow: z.object({
+  // Monthly exports store the selected calendar window in mtdRow.
+  // periodRow is reserved for the optional previous-month comparison.
+  mtdRow: z.object({
     hasData: z.literal(true),
+    monthName: value.optional(),
     spend: value,
     impressions: value,
     ctr: value,
@@ -71,14 +74,23 @@ export function projectSource(
   }
   const version = createHash("sha256")
     .update(
-      JSON.stringify([row.id, reportApprovalDigest(row), zone, range, scope]),
+      // Require a fresh review for Meta previews made before the row correction.
+      JSON.stringify([
+        row.id,
+        reportApprovalDigest(row),
+        zone,
+        range,
+        scope,
+        ...(row.platform === "META" ? ["monthly-mtd-v2"] : []),
+      ]),
     )
     .digest("hex");
   const name = row.displayName || "Saved report";
   if (row.platform === "META" && row.reportType === "MONTHLY") {
     const meta = metaSchema.safeParse(raw);
     if (!meta.success) return null;
-    const r = meta.data.periodRow;
+    const r = meta.data.mtdRow;
+    if (r.monthName && r.monthName !== getMonthName(range.startIso)) return null;
     return {
       version,
       name,

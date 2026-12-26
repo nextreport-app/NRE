@@ -10,6 +10,7 @@ import {
 import { monthlyOptions, monthlySnapshot } from "../monthly-sources";
 import { buildPerformanceReport } from "../model";
 import { website, search } from "./fixtures";
+import { metaMonthlyShare } from "./monthly-fixture";
 
 const url = process.env.REPORTING_DESK_TEST_DATABASE_URL;
 const owner = "test_" + randomUUID(),
@@ -67,8 +68,22 @@ describe.skipIf(!url)(
           },
         });
       }
+      await prisma.report.create({
+        data: {
+          clientId,
+          platform: "META",
+          reportType: "MONTHLY",
+          status: "COMPLETE",
+          filePath: "synthetic",
+          weekStart: currentPeriod.startIso,
+          weekEnd: currentPeriod.endIso,
+          summaryJson: JSON.stringify(metaMonthlyShare()),
+        },
+      });
       const result = await monthlyOptions(owner, clientId, month);
-      expect(result.options).toHaveLength(2);
+      expect(result.options.map((s) => s.platform)).toEqual([
+        "META", "GA4", "SEARCH_CONSOLE",
+      ]);
       const input = {
         action: "monthly" as const,
         month,
@@ -79,6 +94,7 @@ describe.skipIf(!url)(
         nextStep: "",
       };
       const { data } = await monthlySnapshot(owner, clientId, input);
+      expect(data.sections[0].rows).toContainEqual(["Spend", "$264.82"]);
       await prisma.report.create({
         data: {
           clientId,
@@ -94,7 +110,7 @@ describe.skipIf(!url)(
         where: { clientId, AND: libraryPeriodFilter(month) },
         select: LIBRARY_REPORT_SELECT,
       });
-      expect(rows).toHaveLength(3);
+      expect(rows).toHaveLength(4);
       expect(
         rows.map(libraryReportDto).every((r) => r.shareToken === null),
       ).toBe(true);

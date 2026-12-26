@@ -43,7 +43,7 @@ function reportsView(sp: ReportQuery) {
 
 const views = {
   desk: { title: "Report Desk", description: "Track upcoming and overdue reports and mark them as sent." },
-  create: { title: "New report", description: "Import ad data, choose campaigns and metrics, then review the report." },
+  create: { title: "New report", description: "Create an ad report or combine saved reports for a full month." },
   automation: { title: "Automate reports", description: "Schedule recurring drafts for review. You decide when to send each report." },
   scheduled: { title: "Review drafts", description: "Review scheduled reports, check delivery status and resolve any issues." },
   library: { title: "Report library", description: "Find completed reports by client, report type or date." },
@@ -400,7 +400,7 @@ export default async function ReportsPage({ searchParams }: ReportsProps) {
           ) : (
             <div className="rounded-xl border border-dash-border bg-dash-card p-6 text-sm">
               <p>
-                {q || type || from || to
+                {q || type || from || to || source || period || selectedClient
                   ? "No reports match these filters."
                   : "No reports generated yet."}
               </p>

@@ -17,6 +17,7 @@ import {
   projectSource,
 } from "../monthly-sources";
 import { reportDeliverySummary } from "../../report-delivery-summary";
+import { metaMonthlyShare } from "./monthly-fixture";
 
 const db = vi.hoisted(() => ({
   client: { findFirst: vi.fn() },
@@ -68,8 +69,9 @@ const meta = {
     reportType: "MONTHLY",
     isPaused: false,
     campaigns: [{ campaignName: "Hidden campaign" }],
-    periodRow: {
+    mtdRow: {
       hasData: true,
+      monthName: "February",
       spend: "₹264.82",
       impressions: "582",
       ctr: "3%",
@@ -78,7 +80,7 @@ const meta = {
         { label: "Leads", value: "11", costLabel: "CPL", cprValue: "₹24.07" },
       ],
     },
-    mtdRow: { spend: "WRONG_MONTH" },
+    periodRow: { hasData: false, spend: "WRONG_MONTH" },
   }),
 };
 const chosen = [meta, fixture, second].map(
@@ -94,6 +96,26 @@ const request = monthlyRequest.parse({
   nextStep: "Review with sales",
 });
 describe("private monthly report", () => {
+  it("reads the selected month from the real saved Meta format, even without a comparison", () => {
+    const share = metaMonthlyShare();
+    expect(share.periodRow.hasData).toBe(false);
+    const saved = (summary: unknown) =>
+      projectSource({ ...meta, summaryJson: JSON.stringify(summary) }, range, client.timezone);
+    const selected = saved(share);
+    expect(selected?.metrics).toEqual(
+      expect.arrayContaining([
+        ["Spend", "$264.82"],
+        ["Impressions", "1,056"],
+        [expect.any(String), "11"],
+        [expect.any(String), "$24.07"],
+      ]),
+    );
+    const comparison = { ...share.mtdRow, spend: "$900" };
+    expect(saved({ ...share, periodRow: comparison })?.metrics).toEqual(selected?.metrics);
+    for (const row of [undefined, { ...share.mtdRow, hasData: false }, { ...share.mtdRow, monthName: "January" }]) {
+      expect(saved({ ...share, mtdRow: row, periodRow: comparison })).toBeNull();
+    }
+  });
   it("uses the full local calendar month, including leap years", () => {
     expect(range).toEqual({ startIso: "2024-02-01", endIso: "2024-02-29" });
     expect(() =>

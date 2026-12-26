@@ -129,10 +129,22 @@ describe("Reports workflow and client navigation", () => {
     expect(m.groups).toHaveBeenCalledWith(expect.objectContaining({where:expect.objectContaining({client:{userId:"owner"},status:"COMPLETE"})}));
     expect(html).toContain("Other client");
     expect(html).toContain('id="reports-other-client"');
+    expect(html).toContain('href="/clients/client/reports/monthly/new"');
+    expect(html).toContain('href="/clients/other-client/reports/monthly/new"');
+    expect(html).toContain('aria-label="Create unified monthly report for Other client"');
     expect(html).not.toContain("All client reports");
     expect(html).not.toContain("Report formats &amp; design");
     expect(html).not.toContain("Deleted and expired reports");
     expect(html).not.toContain('href="/reports?task=create"');
+  });
+  it("distinguishes empty source and period filters from an empty library", async () => {
+    m.reports.mockResolvedValue([]);
+    for (const filters of [{source:"UNIFIED"}, {period:"2026-10"}]) {
+      const html = await renderPage({tab:"library", ...filters});
+      expect(html).toContain("No reports match these filters.");
+      expect(html).not.toContain("No reports generated yet.");
+    }
+    expect(await renderPage({tab:"library"})).toContain("No reports generated yet.");
   });
   it("keeps private scheduled drafts on the review/approval path", async () => {
     m.reports.mockResolvedValue([{ ...record, requiresApproval: true }]);
