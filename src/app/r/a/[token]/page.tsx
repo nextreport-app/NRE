@@ -3,6 +3,7 @@ import {
   sharePageTitleSuffix,
 } from "@/lib/report-branding";
 import { cache } from "react";
+import { reportShareMetadata } from "@/lib/report-share-metadata";
 import { performanceTitle } from "@/lib/performance-reports/titles";
 import { notFound } from "next/navigation";
 import { activeArchiveByToken } from "@/lib/report-archives/service";
@@ -15,28 +16,19 @@ export async function generateMetadata({
   params: Promise<{ token: string }>;
 }) {
   const archive = await getActive((await params).token);
-  let suffix = "NextReport";
-  if (archive?.summaryJson) {
+  if (!archive) return { title: "Report not found", robots: { index: false, follow: false } };
+  let summary: unknown;
+  if (archive.summaryJson) {
     try {
-      const branding = reportBrandingFromShareJson(
-        JSON.parse(archive.summaryJson),
-      );
-      suffix = branding.mode === "hidden" ? "" : sharePageTitleSuffix(branding);
+      summary = JSON.parse(archive.summaryJson);
     } catch {
       /* Older reports may have no saved branding. */
     }
   }
-  return {
-    title: archive
-      ? {
-          absolute: [performanceTitle(archive.reportPlatform), suffix]
-            .filter(Boolean)
-            .join(" | "),
-        }
-      : "Report not found",
-    description: "View the saved report shared with you.",
-    robots: { index: false, follow: false },
-  };
+  const branding = reportBrandingFromShareJson(summary);
+  const suffix = branding.mode === "hidden" ? "" : sharePageTitleSuffix(branding);
+  const title = [performanceTitle(archive.reportPlatform), suffix].filter(Boolean).join(" | ");
+  return reportShareMetadata(title, "View the saved report shared with you.", branding);
 }
 export default async function ArchivedSharePage({
   params,

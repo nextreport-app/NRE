@@ -1,4 +1,4 @@
-import { brandAsset } from "@/lib/brand-assets";
+import { reportShareMetadata } from "@/lib/report-share-metadata";
 import { isPerformanceReport, type PerformanceReport } from "@/lib/performance-reports/model";
 import { PerformanceReportView } from "@/components/performance-report-view";
 import { isReportPublished } from "@/lib/report-publication";
@@ -65,7 +65,8 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
     return { title: "Report not found", robots: { index: false, follow: false } };
   }
 
-  const brandingSuffix = sharePageTitleSuffix(reportBrandingFromShareJson(payload.data));
+  const branding = reportBrandingFromShareJson(payload.data);
+  const brandingSuffix = sharePageTitleSuffix(branding);
   const title =
     payload.kind === "performance"
       ? `${payload.data.accountName} — ${payload.data.title} | ${brandingSuffix}`
@@ -83,22 +84,7 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
         ? `${payload.data.accountName} comparison — ${payload.data.periodALabel} vs ${payload.data.periodBLabel}`
         : `${payload.data.accountName} performance report — ${payload.data.cover.dateRange}`;
 
-  return {
-    title: { absolute: title },
-    description,
-    openGraph: {
-      title,
-      description,
-      images: [{ url: brandAsset("/logo.png") }],
-    },
-    twitter: {
-      card: "summary",
-      title,
-      description,
-      images: [brandAsset("/logo.png")],
-    },
-    robots: { index: false, follow: false },
-  };
+  return reportShareMetadata(title, description, branding);
 }
 
 export default async function SharedReportPage({ params }: { params: Promise<{ token: string }> }) {

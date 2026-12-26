@@ -1,3 +1,4 @@
+import { ShareReportBrandingHeader } from "./share-report-branding-header";
 import { reportThemeFromData } from "@/lib/report-theme";
 import type { ShareWebsiteReportData } from "@/lib/nre/share-website-report";
 import { shareBreakdowns } from "@/lib/nre/share-website-report";
@@ -104,6 +105,13 @@ export function ShareWebsiteReportView({
       data-report-theme={reportThemeFromData(data)}
       className="nre-client-report min-h-screen bg-[#0b1220] text-slate-100"
     >
+      {!isPrint && (
+        <ShareReportBrandingHeader
+          brandingDisplay={brandingDisplay}
+          branding={branding}
+          shareToken={shareToken}
+        />
+      )}
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
         <section className="print-slide mb-8 break-inside-avoid rounded-xl border border-slate-700/60 bg-[#0f172a] p-8">
           <p className="text-xs uppercase tracking-[0.2em] text-slate-400">Website Traffic Report</p>

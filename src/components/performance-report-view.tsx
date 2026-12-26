@@ -1,6 +1,6 @@
+import { reportThemeFromData } from "@/lib/report-theme";
 import { ShareReportBrandingHeader } from "./share-report-branding-header";
 import { MetricGrid, SlideCard } from "./share-report-view";
-import { ReportDownloadLink } from "./report-download-link";
 import { Ga4BrandIcon, SearchConsoleBrandIcon } from "./platform-brand-icons";
 import {
   preparedByCoverLine,
@@ -57,6 +57,7 @@ export function PerformanceReportView({
     credit = preparedByCoverLine(branding);
   return (
     <div
+      data-report-theme={reportThemeFromData(data)}
       className={`nre-client-report nre-performance-report ${embedded ? "" : "min-h-screen"}`}
       style={{
         fontFamily: "var(--font-inter), sans-serif",
@@ -70,17 +71,6 @@ export function PerformanceReportView({
           brandingDisplay={display}
           branding={branding}
           shareToken={shareToken}
-          rightSlot={
-            shareToken ? (
-              <ReportDownloadLink
-                href={`/api/r/${shareToken}/download`}
-                ariaLabel="Download PowerPoint report"
-                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#f5b45a] bg-[#f5b45a] px-3 py-2 text-[12px] font-semibold text-[#0b1728] sm:px-4 sm:py-2.5 sm:text-[14px]"
-              >
-                Download PPTX
-              </ReportDownloadLink>
-            ) : null
-          }
         />
       )}
       <div className="mx-auto max-w-[1120px] space-y-6 px-3 py-4 sm:px-6 sm:py-6">
@@ -100,7 +90,7 @@ export function PerformanceReportView({
               backgroundSize: "40px 40px",
             }}
           />
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#383e4c] bg-[#292d37] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[#adb3c0]">
+          <div className="inline-flex items-center gap-2 rounded-full border border-navy-border bg-navy px-3 py-1 text-xs font-semibold uppercase tracking-wider text-ink-secondary">
             <span className="inline-flex h-7 w-7 items-center justify-center [&>svg]:h-7 [&>svg]:w-7">
               {data.source === "unified" ? <span aria-hidden="true">▥</span> : data.source === "ga4" ? (
                 <Ga4BrandIcon />

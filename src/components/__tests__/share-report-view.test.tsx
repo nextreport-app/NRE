@@ -116,3 +116,14 @@ it("describes the selected period without promising a 30-day chart when it is hi
   expect(html).toContain("Reporting period");
   expect(html).not.toContain("30-day chart");
 });
+
+it("shows the saved brand in owner previews without adding a link to the report", () => {
+  const data = fixture();
+  for (const mode of ["nextreport", "hidden"] as const) {
+    const html = renderToStaticMarkup(
+      <ShareReportView mode="preview" coverAsSection data={{ ...data, reportBranding: { mode, agencyName: null } }} />,
+    );
+    expect(html.includes("nre-brand-wordmark")).toBe(mode === "nextreport");
+    expect(html).not.toContain("/download");
+  }
+});

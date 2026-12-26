@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import sharp from "sharp";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -62,7 +62,8 @@ describe("NextReport Balanced artwork", () => {
   });
   it("serves matching favicon routes with valid 16/32/48px ICO images", async () => {
     const ico = asset("favicon.ico");
-    expect(readFileSync(resolve("src/app/favicon.ico"))).toEqual(ico);
+    // A framework favicon is injected even when a white-label route sets its own icons.
+    expect(existsSync(resolve("src/app/favicon.ico"))).toBe(false);
     expect(ico.readUInt16LE(2)).toBe(1);
     expect(ico.readUInt16LE(4)).toBe(3);
     for (let index = 0; index < 3; index++) {

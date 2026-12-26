@@ -15,7 +15,8 @@ Both change together on dark pages and on independently themed shared reports.
 
 Run `node scripts/regenerate-brand-icons.mjs` to refresh the inline artwork,
 the transparent black and white wordmarks, the PNG sizes, legacy aliases and
-both ICO files. The inverse PNG has white lettering for dark email headers and
+the public ICO file and the neutral report preview. Keep the ICO in public only.
+A framework favicon overrides the saved branding of white-label shares. The inverse PNG has white lettering for dark email headers and
 the social preview. The ICO embeds the same 16, 32 and 48 px PNGs served by the
 site. Update the version in `src/lib/brand-assets.ts` when publishing new artwork
 so browser and email caches request it. Run

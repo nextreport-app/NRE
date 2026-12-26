@@ -1,6 +1,6 @@
 import { performanceTitle } from "../performance-reports/titles";
 import { reportDeliverySummary } from "../report-delivery-summary";
-import { reportBrandingFromShareJson } from "../report-branding";
+import { buildReportBrandingSettings, reportBrandingFromShareJson } from "../report-branding";
 import {
   buildReportEmailHtml,
   buildReportEmailText,
@@ -28,14 +28,14 @@ export function reportEmailCopy(
   attachPptx = false,
 ) {
   const summary = reportDeliverySummary(report);
-  let branding = reportBrandingFromShareJson({
-    agencyName: user.agencyName,
-    reportBrandingMode: user.reportBrandingMode,
-  });
+  let branding = buildReportBrandingSettings(user);
   try {
-    if (report.summaryJson)
-      branding = reportBrandingFromShareJson(JSON.parse(report.summaryJson));
-  } catch {}
+    const saved = report.summaryJson && JSON.parse(report.summaryJson);
+    if (saved && typeof saved === "object")
+      branding = reportBrandingFromShareJson(saved);
+  } catch {
+    // With no readable report snapshot, keep the account's branding preference.
+  }
   const label =
     report.platform &&
     ["GA4", "SEARCH_CONSOLE", "UNIFIED"].includes(report.platform)

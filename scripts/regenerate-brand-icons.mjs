@@ -1,4 +1,4 @@
-/** Regenerate the Balanced web, email, social and browser artwork from three SVGs. */
+/** Regenerate the Balanced web, email, social and browser artwork and the neutral report icon. */
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve, join, dirname } from "node:path";
@@ -56,5 +56,7 @@ const entries = frames.map(({ size, buf }) => {
   return entry;
 });
 const ico = Buffer.concat([header, ...entries, ...frames.map(frame => frame.buf)]);
-for (const name of ["public/favicon.ico", "src/app/favicon.ico"]) write(name, ico);
+// A file in src/app would force this favicon onto white-label shares too.
+write("public/favicon.ico", ico);
+write("public/report-icons/document.png", await png(read("public/report-icons/document.svg"), 512));
 console.log("Regenerated NextReport Balanced artwork and 16/32/48 px favicons.");

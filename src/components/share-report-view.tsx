@@ -1,5 +1,4 @@
 import { reportThemeFromData } from "@/lib/report-theme";
-import {ReportDownloadLink} from "@/components/report-download-link";
 import {MetaContentReportView} from "@/components/meta-content-report-view";
 import { formatClientTimestamp, formatStoredDateText } from "@/lib/client-date-format";
 import { dailyClientCopy } from "@/lib/nre/daily-client-copy";
@@ -787,23 +786,11 @@ export function ShareReportView({
           : { fontFamily: "var(--font-inter), sans-serif", backgroundImage: "radial-gradient(circle, rgba(148,163,184,0.14) 1px, transparent 1px)", backgroundSize: "22px 22px" }
       }
     >
-      {!isPrint && !isPreview ? (
+      {!isPrint && (!isPreview || (coverAsSection && brandingDisplay.showNextReportLogo)) ? (
         <ShareReportBrandingHeader
           brandingDisplay={brandingDisplay}
           branding={branding}
           shareToken={shareToken}
-          rightSlot={
-            shareToken ? (
-              <ReportDownloadLink
-                key={shareToken}
-                href={`/api/r/${shareToken}/download`}
-                ariaLabel="Download PowerPoint report"
-                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[#f5b45a] bg-[#f5b45a] px-3 py-2 text-[12px] font-semibold leading-none text-[#0b1728] transition-colors hover:bg-[#e9a447] sm:min-h-0 sm:px-4 sm:py-2.5 sm:text-[14px]"
-              >
-                <span className="hidden min-[400px]:inline">Download</span><span>PPTX</span>
-              </ReportDownloadLink>
-            ) : null
-          }
         />
       ) : null}
 

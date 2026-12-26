@@ -1171,7 +1171,7 @@
   },
   {
     "route": "/favicon.ico",
-    "source": "src/app/favicon.ico",
+    "source": "public/favicon.ico",
     "classification": "Public framework metadata / asset utility; not an HTML sitemap page",
     "indexable": false,
     "inSitemap": false,
