@@ -13,7 +13,6 @@ import {
   failReportGeneration,
 } from "@/lib/report-capacity";
 import { completeReportGeneration } from "@/lib/report-generation-events";
-import { generateShareToken } from "@/lib/share-token";
 import { saveReportFile } from "@/lib/storage";
 import { resolveClientUser } from "@/lib/client-provider-connections";
 import { performanceReportSnapshot } from "@/lib/performance-reports/snapshot";
@@ -253,7 +252,7 @@ export async function POST(
         fileName,
         weekStart: formatDateUS(data.current.startIso),
         weekEnd: formatDateUS(data.current.endIso),
-        shareToken: generateShareToken(),
+        shareToken: null,
       },
     });
     reportId = report.id;

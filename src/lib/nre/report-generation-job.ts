@@ -22,7 +22,6 @@ import {
   shareReportExtrasFromUser,
   USER_REPORT_BRANDING_SELECT,
 } from "@/lib/nre/user-report-branding";
-import { generateShareToken } from "@/lib/share-token";
 import { CURRENCY_SYMBOLS } from "@/lib/nre/format";
 import { aiKeysFromEnv } from "@/lib/ai/client";
 import { generateInsights, revalidateCachedInsights } from "@/lib/ai/generate-insights";
@@ -201,7 +200,7 @@ export async function processReportGeneration(reportId: string): Promise<void> {
       const filePath = await saveReportFile(reportId, pptxBuffer);
 
       await progress(80);
-      const shareToken = generateShareToken();
+      const shareToken = null;
       const brandingExtras = shareReportExtrasFromUser(user);
       const shareData = buildShareComparisonReportData(job.comparisonData, job.platform, brandingExtras);
 

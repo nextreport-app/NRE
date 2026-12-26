@@ -57,6 +57,9 @@ export type MetaSyncDiagnosticsSummary = {
 };
 
 export type ApiSyncMeta = {
+  campaignLabels?: Record<string,string>;
+  accountTimezone?: string;
+  accountCurrency?: string;
   linkedMetaAdAccountId?: string | null;
   linkedMetaAdAccountName?: string | null;
   previousMonthWarning?: string;

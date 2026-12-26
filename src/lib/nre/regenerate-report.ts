@@ -103,7 +103,7 @@ export async function regeneratePptxFromShare(
     });
     return renderHistoricalPptx({
       templateBuffer,
-      data: { ...archive.historicalData, slides, adSetSlides },
+      data: { ...archive.historicalData, slides, adSetSlides, metaContent: share.metaContent ?? archive.historicalData.metaContent },
       reportTitle: archive.reportTitle,
       agencyName: archive.agencyName,
       clientLogo,

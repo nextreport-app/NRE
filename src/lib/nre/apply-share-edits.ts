@@ -51,5 +51,5 @@ export function applyShareEditsToReportData(data: ReportData, share: ShareReport
     };
   });
 
-  return { ...data, cover, campaignSlides, adSetSlides, periodRow: share.periodRow, mtdRow: share.mtdRow };
+  return { ...data, metaContent: share.metaContent ?? data.metaContent, cover, campaignSlides, adSetSlides, periodRow: share.periodRow, mtdRow: share.mtdRow };
 }

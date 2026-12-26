@@ -1,4 +1,7 @@
 "use client";
+import { useRouter } from "next/navigation";
+import { normalizeMetaAccountId } from "@/lib/meta-client-account";
+import { storeSetup, viewKey } from "./report-upload-wizard/saved-setup";
 import {usePerformanceCache} from './performance-cache-provider';
 import {useEffect,useEffectEvent,useRef,useState,type ReactNode} from 'react';
 import type {OverviewRow} from '@/lib/agency-overview';
@@ -13,10 +16,34 @@ const primary='cursor-pointer inline-flex min-h-11 items-center justify-center r
 const equal=(a:unknown,b:unknown)=>JSON.stringify(a,(_,value)=>Array.isArray(value)?[...value].sort():value)===JSON.stringify(b,(_,value)=>Array.isArray(value)?[...value].sort():value);
 export type MetaDateControls = ReactNode | ((controls:{beforeSave:()=>Promise<boolean>;busy:boolean;disabled:boolean;dirty:boolean;resetControl:ReactNode})=>ReactNode);
 export function MetaDashboardExplorer({client:c,children,dateControls}:{client:OverviewRow;dateControls?:MetaDateControls;children:(facts:PerformanceFacts,metricKeys:string[]|null,scope:string,sourceCheckedAt:string|undefined,details:(campaignId:string)=>ReactNode)=>ReactNode}){
+ const router = useRouter();
  const sessionCache=usePerformanceCache();
  const source=c.performance!.facts!,request=useRef(0),lifecycle=useRef({active:true}),pendingSelection=useRef<DashboardCustomization|null>(null);
  const [draft,setDraft]=useState<DashboardCustomization>(defaultCustomization),[applied,setApplied]=useState<DashboardCustomization>(defaultCustomization),[facts,setFacts]=useState(source),[checkedAt,setCheckedAt]=useState(c.performance!.checkedAt),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(true),[preferencesFailed,setPreferencesFailed]=useState(false),[restoreAttempt,setRestoreAttempt]=useState(0),[revision,setRevision]=useState(0);
  const catalog=metricCatalog(source),available=source.campaigns.filter(campaign=>campaign.current.spend>0),dirty=!equal(draft,applied),scope=applied.filters.campaignIds===null?'Account totals':'Selected campaigns totals';
+ function startReport() {
+   const account = normalizeMetaAccountId(c.performance?.config.metaAdAccountId);
+   const selected = applied.filters.campaignIds;
+   const rows = source.campaigns.filter(row => selected ? selected.includes(campaignKey(row)) : row.current.spend > 0);
+   if (!account || !rows.length || rows.some(row => !row.id) || (selected && rows.length !== selected.length)) {
+     setError("Update the dashboard to confirm the account and campaign IDs before creating a report.");
+     return;
+   }
+   try {
+     const id = crypto.randomUUID();
+     storeSetup(sessionStorage, viewKey(c.id, id), {
+       version:1, clientId:c.id, savedAt:Date.now(), source:"api", account, currency:c.currency, timezone:c.timezone,
+       period:{startIso:facts.periodA.startIso,endIso:facts.periodA.endIso},compare:null,
+       reportType:"WEEKLY", months:1,layout:null, showBudget:false,previous:false,
+       campaigns:rows.map(row=>({id:row.id!,name:row.name,objective:row.objective})),
+       dashboard:{metrics:applied.filters.metricKeys,hasDrilldowns:!!(applied.adsets.length||applied.ads.length)},
+       options:{selectedAdSets:[],csvAlignResults:false},
+     });
+     router.push(`/clients/${encodeURIComponent(c.id)}/reports/new?view=${id}`);
+   } catch {
+     setError("Could not carry this view to the wizard. Check browser storage or start a blank report.");
+   }
+ }
  const base=`/api/clients/${encodeURIComponent(c.id)}`;
  const restoreCustomization=useEffectEvent(async(value:DashboardCustomization)=>{const next=reconcileCustomization(value,source);setDraft(next);await apply(next,false,false);});
  useEffect(()=>{
@@ -79,6 +106,16 @@ export function MetaDashboardExplorer({client:c,children,dateControls}:{client:O
    {error&&<p role="alert" className="mt-3 text-sm text-dash-error">{error}</p>}
   </section>
   {typeof dateControls!=='function'&&dateControls}
+  {!loading && !preferencesFailed && c.linked && available.length > 0 && (
+    <div className="my-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dash-border bg-dash-card p-4">
+      <div className="min-w-0 flex-1 basis-60 text-sm text-dash-ink-secondary">
+        <strong className="block text-dash-ink">Applied view · {applied.filters.campaignIds?.length ?? available.length} {(applied.filters.campaignIds?.length ?? available.length) === 1 ? "campaign" : "campaigns"}</strong>
+        {facts.periodA.startIso} – {facts.periodA.endIso} · {c.timezone}
+        {dirty && <p>Apply your selections before creating the report.</p>}
+      </div>
+      <button type="button" className={primary} disabled={busy || dirty} onClick={startReport}>Create report from this view →</button>
+    </div>
+  )}
   {preferencesFailed?<div className="mt-5 rounded-xl border border-dash-border bg-dash-card p-4"><p>Your saved customization could not load.</p><button type="button" className={`${secondary} mt-3`} onClick={()=>{setLoading(true);setPreferencesFailed(false);setRestoreAttempt(value=>value+1);}}>Reload customization</button></div>:loading?<p role="status" className="mt-5 text-sm">Loading saved selections…</p>:<div key={revision}>{children(applied.filters.campaignIds===null?facts:{...facts,campaigns:facts.campaigns.filter(row=>applied.filters.campaignIds!.includes(campaignKey(row)))},applied.filters.metricKeys,scope,checkedAt,(campaignId)=><MetaSelectedComparisons clientId={c.id} currency={c.currency} timezone={c.timezone} checkedAt={checkedAt} value={applied} campaignId={campaignId}/>)}</div>}
  </div>;
 }

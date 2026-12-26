@@ -59,7 +59,7 @@ function reportEmailPlatformLabel(platform?: string): string {
 export function buildReportEmailDefaultMessage({ clientName, reportType, dateRange, platform, shareLink }: Pick<ReportEmailProps, "clientName" | "reportType" | "dateRange" | "platform" | "shareLink">): string {
   const source = reportEmailPlatformLabel(platform);
   const title = /performance|analytics|breakdown/i.test(reportType) ? `${reportType} Report` : `${reportType} Performance Report`;
-  return `Hi ${clientName},\n\nYour ${title}${source ? ` (${source})` : ""} for ${dateRange} is ready to review.\n\nView the live report here:\n${shareLink}\n\nPlease take a look when you have a moment and share any questions.`;
+  return `Hi ${clientName},\n\nYour ${title}${source ? ` (${source})` : ""} for ${dateRange} is ready to review.${shareLink ? `\n\nView the live report here:\n${shareLink}` : ""}\n\nPlease take a look when you have a moment and share any questions.`;
 }
 
 function escapeHtml(value: string): string {

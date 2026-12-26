@@ -1,4 +1,6 @@
 "use client";
+import { normalizeMetaAccountId } from "@/lib/meta-client-account";
+import { matchCampaigns, readSetup, setupKey, setupMismatch, storeSetup, viewKey, viewMetrics, type WizardSetup } from "./saved-setup";
 import { useDriveOptions } from "@/components/drive-export-options";
 import { recoveredWizardReport } from "@/lib/nre/recovered-wizard-report";
 import { wizardReportResumeUrl } from "@/lib/nre/wizard-generate-snapshot";
@@ -951,7 +953,14 @@ export function useReportUploadWizard({
     const snapshot = loadWizardGenerateSnapshot(clientId, id);
     if (snapshot) {
       setRecoveredReport(null);
-      applyGenerateSnapshot(snapshot);
+      // Saved options can outlive a link change. Never restore a revoked link from session storage.
+      let currentToken: string | null = null;
+      try {
+        const result = await fetchWithTimeout(`/api/reports/${encodeURIComponent(id)}/status`, {signal, cache:"no-store"});
+        if (result.ok) currentToken = (await result.json()).shareToken ?? null;
+      } catch { /* Keep owner options available offline without exposing a stale URL. */ }
+      if (signal.aborted) return;
+      applyGenerateSnapshot({...snapshot, shareToken: currentToken});
       setStepState(4);
       setVisitedSteps(new Set([1, 2, 3, 4]));
       setResumeBootstrapping(false);
@@ -1004,8 +1013,156 @@ export function useReportUploadWizard({
     return () => controller.abort();
   }, [clientId, resumeReportId]);
 
-  // Unfinished setups are no longer persisted or resumed. Discard only the
-  // obsolete session draft; client preferences and completed reports remain.
+  const viewId = searchParams.get("view");
+  const setupOwnerKey = userId ? setupKey(userId,clientId) : "";
+  const allowSetup = !!setupOwnerKey && !automationCadence && !resumeReportId && !requestedReportingTask;
+  const [candidate, setCandidate] = useState<WizardSetup | null>(null);
+  const [activeSetup, setActiveSetup] = useState<WizardSetup | null>(null);
+  const [setupMessage, setSetupMessage] = useState("");
+  const [setupNotice, setSetupNotice] = useState("");
+  const [missingChoices, setMissingChoices] = useState(false);
+  const [metricNotice, setMetricNotice] = useState("");
+  const freshLabels = useRef<Record<string,string>>({});
+  const pendingView = useRef<{keys:string[]|null; goals:Map<string,string>} | null>(null);
+
+  useEffect(() => {
+    if (!allowSetup) return;
+    let live = true;
+    queueMicrotask(() => {
+      if (!live) return;
+      try {
+        const value = viewId
+          ? readSetup(sessionStorage,viewKey(clientId,viewId),clientId,true)
+          : readSetup(localStorage,setupOwnerKey,clientId,false);
+        setCandidate(value);
+        if (!value && viewId) setSetupMessage("The dashboard selection expired. Return to Meta Ads to create a new view, or start fresh here.");
+      } catch { setSetupMessage("Browser storage is unavailable. You can still create a report."); }
+    });
+    return () => { live = false; };
+  }, [allowSetup,setupOwnerKey,clientId,viewId]);
+
+  function saveSetup() {
+    const period = reportType === "COMPARISON" ? comparisonPeriodA : currentWeeklyRangeIso() ?? dailyRange ?? mtdRange;
+    if (!period || !selectedCampaigns.size || !setupOwnerKey || platform !== "META") {
+      setSetupMessage("Select a valid reporting period and at least one campaign first.");
+      return;
+    }
+    const ids = new Map(Object.entries(freshLabels.current).map(([id,name])=>[name,id]));
+    const account = dataSourceMode === "api" ? normalizeMetaAccountId(metaAdAccountId) : null;
+    if (dataSourceMode === "api" && (!account || [...selectedCampaigns].some(name => !ids.has(name)))) {
+      setSetupMessage("Refresh Meta Ads before saving. This import could not confirm all campaign IDs.");
+      return;
+    }
+    try {
+      const setup: WizardSetup = {
+        version:1, clientId, account, timezone:clientTimezone, currency:clientCurrency,
+        source:dataSourceMode, savedAt:Date.now(), period, months:historicalMonthCount,
+        reportType, compare:reportType === "COMPARISON" ? comparisonPeriodB : null,
+        layout:reportSelection, previous:includePreviousMonthComparison, showBudget:showBudgetOnCover,
+        campaigns:[...selectedCampaigns].map(name=>({name,id:account ? ids.get(name)! : null})),
+        options:{
+          reportDesign:reportTemplate.selection ?? undefined,
+          selectedAdSets:supportsAdSetSlides(reportType) ? activeAdSetKeys(adSetGroups,selectedAdSets,selectedCampaigns) : [],
+          campaignObjectives:Object.fromEntries([...campaignObjectives].map(([key,value]) =>
+            [key,{resultLabel:value.resultLabel,costLabel:value.costLabel}])),
+          campaignMetricOverrides:currentCampaignMetricOverridesPayload(),
+          dailyMetricKeys,dailyExcludedMetricKeys,comparisonMetricKeys,csvAlignResults,
+        },
+      };
+      storeSetup(localStorage,setupOwnerKey,setup);
+      setCandidate(setup);
+      setSetupMessage("Setup saved on this device for 7 days. Reopen New report for this client to resume. No upload or performance figures saved.");
+    } catch {
+      setSetupMessage("Could not save these choices. Check your dates and browser storage before leaving.");
+    }
+  }
+
+  function discardSetup() {
+    try {
+      if (candidate?.dashboard && viewId) sessionStorage.removeItem(viewKey(clientId,viewId));
+      else if (setupOwnerKey) localStorage.removeItem(setupOwnerKey);
+      setCandidate(null);
+      setSetupMessage("");
+    } catch { setSetupMessage("Could not clear saved choices from this device."); }
+  }
+
+  function useCandidate() {
+    if (!candidate || !allowSetup || step !== 1) return;
+    const issue = setupMismatch(candidate,{account:linkedMetaAdAccountId,timezone:clientTimezone,currency:clientCurrency,source:candidate.source});
+    if (issue || (candidate.source === "api" && !apiSyncEnabled)) {
+      setSetupMessage((issue || "Meta import is unavailable.") + " Check the connection or start fresh.");
+      return;
+    }
+    clearImportedWizardData();
+    setMtdFile(null);
+    setActiveSetup(candidate);
+    setHasSavedImportSource(true);
+    setDataSourceMode(candidate.source);
+    setSelectedPlatformCard("META");
+    setPlatform("META");
+    setReportType(candidate.reportType);
+    setReportSelection(candidate.layout);
+    setHistoricalMonthCount(candidate.months);
+    setDateMode("custom");
+    setCustomStart(candidate.period.startIso);
+    setCustomEnd(candidate.period.endIso);
+    setLongRangeConfirmed(false);
+    if (candidate.compare) {
+      setComparisonPreset("custom");
+      setComparisonPeriodA(candidate.period);
+      setComparisonPeriodB(candidate.compare);
+    }
+    setShowBudgetOnCover(candidate.showBudget);
+    setIncludePreviousMonthComparison(candidate.previous);
+    if (candidate.options.reportDesign) reportTemplate.choose(candidate.options.reportDesign);
+    setDailyMetricKeys(candidate.options.dailyMetricKeys ?? []);
+    if (candidate.options.dailyExcludedMetricKeys) setDailyExcludedMetricKeys(candidate.options.dailyExcludedMetricKeys);
+    setComparisonMetricKeys(candidate.options.comparisonMetricKeys ?? []);
+    setSetupMessage("");
+    setMetricNotice("");
+    setSetupNotice("");
+    setMissingChoices(false);
+  }
+
+  function restoreFromImport(names: string[], allowedAdSets: Set<string>, labels: Record<string,string>) {
+    if (!activeSetup) return;
+    const {matches,missing,renamed} = matchCampaigns(activeSetup,names,labels);
+    const selected = new Set(matches.keys());
+    restoredCampaignSelection.current = selected;
+    campaignChoiceOverrides.current = new Map(names.map(name => [name,selected.has(name)]));
+    setSelectedCampaigns(selected);
+    const saved = activeSetup.options;
+    const kept = saved.selectedAdSets.filter(key=>allowedAdSets.has(key));
+    setSelectedAdSets(new Set(kept));
+    setDailyMetricKeys(saved.dailyMetricKeys ?? []);
+    if (saved.dailyExcludedMetricKeys) setDailyExcludedMetricKeys(saved.dailyExcludedMetricKeys);
+    setComparisonMetricKeys(saved.comparisonMetricKeys ?? []);
+    const goals = new Map<string,string>();
+    const metrics: Record<string,string[]> = Object.create(null);
+    const objectives: NonNullable<ScheduledWizardOptions["campaignObjectives"]> = Object.create(null);
+    for (const [name, row] of matches) {
+      const fresh=normalizeCampaignName(name), before=normalizeCampaignName(row.name);
+      if (row.objective) goals.set(fresh,row.objective);
+      if (saved.campaignObjectives && Object.hasOwn(saved.campaignObjectives,before))
+        objectives[fresh] = saved.campaignObjectives[before];
+      if (saved.campaignMetricOverrides && Object.hasOwn(saved.campaignMetricOverrides,before))
+        metrics[fresh] = saved.campaignMetricOverrides[before];
+    }
+    pendingView.current = activeSetup.dashboard ? {keys:activeSetup.dashboard.metrics,goals} : null;
+    resyncChoicesRef.current = {...saved,campaignObjectives:objectives,campaignMetricOverrides:metrics};
+    const issues = [
+      missing.length && ("Missing campaigns: " + missing.slice(0,4).join(", ") + (missing.length>4 ? "…" : "") + "."),
+      renamed.length && ("Campaigns renamed: " + renamed.slice(0,4).join(", ") + "."),
+      kept.length !== saved.selectedAdSets.length && "Some ad sets are unavailable.",
+      activeSetup.source === "csv" && "CSV choices matched by campaign name. Confirm the file belongs to this account.",
+    ].filter(Boolean).join(" ");
+    setMissingChoices(!!issues);
+    setSetupNotice(selected.size + " of " + activeSetup.campaigns.length + " campaigns matched. " + issues);
+    setMetricNotice(saved.csvAlignResults ? "Check CSV result alignment again before generation." : "");
+    setSetupMessage("");
+  }
+
+  // Never restore the old session draft, which could contain a stale upload ID.
   useEffect(() => { clearWizardDraft(clientId); }, [clientId]);
 
   const accountBrandingSnapshotRef = useRef(
@@ -1135,14 +1292,14 @@ export function useReportUploadWizard({
     setMonthComparisonCoverage(json.monthComparisonCoverage || null);
     setDailyRange(json.dailyRange || null);
     setHasAdLevelCsv(!!json.hasAdLevelCsv);
-    if (reportType === "WEEKLY" && dataSourceMode !== "api") {
+    if (!activeSetup && reportType === "WEEKLY" && dataSourceMode !== "api") {
     const savedSelection: DateSelection = json.dateSelection || { mode: "last7" };
     const normalizedSelection = normalizeSavedDateSelection(savedSelection, json.weeklyOptions || null);
     setDateMode(normalizedSelection.mode);
     setCustomStart(normalizedSelection.customStart || savedSelection.customStart || "");
     setCustomEnd(normalizedSelection.customEnd || savedSelection.customEnd || "");
     }
-    if (["DAY_BREAKDOWN", "DAILY", "MONTHLY", "HISTORICAL"].includes(reportType) && !preserve && dataSourceMode !== "api") {
+    if (["DAY_BREAKDOWN", "DAILY", "MONTHLY", "HISTORICAL"].includes(reportType) && !preserve && !activeSetup && dataSourceMode !== "api") {
       const selected = alignCsvSelection(currentDateSelection(), json.dateBounds, reportType, new Date(), clientTimezone);
       if (selected?.mode === "custom") {
         setDateMode("custom"); setCustomStart(selected.customStart ?? ""); setCustomEnd(selected.customEnd ?? "");
@@ -1152,7 +1309,7 @@ export function useReportUploadWizard({
         setDateMode("custom"); setCustomStart(selection.startIso); setCustomEnd(selection.endIso);
       }
     }
-    if (reportType === "COMPARISON" && comparisonPeriodA && comparisonPeriodB && !preserve && dataSourceMode !== "api") {
+    if (reportType === "COMPARISON" && comparisonPeriodA && comparisonPeriodB && !preserve && !activeSetup && dataSourceMode !== "api") {
       const periods = alignCsvComparison(comparisonPeriodA, comparisonPeriodB, json.dateBounds, new Date(), clientTimezone);
       setComparisonPeriodA(periods.periodA); setComparisonPeriodB(periods.periodB);
     }
@@ -1162,6 +1319,7 @@ export function useReportUploadWizard({
       resetPreviewState();
       resetGenerateState();
     }
+    if (!preserve && activeSetup) restoreFromImport(campaignList,validAdSets,freshLabels.current);
     setUploadSessionRecovery(null);
   }
 
@@ -1219,6 +1377,10 @@ export function useReportUploadWizard({
   // mismatch warning instead — see handleMismatchContinueAnyway/
   // handleMismatchGoBack for the two ways out of it.
   async function handleAnalyze() {
+    if (activeSetup && activeSetup.source !== "csv") {
+      setSetupMessage("Sync the saved Meta account, or choose Start fresh to switch sources.");
+      return;
+    }
     if (!mtdFile || !selectedPlatformCard) return;
     if (reportType === "COMPARISON" && !comparisonPeriodsReady()) {
       setAnalyzeStatus("invalid");
@@ -1463,11 +1625,21 @@ export function useReportUploadWizard({
 
   /** After API sync returns a CSV File — analyze with the selected platform forced (no mismatch pause). */
   async function handleApiSynced(file: File, meta?: ApiSyncMeta) {
+    if (activeSetup) {
+      const issue = setupMismatch(activeSetup, {source:"api",account:meta?.metaAdAccountId, timezone:meta?.accountTimezone ?? clientTimezone, currency:meta?.accountCurrency ?? clientCurrency});
+      if (issue) {
+        clearImportedWizardData();
+        setSetupMessage(issue + " Choose the original source or start fresh.");
+        return;
+      }
+    }
+    freshLabels.current = meta?.campaignLabels ?? {};
     const profileRevision = apiProfileRevisionRef.current;
     if (!selectedPlatformCard) return;
     const syncedDateSelection = currentDateSelection();
     setUploadSessionId(null);
-    const preserveProgress = campaigns.length > 0 && platform === selectedPlatformCard && (!meta?.metaAdAccountId || meta.metaAdAccountId === metaAdAccountId);
+    // Revalidate restored selections by campaign ID on every new sync.
+    const preserveProgress = !activeSetup && campaigns.length > 0 && platform === selectedPlatformCard && (!meta?.metaAdAccountId || meta.metaAdAccountId === metaAdAccountId);
     resetPreviewState();
     resetGenerateState();
     if (preserveProgress) {
@@ -1740,6 +1912,28 @@ export function useReportUploadWizard({
         const pool = [...(json.perCampaignSelection?.[name] ?? []),...(json.perCampaignAvailable?.[name] ?? [])] as SelectedMetric[];
         const restored = keys.flatMap(key=>{ const fresh=pool.find(metric=>metric.key===key); const prior=saved.selectedMetrics?.find(metric=>metric.key===key); return fresh ? [{...fresh,...prior}] : []; });
         if (restored.length) selections.set(name,restored);
+        if (activeSetup && restored.length !== keys.length) setMetricNotice("Some saved metrics are missing. Review the available metrics for each campaign.");
+      }
+      const view = pendingView.current;
+      if (view) {
+        const skipped = new Set<string>();
+        let added = false;
+        for (const [name, defaults] of selections) {
+          const savedGoal = view.goals.get(name);
+          const detected = objectives.get(name);
+          if (detected && savedGoal && savedGoal.toLowerCase() !== detected.resultLabel.toLowerCase()) {
+            requiresConfirmation.set(name,true);
+            confidence.set(name,"verify");
+          }
+          if (!view.keys?.length) continue;
+          const choice = viewMetrics(view.keys,defaults,json.perCampaignAvailable?.[name] ?? [], detected?.resultLabel ?? "");
+          choice.skipped.forEach(key=>skipped.add(key));
+          added ||= choice.added > 0;
+          selections.set(name,choice.selected);
+        }
+        setMetricNotice([skipped.size ? "Unavailable for some campaigns: " + [...skipped].join(", ") + "." : "",
+          added ? "Recommended metrics were added to meet the report minimum. Review the metric cards." : ""].filter(Boolean).join(" "));
+        pendingView.current = null;
       }
       setPerCampaignMetrics(selections);
       if (!resyncChoicesRef.current) automationMetricsRestored.current = true;
@@ -1823,6 +2017,7 @@ export function useReportUploadWizard({
 
   // ── Step 2: Campaigns + Objectives -> Metric Cards ──────────────────────
   async function handleCampaignsContinue() {
+    if (missingChoices) return;
     if (campaignSpendLoading || (!reportSelection && metricsStatus !== "idle")) return;
     void saveSelection({ campaigns, selectedCampaigns: Array.from(selectedCampaigns),
       ...(supportsAdSetSlides(reportType) && uploadSessionId ? { uploadSessionId, selectedAdSets: Array.from(selectedAdSets) } : {}),
@@ -1854,6 +2049,7 @@ export function useReportUploadWizard({
   }
 
   function canNavigateProgress(target: Step): boolean {
+    if (missingChoices && target > 2) return false;
     if (analyzeStatus === "loading" || apiSyncStatus === "loading" || generateStatus === "loading") return false;
     if (target !== step && !visitedSteps.has(target)) return false;
     if (target <= step) return true;
@@ -2740,6 +2936,13 @@ export function useReportUploadWizard({
 
   /** B3's "Generate Another Report for [Client Name]" — a full reset back to Step 1 for the same client, without leaving the wizard (no trip through My Clients). */
   function handleGenerateAnother() {
+    setActiveSetup(null);
+    setMissingChoices(false);
+    setMetricNotice("");
+    setSetupNotice("");
+    setSetupMessage("");
+    pendingView.current = null;
+    freshLabels.current = {};
     window.history.replaceState(window.history.state, "", wizardReportResumeUrl(window.location.href, null));
     setScheduleSaved(false);
     setUploadSessionRecovery(null);
@@ -3118,6 +3321,9 @@ export function useReportUploadWizard({
       : null;
 
   return {
+    setup: { enabled:allowSetup, candidate, active:activeSetup, message:setupMessage, notice:setupNotice,
+      metricNotice, missingChoices, confirm:()=>setMissingChoices(false), save:saveSetup, discard:discardSetup,
+      resume:useCandidate, startFresh: handleGenerateAnother },
     automationScheduleId, automationCadence, automationSettings, automationReportConfiguration,
     markScheduleSaved: () => setScheduleSaved(true),
     schedulingDateSelection: currentDateSelection,
@@ -3358,6 +3564,7 @@ export function useReportUploadWizard({
     downloadUrl,
     publishedAt,
     shareToken,
+    setShareToken,
     rememberedFolder,
     driveView,
     setDriveView,

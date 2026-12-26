@@ -82,7 +82,6 @@ export function inboxItem(run: InboxRun) {
     digest = complete ? reportApprovalDigest(report) : null;
   const approved =
     !!report?.approvedAt &&
-    !!report.shareToken &&
     complete &&
     run.approvalDigest === digest;
   const publicCopy =

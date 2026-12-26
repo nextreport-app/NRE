@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-html-link-for-pages -- Client switching intentionally loads a fresh document so the completed wizard cannot survive navigation. */
 "use client";
 import { DriveExportOptions, type useDriveOptions } from "@/components/drive-export-options";
+import { ReportAccess } from "@/components/report-access";
 import {ReportSendPanel} from "@/components/report-send-panel";
 import type { DriveConnectionStatus } from "@/lib/drive-connection-status";
 import {WIZARD_REPORT_ACTIONS} from "@/components/report-export-styles";
@@ -74,13 +75,14 @@ type WizardGenerateSuccessPanelProps = {
   dateRangeLabel: string;
   downloadUrl: string;
   shareToken: string | null;
+  onShareChange?: (token: string | null) => void;
   publishedAt: string | null;
   generatedAt: string | null;
   clientShareMessageCopied: boolean;
   shareLinkCopied: boolean;
   onCopyClientShareMessage: () => void;
   onCopyShareLink: () => void;
-  persistGenerateSnapshot: (args: { reportId: string; downloadUrl: string; shareToken: string }) => void;
+  persistGenerateSnapshot: (args: { reportId: string; downloadUrl: string; shareToken: string | null }) => void;
   hasGoogleDriveConnected: boolean;
   driveConnection?: DriveConnectionStatus;
   driveSwitching?: boolean;
@@ -117,6 +119,7 @@ export function WizardGenerateSuccessPanel({
   dateRangeLabel,
   downloadUrl,
   shareToken,
+  onShareChange,
   publishedAt,
   generatedAt,
   clientShareMessageCopied,
@@ -163,12 +166,12 @@ export function WizardGenerateSuccessPanel({
     : null;
 
   const previewHref =
-    reportId && shareToken
+    reportId
       ? `/clients/${clientId}/reports/${reportId}/copy?from=generate`
       : null;
 
   function persistSnapshotIfReady() {
-    if (reportId && shareToken) {
+    if (reportId) {
       persistGenerateSnapshot({ reportId, downloadUrl, shareToken });
     }
   }
@@ -245,7 +248,7 @@ export function WizardGenerateSuccessPanel({
 
         {publishedAt ? (
           <div className="nre-wizard-generate-success__published rounded-lg border px-4 py-3 text-[13px] sm:text-[14px]">
-            Published {formatRelativeReportDate(publishedAt)} — the live link reflects your published copy.
+            Saved {formatRelativeReportDate(publishedAt)}. Check the latest report before sharing.
           </div>
         ) : null}
 
@@ -303,7 +306,7 @@ export function WizardGenerateSuccessPanel({
           )}
           {driveSwitchError && <p role="alert" className="mt-2 text-sm text-dash-error">{driveSwitchError}</p>}
           <p className="mt-3 text-sm leading-relaxed text-dash-ink-secondary">{hasGoogleDriveConnected
-            ? "Edits to the browser report won’t change saved PowerPoint or Google Slides copies."
+            ? "After an edit, download the updated PowerPoint or create a new Drive copy."
             : "Save an editable Google Slides copy with a connected Drive account. Link sharing is off by default."}</p>
         </section>
 
@@ -391,13 +394,18 @@ export function WizardGenerateSuccessPanel({
             </details>
           </section>
         ) : (
-          <section>
-            <p className="mb-2 text-[14px] text-dash-ink-secondary">Live link is still preparing. Your PPTX is ready to download.</p>
-
+          <section className="space-y-2 rounded-xl border border-dash-border bg-dash-bg/30 p-4">
+            <h2 className="font-semibold">Private browser report</h2>
+            <p className="text-sm text-dash-ink-secondary">Only you can open this version. Enable a link in Manage access or send a separate reviewed copy.</p>
+            {reportId && <div className="flex flex-wrap gap-4">
+              <Link href={`/clients/${clientId}/reports/${reportId}/view`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-dash-accent">Preview report</Link>
+              {previewHref && reportType !== "COMPARISON" && <Link href={previewHref} onClick={persistSnapshotIfReady} className="inline-flex min-h-11 items-center font-semibold text-dash-accent">Edit report</Link>}
+            </div>}
           </section>
         )}
 
-        {reportId && reportUrl && <ReportSendPanel key={reportId} reportId={reportId}/>}
+        {reportId && <ReportAccess reportId={reportId} onChange={onShareChange} />}
+        {reportId && <ReportSendPanel key={reportId} reportId={reportId}/>}
 
         {schedule}
 

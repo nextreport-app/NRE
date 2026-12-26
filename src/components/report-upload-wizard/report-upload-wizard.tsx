@@ -1,5 +1,6 @@
 "use client";
 
+import { SetupControls } from "./ui/setup-controls";
 import { MetaAdsBrandIcon } from "@/components/platform-brand-icons";
 import { CsvReportingDateNote } from "./ui/csv-reporting-date-note";
 import { useEffect, useRef } from "react";
@@ -221,6 +222,7 @@ function ReportUploadWizardBody() {
         />
       ) : null}
 
+      {!generateSuccessScreen && <SetupControls />}
       {w.step === 1 && <WizardImportStep />}
       {w.step === 2 && <WizardCampaignsStep />}
       {w.step === 3 && <WizardMetricsStep />}

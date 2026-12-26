@@ -42,7 +42,7 @@ export interface HistoricalReportJobPayload extends BaseJobPayload {
   platform: Platform;
   reportTitle?: string;
   historicalData: HistoricalReportData;
-  shareToken: string;
+  shareToken: string | null;
 }
 
 export interface DayBreakdownReportJobPayload extends BaseJobPayload {
@@ -50,14 +50,14 @@ export interface DayBreakdownReportJobPayload extends BaseJobPayload {
   platform: Platform;
   reportTitle?: string;
   dayBreakdownData: DayBreakdownReportData;
-  shareToken: string;
+  shareToken: string | null;
 }
 
 export interface PreviousMonthSummaryJobPayload extends BaseJobPayload {
   kind: "PREVIOUS_MONTH_SUMMARY";
   platform: Platform;
   summaryData: ReportData;
-  shareToken: string;
+  shareToken: string | null;
 }
 
 export function serializeReportGenerationJob(payload: ReportGenerationJobPayload): string {

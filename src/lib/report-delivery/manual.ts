@@ -15,6 +15,13 @@ import { reportDeliverySummary } from "../report-delivery-summary";
 import { reportEmailCopy } from "./content";
 import { deliverQueuedEmail } from "../email-delivery";
 import { getSubscriptionStatus } from "../subscription";
+export function needsAttachmentCheck(raw: string | null) {
+  if (!raw) return false;
+  try {
+    const data = JSON.parse(raw);
+    return !!data?.publishedAt && data.publishedAt !== data.pptxSyncedAt;
+  } catch { return true; }
+}
 const address = deliveryAddress;
 export const manualReportEmailSchema = z
   .object({
@@ -32,6 +39,7 @@ export const manualReportEmailSchema = z
       .optional(),
     message: z.string().trim().max(2000).default(""),
     attachPptx: z.boolean().default(false),
+    reviewedLegacyFile: z.boolean().optional(),
     routineId: z.string().min(1).max(100).optional(),
     requestId: z
       .string()
@@ -108,7 +116,7 @@ export async function reportEmailPreview(reportId: string, userId: string) {
       "Approve and send this draft from scheduled reports.",
       409,
     );
-  if (report.status !== "COMPLETE" || !report.shareToken)
+  if (report.status !== "COMPLETE" || !report.filePath || (!report.shareToken && !report.summaryJson))
     throw new ServiceError("This report is not ready to send.", 409);
   const user = report.client.user;
   const pendingRow = await prisma.emailDelivery.findFirst({
@@ -258,6 +266,9 @@ export async function sendManualReport(
       "This report changed. Review the current version before sending.",
       409,
     );
+  if (input.attachPptx && needsAttachmentCheck(report.summaryJson) &&
+      (!input.reviewedLegacyFile || input.expectedDigest !== digest))
+    throw new ServiceError("Review the older PowerPoint before attaching it, or send only the browser link.", 409);
   if (input.attachPptx && !report.filePath)
     throw new ServiceError(
       "A PowerPoint attachment is not available for this report.",

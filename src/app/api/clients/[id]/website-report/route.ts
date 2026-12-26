@@ -9,7 +9,6 @@ import { fileFromFormData } from "@/lib/http-file";
 import { buildShareWebsiteReportData } from "@/lib/nre/share-website-report";
 import { agencyNameForCoverSlide, shareReportExtrasFromUser } from "@/lib/nre/user-report-branding";
 import { CURRENCY_SYMBOLS } from "@/lib/nre/format";
-import { generateShareToken } from "@/lib/share-token";
 import { defaultReportDisplayName } from "@/lib/nre/report-display-name";
 import { renderWebsitePptx } from "@/lib/pptx/render";
 import { isLightReportTemplate, loadTemplateBufferForPlatform } from "@/lib/pptx/templates";
@@ -112,7 +111,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         displayName,
         weekStart,
         weekEnd,
-        shareToken: generateShareToken(),
+        shareToken: null,
       },
     });
   } catch (err) {

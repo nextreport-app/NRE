@@ -95,7 +95,7 @@ it("returns only public email setup fields from its owner-only preview", async (
   expect(preview.subject).toBe("Business — Weekly Meta Ads Report — December");
   expect(preview.defaultMessage).toContain("Hi Business,");
   expect(preview.defaultMessage).toContain("Weekly Performance Report (Meta Ads) for December");
-  expect(preview.defaultMessage).toContain("https://nextreport.net/r/report-share-token");
+  expect(preview.defaultMessage).not.toContain("/r/");
   expect(m.send).not.toHaveBeenCalled();
 });
 it("passes only owner-scoped cancellation requests to the service", async () => {

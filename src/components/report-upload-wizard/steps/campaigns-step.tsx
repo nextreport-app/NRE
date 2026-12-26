@@ -443,7 +443,7 @@ export function WizardCampaignsStep() {
         </button>
         <button
           onClick={() => void handleCampaignsContinue()}
-          disabled={selectedCampaigns.size === 0 || objectivesFailed || objectivesLoading || campaignSpendLoading || (!w.reportSelection && hasBlockingObjectives())}
+          disabled={w.setup?.missingChoices || selectedCampaigns.size === 0 || objectivesFailed || objectivesLoading || campaignSpendLoading || (!w.reportSelection && hasBlockingObjectives())}
           className="rounded-md bg-dash-accent px-4 py-2 text-[14px] font-medium text-dash-ink hover:bg-dash-accent-hover disabled:opacity-50"
         >
           {objectivesLoading ? copy.loading : (w.reportSelection ? "Continue to review" : copy.continueToMetrics)}
@@ -458,7 +458,7 @@ export function WizardCampaignsStep() {
         backLabel={copy.back}
         primaryLabel={objectivesLoading ? copy.loading : (w.reportSelection ? "Continue to review" : copy.continueToMetrics)}
         onPrimary={() => void handleCampaignsContinue()}
-        primaryDisabled={selectedCampaigns.size === 0 || objectivesFailed || objectivesLoading || campaignSpendLoading || (!w.reportSelection && hasBlockingObjectives())}
+        primaryDisabled={w.setup?.missingChoices || selectedCampaigns.size === 0 || objectivesFailed || objectivesLoading || campaignSpendLoading || (!w.reportSelection && hasBlockingObjectives())}
         primaryLoading={objectivesLoading}
       />
     </div>

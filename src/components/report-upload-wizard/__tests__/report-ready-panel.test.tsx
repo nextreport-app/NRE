@@ -65,7 +65,7 @@ describe("concise generated-report panel",()=>{
   it("offers one download when a live link is not available yet",()=>{
     const html=renderToStaticMarkup(<WizardGenerateSuccessPanel {...props} shareToken={null}/>);
     expect(html.match(/Download PPTX/g)).toHaveLength(1);
-    expect(html).toContain("Live link is still preparing");
+    expect(html).toContain("Private browser report");
   });
 });
 

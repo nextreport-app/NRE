@@ -478,7 +478,7 @@ export function ReportInbox({
             {item.canSend && (
               <div className="mt-4 border-t border-dash-border pt-3">
                 <p className="text-xs text-dash-ink-secondary">
-                  Email includes browser and PPTX links
+                  Email includes a separate link to this saved version and its PowerPoint
                   {item.report?.slidesUrl ? ", plus Google Slides" : ""}.
                 </p>
                 {item.report && !item.report.slidesUrl && (

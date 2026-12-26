@@ -16,7 +16,7 @@ it("opens the published report for reading and keeps editing explicit", () => {
   expect(html).toContain("Download PPTX");
   expect(html).toContain('aria-label="Manage report"');
   expect(html).toContain('aria-label="Copy report link"');
-  expect(html).toContain("Disable public link");
+  expect(html).toContain("Manage access");
   expect(html).not.toContain("Create public link");
   expect(html).toContain("Edit browser report");
   expect(html).not.toContain("Open report");
@@ -36,7 +36,7 @@ it("keeps private drafts on an authenticated preview path without public sharing
 });
 it("offers a new link for a private manual report without exposing a public URL", () => {
   const html = renderToStaticMarkup(<ReportLibraryActions {...props} shareToken={null} />);
-  expect(html).toContain("Create public link");
+  expect(html).toContain("Manage access");
   expect(html).not.toContain("Disable public link");
   expect(html).not.toContain('aria-label="Copy report link"');
   expect(html).toContain("/reports/report/view?back=");

@@ -309,7 +309,7 @@ export function AgencyOverview({
                   href={`/clients/${c.id}/reports/new`}
                   className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-dash-accent"
                 >
-                  Generate a client report →
+                  {c.performance?.facts ? "Start a blank report →" : "Generate a client report →"}
                 </Link>
               </div>
               <AccountStatusBadges client={c} />

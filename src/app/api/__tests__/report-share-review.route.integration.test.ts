@@ -146,7 +146,7 @@ describe("report review boundary", () => {
     expect(response.status).toBe(400);
     expect(prisma.report.update).not.toHaveBeenCalled();
   });
-  it("publishes browser edits without replacing the PPTX or invalidating Google Slides", async () => {
+  it("updates both formats and detaches old Slides even for older browser-only clients", async () => {
     const response = await PATCH(new Request("http://localhost/review", {
       method: "PATCH",
       body: JSON.stringify({ shareReview: {
@@ -155,24 +155,23 @@ describe("report review boundary", () => {
       } }),
     }), params);
     expect(response.status).toBe(200);
-    expect(regeneratePptxFromShare).not.toHaveBeenCalled();
-    expect(saveReportFile).not.toHaveBeenCalled();
+    expect(regeneratePptxFromShare).toHaveBeenCalledOnce();
+    expect(saveReportFile).toHaveBeenCalledOnce();
     const update = vi.mocked(prisma.report.update).mock.calls[0][0];
-    expect(update.data).not.toHaveProperty("filePath");
-    expect(update.data).not.toHaveProperty("slidesUrl");
+    expect(update.data).toMatchObject({filePath:"blob:new.pptx",slidesUrl:null});
     const saved = JSON.parse(update.data.summaryJson as string);
     expect(saved.accountName).toBe("Edited browser title");
     expect(saved.publishedAt).toEqual(expect.any(String));
   });
-  it("edits audience captions and visibility without changing source metrics or PPTX",async()=>{
+  it("edits audience captions and visibility in both outputs without changing source metrics",async()=>{
     const row={key:"25-34",name:"25-34",spend:12.34,impressions:100,results:2,ctr:5,cpr:6.17,cpc:2.46,cpm:123.4,roas:null,websiteCvr:null,eligible:true};
     const metaContent={includeStandard:false,currencySymbol:"$",media:{},notices:[],pages:[{id:"age-page",kind:"audience",title:"Age performance",dateLabel:"Nov 10–11",objective:"Leads",costLabel:"Cost per lead",rows:[row],note:"Source note"}]};
-    vi.mocked(prisma.report.findUnique).mockResolvedValue({...report,summaryJson:JSON.stringify({...share,metaContent})} as never);
+    vi.mocked(prisma.report.findUnique).mockResolvedValue({...report,summaryJson:JSON.stringify({...JSON.parse(report.summaryJson),metaContent})} as never);
     const response=await PATCH(new Request("http://localhost/review",{method:"PATCH",body:JSON.stringify({shareReview:{publish:true,target:"browser",visibility:share.visibility,campaigns:[],adSets:[],metaPages:[{id:"age-page",title:"Audience age",note:"Reviewed",insight:"Reviewed summary",visible:true,rows:[{spend:999}]}]}})}),params);
     expect(response.status).toBe(200);
     const saved=JSON.parse(vi.mocked(prisma.report.update).mock.calls[0][0].data.summaryJson as string);
     expect(saved.metaContent.pages[0]).toMatchObject({title:"Audience age",note:"Reviewed",insight:"Reviewed summary",visible:true,rows:[row]});
-    expect(regeneratePptxFromShare).not.toHaveBeenCalled();
+    expect(regeneratePptxFromShare).toHaveBeenCalledOnce();
   });
   it("invalidates cached Slides only after a successful publish", async () => {
     const response = await PATCH(

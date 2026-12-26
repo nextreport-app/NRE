@@ -265,6 +265,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         accountCurrency: account.currency,
         accountTimezone: account.timezone_name,
         ...metaApiCsvTransport(result.csvText),
+        campaignLabels: result.campaignLabels,
         rowCount: result.rowCount,
         sinceIso: result.sinceIso,
         untilIso: result.untilIso,

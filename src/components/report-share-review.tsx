@@ -243,6 +243,7 @@ export function ReportShareReview({
   const [combinedTotalEdit, setCombinedTotalEdit] = useState<CombinedTotalEdit | null>(null);
   const [selectedSlideId, setSelectedSlideId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [digest, setDigest] = useState<string>();
   const [publishedAt, setPublishedAt] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState<"section" | "full">("section");
   const [justPublished, setJustPublished] = useState(false);
@@ -262,6 +263,12 @@ export function ReportShareReview({
           setLoading(false);
           return;
         }
+        if (json.canSyncPpt === false) {
+          setError("This older report cannot rebuild its PowerPoint. Generate a fresh report to edit both versions.");
+          setLoading(false);
+          return;
+        }
+        setDigest(json.digest);
         const loaded = json.share as ShareReportData;
         setShare(loaded);
         setMetaPages(loaded.metaContent?.pages??[]);
@@ -364,15 +371,16 @@ export function ReportShareReview({
     setSaving(true);
     const unconfirmedMessage = syncPowerPointOnPublish
       ? "Saving could not be confirmed. Your edits are still here. Review the draft before saving again."
-      : "Publishing could not be confirmed. Your edits are still here. Check the live report before publishing again.";
+      : "Saving could not be confirmed. Your edits are still here. Check the report before saving again.";
     try {
       const res = await fetchWithTimeout(`/api/clients/${clientId}/reports/${reportId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          expectedDigest: digest,
           shareReview: {
             publish: true,
-            target: "browser",
+            target: "all",
             metaPages: metaPages.map(({id,title,note,insight,visible})=>({id,title,note,insight,visible:visible!==false})),
             visibility,
             campaigns: campaigns.map((c) => ({
@@ -428,12 +436,13 @@ export function ReportShareReview({
       }
       if (json.ok !== true || typeof json.publishedAt !== "string" || !Number.isFinite(Date.parse(json.publishedAt)))
         throw new Error(unconfirmedMessage);
+      setDigest(json.digest);
       const ts = json.publishedAt;
       setPublishedAt(ts);
       setJustPublished(true);
       setShare((prev) => (prev && draftShare ? { ...draftShare, publishedAt: ts } : prev));
       updateGenerateSnapshotAfterPublish(clientId, reportId, ts);
-      showToast(syncPowerPointOnPublish ? "Saved — the report draft and PowerPoint are updated." : "Published — your browser report is updated.");
+      showToast(syncPowerPointOnPublish ? "Saved — the report draft and PowerPoint are updated." : "Saved the report and PowerPoint.");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {
       showToast(unconfirmedMessage, "error");
@@ -472,10 +481,10 @@ export function ReportShareReview({
       {(justPublished || publishedAt) && (
         <div className="rounded-lg border border-dash-success/40 bg-dash-success/10 px-4 py-3">
           <p className="text-[14px] font-semibold text-dash-success">
-            {syncPowerPointOnPublish ? (justPublished ? "✓ Saved successfully" : "✓ Last saved") : (justPublished ? "✓ Published successfully" : "✓ Last published")}
+            {syncPowerPointOnPublish ? (justPublished ? "✓ Saved successfully" : "✓ Last saved") : (justPublished ? "✓ Saved successfully" : "✓ Last saved")}
           </p>
           <p className="mt-1 text-[12px] text-dash-ink-secondary">
-            {syncPowerPointOnPublish ? "The browser report and saved PowerPoint match this review." : "Your live browser report now matches this review."}
+            {syncPowerPointOnPublish ? "The browser report and saved PowerPoint match this review." : "Review the current report and its PowerPoint before sending."}
           </p>
           {returnToGenerateHref ? (
             <Link href={returnToGenerateHref} className="mt-2 inline-block text-[14px] font-semibold text-dash-accent hover:underline">
@@ -487,9 +496,9 @@ export function ReportShareReview({
 
       <div className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-dash-border bg-dash-card/60 p-4">
         <div className="min-w-0 flex-1 basis-72">
-          <p className="text-[14px] font-semibold text-dash-ink">{syncPowerPointOnPublish ? "Report draft editor" : "Browser report editor"}</p>
+          <p className="text-[14px] font-semibold text-dash-ink">{syncPowerPointOnPublish ? "Report draft editor" : "Report editor"}</p>
           <p className="mt-1 text-[12px] text-dash-ink-secondary">
-            {visibleCount} sections included. {syncPowerPointOnPublish ? "Save changes to update this draft." : "Publish changes to update the live browser report."}
+            {visibleCount} sections included. {syncPowerPointOnPublish ? "Save changes to update this draft." : "Save changes to update the report and PowerPoint."}
           </p>
         </div>
         <div className="flex w-full min-w-0 max-w-full flex-wrap gap-2 sm:w-auto">
@@ -507,14 +516,14 @@ export function ReportShareReview({
             type="button"
             onClick={() => void publish()}
             disabled={saving || visibleCount === 0}
-            className="rounded-md bg-dash-accent px-4 py-2 text-[14px] font-semibold text-[#0d1b2e] hover:bg-dash-accent-hover disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-dash-accent"
+            className="rounded-md bg-dash-accent px-4 py-2 text-[14px] font-semibold text-white hover:bg-dash-accent-hover disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-dash-accent"
           >
-            {syncPowerPointOnPublish ? (saving ? "Saving…" : "Save changes") : (saving ? "Publishing…" : "Publish changes")}
+            {saving ? "Saving…" : "Save changes"}
           </button>
         </div>
       </div>
 
-      <p className="text-[12px] leading-relaxed text-dash-ink-secondary">{syncPowerPointOnPublish ? "Changes update this draft’s browser report and saved PowerPoint. Review both before sending." : "Changes here update only the live browser report. Edit your downloaded PPTX in PowerPoint and your Google Slides copy in Slides."}</p>
+      <p className="text-[12px] leading-relaxed text-dash-ink-secondary">{syncPowerPointOnPublish ? "Changes update this draft’s browser report and saved PowerPoint. Review both before sending." : "Saving updates the browser report and PowerPoint together. Access settings stay unchanged. Previous emails, downloaded files and Drive copies keep their original contents."}</p>
       <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside className="min-w-0 max-h-[55vh] overflow-y-auto rounded-xl border border-dash-border bg-dash-card p-3 lg:sticky lg:top-4 lg:max-h-[80vh]">
           <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-dash-ink-secondary">Report sections</p>

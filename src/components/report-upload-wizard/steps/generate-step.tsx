@@ -174,6 +174,7 @@ export function WizardGenerateStep() {
           dateRangeLabel={driveDateRangeLabel()}
           downloadUrl={downloadUrl}
           shareToken={shareToken}
+          onShareChange={w.setShareToken}
           publishedAt={publishedAt}
           generatedAt={generatedAt}
           clientShareMessageCopied={clientShareMessageCopied}

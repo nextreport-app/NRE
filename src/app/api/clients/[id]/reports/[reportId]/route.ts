@@ -1,3 +1,4 @@
+import { reportApprovalDigest } from "@/lib/report-schedules/approval";
 import { randomUUID } from "node:crypto";
 import { updateReviewReport } from "@/lib/report-schedules/review-update";
 import { restoreHistoricalShareCharts } from "@/lib/nre/share-report";
@@ -200,6 +201,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({
       ok: true,
       share,
+      digest: reportApprovalDigest(report),
       visibility,
       publishedAt: share.publishedAt ?? null,
       shareToken: report.shareToken,
@@ -248,6 +250,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
 
     if (body.shareReview) {
+      if (report.status !== "COMPLETE" || (body.expectedDigest !== undefined && body.expectedDigest !== reportApprovalDigest(report))) {
+        return NextResponse.json({ error: "The report changed. Reload the latest version before saving." }, { status: 409 });
+      }
       if (report.platform === "SEARCH_CONSOLE") return NextResponse.json({error:"Search reports are read-only here. Edit the downloaded PPTX or Google Slides copy."},{status:400});
       const parsed = shareReviewSchema.safeParse(body.shareReview);
       if (!parsed.success) {
@@ -311,64 +316,36 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         const edits=new Map(parsed.data.metaPages.map(page=>[page.id,page]));
         share.metaContent={...share.metaContent,pages:share.metaContent.pages.map(page=>{const edit=edits.get(page.id);return edit?{...page,title:edit.title,note:edit.note,insight:edit.insight??page.insight,visible:edit.visible}:page})};
       }
-      if (parsed.data.publish && countVisibleSlides(share) === 0) return NextResponse.json({ error: "Keep at least one report section visible before publishing." }, { status: 400 });
-      if (parsed.data.publish) {
-        share.publishedAt = new Date().toISOString();
-      }
-
-      if (report.requiresApproval && (!parsed.data.publish || !share._renderArchive)) return NextResponse.json({error:"Save this draft with its PowerPoint copy before approval."},{status:409});
-      const syncPpt = parsed.data.publish && (report.requiresApproval || parsed.data.target !== "browser") && !!share._renderArchive;
-      let filePath = report.filePath;
-      if (syncPpt) {
-        const throttle = await enforceRateLimit("report-publish", session.user.id, 3, 60);
-        if (throttle) return throttle;
-        const variant=report.renderTemplateVariant??(share._renderArchive?.isLightTemplate===true?"LIGHT":share._renderArchive?.isLightTemplate===false?"DARK":report.client.template);
-        const templateBuffer=report.agencyTemplateId?await loadReportTemplate(report.platform,variant,session.user.id,report.agencyTemplateId):await loadTemplateBufferForPlatform(report.platform,variant);
-        const clientLogo = await loadLogoAsset(report.client.logoUrl);
-        const pptxBuffer = await regeneratePptxFromShare(share, templateBuffer, clientLogo);
-        filePath = await saveReportFile(report.requiresApproval?`${reportId}_revision_${randomUUID()}`:reportId, pptxBuffer);
-      }
-
-      await updateReviewReport(report,{
-          summaryJson: JSON.stringify(share),
-          ...(syncPpt && filePath ? { filePath } : {}),
-          ...(syncPpt ? { slidesUrl: null } : {}),
-      });
-
+      if (countVisibleSlides(share) === 0) return NextResponse.json({ error: "Keep at least one report section visible before publishing." }, { status: 400 });
+      if (!share._renderArchive) return NextResponse.json({
+        error: "This older report cannot rebuild its PowerPoint. Generate a fresh report before editing.",
+      }, {status: 409});
+      if (!parsed.data.publish) return NextResponse.json({error:"Save the report and PowerPoint together."}, {status:409});
+      const throttle = await enforceRateLimit("report-publish", session.user.id, 3, 60);
+      if (throttle) return throttle;
+      const variant = report.renderTemplateVariant ?? (share._renderArchive.isLightTemplate === true ? "LIGHT" : share._renderArchive.isLightTemplate === false ? "DARK" : report.client.template);
+      const templateBuffer = report.agencyTemplateId
+        ? await loadReportTemplate(report.platform, variant, session.user.id, report.agencyTemplateId)
+        : await loadTemplateBufferForPlatform(report.platform, variant);
+      const clientLogo = await loadLogoAsset(report.client.logoUrl);
+      // Browser-only writes could expose a different deck through the same URL.
+      // Render first, then change the file and the displayed version in one transaction.
+      share.publishedAt = new Date().toISOString();
+      const pptxBuffer = await regeneratePptxFromShare(share, templateBuffer, clientLogo);
+      const filePath = await saveReportFile(`${reportId}_revision_${randomUUID()}`, pptxBuffer);
+      const revision = {
+        summaryJson: JSON.stringify({...share, pptxSyncedAt: share.publishedAt}),
+        filePath,
+        slidesUrl: null,
+      };
+      await updateReviewReport(report, revision);
       return NextResponse.json({
-        ok: true,
-        publishedAt: share.publishedAt ?? null,
+        ok: true, publishedAt: share.publishedAt,
+        digest: reportApprovalDigest({...report, ...revision}),
       });
     }
-
-    // Legacy copy-only PATCH
     if (body.copyReview) {
-      if (report.requiresApproval) return NextResponse.json({error:"Use the report editor to save the browser and PPTX copies together."},{status:409});
-      const legacySchema = z.object({
-        campaigns: z.array(copySlideSchema),
-        adSets: z.array(copySlideSchema).optional(),
-      });
-      const parsed = legacySchema.safeParse(body.copyReview);
-      if (!parsed.success) {
-        return NextResponse.json({ error: "copyReview is invalid." }, { status: 400 });
-      }
-      const share = parseShareJson(report.summaryJson);
-      if (!share) {
-        return NextResponse.json({ error: "This report has no live-link copy to edit." }, { status: 400 });
-      }
-      const campaignCopy = new Map(parsed.data.campaigns.map((c) => [c.campaignName, c]));
-      share.campaigns = share.campaigns.map((c) => {
-        const next = campaignCopy.get(c.campaignName);
-        return next ? { ...c, aiSummary: next.aiSummary, aiInsights: next.aiInsights } : c;
-      });
-      if (parsed.data.adSets) {
-        share.adSets = share.adSets.map((c) => {
-          const next = parsed.data.adSets!.find((a) => a.campaignName === c.campaignName && a.adSetName === c.adSetName);
-          return next ? { ...c, aiSummary: next.aiSummary, aiInsights: next.aiInsights } : c;
-        });
-      }
-      await updateReviewReport(report,{summaryJson:JSON.stringify(share)});
-      return NextResponse.json({ ok: true });
+      return NextResponse.json({error:"Open the report editor to save the browser report and PowerPoint together."},{status:409});
     }
 
     return NextResponse.json({ error: "Provide displayName or shareReview." }, { status: 400 });

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 const m = vi.hoisted(() => ({
+  archives: vi.fn(),
   groups: vi.fn(),
   latestClients:vi.fn(),
   auth: vi.fn(),
@@ -13,6 +14,7 @@ vi.mock("@/lib/auth", () => ({ auth: m.auth }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     client: { findUnique: m.client, findMany: (args:{select?:Record<string,unknown>})=>args.select?.reports?m.latestClients(args):m.clients(args) },
+    reportArchive: { count: async () => 0, findMany: m.archives },
     report: { groupBy:m.groups, count: m.count, findMany: m.reports, findUnique: m.client },
   },
 }));
@@ -31,6 +33,7 @@ vi.mock("../report-share-review", () => ({
   ReportShareReview: () => <section>Private report review</section>,
 }));
 import EditClientPage from "@/app/(dashboard)/clients/[id]/edit/page";
+import {ReportArchives} from "../report-archives";
 import ReportsPage from "@/app/(dashboard)/reports/page";
 import ReportCopyPage from "@/app/(dashboard)/clients/[id]/reports/[reportId]/copy/page";
 import { clientCardActions } from "../client-card-actions";
@@ -263,10 +266,22 @@ it("labels analytics and search exports distinctly without offering an ads edito
  const html=await renderPage({tab:"library"});expect(html).toContain("Report history (1)");expect(html).toContain("Search Performance");expect(html).not.toContain("Edit browser report");expect(html).toContain("Download PPTX");
 });
 
-it("keeps copy management out of navigation and redirects old archive entry points",async()=>{
- const html=await renderPage({tab:"library"});
- expect(html).not.toContain("Preserved copies");expect(html).toContain('name="client"');expect(html).not.toContain("All client reports");
- await expect(renderPage({tab:"archives",client:"client"})).rejects.toThrow("REDIRECT:/reports?tab=library&client=client");
+it("reaches retained email versions from the Library without enabling manual copies",async()=>{
+  const html=await renderPage({tab:"library"});
+  expect(html).not.toContain("Preserved copies");
+  expect(html).toContain('name="client"');
+  expect(html).not.toContain("All client reports");
+  expect(html).toContain("Manage saved and emailed versions");
+  m.archives.mockResolvedValue([]);
+  const search = {tab:"archives", client:"client"};
+  const page = await ReportsPage({searchParams:Promise.resolve(search)});
+  expect(page.type).toBe(ReportArchives);
+  expect(page.props).toMatchObject({userId:"owner",search});
+  const versions = renderToStaticMarkup(await ReportArchives({userId:"owner",search}));
+  expect(versions).toContain("Saved and emailed versions");
+  expect(m.archives).toHaveBeenCalledWith(expect.objectContaining({
+    where: expect.objectContaining({client:{userId:"owner",id:"client"},expiresAt:{gt:expect.any(Date)}}),
+  }));
 });
 
 it("pages by client and keeps one latest report per client on a bounded page",async()=>{

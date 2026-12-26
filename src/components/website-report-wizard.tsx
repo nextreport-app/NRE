@@ -1,4 +1,6 @@
 "use client";
+import { ReportAccess } from "@/components/report-access";
+import { ReportSendPanel } from "./report-send-panel";
 import { WizardDatePicker } from "./report-upload-wizard/ui/wizard-date-picker";
 import { ClientCardActions } from "./client-card-actions";
 import { formatClientCalendarRange, formatStoredDateText } from "@/lib/client-date-format";
@@ -672,25 +674,17 @@ export function WebsiteReportWizard({
       <div className="rounded-lg border border-dash-border bg-dash-card p-5">
         <h2 className="text-[16px] font-semibold text-dash-ink">Generate</h2>
         <p className="mt-2 text-[14px] text-dash-ink-secondary">
-          Creates a branded PowerPoint (.pptx) and a browser share link. Review and publish from the same flow as ad
-          reports.
+          Creates a private browser report and a branded PowerPoint. Choose how to share them after review.
         </p>
         {generateError ? <p className="mt-3 text-[14px] text-red-300">{generateError}</p> : null}
         {generateStatus === "done" && downloadUrl ? (
           <div className="mt-4 space-y-4">
             <p className="text-[16px] font-semibold text-emerald-400">Report ready</p>
-            {shareToken && reportId ? (
-              <p className="text-[14px] leading-relaxed text-dash-ink-secondary">
-                PPT and the live link are ready.{" "}
-                <Link
-                  href={`/clients/${clientId}/reports/${reportId}/copy?from=generate`}
-                  className="font-medium text-dash-accent hover:underline"
-                >
-                  Review slides and edit
-                </Link>{" "}
-                before sharing.
-              </p>
-            ) : null}
+            {reportId && <>
+              <Link href={`/clients/${clientId}/reports/${reportId}/view`} className="font-medium text-dash-accent underline">Preview report</Link>
+              <ReportAccess reportId={reportId} onChange={setShareToken} />
+              <ReportSendPanel key={reportId} reportId={reportId} />
+            </>}
             {shareToken ? (
               <div className="flex items-center gap-2 rounded-lg border border-dash-border bg-dash-sidebar px-3 py-2.5">
                 <span className="min-w-0 flex-1 truncate font-mono text-[14px] text-[#94a3b8]">

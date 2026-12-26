@@ -28,6 +28,7 @@ type Preview = {
   subject: string;
   defaultMessage?: string;
   hasAttachment: boolean;
+  needsAttachmentCheck?: boolean;
   acceptedCount: number;
   pending: null | { status: string; requestId: string; settings: Settings };
 };
@@ -82,7 +83,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
       setMessage(saved?.message ?? (p.deliveryDefaults?.message || p.defaultMessage || ""));
       setAttach(
         saved?.attachPptx ??
-          (p.hasAttachment && (p.deliveryDefaults?.attachPptx ?? true)),
+          (!p.needsAttachmentCheck && p.hasAttachment && (p.deliveryDefaults?.attachPptx ?? true)),
       );
       setRoutineId(saved?.routineId ?? "");
       setIntent(saved ?? null);
@@ -109,6 +110,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
         attachPptx: attach,
         ...(routineId ? { routineId } : {}),
         expectedDigest: preview.digest,
+        ...(preview.needsAttachmentCheck && attach ? { reviewedLegacyFile: true } : {}),
         requestId:
           typeof crypto.randomUUID === "function"
             ? crypto.randomUUID()
@@ -281,7 +283,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                   >
                     PowerPoint
                   </a>{" "}
-                  before sending; browser edits are not included.
+                  before sending. {preview.needsAttachmentCheck ? "This older file may differ from the browser report. Leave it unchecked for a link-only email." : "Downloaded files and earlier Drive copies stay unchanged."}
                 </p>
               )}
               {preview.acceptedCount > 0 && (
@@ -425,7 +427,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                   }}
                   disabled={frozen || !preview.hasAttachment}
                 />
-                {preview.hasAttachment ? "Attach PowerPoint · browser link is always included" : "PowerPoint unavailable · browser link included"}
+                {preview.hasAttachment ? "Attach PowerPoint · a separate link to this reviewed version is included" : "PowerPoint unavailable · browser link included"}
               </label>
               <label className="flex min-h-11 items-center gap-3 rounded-lg border border-dash-border bg-dash-bg p-3 text-sm font-medium">
                 <input
@@ -434,7 +436,7 @@ export function ReportSendPanel({ reportId }: { reportId: string }) {
                   checked={reviewed}
                   onChange={(e) => setReviewed(e.target.checked)}
                 />
-                I reviewed this report and checked the recipients.
+                {preview.needsAttachmentCheck && attach ? "I checked the older PowerPoint against the browser report and reviewed the recipients." : "I reviewed this report and checked the recipients."}
               </label>
               <button
                 className={primaryButton}

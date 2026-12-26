@@ -128,6 +128,32 @@ describe.skipIf(!url)("manual reporting delivery on real PostgreSQL", () => {
       attachPptx: true,
       message: "Hello",
     });
+  it("keeps the original private across reviewed sends and never revives a revoked copy", async () => {
+    const privateReport = await prisma.report.update({
+      where:{id:reportId}, data:{shareToken:null,summaryJson:JSON.stringify({version:1,campaigns:[]})},
+    });
+    digest = reportApprovalDigest(privateReport);
+    expect((await sendManualReport(reportId,owner,input())).accepted).toBe(true);
+    const first = await prisma.reportArchive.findFirstOrThrow({where:{clientId}});
+    expect(transport.send.mock.calls[0][0].text).toContain("/r/a/" + first.publicToken);
+    expect(transport.send.mock.calls[0][0].html).not.toContain("/r/null");
+    await prisma.reportArchive.update({where:{id:first.id},data:{revokedAt:new Date()}});
+    expect((await sendManualReport(reportId,owner,input())).accepted).toBe(true);
+    const second = await prisma.reportArchive.findFirstOrThrow({where:{clientId,revokedAt:null}});
+    expect(second.publicToken).not.toBe(first.publicToken);
+    expect((await sendManualReport(reportId,owner,input())).accepted).toBe(true);
+    expect(await prisma.reportArchive.count({where:{clientId}})).toBe(2);
+    expect(await activeArchiveByToken(first.publicToken)).toBeNull();
+    expect(await activeArchiveByToken(second.publicToken)).toBeTruthy();
+    expect((await prisma.report.findUniqueOrThrow({where:{id:reportId}})).shareToken).toBeNull();
+  });
+  it("requires explicit file review for earlier browser-only edits",async () => {
+    const earlier=await prisma.report.update({where:{id:reportId},data:{summaryJson:JSON.stringify({publishedAt:"2026-01-01"})}});
+    digest=reportApprovalDigest(earlier);
+    await expect(sendManualReport(reportId,owner,input())).rejects.toThrow("older PowerPoint");
+    expect(transport.send).not.toHaveBeenCalled();
+    expect((await sendManualReport(reportId,owner,{...input(),attachPptx:false})).accepted).toBe(true);
+  });
   it("accepts one provider call and one task completion across concurrent same-request retries", async () => {
     const body = input();
     const results = await Promise.all(
@@ -499,7 +525,12 @@ describe.skipIf(!url)("manual reporting delivery on real PostgreSQL", () => {
     );
     expect(transport.send).not.toHaveBeenCalled();
   });
-  it("accepts a scheduled archived attachment and completes only its frozen linked routine", async () => {
+  it.each([true, false])("delivers the exact scheduled attachment once and completes its frozen task (original private %s)", async (isPrivate) => {
+    if (isPrivate) {
+      digest = reportApprovalDigest(await prisma.report.update({
+        where: { id: reportId }, data: { shareToken: null },
+      }));
+    }
     const routine = await saveNamedRoutine(
       clientId,
       owner,

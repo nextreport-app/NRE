@@ -465,6 +465,7 @@ it.each(["DAILY", "FORTNIGHTLY"] as const)(
     const created = mocks.capacity.mock.calls[0][1].data;
     const payload = JSON.parse(created.jobPayload);
     expect(payload.kind).toBe("DAY_BREAKDOWN");
+    expect(created.shareToken).toBeNull();
     expect(payload.shareToken).toBe(created.shareToken);
     expect(payload.dayBreakdownData.dateRange.endIso).toBe("2026-11-22");
     expect(payload.reportTitle).toContain(

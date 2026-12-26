@@ -28,7 +28,6 @@ import {
 } from "@/lib/nre/report-generation-job-payload";
 import { createReportEngine } from "@/lib/nre/report-engine";
 import { resolveStandardReportForGenerate } from "@/lib/nre/report-engine/build-standard-from-wizard";
-import { generateShareToken } from "@/lib/share-token";
 import { defaultReportDisplayName } from "@/lib/nre/report-display-name";
 import { CURRENCY_SYMBOLS } from "@/lib/nre/format";
 import { validateHistoricalReportInput } from "@/lib/nre/historical-report-data";
@@ -163,7 +162,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     summaryData.currencySymbol = currencySymbol;
     const fileName = `Previous Month Summary - ${summaryData.periodRow.fullMonthLabel}.pptx`.replace(/[\s/]/g, "_");
-    const shareToken = generateShareToken();
+    const shareToken = null;
 
     let summaryReport;
     try {
@@ -352,7 +351,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (recoveryGuard) return recoveryGuard;
 
     const fileName = `Multi-Month Report - ${historicalData.monthsLabel}.pptx`.replace(/[\s/]/g, "_");
-    const shareToken = generateShareToken();
+    const shareToken = null;
 
     let historicalReport;
     try {
@@ -431,7 +430,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (recoveryGuard) return recoveryGuard;
 
     const fileName = `Daily Report - ${dayBreakdownData.rangeLabel}.pptx`.replace(/[\s/]/g, "_");
-    const shareToken = generateShareToken();
+    const shareToken = null;
 
     let dayBreakdownReport;
     try {
@@ -504,7 +503,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         ? "TikTok Ads Report - "
         : "Meta Ads Report - ";
   const fileName = (data.metaContent?.title?data.metaContent.title+" - ":filePrefix) + data.fileDateRange.replace(/[\s/]/g, "_") + ".pptx";
-  const shareToken = generateShareToken();
+  const shareToken = null;
 
   let report;
   try {

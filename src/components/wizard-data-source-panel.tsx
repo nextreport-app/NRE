@@ -423,6 +423,9 @@ export function WizardDataSourcePanel({
       const fileName = data.fileName ?? "api-sync.csv";
       const file = new File([csvText], fileName, { type: "text/csv" });
       await onSynced(file, {
+        campaignLabels: data.campaignLabels,
+        accountTimezone: data.accountTimezone,
+        accountCurrency: data.accountCurrency,
         metaSyncDiagnostics: data.metaSyncDiagnostics,
         previousMonthWarning: data.previousMonthWarning,
         mergedWithManualReference: !!data.mergedWithManualReference,

@@ -1,4 +1,8 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
+vi.mock("next/navigation", async (original) => ({
+  ...await original<typeof import("next/navigation")>(),
+  useRouter: () => ({ push: vi.fn() }),
+}));
 import { renderToStaticMarkup } from "react-dom/server";
 import type { OverviewRow } from "@/lib/agency-overview";
 import { MetaPerformanceContent,MetaPerformanceDashboard as LiveMetaDashboard } from "../meta-performance-dashboard";

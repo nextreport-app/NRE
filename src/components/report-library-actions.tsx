@@ -1,4 +1,6 @@
 "use client";
+import { ReportAccess } from "@/components/report-access";
+
 import { ReportManagementActions } from "./report-management-actions";
 import { useEffect, useRef } from "react";
 import Link from "next/link";
@@ -96,6 +98,7 @@ export function ReportLibraryActions({
           Download PPTX
         </a>
       )}
+      <ReportAccess reportId={reportId} />
       <details ref={menuRef} className="nre-report-menu">
         <summary aria-label="Manage report">
           Manage <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
@@ -120,7 +123,6 @@ export function ReportLibraryActions({
             <ReportManagementActions
               clientId={clientId}
               reportId={reportId}
-              linkEnabled={scheduled ? undefined : Boolean(shareToken)}
             />
           )}
         </div>

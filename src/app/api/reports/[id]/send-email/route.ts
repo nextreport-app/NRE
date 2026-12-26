@@ -7,6 +7,7 @@ import { auth } from "@/lib/auth";
 import { apiErrorResponse } from "@/lib/api-error";
 import {
   manualReportEmailSchema,
+  needsAttachmentCheck,
   reportEmailPreview,
   sendManualReport,
   cancelManualReportEmail,
@@ -56,12 +57,9 @@ export async function GET(
         recipients,
         clientId: report.clientId,
         deliveryDefaults,
-        defaultMessage: report.shareToken ? buildReportEmailDefaultMessage({
-          clientName: report.client.accountName,
-          platform: report.platform,
-          ...summary,
-          shareLink: `${oauthAppOrigin(request.url)}/r/${report.shareToken}`,
-        }) : "",
+        // The sender creates a protected snapshot. Never embed the mutable report URL in the message.
+        defaultMessage: buildReportEmailDefaultMessage({clientName: report.client.accountName, platform: report.platform, ...summary, shareLink: ""}),
+        needsAttachmentCheck: needsAttachmentCheck(report.summaryJson),
         pending,
         replyTo: user.email,
         verified: !!user.emailVerified,

@@ -1,5 +1,4 @@
 import { LIBRARY_REPORT_SELECT, LIBRARY_REPORT_TYPES } from "@/lib/report-library/model";
-import { REPORT_COPY_MANAGEMENT_ENABLED } from "@/lib/report-archives/features";
 import {ReportArchives} from "@/components/report-archives";
 import { ReportingDesk } from "@/components/reporting-desk";
 import { ClientDateInput } from "@/components/client-date-input";
@@ -60,13 +59,7 @@ export default async function ReportsPage({ searchParams }: ReportsProps) {
   if (!session?.user?.id) redirect("/login");
   const sp = await searchParams;
   const view = reportsView(sp);
-  if (view === "archives") {
-    if (REPORT_COPY_MANAGEMENT_ENABLED) return <ReportArchives userId={session.user.id} search={sp}/>;
-    const query=new URLSearchParams({tab:"library"});
-    if(sp.client)query.set("client",sp.client);
-    if(sp.q)query.set("q",sp.q);
-    redirect(`/reports?${query}`);
-  }
+  if (view === "archives") return <ReportArchives userId={session.user.id} search={sp}/>;
   if (view === "desk") return <ReportingDesk userId={session.user.id} search={sp}/>;
   const scheduled = sp.tab === "scheduled";
   const automation = sp.tab === "automation";
@@ -263,6 +256,10 @@ export default async function ReportsPage({ searchParams }: ReportsProps) {
         />
       ) : (
         <>
+          <Link className="mb-3 inline-flex min-h-11 items-center text-sm font-semibold text-dash-accent underline"
+            href={selectedClient ? "/reports?tab=archives&client=" + encodeURIComponent(selectedClient) : "/reports?tab=archives"}>
+            Manage saved and emailed versions
+          </Link>
           <form
             className="nre-report-library-search mb-4 flex flex-wrap gap-2"
             method="get"

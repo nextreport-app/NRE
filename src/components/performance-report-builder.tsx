@@ -1,5 +1,6 @@
 "use client";
 import { DriveExportOptions, useDriveOptions } from "@/components/drive-export-options";
+import { ReportAccess } from "@/components/report-access";
 import {ReportSendPanel} from "./report-send-panel";
 import Link from "next/link";
 import { WIZARD_REPORT_ACTIONS } from "./report-export-styles";
@@ -287,6 +288,8 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
                 </div>
               </div>
               <div className="space-y-5 p-5 sm:p-6">
+                {!result.shareToken && <p className="text-sm text-dash-ink-secondary">Private report. Create a browser link only when you are ready to share.</p>}
+                <ReportAccess reportId={result.reportId} onChange={token => setResult(old => old?.reportId === result.reportId ? {...old,shareToken:token} : old)} />
                 <ReportSendPanel key={result.reportId} reportId={result.reportId}/>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <ReportDownloadLink

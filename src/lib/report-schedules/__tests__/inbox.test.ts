@@ -59,6 +59,16 @@ describe("review inbox projection", () => {
     expect(inboxItem(r).canSend).toBe(false);
     expect(inboxItem(r).report?.shareToken).toBeNull();
   });
+  it("can send a private approved version without exposing the current browser report", () => {
+    const r = run("APPROVED");
+    const privateReport = { ...r.report, approvedAt: date, shareToken: null };
+    const approved = { ...r, report: privateReport, approvalDigest: reportApprovalDigest(privateReport) };
+    const item = inboxItem(approved);
+    expect(item.canSend).toBe(true);
+    expect(item.report?.shareToken).toBeNull();
+    expect(inboxItem({ ...approved, status: "SENDING" }).canCheckDelivery).toBe(true);
+    expect(inboxItem({ ...approved, approvalDigest: "stale" }).canSend).toBe(false);
+  });
   it("does not offer retry or skip on ambiguous delivery", () => {
     const r = run("REVIEW");
     r.report.approvedAt = date;

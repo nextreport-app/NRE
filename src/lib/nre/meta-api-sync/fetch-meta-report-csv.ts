@@ -52,6 +52,7 @@ export interface FetchMetaReportCsvInput {
  * manual-export parity rules, emit CSV bytes for the same import path as uploads.
  */
 export async function fetchMetaReportCsv(input: FetchMetaReportCsvInput): Promise<{
+  campaignLabels: Record<string,string>;
   csvText: string;
   rowCount: number;
   sinceIso: string;
@@ -193,6 +194,7 @@ export async function fetchMetaReportCsv(input: FetchMetaReportCsvInput): Promis
   );
 
   return {
+    campaignLabels: Object.fromEntries(identities.campaignLabels),
     csvText,
     rowCount,
     sinceIso,

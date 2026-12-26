@@ -51,18 +51,15 @@ export async function ReportArchives({
   return (
     <div className="nre-reports-page mx-auto max-w-7xl px-4 py-8 sm:px-6">
       <ReportAreaNavigation current="archives" />
-      <h1 className="text-2xl font-bold">Preserved copies</h1>
+      <Link href="/reports?tab=library" className="mb-3 inline-flex min-h-11 items-center text-sm font-semibold text-dash-accent">← Report library</Link>
+      <h1 className="text-2xl font-bold">Saved and emailed versions</h1>
       <p className="mt-2 text-sm text-dash-ink-secondary">
-        Exact saved report versions, separate from later edits. Newly prepared
-        report emails preserve a copy automatically; you can also preserve a
-        reviewed report without emailing it. Manual task acknowledgements alone
-        do not identify or preserve a report.
+        NextReport saves a separate version when it prepares a report email.
+        Open a version to manage its link, even if the original was edited or deleted.
+        Disabling a link leaves downloaded files and Google Drive copies unchanged.
       </p>
       <p className="mt-2 text-sm text-dash-ink-secondary">
-        PowerPoints up to 50 MB can be preserved. Copies follow your account’s
-        report-retention period, counted from preserving or sending. Each copy
-        shows its expiry; resending the same version can extend that date.
-        Changing retention affects newly preserved versions.{" "}
+        Each version has its own expiry. Resending the same version can extend that date.{" "}
         <Link className="underline" href="/account">
           Account retention settings
         </Link>
@@ -73,7 +70,7 @@ export async function ReportArchives({
           <input type="hidden" name="client" value={search.client} />
         )}
         <label className="sr-only" htmlFor="archive-search">
-          Search preserved reports
+          Search saved versions
         </label>
         <input
           id="archive-search"
@@ -111,7 +108,7 @@ export async function ReportArchives({
                     ? "Prepared for email delivery · acceptance not recorded"
                     : `Preserved manually ${a.availableAt!.toISOString().slice(0, 10)} UTC`}{" "}
                 · expires {a.expiresAt.toISOString().slice(0, 10)} UTC
-                {a.revokedAt ? " · shared link disabled" : ""}
+                {a.revokedAt ? " · link disabled" : " · link active"}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -119,7 +116,7 @@ export async function ReportArchives({
                 className="inline-flex min-h-10 items-center rounded border border-dash-border bg-blue-600 px-3 py-2 text-sm font-semibold text-[#fff]"
                 href={`/reports/archives/${a.id}`}
               >
-                View preserved copy
+                View and manage access
               </Link>
               <a
                 className="inline-flex min-h-10 items-center rounded border border-dash-border px-3 py-2 text-sm font-semibold"
@@ -132,8 +129,7 @@ export async function ReportArchives({
         ))}
         {!rows.length && (
           <p className="rounded-lg border border-dash-border p-5">
-            No preserved reports in this view yet. Open a saved report to
-            preserve its reviewed version, or email it through NextReport.
+            No saved versions match this view.
           </p>
         )}
       </div>

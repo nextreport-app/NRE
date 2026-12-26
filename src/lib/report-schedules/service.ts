@@ -55,7 +55,6 @@ import {
   saveWizardUploadSession,
   hashUploadBuffer,
 } from "../nre/wizard-upload-session";
-import { generateShareToken } from "../share-token";
 import { queueEmail, deliverQueuedEmail } from "../email-delivery";
 import { reportApprovalDigest } from "./approval";
 export async function saveReportSchedule(
@@ -728,7 +727,9 @@ export async function processScheduledRun(runId: string) {
       data: { sourceSessionId, verificationJson: JSON.stringify(verification) },
     });
     const reportId = `scheduled_${run.id}`;
-    const shareToken = generateShareToken();
+    // Approval authorizes the reviewed delivery. Only explicit sharing
+    // should publish the editable browser report.
+    const shareToken = null;
     let report = await prisma.report.findUnique({ where: { id: reportId } });
     if (!report)
       report = await createReportWithinCapacity(user.id, {
@@ -914,7 +915,6 @@ export async function sendApprovedDraft(runId: string, userId: string) {
     if (
       !current.report?.approvedAt ||
       current.report.status !== "COMPLETE" ||
-      !current.report.shareToken ||
       reportApprovalDigest(current.report) !== current.approvalDigest ||
       !["APPROVED", "SENDING"].includes(current.status)
     )
@@ -939,7 +939,6 @@ export async function retryScheduledDelivery(runId: string) {
   if (!run || run.status !== "SENDING") return { accepted: false };
   if (
     !run.report?.approvedAt ||
-    !run.report.shareToken ||
     reportApprovalDigest(run.report) !== run.approvalDigest
   ) {
     await prisma.scheduledReportRun.update({

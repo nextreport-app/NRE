@@ -58,16 +58,28 @@ export async function ensureArchiveRow(
       user.reportRetentionDays,
       getSubscriptionStatus(user).planId,
     );
-  const versionKey = createHash("sha256")
+  let versionKey = createHash("sha256")
     .update(JSON.stringify([report.clientId, reportId, digest, retentionDays]))
     .digest("hex");
-  const existing = await tx.reportArchive.findUnique({ where: { versionKey } });
+  let existing = await tx.reportArchive.findUnique({ where: { versionKey } });
+  // Never revive a revoked recipient URL when the owner reviews and sends again.
+  // The report row lock serializes reserving another copy of this revision.
+  if (existing && (existing.revokedAt || existing.expiresAt <= now)) {
+    existing = await tx.reportArchive.findFirst({
+      where: {
+        originalReportId: reportId,
+        clientId: report.clientId,
+        reportDigest: digest,
+        retentionDays,
+        revokedAt: null,
+        expiresAt: { gt: now },
+      },
+      orderBy: { id: "desc" },
+    });
+    if (!existing)
+      versionKey = createHash("sha256").update(versionKey + ":" + randomUUID()).digest("hex");
+  }
   const protectedUntil = new Date(now.getTime() + DAY);
-  if (existing?.revokedAt)
-    throw new ServiceError(
-      "This saved report link was disabled. Contact support before emailing this version again.",
-      409,
-    );
   if (existing)
     return tx.reportArchive.update({
       where: { id: existing.id },
