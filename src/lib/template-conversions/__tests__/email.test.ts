@@ -54,7 +54,7 @@ it.each(["owner", "team"] as const)(
   "uses the website logo in %s template emails",
   (audience) => {
     const mail = buildTemplateSubmissionEmail(input, audience);
-    expect(mail.html).toContain('src="https://app.test/brand/nextreport-wordmark.png"');
+    expect(mail.html).toContain('src="https://app.test/brand/nextreport-wordmark.png?v=balanced-v3"');
     expect(mail.html).toContain('alt="NextReport"');
   },
 );

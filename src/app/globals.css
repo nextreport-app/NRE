@@ -1990,11 +1990,11 @@ html[data-site-theme] .nre-colored-footer .nre-footer-bottom .nre-footer-social-
 @media(max-width:700px){html[data-site-area="site"] .nre-footer-fineprint {padding-bottom:80px;}}
 
 /* Dark surfaces use white lettering without a backing patch. */
-.nre-brand-wordmark-inverse g[fill="#000000"],
-html[data-site-theme="dark"] .nre-brand-wordmark g[fill="#000000"],
-.nre-client-report[data-report-theme="dark"] .nre-brand-wordmark g[fill="#000000"] { fill: #fff; }
+.nre-brand-wordmark-inverse g[fill="#000000"] path,
+html[data-site-theme="dark"] .nre-brand-wordmark g[fill="#000000"] path,
+.nre-client-report[data-report-theme="dark"] .nre-brand-wordmark g[fill="#000000"] path { fill: #fff; stroke: #fff; }
 /* A saved Light report keeps dark lettering, including in a Dark app theme. */
-.nre-client-report[data-report-theme="light"] .nre-brand-wordmark g[fill="#000000"] { fill: #000; }
+.nre-client-report[data-report-theme="light"] .nre-brand-wordmark g[fill="#000000"] path { fill: #000; stroke: #000; }
 
 /* Public and workspace forms share readable feedback in both site themes. */
 .nre-form-notice {

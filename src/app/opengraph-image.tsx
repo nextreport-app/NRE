@@ -1,8 +1,12 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
 export const alt = "NextReport — Meta Ads reporting for agencies";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+
+const wordmark = readFileSync(join(process.cwd(), "public/brand/nextreport-wordmark-inverse.png"), "base64");
 
 /** Default Open Graph / Twitter card image for all public pages. */
 export default function OpenGraphImage() {
@@ -21,17 +25,8 @@ export default function OpenGraphImage() {
           fontFamily: "system-ui, sans-serif",
         }}
       >
-        <div
-          style={{
-            fontSize: 28,
-            fontWeight: 700,
-            color: "#f5b45a",
-            letterSpacing: "0.08em",
-            textTransform: "uppercase",
-          }}
-        >
-          NextReport
-        </div>
+        {/* ImageResponse needs an embedded image at build time. */}
+        <img src={`data:image/png;base64,${wordmark}`} width={252} height={46} alt="NextReport" />
         <div
           style={{
             marginTop: 24,

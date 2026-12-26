@@ -1,27 +1,25 @@
-# NextReport — refined donut identity
+# NextReport Balanced identity
 
-The approved wordmark uses the original uploaded letter outlines, with a circular
-blue/orange donut replacing the lowercase **o** in NextReport. Preserve the font
-outlines and capitalization; the donut is part of the word, not a separate symbol
-beside an additional o.
+The approved B wordmark keeps the original uploaded letter outlines and
+capitalization. The chart replaces the only lowercase **o**. Its upper right
+segment is orange `#EB5638` and both remaining segments are blue `#1769D2`.
+The nine letter paths use a 3.4 unit stroke in the same colour as their fill.
+Both change together on dark pages and on independently themed shared reports.
 
-The refinement uses three equal ring segments with equal radial gaps at 12, 4
-and 8 o'clock. The upper-right segment is orange `#eb5638`; the remaining two are
-blue `#1769d2`. Lettering stays black `#000000`. The old tiny orange segment and
-incidental edge outlines are removed. The standalone icon has a transparent
-centre and square canvas with safe margins.
+## Source artwork
 
-The wordmark donut has a 128-unit visible diameter, a slightly stronger ring,
-and optical overshoot around the lowercase height. The original r/t outlines
-are shifted left by six viewBox units to balance the p–donut–r spacing. All
-other letter outlines and positions remain unchanged.
+- `public/brand/nextreport-wordmark.svg` is the black wordmark.
+- `public/brand/nextreport-icon.svg` is the full-size symbol.
+- `public/favicon.svg` is the drawing for browser tabs. Its 1.25 px gaps at
+  16 px remain visible after rasterisation. Keep this separate small drawing.
 
-Canonical vector sources are `public/brand/nextreport-wordmark.svg` and
-`public/brand/nextreport-icon.svg`. Run `node scripts/regenerate-brand-icons.mjs`
-to update the shared `src/lib/brand-artwork.json`, website/email PNGs, favicon
-PNGs and both ICO copies. The historical `inverse` exports preserve black
-lettering with a white backing, matching the website's dark-theme treatment.
-Favicons use the `donut-refined-v2` metadata query to refresh browser caches.
+Run `node scripts/regenerate-brand-icons.mjs` to refresh the inline artwork,
+the transparent black and white wordmarks, the PNG sizes, legacy aliases and
+both ICO files. The inverse PNG has white lettering for dark email headers and
+the social preview. The ICO embeds the same 16, 32 and 48 px PNGs served by the
+site. Update the version in `src/lib/brand-assets.ts` when publishing new artwork
+so browser and email caches request it. Run
+`npx vitest run src/lib/__tests__/brand-assets.test.tsx` to check the exports.
 
 Run `node scripts/export-social-brand-pack.mjs [OUTPUT_DIRECTORY]` to prepare
 profile images, covers and transparent masters. Default output is outside the

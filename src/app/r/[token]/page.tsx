@@ -1,3 +1,4 @@
+import { brandAsset } from "@/lib/brand-assets";
 import { isPerformanceReport, type PerformanceReport } from "@/lib/performance-reports/model";
 import { PerformanceReportView } from "@/components/performance-report-view";
 import { isReportPublished } from "@/lib/report-publication";
@@ -88,13 +89,13 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
     openGraph: {
       title,
       description,
-      images: [{ url: "/logo.png" }],
+      images: [{ url: brandAsset("/logo.png") }],
     },
     twitter: {
       card: "summary",
       title,
       description,
-      images: ["/logo.png"],
+      images: [brandAsset("/logo.png")],
     },
     robots: { index: false, follow: false },
   };
