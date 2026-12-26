@@ -32,7 +32,7 @@ beforeEach(() => {
     ga4ConnectedEmail: "owner@example.com",
   } as never);
   vi.mocked(prisma.client.findMany).mockResolvedValue([
-    { id: "website", accountName: "NextReport", ga4PropertyId: "552954256" },
+    { id: "website", accountName: "NextReport", providerConnections: [], ga4PropertyId: "552954256" },
   ] as never);
   vi.mocked(prisma.websiteDashboardSnapshot.findMany).mockResolvedValue([]);
 });
@@ -104,6 +104,69 @@ it("opens the portfolio without implicitly selecting a linked client", async () 
 it("loads cached snapshots only for an explicitly selected owned client", async () => {
   const json = await (await GET(new Request("http://localhost/api/website-overview?clientId=website"))).json();
   expect(json.selectedClientId).toBe("website");
-  expect(prisma.websiteDashboardSnapshot.findMany).toHaveBeenCalledWith({where: {clientId: "website", propertyId: "552954256", connectionKey: "key"}});
+  expect(prisma.websiteDashboardSnapshot.findMany).toHaveBeenCalledWith(expect.objectContaining({where: {clientId: "website", propertyId: "552954256", connectionKey: "key"}}));
   expect(refreshWebsiteDashboard).not.toHaveBeenCalled();
+});
+
+it("batches only GA4 grants and keeps damaged or foreign connections out of the portfolio", async () => {
+  vi.stubEnv("META_TOKEN_ENCRYPTION_KEY", "a".repeat(40));
+  try {
+    const { encryptMetaToken } = await import("@/lib/meta-token-storage");
+    const credentials = encryptMetaToken(JSON.stringify({
+      ga4RefreshToken: "other-grant",
+      ga4ConnectedEmail: "private@example.com",
+      ga4Enabled: true,
+    }));
+    vi.mocked(prisma.client.findMany).mockResolvedValue(
+      Array.from({ length: 20 }, (_, i) => ({
+        id: "website-" + i,
+        userId: "owner",
+        accountName: "A website",
+        ga4PropertyId: i === 1 ? "2" : null,
+        hasProviderConnections: true,
+        providerConnections: [{
+          clientId: i === 2 ? "other-client" : "website-" + i,
+          provider: "ga4",
+          credentials: i === 1 ? "damaged" : credentials,
+        }],
+      })) as never,
+    );
+    const response = await GET(new Request("https://example.org/api/website-overview"));
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    const body = await response.json();
+    expect(body.clients).toHaveLength(20);
+    expect(body.clients.map((c: {connected: boolean}) => c.connected).slice(0, 3))
+      .toEqual([true, false, false]);
+    expect(new Set(body.clients.map((c: {slug: string}) => c.slug)).size).toBe(20);
+    expect(JSON.stringify(body)).not.toMatch(/private@|other-grant|damaged|secret|credentials|nre-meta-v1/);
+    expect(prisma.client.findMany).toHaveBeenCalledTimes(1);
+    expect(prisma.client.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { userId: "owner" },
+      select: expect.objectContaining({ providerConnections: { where: { provider: "ga4" } } }),
+    }));
+    expect(prisma.websiteDashboardSnapshot.findMany).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+it("scopes the first dashboard render to the chosen client and projects safe data", async () => {
+  const { readWebsiteOverview } = await import("@/lib/website-dashboard/overview");
+  vi.mocked(prisma.websiteDashboardSnapshot.findMany).mockResolvedValue([{
+    propertyId: "552954256", days: 30, dataJson: "bad-data", error: null,
+    connectionKey: "private-key", lastAttemptAt: new Date(), leaseUntil: null,
+  }] as never);
+  const view = await readWebsiteOverview("owner", "website", { initialPage: true });
+  expect(prisma.client.findMany).toHaveBeenCalledWith(expect.objectContaining({
+    where: { userId: "owner", id: "website" },
+  }));
+  expect(view?.snapshots[0]).toMatchObject({ data: null, fresh: false, refreshing: false });
+  expect(JSON.stringify(view)).not.toMatch(/bad-data|private-key|connectionKey|secret|RefreshToken/);
+  expect(refreshWebsiteDashboard).not.toHaveBeenCalled();
+});
+
+it("never loads saved data for another owner's client", async () => {
+  const response = await GET(new Request("https://example.org/api/website-overview?clientId=foreign"));
+  expect(response.status).toBe(404);
+  expect(prisma.websiteDashboardSnapshot.findMany).not.toHaveBeenCalled();
 });

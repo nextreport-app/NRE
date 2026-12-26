@@ -1,3 +1,4 @@
+import { WEBSITE_REFRESH_COOLDOWN_MS } from "./cache-policy";
 import { WEBSITE_RANGE_REFRESH_FAILED } from "./refresh-messages";
 import {
   resolveClientUser,
@@ -61,7 +62,7 @@ export async function refreshWebsiteDashboard(
   if (
     same &&
     record.lastAttemptAt &&
-    now.getTime() - record.lastAttemptAt.getTime() < 5 * 60000
+    now.getTime() - record.lastAttemptAt.getTime() < WEBSITE_REFRESH_COOLDOWN_MS
   ) {
     if (previous && !record.error && websiteSnapshotFresh(previous, now))
       return { cached: true };
@@ -84,7 +85,7 @@ export async function refreshWebsiteDashboard(
         {
           OR: [
             { lastAttemptAt: null },
-            { lastAttemptAt: { lte: new Date(now.getTime() - 5 * 60000) } },
+            { lastAttemptAt: { lte: new Date(now.getTime() - WEBSITE_REFRESH_COOLDOWN_MS) } },
             { propertyId: { not: propertyId } },
             { connectionKey: { not: connectionKey } },
           ],

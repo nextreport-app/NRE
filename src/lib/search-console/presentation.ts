@@ -1,11 +1,12 @@
 export { countryPresentation as searchCountry } from "../country-presentation";
+// Chart labels, tooltips and accessible names all use the same UTC dates.
+const dateOptions = { month: "short", day: "numeric", timeZone: "UTC" } as const;
+const shortDate = new Intl.DateTimeFormat("en-US", dateOptions);
+const fullDate = new Intl.DateTimeFormat("en-US", { ...dateOptions, year: "numeric" });
 export function searchDate(iso: string, year = false) {
-  return new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    ...(year ? { year: "numeric" } : {}),
-    timeZone: "UTC",
-  });
+  const date = new Date(iso + "T12:00:00Z");
+  if (Number.isNaN(date.getTime())) return "Invalid Date";
+  return (year ? fullDate : shortDate).format(date);
 }
 export function searchDateRange(period: { startIso: string; endIso: string }) {
   const crossesYear = period.startIso.slice(0, 4) !== period.endIso.slice(0, 4);

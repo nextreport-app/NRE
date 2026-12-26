@@ -1,5 +1,5 @@
 "use client";
-import { dashboardReportHref } from "@/lib/performance-reports/model";
+import { dashboardReportHref } from "@/lib/performance-reports/dashboard-href";
 import { PerformanceUpdateControl } from "./performance-update-control";
 import type { PerformancePeriod } from "@/lib/performance-navigation";
 import {
@@ -34,24 +34,22 @@ import { PerformanceBackLink } from "./performance-back-link";
 import { PerformancePageHeader } from "./performance-page-header";
 import { DateRangePicker } from "./date-range-picker";
 import { reportCalendarYesterday } from "@/lib/nre/report-period-selection";
+import { websiteNumber } from "@/lib/website-dashboard/format";
 import { WebsiteMetricChange } from "./website-metric-change";
 import {
   WebsiteDetailTable,
   formatWebsiteMetric,
 } from "./website-detail-table";
-import {
-  customWebsiteRangeSchema,
-  customWebsitePeriods,
-} from "@/lib/website-dashboard/range";
+import { calendarRangeError } from "@/lib/date-range-presets";
+import { seedPerformanceSession } from "@/lib/performance-session-cache";
+import type { WebsiteOverview as View } from "@/lib/website-dashboard/overview";
+import { skipOpeningRefresh } from "@/lib/website-dashboard/cache-policy";
+import { websitePeriods } from "@/lib/website-dashboard/periods";
+import type { WebsiteMetric } from "@/lib/website-dashboard/model";
 import { WebsiteChannelComparison } from "./website-changes";
 import { WebsiteSessionsTrend } from "./website-sessions-trend";
-import Link from "next/link";
+import Link from "./intent-link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  type WebsiteSnapshot,
-  type WebsiteMetric,
-  websitePeriods,
-} from "@/lib/website-dashboard/model";
 const deviceColumns: Array<[WebsiteMetric, string]> = [
   ["sessions", "Sessions"],
   ["activeUsers", "Active users"],
@@ -66,29 +64,6 @@ const deviceColumns: Array<[WebsiteMetric, string]> = [
   ["sessionKeyEventRate", "Key event rate"],
   ["averageSessionDuration", "Avg. session"],
 ];
-interface Client {
-  connected?: boolean;
-  id: string;
-  name: string;
-  propertyId: string | null;
-  propertyName: string | null;
-}
-interface View {
-  clients: Client[];
-  selectedClientId: string | null;
-  connected: boolean;
-  connectedEmail: string | null;
-  snapshots: Array<{
-    days: 0 | 7 | 30;
-    rangeStart?: string | null;
-    rangeEnd?: string | null;
-    data: WebsiteSnapshot | null;
-    error: string | null;
-    fresh: boolean;
-    refreshing: boolean;
-  }>;
-}
-
 const labels: Record<WebsiteMetric, string> = {
   activeUsers: "Active users",
   eventCount: "Event count",
@@ -116,27 +91,21 @@ const primaryMetrics: WebsiteMetric[] = [
   "averageSessionDuration",
 ];
 const rates = new Set(["engagementRate", "bounceRate", "sessionKeyEventRate"]);
-export function WebsiteDashboard({
-  initialClientId = "",
-}: {
-  initialClientId?: string;
-}) {
+export function WebsiteDashboard({ initialView }: { initialView: View }) {
   return (
     <WebsiteDashboardView
-      key={initialClientId || "portfolio"}
-      initialClientId={initialClientId}
+      key={initialView.selectedClientId || "portfolio"}
+      initialView={initialView}
     />
   );
 }
-function WebsiteDashboardView({
-  initialClientId,
-}: {
-  initialClientId: string;
-}) {
-  const clientId = initialClientId;
+
+function WebsiteDashboardView({ initialView }: { initialView: View }) {
+  const clientId = initialView.selectedClientId ?? "";
+  const overviewUrl = `/api/website-overview${clientId ? `?clientId=${encodeURIComponent(clientId)}` : ""}`;
   const cache = usePerformanceCache();
   const [applied, setApplied] = useState<PerformancePeriod>({ days: 30 });
-  const [storedView, setView] = useState<View | null>(()=>cache.peekRead<View>(`/api/website-overview${clientId ? `?clientId=${encodeURIComponent(clientId)}` : ""}`)??null),
+  const [storedView, setView] = useState(initialView),
     [search, setSearch] = useState(""),
     [days, setDays] = useState<7 | 30 | "custom">(30),
     [customStart, setCustomStart] = useState(""),
@@ -169,11 +138,7 @@ function WebsiteDashboardView({
     async (force = false) => {
       const request = ++version.current;
       try {
-        const result = await cache.read<View>(
-          `/api/website-overview${clientId ? `?clientId=${encodeURIComponent(clientId)}` : ""}`,
-          force,
-        );
-        const data = result;
+        const data = await cache.read<View>(overviewUrl, force);
         if (request !== version.current) return null;
         if (
           data.selectedClientId !== (clientId || null) ||
@@ -182,13 +147,13 @@ function WebsiteDashboardView({
         )
           throw Error("The selected website changed. Reload and try again.");
         setView(data);
-        return data as View;
+        return data;
       } catch (error) {
         if (request === version.current) throw error;
         return null;
       }
     },
-    [clientId, cache],
+    [clientId, cache, overviewUrl],
   );
   useEffect(() => {
     let active = true;
@@ -196,18 +161,14 @@ function WebsiteDashboardView({
       void load(true).catch((e) => {
         if (active) setError(e.message);
       });
-    const timer = window.setTimeout(
-      () => void load().catch((e) => setError(e.message)),
-      0,
-    );
+    seedPerformanceSession(cache.owner, overviewUrl, initialView);
     window.addEventListener("nextreport:connections-changed", refresh);
     return () => {
       active = false;
-      window.clearTimeout(timer);
       invalidate();
       window.removeEventListener("nextreport:connections-changed", refresh);
     };
-  }, [load, invalidate]);
+  }, [cache.owner, initialView, overviewUrl, load, invalidate]);
   const selected = view?.clients.find((c) => !!clientId && c.id === clientId),
     connected = selected?.connected ?? view?.connected ?? false,
     entry =
@@ -266,31 +227,18 @@ function WebsiteDashboardView({
       ? { days: "custom", start: customStart, end: customEnd }
       : { days },
   ) {
-    if (!selected || busy) return;
-    if(!force&&performanceRangeReady(cache.owner,"website",clientId,requested)){setApplied(requested);return;}
-    if (
-      requested.days === "custom" &&
-      !customWebsiteRangeSchema.safeParse({
-        startIso: requested.days === "custom" ? requested.start : "",
-        endIso: requested.days === "custom" ? requested.end : "",
-      }).success
-    ) {
-      setError("Choose a valid custom range of 1–90 completed days.");
+    if (!selected?.propertyId || !connected || busy) return;
+    if (!force && performanceRangeReady(cache.owner, "website", clientId, requested)) {
+      setApplied(requested);
       return;
     }
-    if (requested.days === "custom" && propertyTimezone) {
-      try {
-        customWebsitePeriods(
-          {
-            startIso: requested.days === "custom" ? requested.start : "",
-            endIso: requested.days === "custom" ? requested.end : "",
-          },
-          propertyTimezone,
-        );
-      } catch {
-        setError(
-          "Choose 1–90 completed days before today in the property timezone.",
-        );
+    if (requested.days === "custom") {
+      const problem = calendarRangeError(
+        { startIso: requested.start, endIso: requested.end },
+        { maxDays: 90, maxIso: latestCompletedDate ?? reportCalendarYesterday(new Date(), "UTC") },
+      );
+      if (problem) {
+        setError(problem);
         return;
       }
     }
@@ -328,22 +276,24 @@ function WebsiteDashboardView({
       if (current()) setBusy(false);
     }
   }
-  const autoLoad = useEffectEvent(refresh);
+  const autoLoad = useEffectEvent((now: number) => {
+    const saved = view?.snapshots.find(s => s.days === 30);
+    if (!skipOpeningRefresh(saved, now)) void refresh(false, { days: 30 });
+  });
   useEffect(() => {
-    const timer = window.setTimeout(
-      () => void autoLoad(false, { days: 30 }),
-      0,
-    );
+    if (!clientId || !selected?.propertyId || !connected) return;
+    const timer = window.setTimeout(() => autoLoad(Date.now()), 0);
     return () => window.clearTimeout(timer);
   }, [clientId, selected?.propertyId, connected]);
   useEffect(() => {
     const update = (event: Event) => {
-      if ((event as CustomEvent).detail?.owner === cache.owner)
+      const { owner, key } = (event as CustomEvent).detail ?? {};
+      if (clientId && owner === cache.owner && key?.startsWith(`website:${clientId}:`))
         void load().catch((e) => setError(e.message));
     };
     window.addEventListener(PERFORMANCE_DATA_EVENT, update);
     return () => window.removeEventListener(PERFORMANCE_DATA_EVENT, update);
-  }, [cache, load]);
+  }, [cache, clientId, load]);
   const [calendarRequest, setCalendarRequest] = useState(0);
   const datesPending = JSON.stringify(
     days === "custom"
@@ -364,7 +314,7 @@ function WebsiteDashboardView({
   const num = (n: number | null | undefined) =>
     n === null || n === undefined
       ? "—"
-      : new Intl.NumberFormat("en", { maximumFractionDigits: 1 }).format(n);
+      : websiteNumber.format(n);
   const metric = (key: WebsiteMetric, value: number | null | undefined) =>
     value == null
       ? "—"
@@ -405,13 +355,13 @@ function WebsiteDashboardView({
             {view.clients
               .filter((c) =>
                 c.name
-                  .toLocaleLowerCase()
-                  .includes(search.trim().toLocaleLowerCase()),
+                  .toLowerCase()
+                  .includes(search.trim().toLowerCase()),
               )
               .sort(
                 (a, b) =>
                   Number(!!b.propertyId) - Number(!!a.propertyId) ||
-                  a.name.localeCompare(b.name),
+                  a.name.localeCompare(b.name, "en"),
               )
               .map((c) => {
                 const connected = c.connected ?? view.connected;
@@ -456,7 +406,7 @@ function WebsiteDashboardView({
                     <Link
                       href={
                         linked
-                          ? `/performance/google-analytics?client=${encodeURIComponent(c.id)}`
+                          ? `/performance/google-analytics?client=${encodeURIComponent(c.slug ?? c.id)}`
                           : `/clients/${c.id}#website-analytics`
                       }
                       className={`${performancePortfolioAction} ${linked ? "nre-performance-action-ready" : ""}`}
@@ -474,8 +424,8 @@ function WebsiteDashboardView({
           {!!view.clients.length &&
             !view.clients.some((c) =>
               c.name
-                .toLocaleLowerCase()
-                .includes(search.trim().toLocaleLowerCase()),
+                .toLowerCase()
+                .includes(search.trim().toLowerCase()),
             ) && (
               <p className="mt-4 text-sm text-dash-ink-secondary">
                 No clients match your search.

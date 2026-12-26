@@ -1,3 +1,4 @@
+import { websiteNumber } from "@/lib/website-dashboard/format";
 import type { WebsiteMetric } from "@/lib/website-dashboard/model";
 export function websiteMetricChange(
   key: WebsiteMetric,
@@ -13,7 +14,7 @@ export function websiteMetricChange(
   const amount =
     Math.abs(delta) < 0.1
       ? "<0.1"
-      : new Intl.NumberFormat("en", { maximumFractionDigits: 1 }).format(
+      : websiteNumber.format(
           Math.abs(delta),
         );
   return {

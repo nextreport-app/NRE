@@ -37,3 +37,8 @@ it("keeps the boot fallback light when storage or system APIs are blocked",()=>{
  runInNewContext(SITE_THEME_BOOT_SCRIPT,{localStorage:{getItem(){throw Error('blocked');}},document:{documentElement:root},window:{location:{pathname:'/pricing'}}});
  expect(root.dataset.siteTheme).toBe('light');expect(root.style.colorScheme).toBe('light');
 });
+
+it("honours announcement dismissal before first paint, independently of theme", () => {
+  expect(boot("/", store()).dataset.announcementDismissed).toBeUndefined();
+  expect(boot("/pricing", store({ "nre-beta-banner-dismissed": "1" })).dataset.announcementDismissed).toBe("true");
+});

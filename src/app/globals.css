@@ -2057,3 +2057,6 @@ html[data-site-theme="dark"] .nre-form-notice--error { color: #fecdd3; backgroun
     min-height: 44px;
   }
 }
+
+/* Read before first paint so hydration never pushes the page down. */
+html[data-announcement-dismissed="true"] .nre-announcement { display: none; }

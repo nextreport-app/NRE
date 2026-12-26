@@ -3,6 +3,15 @@ const entries = new Map<string, unknown>(),
   pending = new Map<string, Promise<unknown>>(),
   attempts = new Set<string>(),
   versions = new Map<string, number>();
+/** Seed only the mounted owner's tab. Never replace an in-flight refresh. */
+export function seedPerformanceSession(owner: string, url: string, value: unknown) {
+  if (!owner) return;
+  const key = JSON.stringify([owner, url]);
+  if (pending.has(key)) return;
+  entries.set(key, value);
+  while (entries.size > 60) entries.delete(entries.keys().next().value!);
+}
+
 export async function readPerformanceSession<T>(
   owner: string,
   url: string,

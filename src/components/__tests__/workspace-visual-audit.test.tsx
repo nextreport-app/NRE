@@ -278,6 +278,7 @@ it("renders workspace and public routes with safe fixtures for palette review", 
     previousMonthDataUrl: null,
     previousMonthDataUpdatedAt: null,
     hasProviderConnections: false,
+    providerConnections: [],
     metaAdAccountId: "act_123",
     metaAdAccountName: "Example ad account",
     ga4PropertyId: "12345",
@@ -453,6 +454,11 @@ it("renders workspace and public routes with safe fixtures for palette review", 
         item.name.startsWith("public-"),
       );
       if (item.name === "reports-expanded") expect(html).toContain('id="maintenance-create"');
+      if (item.name === "ga4") {
+        expect(html).toContain("Across your websites");
+        expect(html).toContain("Example client");
+        expect(html).not.toContain("Loading website dashboard");
+      }
       if (item.name === "public-pricing") expect(html).toMatch(/<h2[^>]*>Freelancer<\/h2>/);
       if (item.name === "reports" || item.name === "public-login") {
         expect(html).toMatch(/<footer[^>]*>[\s\S]*?<h2[^>]*>(Reports|Product)<\/h2>/);

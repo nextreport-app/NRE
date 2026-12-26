@@ -1,3 +1,4 @@
+import { websitePeriods } from "./periods";
 import { type WebsiteRange, customWebsiteRangeSchema } from "./range";
 import { z } from "zod";
 import { reportCalendarYesterday } from "../nre/report-period-selection";
@@ -167,21 +168,7 @@ export const websiteSnapshotSchema = z
       invalid("Daily rows do not match the selected period.");
   });
 export type WebsiteSnapshot = z.infer<typeof websiteSnapshotSchema>;
-export function websitePeriods(
-  days: number,
-  timezone: string,
-  now = new Date(),
-) {
-  const end = reportCalendarYesterday(now, timezone),
-    shift = (n: number) =>
-      new Date(Date.parse(end + "T12:00:00Z") + n * 86400000)
-        .toISOString()
-        .slice(0, 10);
-  return {
-    currentPeriod: { startIso: shift(1 - days), endIso: end },
-    previousPeriod: { startIso: shift(1 - days * 2), endIso: shift(-days) },
-  };
-}
+export { websitePeriods };
 export function parseWebsiteSnapshot(
   raw: string | null,
   propertyId: string,

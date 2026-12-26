@@ -264,3 +264,23 @@ html[data-site-theme] .nre-homepage-studio .nre-studio-sample-section + .nre-wor
 }
 
 .nre-homepage-studio .nre-studio-title-lead { color: var(--studio-ink); }
+
+/* Keep the full text in the document while skipping off-screen layout and
+   painting for the longer examples. Retain measured heights on return. */
+@media (max-width: 767px) {
+  .nre-homepage-studio :is(.nre-features-section, .nre-preview-section, .nre-studio-pilot-section) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 700px;
+  }
+  .nre-homepage-studio .nre-features-section {
+    contain-intrinsic-block-size: auto 1300px;
+  }
+  .nre-homepage-studio .nre-studio-pilot-section {
+    contain-intrinsic-block-size: auto 280px;
+  }
+}
+@media (max-width: 639px) {
+  .nre-homepage-studio .nre-features-section {
+    contain-intrinsic-block-size: auto 2650px;
+  }
+}

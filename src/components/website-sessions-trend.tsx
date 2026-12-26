@@ -7,6 +7,11 @@ import type {
 } from "@/lib/website-dashboard/model";
 import { searchDate } from "@/lib/search-console/presentation";
 
+const compactNumber = new Intl.NumberFormat("en", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
 export function WebsiteSessionsTrend({ data }: { data: WebsiteSnapshot }) {
   const container = useRef<HTMLElement>(null),
     [width, setWidth] = useState(800);
@@ -212,10 +217,7 @@ export function WebsiteSessionsTrend({ data }: { data: WebsiteSnapshot }) {
                   >
                     {!metric.endsWith("Rate") &&
                     metric !== "averageSessionDuration"
-                      ? new Intl.NumberFormat("en", {
-                          notation: "compact",
-                          maximumFractionDigits: 1,
-                        }).format(value)
+                      ? compactNumber.format(value)
                       : formatWebsiteMetric(metric, value)}
                   </text>
                 </g>
@@ -325,9 +327,7 @@ export function WebsiteSessionsTrend({ data }: { data: WebsiteSnapshot }) {
                       }
                     }}
                   >
-                    <title>
-                      {dateLabel(p.iso)}: {formatWebsiteMetric(metric, p.value)}
-                    </title>
+                    <title>{`${dateLabel(p.iso)}: ${formatWebsiteMetric(metric, p.value)}`}</title>
                   </circle>
                 </g>
               ))}

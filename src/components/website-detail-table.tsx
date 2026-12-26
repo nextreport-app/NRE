@@ -1,20 +1,23 @@
 "use client";
+import { useSyncExternalStore } from "react";
+import { websiteNumber } from "@/lib/website-dashboard/format";
 import type {
   WebsiteMetric,
   WebsiteMetrics,
 } from "@/lib/website-dashboard/model";
+const websiteDate = new Intl.DateTimeFormat("en", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+});
 function detailDate(value: string | undefined) {
   if (!value) return "—";
   const iso = value.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3");
   const date = new Date(`${iso}T12:00:00Z`);
   return Number.isNaN(date.getTime())
     ? value
-    : new Intl.DateTimeFormat("en", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-        timeZone: "UTC",
-      }).format(date);
+    : websiteDate.format(date);
 }
 export const WEBSITE_DETAIL_COLUMNS: Array<[WebsiteMetric, string]> = [
   ["sessions", "Sessions"],
@@ -40,11 +43,22 @@ export function formatWebsiteMetric(
     return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
   }
   return (
-    new Intl.NumberFormat("en", { maximumFractionDigits: 1 }).format(
+    websiteNumber.format(
       key.endsWith("Rate") ? value * 100 : value,
     ) + (key.endsWith("Rate") ? "%" : "")
   );
 }
+// Follow Tailwind's sm breakpoint, including when the device rotates.
+// Only build the hundreds of cells for the layout that can be seen.
+const tableLayout = "(min-width: 40rem)";
+function watchLayout(onChange: () => void) {
+  const media = window.matchMedia(tableLayout);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+const readLayout = () => window.matchMedia(tableLayout).matches;
+const serverLayout = () => null;
+
 export function WebsiteDetailTable({
   rows,
   kind,
@@ -53,14 +67,21 @@ export function WebsiteDetailTable({
   kind: "date" | "page";
 }) {
   const columns = WEBSITE_DETAIL_COLUMNS;
+  const desktop = useSyncExternalStore(watchLayout, readLayout, serverLayout);
+  const label = kind === "date" ? "Daily website metrics" : "Landing page metrics";
   return (
-    <>
-      <div
-        role="region"
-        aria-label={kind === "date" ? "Daily website metrics" : "Landing page metrics"}
-        tabIndex={0}
-        className={`mt-3 hidden sm:block max-w-full overflow-x-auto ${kind === "date" ? "max-h-[420px] overflow-y-auto" : ""}`}
-      >
+    <div
+      role="region"
+      aria-label={label}
+      tabIndex={0}
+      aria-busy={desktop === null}
+      className={desktop
+        ? `mt-3 max-w-full overflow-x-auto ${kind === "date" ? "max-h-[420px] overflow-y-auto" : ""}`
+        : "mt-3 max-h-[480px] space-y-2 overflow-y-auto"}
+    >
+      {desktop === null ? (
+        <div className="min-h-24 text-sm text-dash-ink-secondary">Loading {label.toLowerCase()}…</div>
+      ) : desktop ? (
         <table className="w-full text-left text-sm" style={{ minWidth: 1100 }}>
           <thead className="sticky top-0 bg-dash-card">
             <tr>
@@ -98,9 +119,8 @@ export function WebsiteDetailTable({
             ))}
           </tbody>
         </table>
-      </div>
-      <div tabIndex={0} role="region" aria-label={kind === "date" ? "Daily website metrics" : "Landing page metrics"} className="mt-3 max-h-[480px] space-y-2 overflow-y-auto sm:hidden">
-        {rows.map((row) => (
+      ) : (
+        rows.map((row) => (
           <article
             key={row.date ?? row.name}
             className="rounded-xl border border-dash-border bg-dash-bg p-3"
@@ -140,8 +160,8 @@ export function WebsiteDetailTable({
               </dl>
             </details>
           </article>
-        ))}
-      </div>
-    </>
+        ))
+      )}
+    </div>
   );
 }

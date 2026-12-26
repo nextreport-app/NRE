@@ -44,6 +44,7 @@ export function readThemePreferences(storage?: Pick<Storage, "getItem" | "setIte
   const mode = readSiteThemePreference(storage);
   return { site: mode, workspace: mode };
 }
+export const ANNOUNCEMENT_DISMISSED_KEY = "nre-beta-banner-dismissed";
 export const SITE_LOCALE_STORAGE_KEY = "nre.locale";
 
 export const SITE_LOCALES = [
@@ -101,6 +102,7 @@ var oldSite=localStorage.getItem("${LEGACY_SITE_THEME_STORAGE_KEY}");
 mode=valid(oldWorkspace)?oldWorkspace:valid(oldSite)?oldSite:"light";
 try{localStorage.setItem("${SITE_THEME_STORAGE_KEY}",mode);}catch(e){}
 }
+if(localStorage.getItem("${ANNOUNCEMENT_DISMISSED_KEY}")==="1")root.dataset.announcementDismissed="true";
 var locale=localStorage.getItem("${SITE_LOCALE_STORAGE_KEY}");
 var locales=${JSON.stringify(["en", "es", "fr", "pt", "de", "ru", "it", "zh", "bn", "mr", "te", "ta"])};
 if(locales.indexOf(locale)!==-1)root.lang=locale==="zh"?"zh-Hans":locale;

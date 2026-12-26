@@ -10,6 +10,7 @@ describe("daily website trend", () => {
     expect(html).not.toContain('aria-label="Nov 3:');
     expect(html).toContain("Nov 7");
     expect(html).toContain("Daily sessions");
+    expect(html).toContain("<title>Nov 2: 0</title>");
     expect(html.match(/stroke-linejoin="round"/g)).toHaveLength(2);
     expect(html.match(/role="button"/g)).toHaveLength(3);
   });

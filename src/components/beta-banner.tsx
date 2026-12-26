@@ -1,44 +1,21 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
+import { ANNOUNCEMENT_DISMISSED_KEY } from "@/lib/site-theme";
 
-const STORAGE_KEY = "nre-beta-banner-dismissed";
-
-const emptySubscribe = () => () => {};
-
-/**
- * Reads the persisted dismiss state via useSyncExternalStore rather than a
- * useEffect + setState-on-mount — localStorage doesn't exist during SSR, so
- * the server snapshot is "dismissed" (renders nothing) and the client's
- * first render corrects it once it actually knows. Same one-extra-paint
- * tradeoff a useEffect-based read would have anyway, without triggering
- * react-hooks' set-state-in-effect warning.
- */
-function useStoredDismissed(): boolean {
-  return useSyncExternalStore(
-    emptySubscribe,
-    () => localStorage.getItem(STORAGE_KEY) === "1",
-    () => true,
-  );
-}
-
-/**
- * Private-beta announcement banner shown above PublicNav on every public
- * page. Dismissal is remembered in localStorage (STORAGE_KEY) so it never
- * reappears for a visitor who already closed it.
- *
- * Not itself something to hide during the beta (it's the beta
- * announcement), so no BETA_HIDE_PRICING-style flag — just stop rendering
- * `<BetaBanner />` at each public page's call site once the beta ends.
- */
+// The initial theme script hides dismissed banners before layout.
 export function BetaBanner() {
-  const storedDismissed = useStoredDismissed();
   const [clickDismissed, setClickDismissed] = useState(false);
 
-  if (storedDismissed || clickDismissed) return null;
+  if (clickDismissed) return null;
 
   function handleDismiss() {
-    localStorage.setItem(STORAGE_KEY, "1");
+    try {
+      localStorage.setItem(ANNOUNCEMENT_DISMISSED_KEY, "1");
+      document.documentElement.dataset.announcementDismissed = "true";
+    } catch {
+      // Dismiss for this visit even when storage is blocked.
+    }
     setClickDismissed(true);
   }
 
