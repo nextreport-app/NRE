@@ -1,6 +1,7 @@
 /** Client-safe price catalogue. Amounts are minor-unit checkout totals. Tax treatment must match provider/invoicing configuration. */
 import type { PricingCurrency } from "./currency";
 import { getPlanDisplayName, type BillablePlanId } from "./plan-labels";
+import { groupSmallInteger } from "./small-integer";
 
 export type BillingInterval = "monthly" | "annual";
 /** Annual billing charges ten monthly payments (two months free). */
@@ -41,6 +42,8 @@ export function formattedPlanPrice(
   interval: BillingInterval = "monthly",
 ): string {
   const amount = amountForCurrency(planId, currency, interval) / 100;
+  const digits = groupSmallInteger(amount);
+  if (digits !== null) return currency === "INR" ? `₹${digits}` : `USD\u00a0${digits}`;
   return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", {
     style: "currency",
     currency,
