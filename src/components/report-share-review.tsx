@@ -213,9 +213,42 @@ function applyVisibilityToShare(share: ShareReportData, visibility: ShareVisibil
   return { ...share, visibility };
 }
 
-/**
- * Browser editor — toggle sections, edit copy and publish to the live link.
- */
+export function ReportSaveStatus({
+  editRevision, savedRevision, saveError, publishedAt, returnToGenerateHref,
+}: {
+  editRevision: number;
+  savedRevision: number | null;
+  saveError: string | null;
+  publishedAt: string | null;
+  returnToGenerateHref?: string | null;
+}) {
+  if (saveError) return (
+    <p role="alert" className="rounded-lg border border-dash-error/40 bg-dash-error/10 px-4 py-3 text-sm text-dash-ink">
+      {saveError}
+    </p>
+  );
+  if (editRevision !== (savedRevision ?? 0)) return (
+    <p role="status" className="rounded-lg border border-dash-border bg-dash-card px-4 py-3 text-sm font-semibold text-dash-ink">
+      Unsaved changes. Save to update the report and PowerPoint.
+    </p>
+  );
+  if (savedRevision === null && !publishedAt) return null;
+  return (
+    <div role="status" className="rounded-lg border border-dash-success/40 bg-dash-success/10 px-4 py-3">
+      <p className="text-[14px] font-semibold text-dash-success">
+        {savedRevision !== null ? "✓ Saved successfully" : "✓ Previously saved"}
+      </p>
+      <p className="mt-1 text-[12px] text-dash-ink-secondary">Review the current report and its PowerPoint before sending.</p>
+      {returnToGenerateHref && (
+        <Link href={returnToGenerateHref} className="mt-2 inline-block text-[14px] font-semibold text-dash-accent hover:underline">
+          Return to Generate screen →
+        </Link>
+      )}
+    </div>
+  );
+}
+
+/** Edit the report and PowerPoint together without changing sharing permissions. */
 export function ReportShareReview({
   clientId,
   reportId,
@@ -246,7 +279,10 @@ export function ReportShareReview({
   const [digest, setDigest] = useState<string>();
   const [publishedAt, setPublishedAt] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState<"section" | "full">("section");
-  const [justPublished, setJustPublished] = useState(false);
+  // Keep edits made while the PowerPoint is being rendered separate from that save.
+  const [editRevision, setEditRevision] = useState(0);
+  const [savedRevision, setSavedRevision] = useState<number | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
@@ -284,7 +320,9 @@ export function ReportShareReview({
         setCombinedTotalEdit(cloneCombinedTotalEdit(loaded));
         setPublishedAt(json.publishedAt ?? loaded.publishedAt ?? null);
         setSelectedSlideId("cover");
-        setJustPublished(false);
+        setEditRevision(0);
+        setSavedRevision(null);
+        setSaveError(null);
         setError(null);
       } catch (error) {
         if (!cancelled) setError(requestErrorMessage(error, "Could not load this report. Check your connection and retry."));
@@ -431,20 +469,24 @@ export function ReportShareReview({
       });
       const json = await res.json();
       if (!res.ok) {
-        showToast(json.error || "Could not save changes. Try again.", "error");
+        const message = typeof json?.error === "string" && json.error ? json.error : "Could not save changes. Try again.";
+        setSaveError(message);
+        showToast(message, "error");
         return;
       }
-      if (json.ok !== true || typeof json.publishedAt !== "string" || !Number.isFinite(Date.parse(json.publishedAt)))
+      if (json.ok !== true || !json.digest || typeof json.digest !== "string" || typeof json.publishedAt !== "string" || !Number.isFinite(Date.parse(json.publishedAt)))
         throw new Error(unconfirmedMessage);
       setDigest(json.digest);
       const ts = json.publishedAt;
       setPublishedAt(ts);
-      setJustPublished(true);
+      setSaveError(null);
+      setSavedRevision(editRevision);
       setShare((prev) => (prev && draftShare ? { ...draftShare, publishedAt: ts } : prev));
       updateGenerateSnapshotAfterPublish(clientId, reportId, ts);
-      showToast(syncPowerPointOnPublish ? "Saved — the report draft and PowerPoint are updated." : "Saved the report and PowerPoint.");
+      showToast("Saved the submitted version of the report and PowerPoint.");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {
+      setSaveError(unconfirmedMessage);
       showToast(unconfirmedMessage, "error");
     } finally {
       setSaving(false);
@@ -478,21 +520,8 @@ export function ReportShareReview({
 
   return (
     <div className="min-w-0 space-y-4">
-      {(justPublished || publishedAt) && (
-        <div className="rounded-lg border border-dash-success/40 bg-dash-success/10 px-4 py-3">
-          <p className="text-[14px] font-semibold text-dash-success">
-            {syncPowerPointOnPublish ? (justPublished ? "✓ Saved successfully" : "✓ Last saved") : (justPublished ? "✓ Saved successfully" : "✓ Last saved")}
-          </p>
-          <p className="mt-1 text-[12px] text-dash-ink-secondary">
-            {syncPowerPointOnPublish ? "The browser report and saved PowerPoint match this review." : "Review the current report and its PowerPoint before sending."}
-          </p>
-          {returnToGenerateHref ? (
-            <Link href={returnToGenerateHref} className="mt-2 inline-block text-[14px] font-semibold text-dash-accent hover:underline">
-              Return to Generate screen →
-            </Link>
-          ) : null}
-        </div>
-      )}
+      <ReportSaveStatus editRevision={editRevision} savedRevision={savedRevision} saveError={saveError}
+        publishedAt={publishedAt} returnToGenerateHref={returnToGenerateHref} />
 
       <div className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-dash-border bg-dash-card/60 p-4">
         <div className="min-w-0 flex-1 basis-72">
@@ -524,7 +553,8 @@ export function ReportShareReview({
       </div>
 
       <p className="text-[12px] leading-relaxed text-dash-ink-secondary">{syncPowerPointOnPublish ? "Changes update this draft’s browser report and saved PowerPoint. Review both before sending." : "Saving updates the browser report and PowerPoint together. Access settings stay unchanged. Previous emails, downloaded files and Drive copies keep their original contents."}</p>
-      <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[260px_minmax(0,1fr)]"
+        onChangeCapture={() => setEditRevision(previous => previous + 1)}>
         <aside className="min-w-0 max-h-[55vh] overflow-y-auto rounded-xl border border-dash-border bg-dash-card p-3 lg:sticky lg:top-4 lg:max-h-[80vh]">
           <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-dash-ink-secondary">Report sections</p>
           <ul className="space-y-1">

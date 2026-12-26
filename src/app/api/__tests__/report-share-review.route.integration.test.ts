@@ -112,6 +112,20 @@ describe("report review boundary", () => {
       (await GET(new Request("http://localhost/review"), params)).status,
     ).toBe(404);
   });
+  it("preserves the newer version and explains how to recover unsaved edits in an old tab", async () => {
+    const response = await PATCH(new Request("http://localhost/review", {
+      method: "PATCH",
+      body: JSON.stringify({
+        expectedDigest: "older-version",
+        shareReview: { publish: true, target: "all", visibility: share.visibility, campaigns: [] },
+      }),
+    }), params);
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toContain("Copy your edits before reloading");
+    expect(regeneratePptxFromShare).not.toHaveBeenCalled();
+    expect(saveReportFile).not.toHaveBeenCalled();
+    expect(prisma.report.update).not.toHaveBeenCalled();
+  });
   it("rejects publishing an empty report before writing a deck", async () => {
     const empty = {
       ...share,
@@ -155,6 +169,7 @@ describe("report review boundary", () => {
       } }),
     }), params);
     expect(response.status).toBe(200);
+    expect((await response.json()).digest).toEqual(expect.any(String));
     expect(regeneratePptxFromShare).toHaveBeenCalledOnce();
     expect(saveReportFile).toHaveBeenCalledOnce();
     const update = vi.mocked(prisma.report.update).mock.calls[0][0];

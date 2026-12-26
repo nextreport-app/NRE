@@ -220,7 +220,7 @@ export function ScheduledReportsCard({
                     : "Previous 7 complete days"}{" "}
             ·{" "}
             {s.settings.campaignNames.length
-              ? `${s.settings.campaignNames.length} selected campaigns`
+              ? `${s.settings.campaignNames.length} selected ${s.settings.campaignNames.length === 1 ? "campaign" : "campaigns"}`
               : "All campaigns"}{" "}
             ·{" "}
             {s.settings.wizardOptions

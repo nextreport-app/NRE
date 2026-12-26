@@ -500,7 +500,7 @@ export function PerformanceReportBuilder({ clientId }: { clientId: string }) {
                 ))}
               </div>
               <p className="mt-4 text-sm text-dash-ink-secondary">
-                Anyone with the report link can view the selected sections and download the PPTX.
+                Your report starts private. If you share a link, anyone with it can view the selected sections and download the PowerPoint.
                 {data.sections.some((s) => s.key === "queries") && (
                   <span id="query-sharing-notice">
                     {" "}Select Top search queries only if you want to include the search terms in both copies.
