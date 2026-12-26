@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { BrandWordmark } from "@/components/brand-wordmark";
-import Link from "next/link";
+import Link from "@/components/intent-link";
 
 export const metadata: Metadata = {
   title: "Page not found",

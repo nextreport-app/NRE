@@ -1,5 +1,5 @@
 import { BrandWordmark } from "@/components/brand-wordmark";
-import Link from "next/link";
+import Link from "@/components/intent-link";
 import type { ReactNode } from "react";
 
 export function AuthPageShell({

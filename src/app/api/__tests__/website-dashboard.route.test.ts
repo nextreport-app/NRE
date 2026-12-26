@@ -152,13 +152,21 @@ it("batches only GA4 grants and keeps damaged or foreign connections out of the 
 
 it("scopes the first dashboard render to the chosen client and projects safe data", async () => {
   const { readWebsiteOverview } = await import("@/lib/website-dashboard/overview");
-  vi.mocked(prisma.websiteDashboardSnapshot.findMany).mockResolvedValue([{
+  vi.mocked(prisma.websiteDashboardSnapshot.findMany).mockResolvedValueOnce([{
     propertyId: "552954256", days: 30, dataJson: "bad-data", error: null,
     connectionKey: "private-key", lastAttemptAt: new Date(), leaseUntil: null,
   }] as never);
   const view = await readWebsiteOverview("owner", "website", { initialPage: true });
   expect(prisma.client.findMany).toHaveBeenCalledWith(expect.objectContaining({
     where: { userId: "owner", id: "website" },
+  }));
+  const lookup = prisma.websiteDashboardSnapshot.findMany;
+  const scope = { clientId: "website", propertyId: "552954256", connectionKey: "key" };
+  expect(lookup).toHaveBeenNthCalledWith(1, expect.objectContaining({
+    where: { ...scope, days: { in: [30, 7, 0] } }, orderBy: { days: "desc" }, take: 1,
+  }));
+  expect(lookup).toHaveBeenNthCalledWith(2, expect.objectContaining({
+    where: { ...scope, days: { in: [7, 0] } },
   }));
   expect(view?.snapshots[0]).toMatchObject({ data: null, fresh: false, refreshing: false });
   expect(JSON.stringify(view)).not.toMatch(/bad-data|private-key|connectionKey|secret|RefreshToken/);
@@ -169,4 +177,27 @@ it("never loads saved data for another owner's client", async () => {
   const response = await GET(new Request("https://example.org/api/website-overview?clientId=foreign"));
   expect(response.status).toBe(404);
   expect(prisma.websiteDashboardSnapshot.findMany).not.toHaveBeenCalled();
+});
+
+it.each([30, 7])("uses one valid %i-day snapshot without fetching other windows", async (days) => {
+  const { readWebsiteOverview } = await import("@/lib/website-dashboard/overview");
+  const { WEBSITE_METRICS, websitePeriods } = await import("@/lib/website-dashboard/model");
+  const now = new Date("2026-08-22T12:00:00Z");
+  const metrics = Object.fromEntries(WEBSITE_METRICS.map((key) => [key, null]));
+  const propertyId = "552954256";
+  const dataJson = JSON.stringify({
+    version: 1, days,
+    property: { propertyId, displayName: "Example", timezone: "Asia/Kolkata", currency: "INR" },
+    checkedAt: now.toISOString(), ...websitePeriods(days, "Asia/Kolkata", now),
+    current: metrics, previous: metrics, channels: [], pages: [], trend: [], warnings: [], empty: true,
+  });
+  vi.mocked(prisma.websiteDashboardSnapshot.findMany).mockResolvedValueOnce([{
+    propertyId, days, dataJson, error: null, lastAttemptAt: null, leaseUntil: null,
+  }] as never);
+  const view = await readWebsiteOverview("owner", "website", { initialPage: true });
+  expect(view?.snapshots).toHaveLength(1);
+  expect(view?.snapshots[0].data?.property.timezone).toBe("Asia/Kolkata");
+  expect(view?.snapshots[0].days).toBe(days);
+  expect(prisma.websiteDashboardSnapshot.findMany).toHaveBeenCalledTimes(1);
+  expect(refreshWebsiteDashboard).not.toHaveBeenCalled();
 });

@@ -1,4 +1,5 @@
 "use client";
+import { memo } from "react";
 import { BreakdownTotals, sumReported } from "./performance-presentation";
 import { WebsitePaidTraffic } from "./website-paid-traffic";
 import { WebsiteMetricChange } from "./website-metric-change";
@@ -16,7 +17,7 @@ const columns: Array<[WebsiteMetric, string]> = [
   ["keyEvents", "Key events"],
   ["averageSessionDuration", "Avg. session"],
 ];
-export function WebsiteChannelComparison({
+export const WebsiteChannelComparison = memo(function WebsiteChannelComparison({
   data,
   fresh,
 }: {
@@ -195,4 +196,4 @@ export function WebsiteChannelComparison({
       </p>
     </section>
   );
-}
+});

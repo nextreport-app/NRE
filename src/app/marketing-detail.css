@@ -131,3 +131,16 @@ html[data-site-theme] .nre-detail-download .nre-help-amber-callout hr { border-c
 .nre-detail-download .nre-csv-history li + li { margin-top:.65rem; }
 .nre-detail-download .nre-csv-history li::before { content:""; position:absolute; top:.65rem; left:0; width:.35rem; height:.35rem; border-radius:50%; background:var(--detail-blue); }
 @media(max-width:639px) { .nre-detail-download :is(.nre-csv-video,#meta-ads) { padding:1.25rem; } html[data-site-theme] .nre-detail-download .nre-help-amber-callout,.nre-detail-download .nre-csv-help-card { padding:1rem; } .nre-detail-download .nre-csv-export-steps,.nre-detail-download .nre-csv-video #video-walkthrough > div:last-child:not(:first-child) { grid-template-columns:minmax(0,1fr); } .nre-detail-download .nre-csv-base-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+/* Keep comparison and FAQ content readable by find-in-page and crawlers
+   while avoiding layout of the entire table before the plans are visible. */
+@media screen {
+  .nre-detail-pricing .nre-plan-comparison,
+  .nre-detail-pricing .nre-pricing-faq {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 1050px;
+  }
+  .nre-detail-pricing .nre-pricing-faq {
+    contain-intrinsic-block-size: auto 1400px;
+  }
+}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { LoginForm } from "@/components/auth/login-form";
 import { AuthPageLoading, AuthPageShell } from "@/components/auth/auth-page-shell";
 import { SwitchAccountButton } from "@/components/auth/switch-account-button";
-import { auth } from "@/lib/auth";
+import { publicPageSession } from "@/lib/public-page-session";
 import { redirectSignedIn, type EntryPageProps } from "@/lib/redirect-signed-in";
 
 export default async function LoginPage(props: EntryPageProps) {
@@ -11,7 +11,7 @@ export default async function LoginPage(props: EntryPageProps) {
   // A link opened from an inbox can belong to someone other than the
   // authenticated viewer. Never silently take that viewer into a workspace.
   if (reset === "1" || from === "welcome" || from === "verification") {
-    const session = await auth();
+    const session = await publicPageSession();
     if (session?.user?.id) {
       const resetting = reset === "1";
       return (

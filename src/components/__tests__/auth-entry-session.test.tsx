@@ -4,6 +4,7 @@ import LoginPage from "@/app/login/page";
 import SignupPage from "@/app/signup/page";
 
 const session = vi.hoisted(() => vi.fn());
+vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers({ cookie: "session=fixture" })) }));
 vi.mock("@/lib/auth", () => ({ auth: session }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => { throw new Error("redirect:" + to); },
@@ -60,3 +61,12 @@ it.each([{ from: "welcome" }, { from: "verification" }, { reset: "1" }])(
     expect(html).not.toContain("Sign out");
   },
 );
+
+it("skips the session endpoint only for a cookie-free public entry", async () => {
+  const { headers } = await import("next/headers");
+  const before = session.mock.calls.length;
+  vi.mocked(headers).mockResolvedValueOnce(new Headers());
+  const page = await LoginPage({ searchParams: Promise.resolve({}) });
+  expect(renderToStaticMarkup(page)).toContain("<form>Login</form>");
+  expect(session.mock.calls).toHaveLength(before);
+});

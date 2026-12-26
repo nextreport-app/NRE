@@ -33,6 +33,10 @@ describe("shared performance presentation", () => {
       expect(html).toContain("/country-flags.svg#IN");
       expect(html).toContain("India");
     }
+    const deferred = renderToStaticMarkup(<CountryLabel country="IND" showFlag={false} />);
+    expect(deferred).toContain("India");
+    expect(deferred).toContain('width="24"');
+    expect(deferred).not.toContain("country-flags.svg");
     const unknown = renderToStaticMarkup(<CountryLabel country="(not set)" />);
     expect(unknown).toContain("(not set)");
     expect(unknown).not.toContain("<svg");

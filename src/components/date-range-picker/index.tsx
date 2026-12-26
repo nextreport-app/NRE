@@ -16,15 +16,22 @@ const shiftMonth = (month: string, n: number) => {
   const [y, m] = month.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
 };
-const pretty = (day: string) =>
-  day
-    ? new Intl.DateTimeFormat("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        timeZone: "UTC",
-      }).format(new Date(day + "T12:00:00Z"))
-    : "Choose dates";
+let dateLabel: Intl.DateTimeFormat | undefined;
+let months: string[] | undefined;
+function pretty(day: string) {
+  if (!day) return "Choose dates";
+  dateLabel ??= new Intl.DateTimeFormat("en-GB", {
+    day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+  });
+  return dateLabel.format(new Date(day + "T12:00:00Z"));
+}
+function monthLabels() {
+  if (!months) {
+    const formatter = new Intl.DateTimeFormat("en", { month: "short", timeZone: "UTC" });
+    months = Array.from({ length: 12 }, (_, i) => formatter.format(new Date(Date.UTC(2024, i, 1))));
+  }
+  return months;
+}
 export type DateRangePickerProps = {
   value: CalendarRange;
   displayedPeriod?: CalendarRange;
@@ -295,13 +302,8 @@ export function DateRangePicker({
                               setMonth(shiftMonth(target, -offset));
                             }}
                           >
-                            {Array.from({ length: 12 }, (_, i) => (
-                              <option key={i} value={i + 1}>
-                                {new Intl.DateTimeFormat("en", {
-                                  month: "short",
-                                  timeZone: "UTC",
-                                }).format(new Date(Date.UTC(2024, i, 1)))}
-                              </option>
+                            {monthLabels().map((name, i) => (
+                              <option key={i} value={i + 1}>{name}</option>
                             ))}
                           </select>
                           <select

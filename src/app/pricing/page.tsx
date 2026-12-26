@@ -2,7 +2,7 @@ import "@/app/marketing-detail.css";
 import { MarketingPageIcon } from "@/components/marketing/page-icon";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import type { Metadata } from "next";
-import { auth } from "@/lib/auth";
+import { publicPageSession } from "@/lib/public-page-session";
 import { prisma } from "@/lib/prisma";
 import { getSubscriptionStatus } from "@/lib/subscription";
 import { PublicNav } from "@/components/public-nav";
@@ -22,7 +22,7 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default async function PricingPage() {
-  const session = await auth();
+  const session = await publicPageSession();
   const loggedIn = !!session?.user;
   const user = session?.user?.id ? await prisma.user.findUnique({
     where: { id: session.user.id },
@@ -85,7 +85,7 @@ export default async function PricingPage() {
           for more than 100 clients, high-volume reporting, or custom onboarding.
         </p>
 
-        <div className="mt-20">
+        <div className="nre-pricing-faq mt-20">
           <h2 className="text-center text-2xl font-semibold text-white">Frequently Asked Questions</h2>
 
           <div className="mx-auto mt-8 max-w-2xl space-y-3">

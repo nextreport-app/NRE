@@ -1,3 +1,4 @@
+import { calendarParts } from "@/lib/calendar-parts";
 /**
  * NRE v1 — date auto-detection.
  * Direct port of parseDate_/formatDateUS_/getMonthLabel_/getDateRangeShortLabel_
@@ -26,13 +27,7 @@ export interface ParsedDate {
 
 /** Calendar date (year/month/day) for an instant in a specific IANA timezone — used for "today"/"yesterday" in reporting. */
 export function getCalendarDateInTimezone(now: Date, timezone: string): ParsedDate {
-  const formatter = new Intl.DateTimeFormat("en-US", {
-    timeZone: timezone,
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-  });
-  const parts = formatter.formatToParts(now);
+  const parts = calendarParts(now, timezone);
   const year = Number(parts.find((p) => p.type === "year")!.value);
   const month = Number(parts.find((p) => p.type === "month")!.value);
   const day = Number(parts.find((p) => p.type === "day")!.value);

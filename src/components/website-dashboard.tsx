@@ -30,6 +30,7 @@ import {
   ExternalDashboardLink,
   sumReported,
 } from "./performance-presentation";
+import { useNearViewport } from "@/hooks/use-near-viewport";
 import { PerformanceBackLink } from "./performance-back-link";
 import { PerformancePageHeader } from "./performance-page-header";
 import { DateRangePicker } from "./date-range-picker";
@@ -91,6 +92,8 @@ const primaryMetrics: WebsiteMetric[] = [
   "averageSessionDuration",
 ];
 const rates = new Set(["engagementRate", "bounceRate", "sessionKeyEventRate"]);
+const num = (n: number | null | undefined) => n == null ? "—" : websiteNumber.format(n);
+
 export function WebsiteDashboard({ initialView }: { initialView: View }) {
   return (
     <WebsiteDashboardView
@@ -311,10 +314,6 @@ function WebsiteDashboardView({ initialView }: { initialView: View }) {
         onClick={() => void refresh()}
       />
     ) : null;
-  const num = (n: number | null | undefined) =>
-    n === null || n === undefined
-      ? "—"
-      : websiteNumber.format(n);
   const metric = (key: WebsiteMetric, value: number | null | undefined) =>
     value == null
       ? "—"
@@ -751,26 +750,7 @@ function WebsiteDashboardView({ initialView }: { initialView: View }) {
                               </>,
                             ]}
                           />
-                          <ol className="mt-4 space-y-3">
-                            {data.countries.map((row) => (
-                              <li key={row.name}>
-                                <div className="flex justify-between gap-3 text-sm">
-                                  <span className="break-words">
-                                    <CountryLabel country={row.name} />
-                                  </span>
-                                  <strong>{num(row.activeUsers)}</strong>
-                                </div>
-                                <div className="mt-2 h-1.5 rounded-full bg-dash-bg">
-                                  <div
-                                    className="h-full rounded-full bg-dash-accent"
-                                    style={{
-                                      width: `${row.activeUsers == null ? 0 : (row.activeUsers / Math.max(1, ...data.countries!.map((r) => r.activeUsers ?? 0))) * 100}%`,
-                                    }}
-                                  />
-                                </div>
-                              </li>
-                            ))}
-                          </ol>
+                          <WebsiteCountries countries={data.countries} />
                         </>
                       ) : (
                         <p className="mt-4 text-sm text-dash-ink-secondary">
@@ -1024,5 +1004,36 @@ function WebsiteDashboardView({ initialView }: { initialView: View }) {
         </>
       )}
     </div>
+  );
+}
+
+// Keep names and figures server-rendered. The shared SVG contains every
+// country flag, so request it only when this breakdown approaches the screen.
+function WebsiteCountries({ countries }: {
+  countries: Array<{ name: string; activeUsers: number | null }>;
+}) {
+  const { region, visible } = useNearViewport<HTMLOListElement>();
+  const maximum = Math.max(1, ...countries.map((row) => row.activeUsers ?? 0));
+  return (
+    <ol ref={region} className="mt-4 space-y-3">
+      {countries.map((row) => (
+        <li key={row.name}>
+          <div className="flex justify-between gap-3 text-sm">
+            <span className="break-words">
+              <CountryLabel country={row.name} showFlag={visible} />
+            </span>
+            <strong>{num(row.activeUsers)}</strong>
+          </div>
+          <div className="mt-2 h-1.5 rounded-full bg-dash-bg">
+            <div
+              className="h-full rounded-full bg-dash-accent"
+              style={{
+                width: `${row.activeUsers == null ? 0 : (row.activeUsers / maximum) * 100}%`,
+              }}
+            />
+          </div>
+        </li>
+      ))}
+    </ol>
   );
 }

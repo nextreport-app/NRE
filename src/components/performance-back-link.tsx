@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/intent-link";
 const portfolios = {
   meta: { href: "/performance/meta-ads", label: "All Meta ad accounts" },
   website: { href: "/performance/google-analytics", label: "All websites" },

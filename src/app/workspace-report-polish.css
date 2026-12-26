@@ -1208,3 +1208,12 @@ html[data-site-theme="dark"] .nre-automation-offer-link {color:#9ec5ff;}
 html[data-site-theme="dark"] .nre-client-meta-add {background:#203c62;color:#b5d1ff;}
 html[data-site-theme="dark"] .nre-client-meta-disconnect:hover:not(:disabled) {background:#432b37;color:#ffc3cb;border-color:#9c6671;}
 @media(max-width:760px){.nre-client-meta-profile {grid-template-columns:minmax(0,1fr);gap:12px;}.nre-client-meta-actions {justify-content:flex-start;}}
+
+/* Let the browser skip off-screen GA4 breakdown layout while keeping the
+   full text, landmarks and keyboard targets in the server response. */
+@media screen {
+  .nre-website-performance :is([aria-label="Top countries"], [aria-label="Top page titles"], [aria-label="Devices"], [aria-label="Daily traffic chart"], .nre-website-changes) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 520px;
+  }
+}

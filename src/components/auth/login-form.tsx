@@ -4,7 +4,7 @@ import { safeAuthRedirect } from "@/lib/safe-auth-redirect";
 import { useState } from "react";
 import { getSession, signIn, signOut } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/intent-link";
 import { messageForAuthSignInError } from "@/lib/auth-sign-in-errors";
 import { GoogleAuthNotice } from "@/components/auth/google-auth-notice";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";

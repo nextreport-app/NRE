@@ -1,3 +1,4 @@
+import { calendarParts } from "@/lib/calendar-parts";
 export type CalendarRange = { startIso: string; endIso: string };
 export type RangePreset =
   | "today"
@@ -25,12 +26,7 @@ export const shiftCalendarDay = (day: string, n: number) =>
     .toISOString()
     .slice(0, 10);
 export function calendarToday(timezone = "UTC", now = new Date()) {
-  const p = new Intl.DateTimeFormat("en-US", {
-    timeZone: timezone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(now);
+  const p = calendarParts(now, timezone);
   return ["year", "month", "day"]
     .map((k) => p.find((p) => p.type === k)!.value)
     .join("-");

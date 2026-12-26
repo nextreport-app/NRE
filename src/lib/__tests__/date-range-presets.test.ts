@@ -29,3 +29,12 @@ it("rejects malformed dates, reversed dates, unavailable history and overlong ra
  expect(calendarRangeError({startIso:"2026-01-01",endIso:"2026-12-16"},bounds)).toContain("up to 90");
  expect(calendarRangeError({startIso:"2026-12-01",endIso:"2026-12-16"},{...bounds,minIso:"2026-12-05"})).toContain("history starts");
 });
+
+it("reuses timezone rules without keeping a previous day or another property's date", () => {
+  const before = new Date("2026-03-08T07:59:59Z");
+  const midnight = new Date("2026-03-08T08:00:00Z");
+  expect(calendarToday("America/Los_Angeles", before)).toBe("2026-03-07");
+  expect(calendarToday("Asia/Kolkata", before)).toBe("2026-03-08");
+  expect(calendarToday("America/Los_Angeles", midnight)).toBe("2026-03-08");
+  expect(() => calendarToday("Bad/Timezone", midnight)).toThrow(RangeError);
+});

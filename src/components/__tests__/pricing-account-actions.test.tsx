@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { SiteThemeProvider } from "../site-theme-provider";
 import PricingPage from "@/app/pricing/page";
 const mocks = vi.hoisted(() => ({ auth: vi.fn(), user: vi.fn() }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ cookie: "session=fixture" }) }));
 vi.mock("@/lib/auth", () => ({ auth: mocks.auth }));
 vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: mocks.user } } }));
 vi.mock("../currency-pricing", () => ({ CurrencyPricing: ({ managePlan }: { managePlan: boolean }) => <div data-manage-plan={String(managePlan)} /> }));

@@ -60,20 +60,26 @@ export async function readWebsiteOverview(
     ? selectedCard.card.connected
     : cards.some(({ card }) => card.connected) || !!user?.ga4RefreshToken;
   const account = selectedCard ? selectedCard.account : user;
-  const records = connected && selected?.ga4PropertyId && account?.ga4RefreshToken
+  const scope = connected && selected?.ga4PropertyId && account?.ga4RefreshToken
+    ? {
+        clientId: selected.id,
+        propertyId: selected.ga4PropertyId,
+        connectionKey: websiteConnectionKey(account.ga4RefreshToken),
+      }
+    : null;
+  const select = {
+    days: true, propertyId: true, dataJson: true, error: true, leaseUntil: true, lastAttemptAt: true,
+  } as const;
+  // A direct visit needs just the default window, or the next best one for
+  // the property timezone. Keep the full set available to the refresh API.
+  const records = scope
     ? await prisma.websiteDashboardSnapshot.findMany({
-        where: {
-          clientId: selected.id,
-          propertyId: selected.ga4PropertyId,
-          connectionKey: websiteConnectionKey(account.ga4RefreshToken),
-        },
-        select: { days: true, propertyId: true, dataJson: true, error: true, leaseUntil: true, lastAttemptAt: true },
+        where: { ...scope, ...(detail ? { days: { in: [30, 7, 0] } } : {}) },
+        ...(detail ? { orderBy: { days: "desc" as const }, take: 1 } : {}),
+        select,
       })
     : [];
   const now = new Date();
-  // For a direct visit parse the default window first, and avoid decoding
-  // large custom snapshots unless a property timezone is still needed.
-  if (detail) records.sort((a, b) => b.days - a.days);
   const snapshots = [];
   for (const record of records) {
     const { days } = record;
@@ -91,6 +97,14 @@ export async function readWebsiteOverview(
       retryAfter: record.lastAttemptAt ? record.lastAttemptAt.getTime() + WEBSITE_REFRESH_COOLDOWN_MS : 0,
     });
     if (detail && data) break;
+    // Only a corrupt/incomplete first record needs a second query. Preserve
+    // its retry state as well as the first valid fallback, in that order.
+    if (detail && scope && snapshots.length === 1 && days !== 0) {
+      records.push(...await prisma.websiteDashboardSnapshot.findMany({
+        where: { ...scope, days: { in: days === 30 ? [7, 0] : [0] } },
+        orderBy: { days: "desc" }, select,
+      }));
+    }
   }
   return {
     clients: cards.map(({ card }) => card),

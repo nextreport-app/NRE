@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import { countryPresentation } from "@/lib/country-presentation";
 import { searchDateRange } from "@/lib/search-console/presentation";
-function CountryFlag({ code }: { code: string }) {
-  const { region } = countryPresentation(code);
+function CountryFlag({ region, show }: { region: string | null; show: boolean }) {
   return region ? (
     <svg
       aria-hidden="true"
@@ -11,7 +10,7 @@ function CountryFlag({ code }: { code: string }) {
       viewBox="0 0 513 342"
       className="shrink-0 rounded-sm"
     >
-      <use href={`/country-flags.svg#${region}`} />
+      {show && <use href={`/country-flags.svg#${region}`} />}
     </svg>
   ) : null;
 }
@@ -56,11 +55,12 @@ function DeviceIcon({ device }: { device: string }) {
   );
 }
 
-export function CountryLabel({ country }: { country: string }) {
+export function CountryLabel({ country, showFlag = true }: { country: string; showFlag?: boolean }) {
+  const { name, region } = countryPresentation(country);
   return (
     <span className="inline-flex items-center gap-2">
-      <CountryFlag code={country} />
-      {countryPresentation(country).name}
+      <CountryFlag region={region} show={showFlag} />
+      {name}
     </span>
   );
 }

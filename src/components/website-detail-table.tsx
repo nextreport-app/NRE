@@ -1,23 +1,21 @@
 "use client";
-import { useSyncExternalStore } from "react";
+import { memo, useState, useSyncExternalStore } from "react";
+import { useNearViewport } from "@/hooks/use-near-viewport";
 import { websiteNumber } from "@/lib/website-dashboard/format";
 import type {
   WebsiteMetric,
   WebsiteMetrics,
 } from "@/lib/website-dashboard/model";
-const websiteDate = new Intl.DateTimeFormat("en", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: "UTC",
-});
+let websiteDate: Intl.DateTimeFormat | undefined;
 function detailDate(value: string | undefined) {
   if (!value) return "—";
   const iso = value.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3");
   const date = new Date(`${iso}T12:00:00Z`);
-  return Number.isNaN(date.getTime())
-    ? value
-    : websiteDate.format(date);
+  if (Number.isNaN(date.getTime())) return value;
+  websiteDate ??= new Intl.DateTimeFormat("en", {
+    month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
+  });
+  return websiteDate.format(date);
 }
 export const WEBSITE_DETAIL_COLUMNS: Array<[WebsiteMetric, string]> = [
   ["sessions", "Sessions"],
@@ -59,7 +57,35 @@ function watchLayout(onChange: () => void) {
 const readLayout = () => window.matchMedia(tableLayout).matches;
 const serverLayout = () => null;
 
-export function WebsiteDetailTable({
+function MoreMetrics({ row }: { row: Partial<WebsiteMetrics> }) {
+  const [opened, setOpened] = useState(false);
+  return (
+    <details
+      className="mt-3 border-t border-dash-border pt-2"
+      onToggle={(event) => {
+        if (event.currentTarget.open) setOpened(true);
+      }}
+    >
+      <summary className="cursor-pointer text-sm font-medium text-dash-accent">
+        More metrics
+      </summary>
+      {opened && (
+        <dl className="mt-3 grid grid-cols-2 gap-3">
+          {WEBSITE_DETAIL_COLUMNS.slice(4).map(([key, label]) => (
+            <div key={key} className="min-w-0">
+              <dt className="text-xs text-dash-ink-secondary">{label}</dt>
+              <dd className="break-words text-sm font-semibold tabular-nums">
+                {formatWebsiteMetric(key, row[key])}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </details>
+  );
+}
+
+export const WebsiteDetailTable = memo(function WebsiteDetailTable({
   rows,
   kind,
 }: {
@@ -68,19 +94,25 @@ export function WebsiteDetailTable({
 }) {
   const columns = WEBSITE_DETAIL_COLUMNS;
   const desktop = useSyncExternalStore(watchLayout, readLayout, serverLayout);
+  const { region, visible, reveal } = useNearViewport<HTMLDivElement>();
+  const pending = !visible || desktop === null;
   const label = kind === "date" ? "Daily website metrics" : "Landing page metrics";
   return (
     <div
+      ref={region}
       role="region"
       aria-label={label}
       tabIndex={0}
-      aria-busy={desktop === null}
+      onFocus={reveal}
+      aria-busy={pending}
       className={desktop
         ? `mt-3 max-w-full overflow-x-auto ${kind === "date" ? "max-h-[420px] overflow-y-auto" : ""}`
         : "mt-3 max-h-[480px] space-y-2 overflow-y-auto"}
     >
-      {desktop === null ? (
-        <div className="min-h-24 text-sm text-dash-ink-secondary">Loading {label.toLowerCase()}…</div>
+      {pending ? (
+        <div className={`min-h-24 text-sm text-dash-ink-secondary ${kind === "date" && rows.length >= 9 ? "h-[480px] sm:h-[420px]" : ""}`}>
+          Loading {label.toLowerCase()}…
+        </div>
       ) : desktop ? (
         <table className="w-full text-left text-sm" style={{ minWidth: 1100 }}>
           <thead className="sticky top-0 bg-dash-card">
@@ -123,7 +155,7 @@ export function WebsiteDetailTable({
         rows.map((row) => (
           <article
             key={row.date ?? row.name}
-            className="rounded-xl border border-dash-border bg-dash-bg p-3"
+            className="rounded-xl border border-dash-border bg-dash-bg p-3 [content-visibility:auto] [contain-intrinsic-block-size:auto_210px]"
           >
             <h3
               className={
@@ -144,24 +176,10 @@ export function WebsiteDetailTable({
                 </div>
               ))}
             </dl>
-            <details className="mt-3 border-t border-dash-border pt-2">
-              <summary className="cursor-pointer text-sm font-medium text-dash-accent">
-                More metrics
-              </summary>
-              <dl className="mt-3 grid grid-cols-2 gap-3">
-                {columns.slice(4).map(([key, label]) => (
-                  <div key={key} className="min-w-0">
-                    <dt className="text-xs text-dash-ink-secondary">{label}</dt>
-                    <dd className="break-words text-sm font-semibold tabular-nums">
-                      {formatWebsiteMetric(key, row[key])}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </details>
+            <MoreMetrics row={row} />
           </article>
         ))
       )}
     </div>
   );
-}
+});

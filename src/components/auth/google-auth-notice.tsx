@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/intent-link";
 
 export function GoogleAuthNotice() {
   return <div className="mt-4 space-y-2 text-center text-xs leading-relaxed text-ink-muted">

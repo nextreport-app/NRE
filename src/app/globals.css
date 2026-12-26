@@ -2060,3 +2060,17 @@ html[data-site-theme="dark"] .nre-form-notice--error { color: #fecdd3; backgroun
 
 /* Read before first paint so hydration never pushes the page down. */
 html[data-announcement-dismissed="true"] .nre-announcement { display: none; }
+
+/* The navigation and contact links stay in the document. Skip the layout
+   of this block far below the fold, without containing the theme popover. */
+@media screen {
+  .nre-colored-footer .nre-footer-main {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 245px;
+  }
+}
+@media screen and (max-width: 767px) {
+  .nre-colored-footer .nre-footer-main {
+    contain-intrinsic-block-size: auto 550px;
+  }
+}

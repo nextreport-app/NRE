@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useRef, useId, useState } from "react";
+import { memo, useEffect, useId, useState } from "react";
+import { useNearViewport } from "@/hooks/use-near-viewport";
 import { formatWebsiteMetric } from "./website-detail-table";
 import type {
   WebsiteMetric,
@@ -12,19 +13,19 @@ const compactNumber = new Intl.NumberFormat("en", {
   maximumFractionDigits: 1,
 });
 
-export function WebsiteSessionsTrend({ data }: { data: WebsiteSnapshot }) {
-  const container = useRef<HTMLElement>(null),
-    [width, setWidth] = useState(800);
+export const WebsiteSessionsTrend = memo(function WebsiteSessionsTrend({ data }: { data: WebsiteSnapshot }) {
+  const { region: container, visible, reveal } = useNearViewport<HTMLElement>();
+  const [width, setWidth] = useState(800);
   useEffect(() => {
     const element = container.current;
-    if (!element) return;
+    if (!visible || !element) return;
     const observer = new ResizeObserver((entries) => {
       const next = entries[0]?.contentRect.width;
       if (next) setWidth(Math.max(200, Math.floor(next)));
     });
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [container, visible]);
   const [metric, setMetric] = useState<WebsiteMetric>("sessions");
   const [focusedDate, setFocusedDate] = useState("");
   const gradient = useId().replace(/:/g, "");
@@ -113,6 +114,7 @@ export function WebsiteSessionsTrend({ data }: { data: WebsiteSnapshot }) {
   return (
     <section
       ref={container}
+      onFocus={reveal}
       aria-label="Daily traffic chart"
       className="nre-search-trend mt-5 min-w-0 overflow-hidden rounded-2xl border border-dash-border bg-dash-card p-4 sm:p-5"
     >
@@ -346,4 +348,4 @@ export function WebsiteSessionsTrend({ data }: { data: WebsiteSnapshot }) {
       )}
     </section>
   );
-}
+});

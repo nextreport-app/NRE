@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/intent-link";
 /** Visible hierarchy matching the page's BreadcrumbList JSON-LD. */
 export function Breadcrumbs({ current }: { current: string }) {
   return (

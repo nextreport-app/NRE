@@ -4,14 +4,25 @@ const regions: Record<string, string> = Object.fromEntries(
     .split(" ")
     .map((pair) => pair.split(":")),
 );
+const alpha2 = new Set(Object.values(regions));
+let names: Intl.DisplayNames | undefined;
+let byName: Map<string, string> | undefined;
 export function countryPresentation(code: string) {
   const upper = code.trim().toUpperCase();
-  const names = new Intl.DisplayNames(["en"], { type: "region" });
-  const region =
-    regions[upper] ??
-    Object.values(regions).find(
-      (region) => region === upper || names.of(region)?.toUpperCase() === upper,
-    );
+  names ??= new Intl.DisplayNames(["en"], { type: "region" });
+  let region: string | undefined = regions[upper] ?? (alpha2.has(upper) ? upper : undefined);
+  if (!region) {
+    // GA4 can return English names. Index only the fixed ISO list, never
+    // arbitrary names from an account or a provider response.
+    if (!byName) {
+      byName = new Map();
+      for (const id of alpha2) {
+        const name = names.of(id);
+        if (name) byName.set(name.toUpperCase(), id);
+      }
+    }
+    region = byName.get(upper);
+  }
   if (!region) return { name: upper.length === 3 ? upper : code, region: null };
   return {
     name: names.of(region) ?? code,
