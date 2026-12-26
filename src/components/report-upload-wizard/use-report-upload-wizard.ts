@@ -466,8 +466,8 @@ export function useReportUploadWizard({
   } | null>(null);
   const [mtdRange, setMtdRange] = useState<DateRangeIso | null>(null);
   const [dateMode, setDateMode] = useState<DateMode>(automationCadence === "MONTHLY" ? "custom" : "last7");
-  const [customStart, setCustomStart] = useState(automationCadence === "MONTHLY" ? previousCompleteMonth(new Date(),clientTimezone).startIso : "");
-  const [customEnd, setCustomEnd] = useState(automationCadence === "MONTHLY" ? previousCompleteMonth(new Date(),clientTimezone).endIso : "");
+  const [customStart, setCustomStart] = useState(() => automationCadence === "MONTHLY" ? previousCompleteMonth(new Date(),clientTimezone,automationSettings?.monthsBack).startIso : "");
+  const [customEnd, setCustomEnd] = useState(() => automationCadence === "MONTHLY" ? previousCompleteMonth(new Date(),clientTimezone,automationSettings?.monthsBack).endIso : "");
   const [customRangeError, setCustomRangeError] = useState<string | null>(null);
   const [longRangeConfirmed, setLongRangeConfirmed] = useState(false);
   // Fix 8 — Report Type selector, top of the Dates step. Monthly hides the
@@ -3003,8 +3003,9 @@ export function useReportUploadWizard({
     setWeeklyOptions(null);
     setMtdRange(null);
     setDateMode(automationCadence === "MONTHLY" ? "custom" : "last7");
-    setCustomStart(automationCadence === "MONTHLY" ? previousCompleteMonth(new Date(),clientTimezone).startIso : "");
-    setCustomEnd(automationCadence === "MONTHLY" ? previousCompleteMonth(new Date(),clientTimezone).endIso : "");
+    const month = automationCadence === "MONTHLY" ? previousCompleteMonth(new Date(),clientTimezone,automationSettings?.monthsBack) : null;
+    setCustomStart(month?.startIso ?? "");
+    setCustomEnd(month?.endIso ?? "");
     setCustomRangeError(null);
     setLongRangeConfirmed(false);
     setReportType(automationCadence ?? "WEEKLY");

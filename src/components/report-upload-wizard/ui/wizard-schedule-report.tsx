@@ -1,10 +1,12 @@
 "use client";
 import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useWizardContext } from "../wizard-context";
 import { canOfferReportAutomation, hasReportAutomation } from "@/lib/report-schedules/offer";
-import { localDate, nextScheduledAt } from "@/lib/report-schedules/calendar";
+import { formatSchedulePeriod, localDate, localTimeToUtc, nextScheduledAt } from "@/lib/report-schedules/calendar";
+import { previousCompleteMonth } from "@/lib/nre/report-period-selection";
+import { formatUnambiguousDate } from "@/lib/client-date-format";
 import { WizardDatePicker } from "./wizard-date-picker";
 const dayCount = (p: { startIso: string; endIso: string } | null) =>
   p
@@ -52,6 +54,7 @@ export function WizardScheduleReport({
     [custom, setCustom] = useState(
       String(w.automationSettings?.intervalDays ?? 3),
     ),
+    [monthsBack, setMonthsBack] = useState<1 | 2>(w.automationSettings?.monthsBack ?? 1),
     [days, setDays] = useState(
       String(
         w.automationSettings?.reportDays ??
@@ -69,6 +72,22 @@ export function WizardScheduleReport({
     );
   const [reviewed, setReviewed] = useState(false),
     [waitingForService, setWaitingForService] = useState(false);
+  const calendarMonthly = w.reportType === "MONTHLY" && frequency === "monthly";
+  const monthDay = w.automationSettings && first === initialFirst
+    ? w.automationSettings.monthDay : Number(first.slice(-2));
+  const { automationSettings, clientTimezone } = w;
+  const preview = useMemo(() => {
+    if (!calendarMonthly || !first || !time) return null;
+    // An edited schedule can have an original start date years before its next run.
+    const due = automationSettings && first === initialFirst
+      ? nextScheduledAt({ ...automationSettings, cadence: "MONTHLY", intervalDays: undefined,
+          anchorDate: first, monthDay, time, timezone: clientTimezone })
+      : localTimeToUtc(first, time, clientTimezone);
+    return {
+      date: localDate(due, clientTimezone),
+      range: formatSchedulePeriod(previousCompleteMonth(due, clientTimezone, monthsBack)),
+    };
+  }, [automationSettings, calendarMonthly, clientTimezone, first, initialFirst, monthDay, monthsBack, time]);
   const offerKey = `${w.clientId}:${w.reportType}`;
   const supported = !w.recoveredReport?.standalone && canOfferReportAutomation(w.platform, w.reportType, w.reportSelection);
   const [offer, setOffer] = useState<{key:string; status:"available" | "existing" | "error"} | null>(null);
@@ -136,7 +155,9 @@ export function WizardScheduleReport({
           </p>
         )}
         <p>
-          Chosen first preparation: {first} at {time} · {w.clientTimezone}.
+          {preview
+            ? `Next draft on ${formatUnambiguousDate(preview.date)} at ${time} · ${w.clientTimezone}, covering ${preview.range}. `
+            : `Chosen first preparation: ${first} at ${time} · ${w.clientTimezone}. `}
           We’ll email you when the draft is ready. You review it and click Send.
         </p>
         <Link
@@ -177,14 +198,14 @@ export function WizardScheduleReport({
             cadence: frequency === "monthly" ? "MONTHLY" : "WEEKLY",
             ...(frequency !== "monthly" ? { intervalDays: interval } : {}),
             anchorDate: first,
-            monthDay: w.automationSettings && first === initialFirst ? w.automationSettings.monthDay : Number(first.slice(-2)),
+            monthDay,
             weekday: w.automationSettings && first === initialFirst ? w.automationSettings.weekday : new Date(first + "T12:00Z").getUTCDay(),
             time,
             timezone: w.clientTimezone,
             reportType: w.reportType,
-            ...(w.reportType !== "MONTHLY" || frequency !== "monthly"
-              ? { reportDays: Number(days) }
-              : {}),
+            ...(calendarMonthly
+              ? monthsBack === 2 ? { monthsBack } : {}
+              : { reportDays: Number(days) }),
             recipients: recipients
               .split(/[,;\n]/)
               .map((v) => v.trim())
@@ -242,7 +263,7 @@ export function WizardScheduleReport({
         <h3 className="font-semibold">Your report settings</h3>
         <p>
           {w.reportTypeLabel()} · {configuration?.campaignNames.length ?? 0}{" "}
-          campaigns
+          {configuration?.campaignNames.length === 1 ? "campaign" : "campaigns"}
         </p>
         <ul className="mt-2 list-disc pl-5">
           {configuration?.campaignNames.map((name) => (
@@ -265,7 +286,7 @@ export function WizardScheduleReport({
         <WizardDatePicker
           label={w.automationSettings ? "Schedule start date" : "First report date"}
           value={first}
-          onChange={setFirst}
+          onChange={(date) => { setFirst(date); setReviewed(false); }}
           minIso={localDate(new Date(), w.clientTimezone)}
           showYear
         />
@@ -276,7 +297,7 @@ export function WizardScheduleReport({
             type="time"
             required
             value={time}
-            onChange={(e) => setTime(e.target.value)}
+            onChange={(e) => { setTime(e.target.value); setReviewed(false); }}
           />
           <small>{w.clientTimezone} · account timezone</small>
         </label>
@@ -285,7 +306,7 @@ export function WizardScheduleReport({
           <select
             className={field}
             value={frequency}
-            onChange={(e) => setFrequency(e.target.value)}
+            onChange={(e) => { setFrequency(e.target.value); setReviewed(false); }}
           >
             <option value="1">Every day</option>
             <option value="7">Every 7 days</option>
@@ -305,11 +326,26 @@ export function WizardScheduleReport({
               max={31}
               required
               value={custom}
-              onChange={(e) => setCustom(e.target.value)}
+              onChange={(e) => { setCustom(e.target.value); setReviewed(false); }}
             />
           </label>
         )}
-        {(w.reportType !== "MONTHLY" || frequency !== "monthly") && (
+        {calendarMonthly ? (
+          <label>
+            Reporting period
+            <select
+              className={field}
+              value={monthsBack}
+              onChange={(e) => {
+                setMonthsBack(e.target.value === "2" ? 2 : 1);
+                setReviewed(false);
+              }}
+            >
+              <option value="1">Previous month</option>
+              <option value="2">Month before last</option>
+            </select>
+          </label>
+        ) : (
           <label>
             Each report covers the previous
             <input
@@ -319,7 +355,7 @@ export function WizardScheduleReport({
               max={31}
               required
               value={days}
-              onChange={(e) => setDays(e.target.value)}
+              onChange={(e) => { setDays(e.target.value); setReviewed(false); }}
             />
             <small>
               Complete days · excludes the preparation day
@@ -332,7 +368,7 @@ export function WizardScheduleReport({
       </div>
       {frequency === "monthly" && (
         <p className="text-sm">
-          Repeats on day {Number(first.slice(-2))} of each month. Shorter months
+          Repeats on day {monthDay} of each month. Shorter months
           use their last day.
         </p>
       )}
@@ -344,7 +380,7 @@ export function WizardScheduleReport({
           type="text"
           placeholder="client@example.com, teammate@example.com"
           value={recipients}
-          onChange={(e) => setRecipients(e.target.value)}
+          onChange={(e) => { setRecipients(e.target.value); setReviewed(false); }}
         />
         <small>
           Up to 5 addresses. Your account email receives the draft-ready
@@ -354,7 +390,11 @@ export function WizardScheduleReport({
       <div className="rounded-xl border border-dash-border p-4 text-sm">
         <strong>What happens next</strong>
         <p>
-          On {first} at {time}, we’ll fetch fresh data and prepare the report.
+          <span aria-live="polite">
+            {preview
+              ? <>On {formatUnambiguousDate(preview.date)} at {time}, we’ll prepare a draft covering <strong>{preview.range}</strong>.</>
+              : <>On {first} at {time}, we’ll fetch fresh data and prepare the report.</>}
+          </span>{" "}
           You’ll receive an email and a notification. After your review, Send
           emails the client a short message with the PPTX attached, a browser
           report link and a Google Slides link when available.

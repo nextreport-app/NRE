@@ -2,11 +2,13 @@ import { scheduledWizardOptionsSchema } from "./wizard-options";
 import { SCHEDULE_CADENCES } from "./cadence";
 import { z } from "zod";
 import { getCalendarDateInTimezone } from "../nre/dates";
+import { previousCompleteMonth } from "../nre/report-period-selection";
 export const scheduleSettingsSchema = z
   .object({
     cadence: z.enum(SCHEDULE_CADENCES),
     intervalDays: z.number().int().min(1).max(31).optional(),
     reportDays: z.number().int().min(1).max(31).optional(),
+    monthsBack: z.union([z.literal(1), z.literal(2)]).optional(),
     reportType: z
       .enum(["WEEKLY", "MONTHLY", "DAY_BREAKDOWN", "COMPARISON"])
       .optional(),
@@ -44,6 +46,17 @@ export const scheduleSettingsSchema = z
       .max(5)
       .transform((values) => [...new Set(values)]),
   })
+  .refine(
+    (settings) =>
+      settings.monthsBack === undefined ||
+      (settings.cadence === "MONTHLY" &&
+        (!settings.reportType || settings.reportType === "MONTHLY") &&
+        !settings.intervalDays && !settings.reportDays),
+    {
+      message: "Choose a calendar month only for monthly reports that repeat every calendar month.",
+      path: ["monthsBack"],
+    },
+  )
   .refine(
     (settings) =>
       (!settings.intervalDays && settings.cadence !== "FORTNIGHTLY") ||
@@ -180,21 +193,16 @@ export function latestScheduledAt(
   throw Error("No due occurrence matches the saved schedule.");
 }
 export function periodForOccurrence(settings: ScheduleSettings, dueAt: Date) {
+  if (settings.cadence === "MONTHLY" && !settings.reportDays)
+    return previousCompleteMonth(dueAt, settings.timezone, settings.monthsBack);
   const date = localDate(dueAt, settings.timezone);
-  if (settings.reportDays || settings.cadence !== "MONTHLY") {
-    const days =
-      settings.reportDays ??
-      (settings.cadence === "DAILY"
-        ? 1
-        : settings.cadence === "FORTNIGHTLY"
-          ? 14
-          : 7);
-    return { startIso: dayShift(date, -days), endIso: dayShift(date, -1) };
-  }
-  const end = new Date(date.slice(0, 7) + "-01T12:00Z");
-  end.setUTCDate(0);
-  return {
-    startIso: end.toISOString().slice(0, 7) + "-01",
-    endIso: end.toISOString().slice(0, 10),
-  };
+  const days = settings.reportDays ??
+    (settings.cadence === "DAILY" ? 1 : settings.cadence === "FORTNIGHTLY" ? 14 : 7);
+  return { startIso: dayShift(date, -days), endIso: dayShift(date, -1) };
+}
+
+export function formatSchedulePeriod({ startIso, endIso }: { startIso: string; endIso: string }) {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+  }).formatRange(new Date(startIso), new Date(endIso));
 }

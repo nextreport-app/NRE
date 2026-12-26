@@ -697,3 +697,30 @@ it("never overwrites a committed create when the same request ID is reused with 
   expect(mocks.db.reportSchedule.update).not.toHaveBeenCalled();
   expect(mocks.db.reportSchedule.create).not.toHaveBeenCalled();
 });
+
+it("snapshots the selected month and uses it for the Meta import, report and verification", async () => {
+  const dueAt = new Date("2026-12-26T09:00Z");
+  const config = { ...settings, cadence: "MONTHLY", reportType: "MONTHLY", monthDay: 26, monthsBack: 2 };
+  mocks.db.reportSchedule.findMany.mockResolvedValue([
+    { ...run.schedule, settingsJson: JSON.stringify(config), nextRunAt: dueAt },
+  ]);
+  await enqueueDueSchedules(dueAt);
+  const { create } = mocks.db.scheduledReportRun.upsert.mock.calls[0][0];
+  expect(create.dueAt).toEqual(dueAt);
+  expect(JSON.parse(create.settingsJson).settings.monthsBack).toBe(2);
+  expect(mocks.db.reportSchedule.update).toHaveBeenCalledWith(expect.objectContaining({
+    data: { nextRunAt: new Date("2027-01-26T09:00Z") },
+  }));
+  mocks.db.scheduledReportRun.findUnique.mockResolvedValue({ ...run, ...create, manual: false });
+  await processScheduledRun("run");
+  expect(mocks.fetch).toHaveBeenCalledWith(expect.objectContaining({
+    sinceIso: "2026-10-01", untilIso: "2026-10-31",
+  }));
+  for (const action of [mocks.build, mocks.verify]) {
+    const { formData } = action.mock.calls[0][0];
+    expect(JSON.parse(formData.get("dateSelection"))).toEqual({
+      mode: "custom", customStart: "2026-10-01", customEnd: "2026-10-31",
+    });
+  }
+  expect(mocks.capacity).toHaveBeenCalled();
+});

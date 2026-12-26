@@ -4,7 +4,7 @@ import { scheduleReportLabel } from "@/lib/report-schedules/cadence";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { MetaClientAccountSelector } from "./meta-client-account-selector";
-import type { ScheduleSettings } from "@/lib/report-schedules/calendar";
+import { formatSchedulePeriod, periodForOccurrence, type ScheduleSettings } from "@/lib/report-schedules/calendar";
 interface Run {
   id: string;
   status: string;
@@ -212,7 +212,7 @@ export function ScheduledReportsCard({
             {s.settings.reportDays
               ? `Previous ${s.settings.reportDays} complete days`
               : s.settings.cadence === "MONTHLY"
-                ? "Previous complete calendar month"
+                ? s.settings.monthsBack === 2 ? "Month before last" : "Previous complete calendar month"
                 : s.settings.cadence === "DAILY"
                   ? "Previous complete day"
                   : s.settings.cadence === "FORTNIGHTLY"
@@ -238,6 +238,7 @@ export function ScheduledReportsCard({
                 timeStyle: "short",
                 timeZone: s.settings.timezone,
               }).format(new Date(s.nextRunAt))}
+              {" · Covers "}{formatSchedulePeriod(periodForOccurrence(s.settings, new Date(s.nextRunAt)))}
             </p>
           )}
           <div className="mt-4 flex flex-wrap gap-3">
@@ -275,6 +276,9 @@ export function ScheduledReportsCard({
               <div key={r.id} className="nre-automation-run">
                 <p className="font-semibold">
                   {r.report?.displayName ?? "Scheduled report"}
+                </p>
+                <p className="mt-1 text-sm">
+                  {formatSchedulePeriod(periodForOccurrence(r.settings, new Date(r.dueAt)))}
                 </p>
                 <p className="mt-1 text-sm">
                   {r.status === "READY"

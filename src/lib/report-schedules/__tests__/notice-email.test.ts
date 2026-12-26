@@ -35,3 +35,13 @@ it("keeps failed settings and technical errors out of the inbox", () => {
   expect(result.html).toContain("Review schedule");
   expect(JSON.stringify(result)).not.toMatch(/secret|Invalid Date|Meta returned/);
 });
+
+it("labels the month before last in both versions of the owner notice", () => {
+  const snapshot = JSON.parse(run.settingsJson);
+  snapshot.settings.monthsBack = 2;
+  const result = buildScheduleNotice({ ...run, ready: true, settingsJson: JSON.stringify(snapshot) });
+  for (const body of [result.html, result.text]) {
+    expect(body).toMatch(/1\D+31 Oct 2026/);
+    expect(body).not.toContain("Nov 2026");
+  }
+});

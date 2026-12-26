@@ -37,6 +37,9 @@ export function MonthlyPeriodControls({ stage = "import" }: { stage?: "import" |
   const shortcuts = [
     { label: calendar.adjusted ? "Latest CSV month" : "This month so far", from: currentMonth, to: currentMonth },
     { label: "Previous month", from: shiftMonth(currentMonth, -1), to: shiftMonth(currentMonth, -1) },
+    ...(w.automationCadence && w.reportType === "MONTHLY"
+      ? [{ label: "Month before last", from: shiftMonth(currentMonth, -2), to: shiftMonth(currentMonth, -2) }]
+      : []),
   ].filter(option => option.to <= latestMonth);
   const matchedShortcut = shortcuts.find(option => startMonth === option.from && endMonth === option.to
     && end === monthPeriod(option.to, now, w.clientTimezone).endIso);

@@ -1,5 +1,5 @@
 import { emailBrandWordmark } from "../brand-email";
-import { periodForOccurrence, scheduleSettingsSchema } from "./calendar";
+import { formatSchedulePeriod, periodForOccurrence, scheduleSettingsSchema } from "./calendar";
 
 export const NO_META_DELIVERY =
   "Meta returned no delivery rows for this report window. Prepare a manual report or review the account/date selection.";
@@ -16,10 +16,7 @@ type Notice = {
 function reportPeriod({ settingsJson, dueAt }: Notice) {
   try {
     const settings = scheduleSettingsSchema.parse(JSON.parse(settingsJson).settings);
-    const { startIso, endIso } = periodForOccurrence(settings, dueAt);
-    return new Intl.DateTimeFormat("en-GB", {
-      day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
-    }).formatRange(new Date(startIso), new Date(endIso));
+    return formatSchedulePeriod(periodForOccurrence(settings, dueAt));
   } catch {
     // A malformed schedule can itself be the reason for a failure notice.
     return null;

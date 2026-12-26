@@ -19,6 +19,7 @@ export function WizardAutomationImport() {
       <p className="text-sm text-dash-ink-secondary">
         Connect your Meta Ads account once. Future reports fetch fresh data
         automatically using the choices you save in this wizard.
+        {w.reportType === "MONTHLY" && " These dates are for setup. Choose the recurring reporting period in the final step."}
       </p>
       <WizardReportSetupPanel
         source="api"

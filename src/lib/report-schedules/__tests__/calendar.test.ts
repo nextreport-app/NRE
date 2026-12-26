@@ -188,3 +188,32 @@ it("keeps month-end schedules running in shorter months",()=>{
  const monthEnd=scheduleSettingsSchema.parse({...settings,cadence:"MONTHLY",anchorDate:"2027-01-31",monthDay:31});
  expect(nextScheduledAt(monthEnd,new Date("2027-01-31T04:00Z")).toISOString()).toBe("2027-02-28T03:30:00.000Z");
 });
+
+describe("monthly reporting period", () => {
+  const monthly = { ...settings, cadence: "MONTHLY", reportType: "MONTHLY", monthDay: 31 };
+  it.each([
+    ["2026-12-26T10:00Z", "2026-10-01", "2026-10-31"],
+    ["2026-12-31T18:30Z", "2026-11-01", "2026-11-30"],
+    ["2028-04-30T06:30Z", "2028-02-01", "2028-02-29"],
+    ["2027-04-01T00:30Z", "2027-02-01", "2027-02-28"],
+  ])("uses the month before last in the account calendar at %s", (date, startIso, endIso) => {
+    const config = scheduleSettingsSchema.parse({ ...monthly, monthsBack: 2 });
+    expect(periodForOccurrence(config, new Date(date))).toEqual({ startIso, endIso });
+  });
+  it("preserves the default and preparation time when the month changes", () => {
+    const old = scheduleSettingsSchema.parse(monthly);
+    const after = new Date("2026-12-01T00:00Z");
+    const due = nextScheduledAt(old, after);
+    expect(old).not.toHaveProperty("monthsBack");
+    expect(periodForOccurrence(old, due)).toEqual({ startIso: "2026-11-01", endIso: "2026-11-30" });
+    expect(periodForOccurrence({ ...old, monthsBack: 1 }, due)).toEqual(periodForOccurrence(old, due));
+    expect(nextScheduledAt({ ...old, monthsBack: 2 }, after)).toEqual(due);
+  });
+  it.each([
+    { monthsBack: 0 }, { monthsBack: 3 }, { monthsBack: 1.5 }, { monthsBack: "2" },
+    { cadence: "WEEKLY" }, { reportType: "COMPARISON" }, { reportDays: 31 },
+    { intervalDays: 30, anchorDate: "2026-12-31" },
+  ])("rejects invalid or conflicting windows %j", (overrides) => {
+    expect(scheduleSettingsSchema.safeParse({ ...monthly, monthsBack: 2, ...overrides }).success).toBe(false);
+  });
+});

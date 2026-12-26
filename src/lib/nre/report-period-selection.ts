@@ -15,10 +15,10 @@ export function monthPeriod(month: string, now = new Date(), timezone = "UTC"): 
   return { startIso: `${month}-01`, endIso: end > yesterday ? yesterday : end };
 }
 
-/** A fresh monthly report starts with the previous complete account-calendar month. */
-export function previousCompleteMonth(now = new Date(), timezone = "UTC"): DateRangeIso {
+/** Count whole months from the account's local calendar, never 30-day intervals. */
+export function previousCompleteMonth(now = new Date(), timezone = "UTC", monthsBack: 1 | 2 = 1): DateRangeIso {
   const today = getCalendarDateInTimezone(now, timezone);
-  const month = new Date(Date.UTC(today.year, today.month - 1, 0)).toISOString().slice(0, 7);
+  const month = new Date(Date.UTC(today.year, today.month - 1 - monthsBack, 1)).toISOString().slice(0, 7);
   return monthPeriod(month, now, timezone);
 }
 

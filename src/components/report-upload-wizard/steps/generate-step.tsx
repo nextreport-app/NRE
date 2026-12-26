@@ -153,7 +153,14 @@ export function WizardGenerateStep() {
   const showGenerateSuccess = generateStatus === "done" && !!downloadUrl;
 
   if (w.automationCadence) {
-    return <section className="space-y-5"><h2 className="text-xl font-semibold">Review & schedule · {clientName}</h2><p>{w.selectedCampaigns.size} campaigns · {w.reportTypeLabel()} · Saved objectives and metrics</p><WizardReportTemplatePicker /><WizardScheduleReport /></section>;
+    return (
+      <section className="space-y-5">
+        <h2 className="text-xl font-semibold">Review & schedule · {clientName}</h2>
+        <p>{w.selectedCampaigns.size} {w.selectedCampaigns.size === 1 ? "campaign" : "campaigns"} · {w.reportTypeLabel()} · Saved objectives and metrics</p>
+        <WizardReportTemplatePicker />
+        <WizardScheduleReport />
+      </section>
+    );
   }
   if (showGenerateSuccess) {
     return (
