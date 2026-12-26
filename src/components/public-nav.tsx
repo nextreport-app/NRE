@@ -2,7 +2,7 @@
 
 import { BrandWordmark } from "@/components/brand-wordmark";
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "./intent-link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { BETA_HIDE_PRICING } from "@/lib/beta";

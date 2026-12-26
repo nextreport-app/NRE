@@ -22,8 +22,7 @@ import {
 } from "@/lib/integrations-config";
 import { shouldShowTikTokForCurrentVisitor } from "@/lib/visitor-geo";
 import {
-  loadPreviousMonthDataCampaigns,
-  loadPreviousMonthDataCampaignSpend,
+  loadPreviousMonthCampaignSummary,
   parsePreviousMonthSelectedCampaigns,
 } from "@/lib/nre/previous-month-data";
 import { normalizeReportBrandingMode } from "@/lib/report-branding";
@@ -136,14 +135,9 @@ export default async function NewReportPage({
   let previousMonthCampaignSpend: Record<string, number> = {};
   if (client.previousMonthDataUrl) {
     try {
-      previousMonthCampaigns = await loadPreviousMonthDataCampaigns(
-        client.previousMonthDataUrl,
-        client.timezone,
-      );
-      previousMonthCampaignSpend = await loadPreviousMonthDataCampaignSpend(
-        client.previousMonthDataUrl,
-        client.timezone,
-      );
+      const summary = await loadPreviousMonthCampaignSummary(client.previousMonthDataUrl, client.timezone);
+      previousMonthCampaigns = summary.campaigns;
+      previousMonthCampaignSpend = summary.campaignSpend;
     } catch {
       previousMonthCampaigns = [];
       previousMonthCampaignSpend = {};

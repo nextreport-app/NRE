@@ -75,3 +75,20 @@ describe("late responses after signing out or switching accounts", () => {
     expect(response.headers.getSetCookie()).toEqual([refresh, ...other]);
   });
 });
+
+it("skips the session wrapper only for cookie-free public page reads", async () => {
+  middleware.mockClear().mockImplementation(() => reply([]));
+  for (const path of ["/", "/pricing", "/login"]) {
+    const response = await proxy(new NextRequest("https://example.test" + path), {} as never);
+    expect(response?.headers.get("x-middleware-next")).toBe("1");
+  }
+  expect(middleware).not.toHaveBeenCalled();
+  for (const request of [
+    new NextRequest("https://example.test/clients"),
+    new NextRequest("https://example.test/pricing/private"),
+    new NextRequest("https://example.test/api/auth/session"),
+    new NextRequest("https://example.test/", { headers: { cookie: "authjs.session-token=example" } }),
+    new NextRequest("https://example.test/login", { method: "POST" }),
+  ]) await proxy(request, {} as never);
+  expect(middleware).toHaveBeenCalledTimes(5);
+});

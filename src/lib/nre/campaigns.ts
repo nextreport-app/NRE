@@ -60,13 +60,11 @@ const MIN_CAMPAIGN_SPEND = 0.01;
  * of long-paused, zero-spend campaigns in the selection checkbox list.
  */
 export function extractSpendingCampaignNames(rows: NreRow[]): string[] {
-  const totalSpendByName = new Map<string, number>();
-  for (const row of rows) {
-    const name = (row.campaign_name || "").trim();
-    if (!name) continue;
-    totalSpendByName.set(name, (totalSpendByName.get(name) ?? 0) + parseCellNum(row.spend));
-  }
-  return [...totalSpendByName.entries()]
+  return spendingCampaignNames(extractCampaignSpend(rows));
+}
+
+export function spendingCampaignNames(spend: Record<string, number>): string[] {
+  return Object.entries(spend)
     .filter(([, totalSpend]) => totalSpend > MIN_CAMPAIGN_SPEND)
     .map(([name]) => name)
     .sort((a, b) => a.localeCompare(b));

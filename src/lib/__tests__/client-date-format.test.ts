@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clientDateLocale, formatClientCalendarDate, formatClientCalendarRange, formatClientTimestamp, formatStoredDateText, storedReportDateToIso } from "../client-date-format";
+import { clientDateFormatter, clientDateLocale, formatClientCalendarDate, formatClientCalendarRange, formatClientTimestamp, formatStoredDateText, storedReportDateToIso } from "../client-date-format";
 import { reportHistoryMetaSubtitle } from "../report-list-shared";
 describe("regional client dates", () => {
   it.each([["INR","13/11/2026"],["USD","11/13/2026"],["GBP","13/11/2026"],["AUD","13/11/2026"],["NZD","13/11/2026"],["EUR","13/11/2026"]])("formats %s without treating every foreign client as US", (currency, expected) => {
@@ -38,4 +38,13 @@ describe("regional client dates", () => {
   it("has regional defaults for every supported currency", () => {
     for (const currency of ["INR","USD","GBP","AUD","CAD","NZD","AED","SGD","MYR","PHP","EUR","ZAR","BRL","MXN"]) expect(() => new Intl.DateTimeFormat(clientDateLocale(currency))).not.toThrow();
   });
+});
+
+it("reuses formatters without mixing client time zones, styles or regions", () => {
+  const options = { timeZone: "UTC", month: "short" } as const;
+  const first = clientDateFormatter("en-GB", options);
+  expect(clientDateFormatter("en-GB", { ...options })).toBe(first);
+  expect(clientDateFormatter("en-US", options)).not.toBe(first);
+  expect(clientDateFormatter("en-GB", { ...options, timeZone: "Asia/Kolkata" })).not.toBe(first);
+  expect(clientDateFormatter("en-GB", { ...options, month: "numeric" })).not.toBe(first);
 });

@@ -7,12 +7,13 @@ import { PerformanceEmptyState } from "./performance-empty-state";
 import { ExternalDashboardLink } from "./performance-presentation";
 import { useRouter } from "next/navigation";
 import { PerformanceBackLink } from "./performance-back-link";
-import { MetaPerformanceDashboard } from "./meta-performance-dashboard";
+import dynamic from "next/dynamic";
+import { performanceClientSlugs } from "@/lib/performance-client-slug";
 import { MetaBudgetPanel } from "./meta-budget-panel";
 import { usePerformanceSearch } from "@/hooks/use-performance-navigation";
 import { MetaMonitoringSetup } from "./meta-monitoring-setup";
 import { PerformancePageHeader } from "./performance-page-header";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { OverviewRow } from "@/lib/agency-overview";
 import { DecisionSettingsPanel } from "./performance-decision-controls";
 import {
@@ -23,13 +24,21 @@ import {
 } from "./portfolio-board";
 import { PortfolioRefresh } from "./portfolio-refresh";
 import { portfolioRank } from "@/lib/performance-monitor/portfolio";
+
+const MetaPerformanceDashboard = dynamic(
+  () => import("./meta-performance-dashboard").then((m) => m.MetaPerformanceDashboard),
+  { loading: () => <p role="status">Loading campaign details…</p> },
+);
+
 export function AgencyOverview({
   initialClientId = "",
+  initialPortfolio = null,
 }: {
   initialClientId?: string;
+  initialPortfolio?: { asOf: string; clients: OverviewRow[] } | null;
 }) {
   const cache = usePerformanceCache();
-  const [clients, setClients] = useState<OverviewRow[] | null>(null),
+  const [clients, setClients] = useState<OverviewRow[] | null>(initialPortfolio?.clients ?? null),
     [error, setError] = useState(""),
     [singleBusy, setBusy] = useState<string | null>(null),
     [activationBusy, setActivationBusy] = useState<string | null>(null),
@@ -55,11 +64,14 @@ export function AgencyOverview({
       target.focus({ preventScroll: true });
     }
   }, [expanded, loaded, performanceSearch]);
+  const slugs = useMemo(() => performanceClientSlugs(
+    (clients ?? []).map(c => ({ id: c.id, accountName: c.name })),
+  ), [clients]);
   function selectAccount(id: string) {
-    router.push(`/performance/meta-ads?client=${encodeURIComponent(id)}`);
+    router.push(`/performance/meta-ads?client=${encodeURIComponent(slugs.get(id) ?? id)}`);
   }
   const opening = useRef<Promise<OverviewRow[]> | null>(null);
-  const opened = useRef(false);
+  const opened = useRef(!!initialPortfolio);
   const load = useCallback(async () => {
     let rows: OverviewRow[];
     if (!opened.current) {
@@ -91,13 +103,19 @@ export function AgencyOverview({
   }, [cache, initialClientId]);
   useEffect(() => {
     const refresh = () => void load().catch((e) => setError(e.message));
-    refresh();
+    if (!initialPortfolio) {
+      refresh();
+    } else {
+      // A back navigation can restore a list rendered before an account refresh.
+      const recent = cache.peekRead<{ asOf: string }>("/api/agency-overview");
+      if (recent && recent.asOf > initialPortfolio.asOf) refresh();
+    }
     const prepared=(event:Event)=>{const detail=(event as CustomEvent).detail;if(detail?.owner===cache.owner&&detail.key?.startsWith("meta:"))refresh();};
     window.addEventListener(PERFORMANCE_DATA_EVENT,prepared);
     window.addEventListener("nextreport:connections-changed", refresh);
     return () =>{window.removeEventListener(PERFORMANCE_DATA_EVENT,prepared);
       window.removeEventListener("nextreport:connections-changed", refresh);};
-  }, [load,cache.owner]);
+  }, [load, cache, initialPortfolio]);
   async function action(
     id: string,
     kind: "performance-monitor" | "budget-monitor",
@@ -306,7 +324,7 @@ export function AgencyOverview({
               <div>
                 <h2 className="nre-performance-account-name">{c.name}</h2>
                 <Link
-                  href={`/clients/${c.id}/reports/new`}
+                  href={`/clients/${encodeURIComponent(slugs.get(c.id) ?? c.id)}/reports/new`}
                   className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-dash-accent"
                 >
                   {c.performance?.facts ? "Start a blank report →" : "Generate a client report →"}

@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+/* Native language names and currency signs otherwise fetch whole extra
+   font subsets even when the rest of the page only uses Latin characters. */
+@utility font-system {
+  font-family: system-ui, sans-serif;
+}
+
 /* Native controls use the same interaction cues as link-based actions.
    Base-layer defaults let individual controls keep deliberate wait/drag cursors. */
 @layer base {

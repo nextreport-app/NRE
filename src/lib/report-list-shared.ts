@@ -1,4 +1,4 @@
-import { formatClientTimestamp, formatClientCalendarRange, storedReportDateToIso } from "./client-date-format";
+import { clientDateFormatter, formatClientTimestamp, formatClientCalendarRange, storedReportDateToIso } from "./client-date-format";
 import { formatReportWeekRange } from "@/lib/nre/report-display-name";
 
 /** The public read-only share page's URL — see app/r/[token]/page.tsx. Shared by report-history-list.tsx (recent 10) and full-report-history-list.tsx (all reports). */
@@ -22,7 +22,7 @@ const GENERATED_AT_FORMAT: Intl.DateTimeFormatOptions = {
 /** When the report finished generating — shown prominently in history lists. */
 export function formatReportGeneratedAt(iso: string, timeZone?: string, currency?: string): string {
   if (currency) return formatClientTimestamp(iso, currency, timeZone);
-  return new Intl.DateTimeFormat("en-US", {
+  return clientDateFormatter("en-US", {
     ...GENERATED_AT_FORMAT,
     timeZone: timeZone ?? "UTC",
   }).format(new Date(iso));
@@ -39,7 +39,7 @@ export function formatReportAutoRemoveDate(
   const remove = new Date(created);
   remove.setUTCDate(remove.getUTCDate() + retentionDays);
   if (currency) return formatClientTimestamp(remove, currency, timeZone, false);
-  return new Intl.DateTimeFormat("en-US", {
+  return clientDateFormatter("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",

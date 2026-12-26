@@ -19,9 +19,9 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   if(scheduling) redirect("/reports?tab=automation");
   const session = await auth();
   const userId = session?.user?.id;
-  const owner = userId ? await prisma.user.findUnique({ where: { id: userId }, select: { emailVerified: true, onboardingDismissedAt: true, metaAdsEnabled: true, metaAccessToken: true, ga4Enabled: true, ga4RefreshToken: true, gscEnabled: true, gscRefreshToken: true } }) : null;
-  const clients = userId
-    ? await prisma.client.findMany({
+  const [owner, clients] = await Promise.all([
+    userId ? prisma.user.findUnique({ where: { id: userId }, select: { emailVerified: true, onboardingDismissedAt: true, metaAdsEnabled: true, metaAccessToken: true, ga4Enabled: true, ga4RefreshToken: true, gscEnabled: true, gscRefreshToken: true } }) : null,
+    userId ? prisma.client.findMany({
         where: { userId },
         orderBy: { createdAt: "desc" },
         select: {
@@ -44,8 +44,8 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
           previousMonthDataUrl: true,
           previousMonthDataUpdatedAt: true,
         },
-      })
-    : [];
+      }) : [],
+  ]);
 
   const reminderNow = new Date().toISOString();
   const clientCards = clients.map((c) => {

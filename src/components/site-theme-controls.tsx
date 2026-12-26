@@ -68,7 +68,7 @@ export function SiteThemeControls() {
         <select
           value={locale}
           onChange={(e) => setLocale(e.target.value as typeof locale)}
-          className="max-w-[9.5rem] cursor-pointer rounded-md border border-navy-border bg-navy-panel py-1.5 pl-2 pr-7 text-sm text-ink-secondary outline-none focus:border-accent"
+          className="max-w-[9.5rem] font-system cursor-pointer rounded-md border border-navy-border bg-navy-panel py-1.5 pl-2 pr-7 text-sm text-ink-secondary outline-none focus:border-accent"
           aria-label="Site language"
         >
           {SITE_LOCALES.map((loc) => (

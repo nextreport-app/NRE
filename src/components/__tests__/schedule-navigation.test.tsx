@@ -53,19 +53,26 @@ describe("Scheduling navigation and ownership", () => {
       );
       expect(html).toContain(
         scheduling
-          ? `href="/clients/client-1/schedules"`
-          : `href="/clients/client-1/reports/new"`,
+          ? `href="/reports/automation/Example?client=client-1"`
+          : `href="/clients/example/reports/new"`,
       );
       expect(html).toContain('aria-label="Client settings for Example"');
       expect(html).toContain(
-        'href="/clients/client-1/schedules"',
+        'href="/reports/automation/Example?client=client-1"',
       );
-      expect(html).toContain('href="/performance/meta-ads?client=client-1"');
+      expect(html).toContain('href="/performance/meta-ads?client=example"');
       expect(clientCardActions(client.id).map((a) => a.href)).toContain(
         "/clients/client-1/schedules",
       );
     },
   );
+  it("uses distinct canonical slugs for duplicate names and retains the automation ID", () => {
+    const other = { ...client, id: "client-2", accountName: "Éxample" };
+    const html = renderToStaticMarkup(<ClientList clients={[client, other]} totalCount={2} />);
+    expect(html).toContain('href="/clients/example-client-1/reports/new"');
+    expect(html).toContain('href="/performance/meta-ads?client=example-client-2"');
+    expect(html).toContain('href="/reports/automation/%C3%89xample?client=client-2"');
+  });
   it("redirects an owned legacy automation route into the named client workspace", async () => {
     await expect(
       ClientSchedulesPage({ params: Promise.resolve({ id: client.id }) }),

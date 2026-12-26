@@ -12,7 +12,7 @@
 import { apiQueryCoverage } from "./api-query-coverage";
 import { readPreviousMonthDataFile } from "@/lib/storage";
 import { parseUploadedFile } from "./parse-file";
-import { extractCampaignSpend, extractSpendingCampaignNames, filterRowsByCampaigns } from "./campaigns";
+import { extractCampaignSpend, spendingCampaignNames, filterRowsByCampaigns } from "./campaigns";
 import { resolvePreviousMonthUiSelection } from "./merge-previous-month-selection";
 import type { NreRow } from "./columns";
 
@@ -33,8 +33,8 @@ export async function loadPreviousMonthDataRows(client: {
   const buffer = await readPreviousMonthDataFile(client.previousMonthDataUrl);
   const rows = parseUploadedFile(buffer, "Previous Month Data").rows;
   const savedSelected = parseSelectedCampaigns(client.previousMonthSelectedCampaigns);
-  const campaigns = extractSpendingCampaignNames(rows);
   const campaignSpend = extractCampaignSpend(rows);
+  const campaigns = spendingCampaignNames(campaignSpend);
   const { selectedCampaigns } = resolvePreviousMonthUiSelection(campaigns, campaignSpend, savedSelected);
   return filterRowsByCampaigns(rows, selectedCampaigns);
 }
@@ -69,23 +69,17 @@ export async function loadPreviousMonthDataRowsForCampaigns(
   return filterRowsByCampaigns(rows, selectedCampaigns);
 }
 
-/** Part 1 — the client page's own server-side re-parse of the stored file, to render the campaign checkbox list's full universe (not just what's currently selected) on every page load, without a second upload. */
-export async function loadPreviousMonthDataCampaigns(previousMonthDataUrl: string, timezone?: string): Promise<string[]> {
+/** Use the same upload snapshot and calendar window for checkboxes and spend badges. */
+export async function loadPreviousMonthCampaignSummary(previousMonthDataUrl: string, timezone?: string) {
   const buffer = await readPreviousMonthDataFile(previousMonthDataUrl);
   const rows = parseUploadedFile(buffer, "Previous Month Data").rows;
   const scoped = timezone ? (await import("./previous-month-source")).previousMonthRows(rows, timezone) ?? [] : rows;
-  return extractSpendingCampaignNames(scoped);
+  const campaignSpend = extractCampaignSpend(scoped);
+  return { campaigns: spendingCampaignNames(campaignSpend), campaignSpend };
 }
 
-/** Per-campaign previous-month spend — powers low-spend badges on the selection UI. */
-export async function loadPreviousMonthDataCampaignSpend(
-  previousMonthDataUrl: string,
-  timezone?: string,
-): Promise<Record<string, number>> {
-  const buffer = await readPreviousMonthDataFile(previousMonthDataUrl);
-  const rows = parseUploadedFile(buffer, "Previous Month Data").rows;
-  const scoped = timezone ? (await import("./previous-month-source")).previousMonthRows(rows, timezone) ?? [] : rows;
-  return extractCampaignSpend(scoped);
+export async function loadPreviousMonthDataCampaigns(previousMonthDataUrl: string, timezone?: string) {
+  return (await loadPreviousMonthCampaignSummary(previousMonthDataUrl, timezone)).campaigns;
 }
 
 /** Prefer the active import; a stored upload is only a fallback, never an extra sum. */

@@ -3,7 +3,7 @@ import { PerformanceMenu } from "./performance-menu";
 import { HeaderPopover, DropdownArrow } from "./header-popover";
 import { HeaderNotifications } from "./header-notifications";
 import { BrandWordmark } from "./brand-wordmark";
-import Link from "next/link";
+import Link from "./intent-link";
 import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { useSiteCopy } from "@/hooks/use-site-copy";

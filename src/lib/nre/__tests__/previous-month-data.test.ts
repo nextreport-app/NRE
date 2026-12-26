@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { loadPreviousMonthDataRows } from "../previous-month-data";
+import { loadPreviousMonthCampaignSummary, loadPreviousMonthDataRows } from "../previous-month-data";
 
 vi.mock("@/lib/storage", () => ({
   readPreviousMonthDataFile: vi.fn(),
@@ -96,4 +96,19 @@ it('reads saved checkbox snapshots while keeping the report selection unchanged'
  expect(parsePreviousMonthKnownCampaigns(raw)).toEqual(['Kept','Excluded']);
  expect(parsePreviousMonthSelectedCampaigns('["Legacy"]')).toEqual(['Legacy']);
  expect(parsePreviousMonthKnownCampaigns('["Legacy"]')).toBeNull();
+});
+
+it("reads a single upload for both active campaign names and spend, including zero spend badges", async () => {
+  const csv = [
+    CSV_HEADER,
+    "B,active,12,20,40,1,2%,3,01-06-2026,30-06-2026",
+    "A,paused,10,20,40,1,2%,3,01-06-2026,30-06-2026",
+    "B,active,9,20,40,1,2%,3,01-06-2026,30-06-2026",
+    "C,paused,0,0,0,0,0%,0,01-06-2026,30-06-2026",
+  ].join("\n");
+  const read = vi.mocked(readPreviousMonthDataFile).mockClear().mockResolvedValue(Buffer.from(csv));
+  expect(await loadPreviousMonthCampaignSummary("test.csv")).toEqual({
+    campaigns: ["A", "B"], campaignSpend: { A: 10, B: 21, C: 0 },
+  });
+  expect(read).toHaveBeenCalledTimes(1);
 });

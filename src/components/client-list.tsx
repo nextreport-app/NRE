@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
+import { useMemo, useState } from "react";
+import { performanceClientSlugs } from "@/lib/performance-client-slug";
+import { automationHref } from "@/lib/report-schedules/navigation";
+import Link from "./intent-link";
 import { ReminderLabel } from "./report-reminder-dashboard";
 import { reminderStatus, type ReminderView } from "@/lib/report-reminders/model";
 import { clientActivityDate, clientPerformanceHref, type ClientConnectionState } from "@/lib/client-card-summary";
@@ -188,8 +190,9 @@ function StatusChip({
   );
 }
 
-function ClientCard({ client, scheduling = false }: { client: ClientListItem; scheduling?: boolean }) {
-
+function ClientCard({ client, slug, scheduling = false }: { client: ClientListItem; slug: string; scheduling?: boolean }) {
+  const wizard = `/clients/${encodeURIComponent(slug)}/reports/new`;
+  const automation = automationHref(client.id, client.accountName);
   const automationLabel = client.nextScheduleAt ? "Manage automation" : "Automate reporting";
   const reminderState = client.reminder && client.reminderNow ? reminderStatus(client.reminder, new Date(client.reminderNow ?? 0)).state : null;
   return (
@@ -218,11 +221,11 @@ function ClientCard({ client, scheduling = false }: { client: ClientListItem; sc
         <p className="nre-client-reminder text-[13px] font-medium">{client.reminder ? <Link href={`/reports?tab=todo&client=${client.id}`} className={`inline-flex min-h-8 items-center gap-2 rounded-lg px-2 py-1 hover:underline ${reminderState === "overdue" ? "nre-client-due-overdue" : ["today", "approaching"].includes(reminderState ?? "") ? "nre-client-due-soon" : ""}`}><ActionIcon kind="calendar"/><ReminderLabel reminder={client.reminder} now={client.reminderNow??new Date().toISOString()}/></Link> : <Link href={`/reports?tab=todo&client=${encodeURIComponent(client.id)}&setup=1`} className="text-dash-accent hover:underline">Set report task →</Link>}</p>
       </div>
       <div className="nre-client-card__divider mt-auto grid grid-cols-2 gap-2 border-t border-dash-border px-4 py-2.5 sm:px-5">
-        <Link href={scheduling ? `/clients/${client.id}/schedules` : `/clients/${client.id}/reports/new`} aria-label={`${scheduling ? automationLabel : "Generate report"} for ${client.accountName}`} className="col-span-2 inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-dash-accent px-4 py-3 text-center text-[13px] font-semibold text-[#102033] shadow-sm transition hover:bg-dash-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent">{scheduling ? automationLabel : "Generate report"} <span aria-hidden="true">→</span></Link>
+        <Link href={scheduling ? automation : wizard} aria-label={`${scheduling ? automationLabel : "Generate report"} for ${client.accountName}`} className="col-span-2 inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-dash-accent px-4 py-3 text-center text-[13px] font-semibold text-[#102033] shadow-sm transition hover:bg-dash-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent">{scheduling ? automationLabel : "Generate report"} <span aria-hidden="true">→</span></Link>
         <nav aria-label={`Quick links for ${client.accountName}`} className="col-span-2 grid grid-cols-2 gap-2">
           {[
-            {href: clientPerformanceHref(client), label: "View performance", icon: "performance" as const},
-            {href: scheduling ? `/clients/${client.id}/reports/new` : `/clients/${client.id}/schedules`, label: scheduling ? "Generate report" : automationLabel, icon: "calendar" as const},
+            {href: clientPerformanceHref(client, slug), label: "View performance", icon: "performance" as const},
+            {href: scheduling ? wizard : automation, label: scheduling ? "Generate report" : automationLabel, icon: "calendar" as const},
           ].map(action => <Link key={action.label} href={action.href} className="nre-client-quick-action inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-lg border border-dash-border bg-dash-card px-3 py-2 text-center text-xs font-semibold text-dash-accent hover:bg-dash-accent/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dash-accent"><ActionIcon kind={action.icon}/>{action.label}</Link>)}
         </nav>
       </div>
@@ -236,6 +239,8 @@ export function ClientList({ clients, totalCount, scheduling = false }: { client
   const [sort, setSort] = useState("due");
   const [filter, setFilter] = useState<ClientFilter>("all");
 
+  // Duplicate names must resolve against the whole owner list, even after filtering.
+  const slugs = useMemo(() => performanceClientSlugs(clients), [clients]);
   const filtered = clients.filter((client) =>
     client.accountName.toLowerCase().includes(search.trim().toLowerCase()) && matchesClientFilter(client, filter),
   );
@@ -312,7 +317,7 @@ export function ClientList({ clients, totalCount, scheduling = false }: { client
         <>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {paginated.map((client) => (
-              <ClientCard key={client.id} client={client} scheduling={scheduling} />
+              <ClientCard key={client.id} client={client} slug={slugs.get(client.id)!} scheduling={scheduling} />
             ))}
           </div>
           {filtered.length > 0 ? (

@@ -5,6 +5,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 import { resolvePerformanceClient } from "@/lib/performance-client-route";
+import { auth } from "@/lib/auth";
+import { readAgencyOverview, portfolioSummary } from "@/lib/read-agency-overview";
+import { redirect } from "next/navigation";
 import { AgencyOverview } from "@/components/agency-overview";
 export default async function OverviewPage({
   searchParams,
@@ -12,11 +15,19 @@ export default async function OverviewPage({
   searchParams: Promise<Record<string,string|undefined>>;
 }) {
   const params = await searchParams;
-  const client=await resolvePerformanceClient("/performance/meta-ads",params);
+  if (params.client || params.contextClient) {
+    const client = await resolvePerformanceClient("/performance/meta-ads", params);
+    return <AgencyOverview key={client} initialClientId={client} />;
+  }
+
+  const session = await auth();
+  if (!session?.user?.id) redirect("/login");
+  // On a transient read error the existing browser loader still offers retry.
+  const overview = await readAgencyOverview(session.user.id).catch(() => null);
   return (
     <AgencyOverview
-      key={client || "all"}
-      initialClientId={client}
+      key={overview?.asOf ?? "all"}
+      initialPortfolio={overview && { asOf: overview.asOf, clients: overview.clients.map(portfolioSummary) }}
     />
   );
 }

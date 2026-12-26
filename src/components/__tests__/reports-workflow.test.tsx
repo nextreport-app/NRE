@@ -102,6 +102,11 @@ describe("Reports workflow and client navigation", () => {
     const html = await renderPage({ page: "999999", q: "Express" });
     expect(m.groups).toHaveBeenCalledWith(expect.objectContaining({by:["clientId"],where:expect.objectContaining({client:{userId:"owner"},OR:expect.any(Array)})}));
     expect(m.latestClients).toHaveBeenCalledWith(expect.objectContaining({where:{userId:"owner",id:{in:["client"]}},select:expect.objectContaining({reports:expect.objectContaining({take:1,orderBy:[{createdAt:"desc"},{id:"desc"}]})})}));
+    expect(m.clients.mock.calls[0][0].select).toMatchObject({ reportSchedules: false, _count: false });
+    expect(m.latestClients.mock.calls[0][0].select.reports.where).toMatchObject({
+      client: { userId: "owner" }, status: "COMPLETE", OR: expect.any(Array),
+      AND: expect.arrayContaining([{ OR: [{ clientId: "client", createdAt: record.createdAt }] }]),
+    });
     expect(html).toContain("1 report across 1 client");
     expect(html).toContain("Report library");
     expect(html).toContain(

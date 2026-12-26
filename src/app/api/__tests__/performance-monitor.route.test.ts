@@ -13,6 +13,7 @@ import { prisma } from "@/lib/prisma";
 import { checkClientPerformance } from "@/lib/performance-monitor/service";
 import { POST } from "../clients/[id]/performance-monitor/route";
 import { GET } from "../agency-overview/route";
+import OverviewPage from "@/app/(dashboard)/performance/meta-ads/page";
 const params = { params: Promise.resolve({ id: "client" }) };
 const request = (body: object) =>
   new Request("http://localhost/api/clients/client/performance-monitor", {
@@ -64,6 +65,25 @@ describe("performance monitoring owner controls", () => {
       userId: "other",
     } as never);
     expect((await POST(request({ action: "check" }), params)).status).toBe(404);
+    expect(checkClientPerformance).not.toHaveBeenCalled();
+  });
+  it("renders a private portfolio without a provider call or a second load for each client", async () => {
+    vi.mocked(prisma.client.findMany).mockResolvedValue([{
+      id: "client", accountName: "Example", timezone: "UTC", currency: "USD",
+      metaAdAccountId: null, performanceMonitorEnabled: false, budgetMonitorEnabled: false,
+    }] as never);
+    const page = await OverviewPage({ searchParams: Promise.resolve({}) });
+    expect(page.props.initialPortfolio.clients).toMatchObject([{
+      id: "client", name: "Example", linked: false, performance: null, targets: {},
+    }]);
+    expect(prisma.client.findMany).toHaveBeenCalledTimes(1);
+    expect(prisma.client.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: "owner" } }));
+    expect(checkClientPerformance).not.toHaveBeenCalled();
+  });
+  it("leaves the browser retry path available when the initial portfolio read fails", async () => {
+    vi.mocked(prisma.client.findMany).mockRejectedValueOnce(new Error("temporary"));
+    const page = await OverviewPage({ searchParams: Promise.resolve({}) });
+    expect(page.props.initialPortfolio).toBeNull();
     expect(checkClientPerformance).not.toHaveBeenCalled();
   });
   it("scopes the overview query and keeps its response private", async () => {

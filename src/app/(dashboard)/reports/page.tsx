@@ -68,23 +68,21 @@ export default async function ReportsPage({ searchParams }: ReportsProps) {
   const choosing = sp.task === "create";
   const library = !scheduled && !automation && !choosing;
   const selectedClient = typeof sp.client === "string" ? sp.client : "";
-  const clients =
+  const clientsQuery =
     automation || choosing || selectedClient || library
-      ? await prisma.client.findMany({
+      ? prisma.client.findMany({
           where: { userId: session.user.id },
           orderBy: { accountName: "asc" },
           select: {
             id: true,
             accountName: true,
-            reportSchedules: { select: { enabled: true } },
-            _count: {
+            reportSchedules: automation || choosing ? { select: { enabled: true } } : false,
+            _count: automation || choosing ? {
               select: { reportSchedules: true, reports: {where:{status:"COMPLETE",platform:"META"}} },
-            },
+            } : false,
           },
         })
       : [];
-  const activeClient = clients.find((c) => c.id === selectedClient);
-  if (selectedClient && !activeClient) notFound();
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 100) : "";
   const types = LIBRARY_REPORT_TYPES;
   const type = types.find(
@@ -136,20 +134,45 @@ export default async function ReportsPage({ searchParams }: ReportsProps) {
       : {}),
   };
   // Page by client, so a prolific client cannot push everyone else's latest report off the page.
-  const grouped = !library ? [] : await prisma.report.groupBy({
-    by:["clientId"],where,_count:{_all:true},_max:{createdAt:true},
-    orderBy:[{_max:{createdAt:"desc"}},{clientId:"asc"}],
-  });
+  const [clients, grouped] = await Promise.all([
+    clientsQuery,
+    !library ? [] : prisma.report.groupBy({
+      by: ["clientId"], where, _count: { _all: true }, _max: { createdAt: true },
+      orderBy: [{ _max: { createdAt: "desc" } }, { clientId: "asc" }],
+    }),
+  ]);
+  const activeClient = clients.find((c) => c.id === selectedClient);
+  if (selectedClient && !activeClient) notFound();
   const total=grouped.reduce((sum,group)=>sum+group._count._all,0);
   const pages=Math.max(1,Math.ceil(grouped.length/PAGE_SIZE));
   const requested=typeof sp.page === "string" && /^\d+$/.test(sp.page)?Math.min(10000,Math.max(1,Number(sp.page))):1;
   const page=Math.min(requested,pages);
   const visibleClients=grouped.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE);
-  const latestRows=!visibleClients.length?[]:await prisma.client.findMany({
-    where:{userId:session.user.id,id:{in:visibleClients.map(c=>c.clientId)}},
-    select:{id:true,reports:{where,orderBy:[{createdAt:"desc"},{id:"desc"}],take:1,select:LIBRARY_REPORT_SELECT}},
+  // Prisma can apply a nested take per parent in memory. Restrict the
+  // database read to the newest eligible timestamp for each visible client.
+  // Keep the original filters and the ID tie-breaker for simultaneous reports.
+  const latestRows = !visibleClients.length ? [] : await prisma.client.findMany({
+    where: { userId: session.user.id, id: { in: visibleClients.map(c => c.clientId) } },
+    select: {
+      id: true,
+      reports: {
+        where: {
+          ...where,
+          AND: [...where.AND, {
+            OR: visibleClients.map(c => ({
+              clientId: c.clientId,
+              createdAt: c._max.createdAt ?? undefined,
+            })),
+          }],
+        },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: 1,
+        select: LIBRARY_REPORT_SELECT,
+      },
+    },
   });
-  const reports=visibleClients.flatMap(c=>latestRows.find(row=>row.id===c.clientId)?.reports??[]);
+  const byClient = new Map(latestRows.map(row => [row.id, row.reports]));
+  const reports = visibleClients.flatMap(c => byClient.get(c.clientId) ?? []);
   const reportCounts=Object.fromEntries(visibleClients.map(c=>[c.clientId,c._count._all]));
   const pageHref = (n: number) => {
     const params = new URLSearchParams({

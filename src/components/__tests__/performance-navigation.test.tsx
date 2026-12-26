@@ -25,10 +25,10 @@ describe("client performance discovery", () => {
     expect(actions.map(a => a.href)).toEqual(["/performance/meta-ads?client=client-1", scheduling ? "/clients/client-1/reports/new" : "/clients/client-1/schedules", "/clients/client-1"]);
     expect(actions[0].label).toBe("View performance");
     expect(html).toContain('aria-label="Client settings for Example"');
-    expect(html).toContain('href="/clients/client-1/reports/new"');
-    expect(html).toContain(scheduling ? 'href="/clients/client-1/reports/new"' : 'href="/clients/client-1/schedules"');
+    expect(html).toContain('href="/clients/example/reports/new"');
+    expect(html).toContain(scheduling ? 'href="/clients/example/reports/new"' : 'href="/reports/automation/Example?client=client-1"');
     expect(html).not.toContain("Client tasks");
-    expect(html).toContain('href="/performance/google-analytics?client=client-1"');
+    expect(html).toContain('href="/performance/google-analytics?client=example"');
   });
   it.each(["meta", "website", "seo"] as const)("keeps the client when switching from %s", current => {
     const html = renderToStaticMarkup(<OverviewNavigation current={current} clientId="client&one" />);

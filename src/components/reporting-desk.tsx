@@ -7,7 +7,7 @@ import {
   routinePrepareHref,
   routineTypes,
 } from "@/lib/reporting-desk/workflow";
-import Link from "next/link";
+import Link from "./intent-link";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { reminderView } from "@/lib/report-reminders/model";

@@ -129,7 +129,7 @@ function buildOverviewRow(
     portfolio: {
       state,
       coverage,
-      lead: briefs[0] ?? null,
+      lead: briefs.at(0) ?? null,
       positiveCampaigns: briefs.filter((c) => c.state === "positive").length,
       reviewCampaigns: briefs.filter(
         (c) => c.state === "review" || c.state === "critical",

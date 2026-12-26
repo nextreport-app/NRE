@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "./intent-link";
 import {ReportLibraryRow} from "./report-library-row";
 import {ReportClientHistory} from "./report-client-history";
 import {libraryReportDto,type StoredLibraryReport,type LibraryFilters} from "@/lib/report-library/model";

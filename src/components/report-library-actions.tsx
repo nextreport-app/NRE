@@ -3,7 +3,7 @@ import { ReportAccess } from "@/components/report-access";
 
 import { ReportManagementActions } from "./report-management-actions";
 import { useEffect, useRef } from "react";
-import Link from "next/link";
+import Link from "./intent-link";
 import { copyReportLink, useReportLinkStatus } from "./report-link-copy";
 import { reportPreviewHref } from "@/lib/report-workflow";
 export function ReportLibraryActions({

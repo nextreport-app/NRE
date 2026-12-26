@@ -1,5 +1,5 @@
 import { REPORT_COPY_MANAGEMENT_ENABLED } from "@/lib/report-archives/features";
-import Link from "next/link";
+import Link from "./intent-link";
 export function ReportAreaNavigation({
   current,
   reviewCount,

@@ -12,6 +12,7 @@ import { getVisitorCountryCode } from "@/lib/visitor-geo";
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  preload: false,
 });
 
 const inter = Inter({

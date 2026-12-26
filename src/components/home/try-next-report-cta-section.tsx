@@ -45,7 +45,7 @@ export function TryNextReportCtaSection({ loggedIn }: { loggedIn: boolean }) {
         <CtaTrustBadges className="mt-4 w-full justify-center" />
         {!BETA_HIDE_PRICING && (
           <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
-            Plans start at {formattedPlanPrice("starter", "INR")} or {formattedPlanPrice("starter", "USD")} per month.{" "}
+            Plans start at <span className="font-system">{formattedPlanPrice("starter", "INR")}</span> or {formattedPlanPrice("starter", "USD")} per month.{" "}
             <Link href="/pricing" className="text-accent underline underline-offset-4">Compare plans</Link>
           </p>
         )}

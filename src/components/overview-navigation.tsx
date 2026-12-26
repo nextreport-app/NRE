@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "./intent-link";
 import {
   activePerformanceDestinations as platforms,
   performanceHref,

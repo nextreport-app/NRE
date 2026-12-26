@@ -111,6 +111,13 @@ const checkAccess = auth((req: NextAuthRequest, _event: NextFetchEvent) => {
 // Filter the wrapper's session refresh after Auth.js builds the response.
 // The downstream auth handlers still issue and remove their own cookies.
 const proxy: NextMiddleware = (request, event) => {
+  // An anonymous visit to an exact public page cannot have a session to
+  // refresh or clear. Signed-in visits and every protected route still run
+  // the original checks, including the page's own server-side validation.
+  if ((request.method === "GET" || request.method === "HEAD") &&
+      PUBLIC_PATHS.includes(request.nextUrl.pathname) && !request.headers.has("cookie")) {
+    return NextResponse.next();
+  }
   const result = checkAccess(request, event);
   return result instanceof Promise
     ? result.then(withoutSessionRefresh)

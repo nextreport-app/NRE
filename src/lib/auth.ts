@@ -2,6 +2,7 @@ import { recordSuccessfulSignIn } from "./auth-activity";
 import {isAdminEmail} from "./subscription";
 import { takeRateLimit, requestAddress } from "./usage-rate-limit";
 import NextAuth from "next-auth";
+import { cache } from "react";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import { PrismaAdapter } from "@auth/prisma-adapter";
@@ -25,7 +26,7 @@ const googleProvider = Google({
   authorization: { params: { ...GOOGLE_LOGIN_AUTHORIZATION_PARAMS } },
 });
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+const { handlers, auth: readSession, signIn, signOut } = NextAuth({
   ...authConfig,
   adapter: PrismaAdapter(prisma),
   session: { strategy: "jwt" },
@@ -148,3 +149,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
 });
+
+export { handlers, signIn, signOut };
+// React discards this memo at the end of the server render. The layout and
+// page share one verified session, while each new request checks authVersion.
+export const auth = cache(() => readSession());

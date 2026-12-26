@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "./intent-link";
 import { HeaderPopover, DropdownArrow } from "./header-popover";
 import { useEffect, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
