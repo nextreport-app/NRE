@@ -5,6 +5,7 @@ import {
   matchesDashboardPeriod,
   matchingRoutineSchedules,
   routinePrepareHref,
+  routineTypes,
 } from "@/lib/reporting-desk/workflow";
 import Link from "next/link";
 import { Prisma } from "@/generated/prisma/client";
@@ -367,9 +368,9 @@ export async function ReportingDesk({
                               <>
                                 <p className="mt-1 text-sm">
                                   {sourceLabel(r.reportPlatform)} ·{" "}
-                                  {window ? (r.reportPlatform === "GA4" ? "Google Analytics 4" : "Search Console") : r.reportType
-                                    .toLowerCase()
-                                    .replaceAll("_", " ")}{" "}
+                                  {(window && routineTypes(r.reportPlatform).find(
+                                    (type) => type.value === r.reportType,
+                                  )?.label) ?? r.reportType.toLowerCase().replaceAll("_", " ")}{" "}
                                   · {taskCadence(r)}
                                 </p>
                                 {window && <p className="mt-2 text-sm">{window.startIso} – {window.endIso} · {window.notice || (automatic ? "Review the draft before sending." : "Prepare from the dashboard. No automatic delivery.")}</p>}

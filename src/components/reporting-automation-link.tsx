@@ -1,7 +1,6 @@
 "use client";
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { cadenceLabel } from "@/lib/report-schedules/cadence";
 import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
 type Data = {
@@ -163,12 +162,6 @@ export function ReportingAutomationLink({
                 </div>
               </>
             )}
-            <Link
-              className="inline-flex min-h-10 items-center text-sm underline"
-              href={`/clients/${encodeURIComponent(clientId)}/schedules`}
-            >
-              Automation settings
-            </Link>
             {error && (
               <p
                 role="alert"

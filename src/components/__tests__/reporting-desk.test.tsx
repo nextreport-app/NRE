@@ -89,6 +89,7 @@ it("shows grouped client tasks with a matching ready report and separate library
   // The dashboard layout supplies the page's main landmark.
   expect(html).not.toMatch(/<main\b|role="main"/);
   expect(html).toContain("Yesterday · Overdue");
+  expect(html).toContain("Meta Ads · weekly · Every 7 days");
   expect(html).toContain("Review report");
   expect(html).toContain("Review drafts, 3 need attention");
   expect(html).toContain("ready-report/view");
@@ -105,6 +106,33 @@ it("shows grouped client tasks with a matching ready report and separate library
   expect(m.history.mock.calls[0][0].where.reminder.client).toEqual({
     userId: "owner",
   });
+});
+it.each([
+  ["SEARCH_CONSOLE", "Search Console · Search performance"],
+  ["GA4", "Google Analytics 4 · Website analytics"],
+])("shows distinct source and format labels for a paused %s task", async (reportPlatform, label) => {
+  m.clients.mockResolvedValue([
+    {
+      id: "client",
+      accountName: "Test business",
+      timezone: "UTC",
+      lastReportSentAt: null,
+      routineAutomationLinks: [],
+      reportingRoutines: [],
+      reportReminder: {
+        ...routine,
+        enabled: false,
+        reportPlatform,
+        reportType: "WEBSITE",
+        cadence: "MONTHLY_FIXED",
+        monthDay: 26,
+      },
+    },
+  ]);
+  const html = renderToStaticMarkup(
+    await ReportingDesk({ userId: "owner", search: { view: "paused" } }),
+  );
+  expect(html).toContain(`${label} · Monthly · day 26`);
 });
 it("does not expose a foreign client or fetch its report details", async () => {
   await expect(

@@ -6,6 +6,15 @@ export const SCHEDULE_CADENCES = [
   "MONTHLY",
 ] as const;
 export type ScheduleCadence = (typeof SCHEDULE_CADENCES)[number];
+const runLabels: Record<string, string> = {
+  READY: "Ready to review",
+  APPROVED: "Ready to send",
+  FAILED: "Needs attention",
+  SENT: "Sent",
+};
+export function scheduleRunLabel(status: string) {
+  return runLabels[status] ?? status.toLowerCase().replaceAll("_", " ");
+}
 export function cadenceLabel(cadence: string | null) {
   return (
     (

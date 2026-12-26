@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { scheduleRunLabel } from "../cadence";
 import {
   scheduleSettingsSchema,
   nextScheduledAt,
@@ -10,6 +11,12 @@ const settings = scheduleSettingsSchema.parse({
   time: "09:00",
   timezone: "Asia/Kolkata",
   recipients: [" CLIENT@EXAMPLE.COM ", "client@example.com"],
+});
+it("distinguishes approval from delivery in the prepared report list", () => {
+  expect(scheduleRunLabel("READY")).toBe("Ready to review");
+  expect(scheduleRunLabel("APPROVED")).toBe("Ready to send");
+  expect(scheduleRunLabel("SENT")).toBe("Sent");
+  expect(scheduleRunLabel("FAILED")).toBe("Needs attention");
 });
 describe("scheduled calendar", () => {
   it("normalizes and deduplicates recipients", () =>

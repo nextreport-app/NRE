@@ -53,6 +53,6 @@ export const sourceLabel = (source: string) =>
     META: "Meta Ads",
     GOOGLE: "Google Ads",
     TIKTOK: "TikTok Ads",
-    GA4: "Website · GA4",
+    GA4: "Google Analytics 4",
     SEARCH_CONSOLE: "Search Console",
   })[source] ?? source;

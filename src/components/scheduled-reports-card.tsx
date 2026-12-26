@@ -1,6 +1,6 @@
 "use client";
 import { fetchWithTimeout, requestErrorMessage } from "@/lib/browser-request";
-import { scheduleReportLabel } from "@/lib/report-schedules/cadence";
+import { scheduleReportLabel, scheduleRunLabel } from "@/lib/report-schedules/cadence";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { MonthlyScheduleForm } from "./monthly-schedule-form";
@@ -432,13 +432,7 @@ export function ScheduledReportsCard({
                   )}
                 </p>
                 <p className="mt-1 text-sm">
-                  {r.status === "READY"
-                    ? "Ready to review"
-                    : r.status === "FAILED"
-                      ? "Needs attention"
-                      : r.status === "SENT"
-                        ? "Sent"
-                        : r.status.toLowerCase().replaceAll("_", " ")}
+                  {scheduleRunLabel(r.status)}
                 </p>
                 {r.error && (
                   <p
