@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { clarityUrlAllowed, installClarityRouteBoundary, setClarityAllowed } from "@/lib/clarity";
 import { usePathname } from "next/navigation";
 import {
@@ -10,6 +10,9 @@ import {
   analyticsClient,
   GTM_CONTAINER_ID,
 } from "@/lib/analytics";
+
+// Keep the observers and Web Vitals library off the initial critical path.
+const SiteVitals = lazy(() => import("./site-vitals").catch(() => ({ default: () => null })));
 
 type Consent = "granted" | "denied" | null;
 function subscribeConsent(onChange: () => void) {
@@ -92,13 +95,17 @@ export function GoogleAnalytics() {
   }
   return (
     <>
+      {loaded && consent === "granted" && navigator.doNotTrack !== "1" &&
+        !(navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl && (
+          <Suspense fallback={null}><SiteVitals /></Suspense>
+        )}
       {loaded && publicPage && (consent === null || settingsOpen) ? (
         <section
           aria-label="Analytics preferences"
           className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-xl rounded-xl border border-navy-border bg-navy-panel p-4 text-sm text-ink shadow-xl"
         >
           <p>
-            Allow optional analytics cookies to help us improve NextReport?
+            Allow optional analytics cookies on public pages and anonymous speed measurements on selected pages, including dashboards?
             You can change this choice anytime.
           </p>
           <div className="mt-3 flex flex-wrap gap-3">

@@ -26,7 +26,7 @@ export default async function PrivacyPage() {
       </Link>
 
       <h1 className="mt-6 text-3xl font-semibold text-white">Privacy Policy</h1>
-      <p className="mt-2 text-sm text-ink-muted">Last updated December 24, 2026</p>
+      <p className="mt-2 text-sm text-ink-muted">Last updated December 26, 2026</p>
 
       <div className="mt-8 space-y-8 text-sm leading-relaxed text-ink-secondary">
         <p>
@@ -282,6 +282,12 @@ export default async function PrivacyPage() {
           <h2 className="mb-2 text-lg font-medium text-white">7. Cookies</h2>
           <p>
             We use authentication cookies to keep you signed in and local storage to remember preferences. When optional analytics is configured, Google Analytics and Microsoft Clarity are enabled on approved public pages only after you allow analytics. Clarity provides heatmaps and session recordings to help us understand how those pages are used. Recording is stopped when you enter private account, client, wizard or report pages. You can decline or change your choice through <AnalyticsPreferencesButton />. We do not enable advertising personalization or send form contents to analytics.
+          </p>
+          <p className="mt-3">
+            If you allow analytics, NextReport also measures loading, interaction delays and layout stability on selected pages, including pricing and performance dashboards. Your browser sends timings, a page category and a mobile or desktop group directly to NextReport. These measurements exclude page URLs, account or client identifiers, form values and report data. You can withdraw permission above. We respect Global Privacy Control and Do Not Track for these measurements.
+          </p>
+          <p className="mt-3">
+            We separately measure how long our servers take to respond for operational reliability. We keep aggregate performance counts for 28 days, then remove expired counts during scheduled cleanup.
           </p>
         </section>
 

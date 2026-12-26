@@ -203,6 +203,15 @@ function WebsiteDashboardView({ initialView }: { initialView: View }) {
         : entry.data.days === applied.days && !entry.data.rangeMode)
         ? entry.data
         : undefined;
+  // A fixed timing mark survives lazy observer loading and contains no metrics
+  // from Google, account names, property IDs or date selections.
+  const hasSummary = !!data;
+  useEffect(() => {
+    if (!hasSummary || typeof performance.mark !== "function") return;
+    performance.mark("nre:ga4-ready");
+    window.dispatchEvent(new Event("nre:ga4-ready"));
+    return () => performance.clearMarks("nre:ga4-ready");
+  }, [hasSummary]);
   useEffect(() => {
     if (!entry?.refreshing || busy) return;
     const timer = window.setTimeout(() => {

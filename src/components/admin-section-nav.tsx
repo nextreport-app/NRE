@@ -11,6 +11,7 @@ export function AdminSectionNav() {
         ["/admin/support", "Support tickets"],
         ["/admin/subscriptions", "Subscriptions & payments"],
         ["/admin/metrics", "Product metrics"],
+        ["/admin/performance", "Site speed"],
       ].map(([href, label]) => (
         <Link
           key={href}

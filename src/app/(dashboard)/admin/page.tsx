@@ -40,6 +40,7 @@ export default async function AdminPage() {
       href: "/admin/metrics",
       action: "View product metrics",
     },
+    { title: "Site speed", text: "Compare mobile and desktop timings with server response times.", href: "/admin/performance", action: "View site speed" },
   ];
   return (
     <div className="nre-account-page mx-auto max-w-4xl">
